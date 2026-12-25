@@ -187,6 +187,38 @@ export function ChampCase({
   );
 }
 
+/** Cases d'une même question, sous leur légende ; l'indice et l'erreur portent sur le groupe entier. */
+export function GroupeDeCases({
+  id,
+  legende,
+  indice,
+  erreur,
+  children,
+}: {
+  id: string;
+  legende: string;
+  indice?: string;
+  erreur?: string;
+  children: ReactNode;
+}) {
+  return (
+    <fieldset className="field groupe-cases" aria-describedby={decrire(id, erreur, indice)}>
+      <legend className="legend">{legende}</legend>
+      {indice ? (
+        <p id={`${id}-indice`} className="field__hint">
+          {indice}
+        </p>
+      ) : null}
+      {children}
+      {erreur ? (
+        <p id={`${id}-erreur`} className="field__error">
+          {erreur}
+        </p>
+      ) : null}
+    </fieldset>
+  );
+}
+
 /** Message global d'un formulaire : succès (annonce polie) ou erreur (annonce immédiate). */
 export function MessageForm({ etat, id }: { etat: EtatForm; id: string }) {
   if (!etat.message) return null;

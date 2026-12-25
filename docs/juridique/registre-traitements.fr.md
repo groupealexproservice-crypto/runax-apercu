@@ -46,6 +46,9 @@
 | T22 | Profil de coureur et Académie                  | Contrat                                                                        | Non                         |
 | T23 | Challenges collectifs                          | Contrat                                                                        | Non                         |
 | T24 | Services connectés (essai seulement)           | Contrat                                                                        | Non                         |
+| T25 | Partenaires d'un challenge et leurs codes      | Contrat ; intérêt légitime pour les totaux                                     | Non                         |
+| T26 | Tirages au sort                                | Intérêt légitime (essais) ; contrat (concours)                                 | Non                         |
+| T27 | Demandes de partenariat                        | Consentement                                                                   | Non                         |
 
 ## 3. Fiches
 
@@ -278,15 +281,15 @@
 
 ### T23 — Challenges collectifs
 
-| Rubrique             | Contenu                                                                                                                                                                                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Finalité             | Additionner les distances des personnes inscrites pour atteindre un objectif commun, et dire à chacune si sa semaine est validée                                                                                                                                                     |
-| Données              | Inscription et départ (dates, version et langue du règlement lu) ; pour chaque sortie de la période : distance comptée ou raison de l'exclusion ; semaines validées, figées à leur clôture. Les sorties privées comptent dans la somme, sans nom ni tracé ; celles de Strava, jamais |
-| Destinataires        | La personne, pour ses propres lignes. Public : des sommes seulement, à partir de 5 participants. Équipe : les mêmes sommes sans ce seuil, le nombre de départs et le nombre de sorties écartées par raison, sans aucun nom                                                           |
-| Limites              | Adresse confirmée pour s'inscrire ; 60 gestes par heure ; ni classement, ni lot, ni tirage                                                                                                                                                                                           |
-| Décision automatisée | Une sortie est comptée ou écartée par les règles publiées ; la raison est montrée à la personne, qui peut corriger sa sortie. Aucun effet hors du challenge                                                                                                                          |
-| Durée                | Tant que le compte existe. Au départ ou à la suppression du compte, les kilomètres des semaines ouvertes quittent le total ; ceux des semaines closes restent dans une somme qui ne désigne personne                                                                                 |
-| Code                 | `lib/domain/campagnes.ts`, `lib/domain/contributions.ts`, `lib/serveur/campagnes.ts`, `lib/serveur/contributions.ts` ; tests : `tests/partages/campagnes-serveur.ts`                                                                                                                 |
+| Rubrique             | Contenu                                                                                                                                                                                                                                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité             | Additionner les distances des personnes inscrites pour atteindre un objectif commun, et dire à chacune si sa semaine est validée                                                                                                                                                                                           |
+| Données              | Inscription et départ (dates, version et langue du règlement lu) ; pour chaque sortie de la période : distance comptée ou raison de l'exclusion ; semaines validées, figées à leur clôture. Les sorties privées comptent dans la somme, sans nom ni tracé ; celles de Strava, jamais                                       |
+| Destinataires        | La personne, pour ses propres lignes. Public : des sommes seulement, à partir de 5 participants. Équipe : les mêmes sommes sans ce seuil, le nombre de départs et le nombre de sorties écartées par raison, sans aucun nom, sauf le pseudo des personnes sorties à un tirage (T26). Marque qui soutient le challenge : T25 |
+| Limites              | Adresse confirmée pour s'inscrire ; 60 gestes par heure ; aucun classement ; lots et tirages : T26                                                                                                                                                                                                                         |
+| Décision automatisée | Une sortie est comptée ou écartée par les règles publiées ; la raison est montrée à la personne, qui peut corriger sa sortie. Aucun effet hors du challenge                                                                                                                                                                |
+| Durée                | Tant que le compte existe. Au départ ou à la suppression du compte, les kilomètres des semaines ouvertes quittent le total ; ceux des semaines closes restent dans une somme qui ne désigne personne                                                                                                                       |
+| Code                 | `lib/domain/campagnes.ts`, `lib/domain/contributions.ts`, `lib/serveur/campagnes.ts`, `lib/serveur/contributions.ts` ; tests : `tests/partages/campagnes-serveur.ts`                                                                                                                                                       |
 
 ### T24 — Services connectés
 
@@ -299,6 +302,42 @@
 | Durée                         | La connexion et les sorties reçues : tant que le compte existe, ou jusqu'à ce que la personne les supprime. Le contenu d'un message : jusqu'à son traitement ; sa trace : 30 jours. L'identifiant d'une activité supprimée : tant que le compte existe, pour qu'elle ne revienne pas |
 | À faire avant un vrai service | Son approbation et ses conditions, jetons chiffrés, évaluation des facteurs relatifs à la vie privée, information de la personne avant la liaison                                                                                                                                    |
 | Code                          | `lib/domain/connecteurs.ts`, `lib/serveur/connexions.ts`, `lib/serveur/receptions.ts` ; tests : `tests/partages/connecteurs-serveur.ts` ; contrat : `docs/connecteurs.md`                                                                                                            |
+
+### T25 — Partenaires d'un challenge et leurs codes
+
+| Rubrique      | Contenu                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Nommer la marque qui soutient un challenge, donner ses codes aux personnes inscrites, et lui dire ce que devient son soutien, en totaux seulement                                                                                                                                                                                                                                                                                           |
+| Données       | Codes lus : lequel, par quel compte, à quelle date. Accès d'un compte à l'espace d'une marque : date, et personne de l'équipe qui l'a ouvert. De la marque : nom, site, textes, date et référence de l'accord signé, lots, codes, nombre d'utilisations qu'elle déclare                                                                                                                                                                     |
+| Destinataires | La personne, pour ses codes. Marque : des totaux, à partir de 5 personnes (inscriptions, personnes actives, sorties, kilomètres, semaines validées, codes lus) ; jamais un nom, un pseudo, une adresse, une sortie ni une donnée de santé. Équipe : le nombre de lectures d'un code, sans savoir de qui, et le pseudo des comptes qui ont accès à une marque. Public : la marque et son texte, une fois l'accord signé et le texte approuvé |
+| Limites       | Adresse confirmée pour ouvrir un accès ; accès fermés à la fin de l'accord ; 60 gestes par heure. Les visites de la page et les achats ne sont pas mesurés                                                                                                                                                                                                                                                                                  |
+| Durée         | Codes lus : tant que le compte existe. Accès : jusqu'à sa fermeture, la fin de l'accord ou la suppression du compte. Fiche d'une marque : `[À DÉCIDER : durée après la fin de l'accord]`                                                                                                                                                                                                                                                    |
+| Code          | `lib/domain/partenaires.ts`, `lib/serveur/partenaires.ts` ; tests : `tests/partages/partenaires-serveur.ts` ; règles : `docs/partenaires.md`                                                                                                                                                                                                                                                                                                |
+
+### T26 — Tirages au sort
+
+| Rubrique             | Contenu                                                                                                                                                                                                                                                                             |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| État                 | Aucun concours réel ne peut s'ouvrir sans un réglage du serveur et 6 validations écrites : avis juridique, règlement complet, territoires et âge, confirmation des lots, réclamations, renseignements personnels. L'équipe peut faire des essais, qui ne donnent aucun lot          |
+| Finalité             | Choisir au hasard qui reçoit un lot, et pouvoir prouver ensuite que le tirage n'a favorisé personne                                                                                                                                                                                 |
+| Personnes            | Personnes inscrites qui ont validé la semaine, d'un territoire admis ; ni l'équipe, ni un coach, ni un compte de la marque                                                                                                                                                          |
+| Données              | Par tirage : semaine, clé de l'ordre, nombre de personnes et empreinte de leur liste (la liste n'est pas gardée), règles appliquées, date, personne de l'équipe qui l'a fait. Par personne tirée : compte, rang, lot, étape, raison si elle est écartée, dernier jour pour répondre |
+| Destinataires        | Équipe : le pseudo des personnes tirées. Marque, membres et public : aucun nom. Le site ne prévient personne ; la personne lit ses tirages dans l'export de ses données                                                                                                             |
+| Décision automatisée | L'ordre est calculé au hasard ; une personne de l'équipe vérifie chaque personne tirée avant toute suite. `[À CONFIRMER : information et recours à prévoir (Loi 25, art. 12.1 ; RGPD, art. 22)]`                                                                                    |
+| Durée                | Essai : 30 jours. Tirage réel : `[À DÉCIDER avec un juriste avant le premier concours]`. À la suppression du compte, sa place reste, sans lien avec la personne                                                                                                                     |
+| Code                 | `lib/domain/concours.ts`, `lib/serveur/concours.ts`, `lib/serveur/tirage.ts` ; tests : `tests/partages/concours-serveur.ts` ; formule : `docs/partenaires.md`                                                                                                                       |
+
+### T27 — Demandes de partenariat
+
+| Rubrique      | Contenu                                                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Étudier la demande d'une marque et y répondre                                                                          |
+| Personnes     | Personnes qui écrivent pour une entreprise, sans compte                                                                |
+| Données       | Entreprise, nom, adresse courriel, message, langue, version de l'accord lu, date, état (nouvelle ou traitée)           |
+| Destinataires | L'équipe seulement. Le site n'envoie aucun courriel                                                                    |
+| Limites       | Accord exprès, case décochée au départ (annexe B) ; 5 demandes par heure et par adresse IP, 40 par heure en tout (T13) |
+| Durée         | 12 mois après la réception, ou moins si la personne demande la suppression                                             |
+| Code          | `lib/serveur/partenaires.ts`, `lib/actions/partenaires.ts`, `components/partenaires/FormulaireDemande.tsx`             |
 
 ## 4. Traitements faits sur l'appareil, sans donnée reçue par BENEX ATHLETIC
 
@@ -334,6 +373,8 @@ Aucun contrat n'est signé et aucun compte n'est créé à ce jour.
 - Comptes inactifs : aucune purge aujourd'hui ; décider s'il en faut une, avec quel délai et quel préavis.
 - Coaching : durée des affectations terminées, des programmes archivés et des messages d'un suivi terminé.
 - Second facteur : chiffrer le secret de l'application d'authentification avec une clé gardée hors de la base.
+- Partenaires : durée de la fiche d'une marque après la fin de son accord, et clause de confidentialité dans cet accord.
+- Tirages réels : durée, information des personnes et recours, à décider avant le premier concours (T26).
 - EFVP : un brouillon existe (`efvp.fr.md`, `pia.en.md`) ; à compléter et faire relire avant l'ouverture.
 - Textes des accords : à relire ; tout changement crée une nouvelle version et redemande l'accord. Le texte de
   l'avertissement du coaching dit « Je reste seul juge de mon effort » : à rendre épicène (« Je reste juge de mon
@@ -360,6 +401,8 @@ Aucun contrat n'est signé et aucun compte n'est créé à ce jour.
 - Notifications de vos clubs (nature et date, sans texte) : 90 jours après leur création.
 - Réponses aux sorties d’un club (oui, peut-être ou non) : 90 jours après la sortie.
 - Invitations à un club (empreinte du lien seulement) : jusqu’à leur échéance, 30 jours au plus.
+- Demandes de partenariat reçues par le formulaire (entreprise, nom, adresse courriel et message) : 12 mois après leur réception, ou moins si la personne demande leur suppression.
+- Essais de tirage au sort faits par l’équipe, sans aucun lot remis : 30 jours après l’essai.
 - Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.
 - Copies de sauvegarde chiffrées : 30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées.
 
@@ -380,3 +423,10 @@ anglais n'est présenté que si l'anglais est servi ; il reste à relire par le 
 **Bilans de récupération et alertes de santé** (type `recuperation`, version 2026-12-24)
 
 > J’accepte que BENEX ATHLETIC garde mes bilans de récupération (fatigue, durée et qualité du sommeil, note) et en tire des alertes de santé, avec mes séances et avec des mots comme « douleur » ou « blessure » dans le ressenti ou les notes de mes sorties. Ce sont des données de santé. Si un coach me suit, il en voit seulement la durée moyenne de mon sommeil et ces alertes, jamais mes réponses ni mes notes. Quand il confirme une alerte, un message automatique la cite dans notre conversation, que l’équipe peut aussi ouvrir. Ni les autres membres ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Ces alertes ne sont pas un diagnostic. Je peux retirer cet accord à tout moment : mes bilans, ces alertes et les messages automatiques qui les citent sont alors effacés.
+
+**Demande de partenariat** (version 2026-12-24)
+
+> J’accepte que BENEX ATHLETIC garde ces informations pour étudier ma demande et y répondre. Seule l’équipe les lit, elles ne servent à aucune publicité, et elles sont effacées au plus tard 12 mois après leur réception. Je peux demander leur suppression à tout moment.
+
+Ce dernier texte vient de `lib/domain/partenaires.ts` : la personne qui écrit pour une marque n'a pas de compte, et la version
+qu'elle a lue est gardée avec sa demande (T27).

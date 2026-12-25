@@ -209,6 +209,10 @@
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
+/* Les gestes d'une ligne se rangent ensemble à droite, à la même place d'une ligne à l'autre. */
+.liste-gestion > li > :first-child {
+  margin-right: auto;
+}
 .liste-gestion p + p {
   margin-top: var(--sp-2);
 }
@@ -225,6 +229,9 @@
 }
 .liste-gestion .signalement .form + .form {
   margin-top: var(--sp-5);
+}
+.liste-gestion .signalement .form + .signalement {
+  margin-top: var(--sp-4);
 }
 .champs-cote-a-cote {
   display: grid;

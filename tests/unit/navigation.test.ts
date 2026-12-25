@@ -15,6 +15,7 @@ const ROUTES_DEDIEES = new Set([
   '/communaute',
   '/clubs',
   '/challenges',
+  '/partenaires',
   '/plan-du-site',
   '/espaces',
   '/espaces/athlete',

@@ -3,7 +3,7 @@
  * espace. Même type dans les deux langues ; tests/unit/langues.test.ts vérifie la même forme et les mêmes marques. Titre,
  * accroche et description d'un challenge sont écrits par l'équipe dans chaque langue ; les phrases du règlement viennent
  * de ses paramètres (lib/domain/campagnes.ts) ; les réponses des actions sont dans messages/*.json (« campaigns »). Aucun
- * nom, aucun rang, aucun lot. Traduction à relire (docs/a-confirmer.md, point 7).
+ * nom, aucun rang. Marques, codes et lots : ./partenaires.ts. Traduction à relire (docs/a-confirmer.md, point 7).
  */
 import type { PhaseCampagne } from '@/lib/domain/campagnes';
 import type { RaisonExclusion } from '@/lib/domain/contributions';

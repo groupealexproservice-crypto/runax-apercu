@@ -20,32 +20,35 @@
 
 ## 2. Overview
 
-| No. | Processing activity                 | Main legal basis (GDPR)                                               | Sensitive data                |
-| --- | ----------------------------------- | --------------------------------------------------------------------- | ----------------------------- |
-| T1  | Accounts and sign-in                | Contract (6(1)(b))                                                    | No                            |
-| T2  | Minimum age check                   | Legal obligation (6(1)(c); Art. 8)                                    | No (date not kept)            |
-| T3  | Sign-in sessions                    | Contract                                                              | No                            |
-| T4  | Account emails                      | Contract; legal obligation (moderation notice); consent (club notice) | No                            |
-| T5  | Training log                        | Contract                                                              | No                            |
-| T6  | Saved plans                         | Contract                                                              | No                            |
-| T7  | Heart rate                          | Explicit consent (9(2)(a))                                            | **Yes: health data**          |
-| T8  | Record of consents                  | Legal obligation (7(1))                                               | No                            |
-| T9  | Community                           | Contract                                                              | No                            |
-| T10 | Reports and moderation              | Legal obligation; legitimate interest (6(1)(f))                       | No                            |
-| T11 | Team log and deletion log           | Legal obligation (5(2): accountability)                               | No                            |
-| T12 | Coaching                            | Contract                                                              | No                            |
-| T13 | Attempt limits                      | Legitimate interest (security, Art. 32)                               | No                            |
-| T14 | Backups and restore                 | Legitimate interest; security obligation (Art. 32)                    | Depending on database content |
-| T15 | Requests received (contact, rights) | Legitimate interest; legal obligation                                 | Depending on the request      |
-| T16 | Privacy incident notices            | Legal obligation (6(1)(c); Art. 34)                                   | No                            |
-| T17 | Athlete–coach messages              | Contract; legitimate interest for the log (6(1)(f))                   | No                            |
-| T18 | Recovery check-ins and alerts       | Explicit consent (9(2)(a))                                            | **Yes: health data**          |
-| T19 | Training load and reminders         | Contract                                                              | No                            |
-| T20 | Clubs, challenges and events        | Contract                                                              | No                            |
-| T21 | Second factor                       | Contract; security obligation (Art. 32)                               | No                            |
-| T22 | Runner profile and Academy          | Contract                                                              | No                            |
-| T23 | Group challenges                    | Contract                                                              | No                            |
-| T24 | Connected services (test only)      | Contract                                                              | No                            |
+| No. | Processing activity                     | Main legal basis (GDPR)                                               | Sensitive data                |
+| --- | --------------------------------------- | --------------------------------------------------------------------- | ----------------------------- |
+| T1  | Accounts and sign-in                    | Contract (6(1)(b))                                                    | No                            |
+| T2  | Minimum age check                       | Legal obligation (6(1)(c); Art. 8)                                    | No (date not kept)            |
+| T3  | Sign-in sessions                        | Contract                                                              | No                            |
+| T4  | Account emails                          | Contract; legal obligation (moderation notice); consent (club notice) | No                            |
+| T5  | Training log                            | Contract                                                              | No                            |
+| T6  | Saved plans                             | Contract                                                              | No                            |
+| T7  | Heart rate                              | Explicit consent (9(2)(a))                                            | **Yes: health data**          |
+| T8  | Record of consents                      | Legal obligation (7(1))                                               | No                            |
+| T9  | Community                               | Contract                                                              | No                            |
+| T10 | Reports and moderation                  | Legal obligation; legitimate interest (6(1)(f))                       | No                            |
+| T11 | Team log and deletion log               | Legal obligation (5(2): accountability)                               | No                            |
+| T12 | Coaching                                | Contract                                                              | No                            |
+| T13 | Attempt limits                          | Legitimate interest (security, Art. 32)                               | No                            |
+| T14 | Backups and restore                     | Legitimate interest; security obligation (Art. 32)                    | Depending on database content |
+| T15 | Requests received (contact, rights)     | Legitimate interest; legal obligation                                 | Depending on the request      |
+| T16 | Privacy incident notices                | Legal obligation (6(1)(c); Art. 34)                                   | No                            |
+| T17 | Athlete–coach messages                  | Contract; legitimate interest for the log (6(1)(f))                   | No                            |
+| T18 | Recovery check-ins and alerts           | Explicit consent (9(2)(a))                                            | **Yes: health data**          |
+| T19 | Training load and reminders             | Contract                                                              | No                            |
+| T20 | Clubs, challenges and events            | Contract                                                              | No                            |
+| T21 | Second factor                           | Contract; security obligation (Art. 32)                               | No                            |
+| T22 | Runner profile and Academy              | Contract                                                              | No                            |
+| T23 | Group challenges                        | Contract                                                              | No                            |
+| T24 | Connected services (test only)          | Contract                                                              | No                            |
+| T25 | Partners of a challenge and their codes | Contract; legitimate interest for the totals                          | No                            |
+| T26 | Draws                                   | Legitimate interest (trials); contract (contests)                     | No                            |
+| T27 | Partnership requests                    | Consent                                                               | No                            |
 
 ## 3. Records
 
@@ -278,15 +281,15 @@
 
 ### T23 — Group challenges
 
-| Heading            | Content                                                                                                                                                                                                                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose            | Add up the distances of the people taking part to reach a shared goal, and tell each of them whether their week is complete                                                                                                                                                           |
-| Data               | Joining and leaving (dates, version and language of the rules read); for each activity in the period: distance counted or reason for exclusion; completed weeks, fixed when the week closes. Private activities count in the sum, without names or routes; those from Strava never do |
-| Recipients         | The person, for their own lines. Public: sums only, from 5 participants. Team: the same sums without this threshold, the number of people who left and the number of activities set aside by reason, without any name                                                                 |
-| Limits             | Confirmed address to join; 60 actions per hour; no ranking, no prize, no draw                                                                                                                                                                                                         |
-| Automated decision | An activity is counted or set aside by the published rules; the reason is shown to the person, who can correct the activity. No effect outside the challenge                                                                                                                          |
-| Retention          | As long as the account exists. When the person leaves or deletes the account, the kilometres of open weeks leave the total; those of closed weeks stay in a sum that points to no one                                                                                                 |
-| Code               | `lib/domain/campagnes.ts`, `lib/domain/contributions.ts`, `lib/serveur/campagnes.ts`, `lib/serveur/contributions.ts`; tests: `tests/partages/campagnes-serveur.ts`                                                                                                                    |
+| Heading            | Content                                                                                                                                                                                                                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose            | Add up the distances of the people taking part to reach a shared goal, and tell each of them whether their week is complete                                                                                                                                                                              |
+| Data               | Joining and leaving (dates, version and language of the rules read); for each activity in the period: distance counted or reason for exclusion; completed weeks, fixed when the week closes. Private activities count in the sum, without names or routes; those from Strava never do                    |
+| Recipients         | The person, for their own lines. Public: sums only, from 5 participants. Team: the same sums without this threshold, the number of people who left and the number of activities set aside by reason, without any name, except the username of people drawn (T26). Brand that supports the challenge: T25 |
+| Limits             | Confirmed address to join; 60 actions per hour; no ranking; prizes and draws: T26                                                                                                                                                                                                                        |
+| Automated decision | An activity is counted or set aside by the published rules; the reason is shown to the person, who can correct the activity. No effect outside the challenge                                                                                                                                             |
+| Retention          | As long as the account exists. When the person leaves or deletes the account, the kilometres of open weeks leave the total; those of closed weeks stay in a sum that points to no one                                                                                                                    |
+| Code               | `lib/domain/campagnes.ts`, `lib/domain/contributions.ts`, `lib/serveur/campagnes.ts`, `lib/serveur/contributions.ts`; tests: `tests/partages/campagnes-serveur.ts`                                                                                                                                       |
 
 ### T24 — Connected services
 
@@ -299,6 +302,42 @@
 | Retention             | The connection and the activities received: as long as the account exists, or until the person deletes them. The content of a message: until it is processed; its trace: 30 days. The identifier of a deleted activity: as long as the account exists, so that it does not come back |
 | Before a real service | Its approval and terms, encrypted tokens, privacy impact assessment, informing the person before linking                                                                                                                                                                             |
 | Code                  | `lib/domain/connecteurs.ts`, `lib/serveur/connexions.ts`, `lib/serveur/receptions.ts`; tests: `tests/partages/connecteurs-serveur.ts`; contract: `docs/connecteurs.md`                                                                                                               |
+
+### T25 — Partners of a challenge and their codes
+
+| Heading    | Content                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Name the brand that supports a challenge, give its codes to the people who joined, and tell it what its support becomes, in totals only                                                                                                                                                                                                                                                                                     |
+| Data       | Codes read: which one, by which account, when. An account's access to a brand's space: date, and team member who opened it. From the brand: name, website, texts, date and reference of the signed agreement, prizes, codes, number of uses it reports                                                                                                                                                                      |
+| Recipients | The person, for their codes. Brand: totals, from 5 people (sign-ups, active people, activities, kilometres, completed weeks, codes read); never a name, a username, an address, an activity or health data. Team: how many times a code was read, without knowing by whom, and the username of the accounts that have access to a brand. Public: the brand and its text, once the agreement is signed and the text approved |
+| Limits     | Confirmed address to open an access; accesses closed when the agreement ends; 60 actions per hour. Page visits and purchases are not measured                                                                                                                                                                                                                                                                               |
+| Retention  | Codes read: as long as the account exists. Access: until it is closed, the agreement ends or the account is deleted. A brand's file: `[TO BE DECIDED: how long after the agreement ends]`                                                                                                                                                                                                                                   |
+| Code       | `lib/domain/partenaires.ts`, `lib/serveur/partenaires.ts`; tests: `tests/partages/partenaires-serveur.ts`; rules: `docs/partenaires.md`                                                                                                                                                                                                                                                                                     |
+
+### T26 — Draws
+
+| Heading            | Content                                                                                                                                                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status             | No real contest can open without a server setting and 6 written validations: legal opinion, full rules, territories and age, confirmation of the prizes, complaints, personal information. The team can run trials, which give no prize |
+| Purpose            | Choose at random who receives a prize, and be able to prove afterwards that the draw favoured nobody                                                                                                                                    |
+| People             | People who joined and completed the week, from an admitted territory; not the team, not a coach, not an account of the brand                                                                                                            |
+| Data               | Per draw: week, key of the order, number of people and hash of their list (the list is not kept), rules applied, date, team member who ran it. Per person drawn: account, rank, prize, step, reason if set aside, last day to answer    |
+| Recipients         | Team: the username of the people drawn. Brand, members and public: no name. The site notifies nobody; the person reads their draws in the export of their data                                                                          |
+| Automated decision | The order is computed at random; a person on the team checks each person drawn before anything follows. `[TO BE CONFIRMED: information and recourse to provide (Law 25, s. 12.1; GDPR, Art. 22)]`                                       |
+| Retention          | Trial: 30 days. Real draw: `[TO BE DECIDED with a lawyer before the first contest]`. When the account is deleted, its place stays, with no link to the person                                                                           |
+| Code               | `lib/domain/concours.ts`, `lib/serveur/concours.ts`, `lib/serveur/tirage.ts`; tests: `tests/partages/concours-serveur.ts`; formula: `docs/partenaires.md`                                                                               |
+
+### T27 — Partnership requests
+
+| Heading    | Content                                                                                                              |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Study a brand's request and reply to it                                                                              |
+| People     | People who write for a company, without an account                                                                   |
+| Data       | Company, name, email address, message, language, version of the agreement read, date, state (new or handled)         |
+| Recipients | The team only. The site sends no email                                                                               |
+| Limits     | Express agreement, box unticked at first (annex B); 5 requests per hour and per IP address, 40 per hour in all (T13) |
+| Retention  | 12 months after it is received, or less if the person asks for deletion                                              |
+| Code       | `lib/serveur/partenaires.ts`, `lib/actions/partenaires.ts`, `components/partenaires/FormulaireDemande.tsx`           |
 
 ## 4. Processing done on the device, with no data received by BENEX ATHLETIC
 
@@ -334,6 +373,8 @@ No contract is signed and no account has been created to date.
 - Inactive accounts: no purge today; decide whether one is needed, with what delay and notice.
 - Coaching: retention of ended assignments, archived programmes and messages from ended coaching.
 - Second factor: encrypt the authenticator app secret with a key kept outside the database.
+- Partners: how long a brand's file is kept after its agreement ends, and a confidentiality clause in that agreement.
+- Real draws: retention, information given to people and recourse, to be decided before the first contest (T26).
 - PIA: a draft exists (`pia.en.md`, `efvp.fr.md`); to be completed and reviewed before opening.
 - Consent texts: to be reviewed; any change creates a new version and asks for consent again. The coaching notice
   says "Je reste seul juge de mon effort" (grammatically masculine in French): to be made gender-neutral ("Je reste
@@ -360,6 +401,8 @@ No contract is signed and no account has been created to date.
 - Notifications from your clubs (type and date, without text): 90 days after they are created.
 - Answers to a club’s runs (yes, maybe or no): 90 days after the run.
 - Club invitations (hash of the link only): until they expire, 30 days at most.
+- Partnership requests received through the form (company, name, email address and message): 12 months after they are received, or less if the person asks for them to be deleted.
+- Trial draws made by the team, with no prize given: 30 days after the trial.
 - Cookie choice, in your browser: 6 months, then asked again.
 - Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.
 
@@ -385,3 +428,10 @@ English text is shown only if English is served; it remains to be reviewed by th
 **Recovery check-ins and health alerts** (type `recuperation`, version 2026-12-24)
 
 > I agree that BENEX ATHLETIC keeps my recovery check-ins (fatigue, sleep duration and quality, note) and derives health alerts from them, together with my sessions and with French words such as “douleur” (pain) or “blessure” (injury) in the “How it felt” or “Notes” fields of my runs. This is health data. If a coach follows me, all they see of it is my average sleep duration and these alerts, never my answers or my notes. When they confirm an alert, an automatic message quotes it in our conversation, which the team can also open. Neither other members nor the assistant see them, and they serve no other purpose. These alerts are not a diagnosis. I can withdraw this consent at any time: my check-ins, these alerts and the automatic messages that mention them are then erased.
+
+**Partnership request** (version 2026-12-24)
+
+> I agree that BENEX ATHLETIC keeps this information to study my request and reply to it. Only the team reads it, it is not used for any advertising, and it is erased at the latest 12 months after it is received. I can ask for it to be deleted at any time.
+
+This last text comes from `lib/domain/partenaires.ts`: the person who writes for a brand has no account, and the version they
+read is kept with their request (T27).

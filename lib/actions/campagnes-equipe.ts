@@ -5,7 +5,6 @@ import { redirect } from 'next/navigation';
 import { validerCampagne, validerReglement, type SaisieCampagne } from '@/lib/domain/campagnes';
 import { formaterKm } from '@/lib/domain/formats';
 import { SPORTS_SORTIE, TERRAINS_SORTIE } from '@/lib/domain/sorties';
-import { MARQUE } from '@/lib/ecosysteme/marque';
 import {
   archiverCampagne,
   cloreSemaine,
@@ -17,12 +16,10 @@ import {
   reconcilierCampagne,
   supprimerBrouillon,
 } from '@/lib/serveur/campagnes';
-import { ErreurMetier } from '@/lib/serveur/erreurs';
-import { usagerCourant, vueDe } from '@/lib/serveur/vue';
+import { equipe, GESTE_INCONNU, MESSAGE_EQUIPE, refus } from './aides-equipe';
 import { caseCochee, erreursPar, MESSAGE_CORRIGER, texteDe, valeursDe, type EtatForm } from './formulaire';
 
 /** Gestes de l'équipe sur les challenges collectifs (/administration/challenges). Pages et réponses en français. */
-const MESSAGE_EQUIPE = `Action réservée à l’équipe ${MARQUE}.`;
 const LISTE = '/administration/challenges';
 
 const CHAMPS = [
@@ -39,21 +36,11 @@ const CHAMPS = [
   'objectifKm',
 ] as const satisfies readonly (keyof SaisieCampagne)[];
 
-async function equipe() {
-  const usager = await usagerCourant();
-  return usager?.estAdmin ? vueDe(usager) : null;
-}
-
 function rafraichir(campagneId?: string): void {
   revalidatePath(LISTE);
   if (campagneId) revalidatePath(`${LISTE}/${campagneId}`);
   // Le catalogue, la page et le règlement de chaque challenge.
   revalidatePath('/challenges', 'layout');
-}
-
-function refus(erreur: unknown, valeurs?: Record<string, string>): EtatForm {
-  if (erreur instanceof ErreurMetier) return { message: erreur.message, ...(valeurs ? { valeurs } : {}) };
-  throw erreur;
 }
 
 /** Crée un brouillon, ou corrige un challenge si son identifiant est donné. */
@@ -174,7 +161,7 @@ export async function gererChallenge(_etat: EtatForm, formData: FormData): Promi
         suite = `${LISTE}?avis=supprime`;
         break;
       default:
-        return { message: 'Geste inconnu.' };
+        return { message: GESTE_INCONNU };
     }
   } catch (erreur) {
     return refus(erreur);

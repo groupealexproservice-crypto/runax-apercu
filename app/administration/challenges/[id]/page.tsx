@@ -66,6 +66,9 @@ export default async function Page({
               {brouillon ? 'Voir la page, ouverte à l’équipe seulement' : 'Voir la page publique'}
             </Link>
           </p>
+          <p>
+            <Link href={`/administration/challenges/${challenge.id}/concours`}>Lots et tirages</Link>
+          </p>
           {challenge.publieeLe ? (
             <p className="small">Publié le {jourDuChallenge(challenge.publieeLe, challenge, 'fr')}.</p>
           ) : null}

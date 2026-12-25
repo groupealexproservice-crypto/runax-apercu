@@ -568,7 +568,7 @@ legend {
 /* Faits en grille (palmarès, chiffres clés) */
 .facts {
   display: grid;
-  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
   background: var(--line);
   border: 1px solid var(--line);
@@ -597,11 +597,19 @@ legend {
   text-transform: uppercase;
   line-height: 1.05;
 }
+/* Une dernière ligne incomplète : le dernier fait la remplit, sans case vide. */
+@media (min-width: 641px) {
+  .facts > div:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+  }
+  .facts > div:last-child:nth-child(3n + 2) {
+    grid-column: span 2;
+  }
+}
 @media (max-width: 640px) {
   .facts {
-    grid-template-columns: repeat(min(var(--cols, 3), 2), minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* Un nombre impair de faits : le dernier prend la ligne, sans case vide. */
   .facts > div:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }

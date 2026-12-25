@@ -23,6 +23,7 @@ import { calculFictif, hacherMotDePasse, verifierMotDePasse } from './mots-de-pa
 import type { AvisIncidentStocke, LangueCourriel, SessionStockee, UsagerStocke } from './modele';
 import { quitterClubsAvantSuppression, retirerSocialDe } from './social';
 import { campagnesPourExport } from './campagnes';
+import { partenairesPourExport } from './partenaires';
 import { recompter, verrouillerChallengesDe } from './contributions';
 
 export interface ProfilComplet {
@@ -476,6 +477,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       communaute: await socialExporte(d, usagerId),
       vieDesClubs: await vieDesClubsExportee(d, usagerId),
       challengesCollectifs: await campagnesPourExport(d, usagerId),
+      partenaires: await partenairesPourExport(d, usagerId),
       connexions: await connexionsPourExport(d, usagerId),
       pilotage: {
         syntheses: (await d.synthesesHebdo.deUsager(usagerId)).map((s) => ({

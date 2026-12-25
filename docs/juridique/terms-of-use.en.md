@@ -117,10 +117,17 @@ No payment is requested today, and no card is stored.
 - A group challenge is run by the BENEX ATHLETIC team. Its rules, dated and numbered, are published on its page and add to
   these terms; a new version applies only to activities still to come. Taking part is free, and everyone remains the
   judge of their own effort.
+- A brand may support a challenge: its page names it, with the mention of a commercial partnership. A code is offered by the
+  brand, under the conditions written next to it. A prize can only be won if the challenge page announces a contest and its
+  rules; one chance per person and per draw, whatever the distance run. A sample challenge gives nothing to win.
 - When the person responsible leaves or deletes their account, the club passes to the member with the highest role, then to
   the longest-standing one; with no other member, it is deleted. The runs a person proposed to a club stay with it; their
   posts, invitations and replies leave with them. Challenges and events open to everyone go with the account of the person who
   created them.
+
+> **Note for the lawyer**: no real contest can open today; it takes a server setting and the written validations listed in
+> `docs/partenaires.md`. Say which rules apply to contests in each territory, who can take part, whether a minor can read a
+> code, and what the full rules must contain.
 
 > **Note for the lawyer**: an event brings people together in person, and a member may be 13 or 14. The site does not keep
 > the date of birth, so it cannot reserve events for adults. Clarify BENEX ATHLETIC's liability for an event or a club run

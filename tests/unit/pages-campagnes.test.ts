@@ -5,6 +5,7 @@ import type { EtatForm } from '@/lib/actions/formulaire';
 import { REGLES_PAR_DEFAUT, SEUIL_PUBLIC } from '@/lib/domain/campagnes';
 import type { Locale } from '@/lib/i18n/locales';
 import type { CarteCampagne, MaCampagne, MaParticipation, PageCampagne } from '@/lib/serveur/campagnes';
+import type { PartenairesDuChallenge } from '@/lib/serveur/partenaires';
 import { fil, liens, textes, verifierAnglais } from '../partages/pages-rendues';
 
 /**
@@ -26,6 +27,8 @@ const etat = vi.hoisted(() => ({
   catalogue: [] as CarteCampagne[],
   page: null as PageCampagne | null,
   miennes: [] as MaCampagne[],
+  soutiens: { partenaires: [], avantages: [], lots: [], regles: null } as PartenairesDuChallenge,
+  soutiensLus: [] as unknown[][],
 }));
 
 vi.mock('server-only', () => ({}));
@@ -59,7 +62,14 @@ vi.mock('@/lib/serveur/campagnes', () => ({
   campagneParAdresse: async (slug: string) => (etat.page?.slug === slug ? etat.page : null),
   mesCampagnes: async () => etat.miennes,
 }));
+vi.mock('@/lib/serveur/partenaires', () => ({
+  partenairesDuChallenge: async (...parametres: unknown[]) => {
+    etat.soutiensLus.push(parametres);
+    return etat.soutiens;
+  },
+}));
 vi.mock('@/lib/actions/campagnes', () => ({ participerAuChallenge: async () => ({}) }));
+vi.mock('@/lib/actions/partenaires', () => ({ lireMonCode: async () => ({}) }));
 // Le vrai composant lit le nonce de la requête ; ici, seul compte ce qu'il écrit.
 vi.mock('@/components/seo/DonneesStructurees', async () => {
   const { serialiserJsonLd } = await import('@/lib/donnees-structurees');
@@ -173,6 +183,8 @@ const rendreCatalogue = (langue: Locale = 'fr', filtre?: string) =>
 beforeEach(() => {
   etat.langue = 'fr';
   etat.formulaire = {};
+  etat.soutiens = { partenaires: [], avantages: [], lots: [], regles: null };
+  etat.soutiensLus = [];
   etat.compte = null;
   etat.catalogue = [CARTE];
   etat.page = PAGE;
@@ -391,6 +403,48 @@ describe('page d’un challenge collectif', () => {
     expect(html).not.toContain('<form');
     expect(html).not.toContain('application/ld+json');
     expect((await challenge.generateMetadata({ params })).robots).toEqual({ index: false, follow: false });
+  });
+
+  it('sans partenaire, aucun lot n’est annoncé ; avec eux, la question suit ce que la page montre', async () => {
+    etat.page = PAGE;
+    etat.compte = MEMBRE;
+    const sans = await rendreChallenge();
+    expect(etat.soutiensLus).toEqual([['c1', { usagerId: 'ana', estAdmin: false }]]);
+    expect(sans).not.toContain('id="soutiens-titre"');
+    expect(textes(sans)).toContain('Non. Ce challenge n’a ni lot, ni tirage, ni classement.');
+
+    etat.soutiens = {
+      partenaires: [
+        { id: 'm1', nom: 'MARQUE-1', site: null, demonstration: false, texteFr: 'TEXTE-FR', texteEn: 'TEXTE-EN' },
+      ],
+      avantages: [],
+      lots: [
+        {
+          id: 'l1',
+          marque: 'MARQUE-1',
+          semaine: 1,
+          titreFr: 'LOT-FR',
+          titreEn: 'LOT-EN',
+          detailsFr: '',
+          detailsEn: '',
+          quantite: 1,
+          valeurCents: null,
+        },
+      ],
+      regles: { exclusion: 'une-fois', semainesFinal: 1, delaiReponseJours: 14, territoires: ['CA-QC'] },
+    };
+    const avec = await rendreChallenge('en');
+    verifierAnglais(avec);
+    expect(textes(avec)).toContain('Yes, by draw. The prizes and their rules are on this page.');
+    expect(textes(avec).join(' ')).toContain('territories when they signed up: Canada — Quebec.');
+    // Le partenaire se lit après ce que la personne a à faire, et avant le règlement.
+    const rang = (id: string) => avec.indexOf(`id="${id}"`);
+    expect(rang('etapes-titre')).toBeLessThan(rang('soutiens-titre'));
+    expect(rang('lots-titre')).toBeLessThan(rang('reglement-titre'));
+
+    etat.page = { ...PAGE, demonstration: true };
+    const exemple = await rendreChallenge();
+    expect(textes(exemple)).toContain('Non. Les lots affichés sont des exemples : il n’y a rien à gagner.');
   });
 
   it('une adresse inconnue répond « introuvable »', async () => {

@@ -55,6 +55,7 @@
       "tools": "Outils",
       "import": "Importer une sortie",
       "challenges": "Challenges collectifs",
+      "partners": "Partenaires",
       "coach": "Athlète et coach",
       "montreal": "Sortie gratuite à Montréal",
       "faq": "Questions fréquentes",
@@ -679,5 +680,20 @@
     "removedWithRuns": "Accès retiré, et sorties supprimées de votre journal.",
     "closed": "Cette connexion n’est pas ouverte.",
     "rateLimited": "Trop de changements en peu de temps. Réessayez dans une heure."
+  },
+  "partners": {
+    "notFound": "Cette offre n’est plus disponible : rouvrez la page.",
+    "codeNeedsEnrolment": "Rejoignez le challenge pour lire ce code.",
+    "codeNeedsRun": "Ce code s’ouvre dès qu’une de vos sorties compte pour le challenge.",
+    "codeNotOpen": "Ce code n’est pas encore ouvert : sa date est indiquée à côté.",
+    "codeOver": "Ce code n’est plus valable.",
+    "codeShown": "Voici votre code.",
+    "usesInvalid": "Écrivez un nombre entier, de 0 à 1 000 000.",
+    "usesSaved": "Nombre enregistré.",
+    "confirmed": "C’est confirmé : l’équipe le voit.",
+    "unconfirmed": "La confirmation est retirée.",
+    "rateLimited": "Trop de changements en peu de temps. Réessayez dans une heure.",
+    "requestLimited": "Trop de demandes sont parties de cette connexion. Réessayez dans une heure.",
+    "requestSent": "Votre demande est enregistrée. L’équipe la lira et vous répondra à l’adresse indiquée."
   }
 }

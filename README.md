@@ -32,6 +32,7 @@ cours, vidéothèque, plans d'exemple, outils de calcul, repères santé, journa
 | Performance, bilans, alertes, rappels                                         | Calculs sur le journal de la personne ; repères indicatifs, aucune décision automatique. Bilans et alertes de santé **seulement avec un accord exprès**, effacés à son retrait                                                                                                                                                    |
 | Coach et athlète                                                              | Suivi accepté par l'athlète, programmes publiés, messages entre les deux (l'équipe peut les ouvrir ; chaque ouverture est inscrite au journal), proposition d'allure à accepter                                                                                                                                                   |
 | Abonnements entre membres, clubs, challenges, événements                      | Classements sur les sorties partagées seulement ; signalés et modérés comme une sortie ; hors indexation. **Aperçu, non ouverts**                                                                                                                                                                                                 |
+| Challenges collectifs, partenaires et tirages                                 | Total du groupe, semaines, règlement versionné ; marques à l'accord signé, codes et tirages d'essai. **Aucun partenaire, aucun concours réel**                                                                                                                                                                                    |
 | Application installable depuis le navigateur                                  | Manifeste, icônes, page hors ligne ; **aucune page gardée sur l'appareil**. Essais sur téléphone à faire                                                                                                                                                                                                                          |
 
 ## Démarrer
@@ -146,7 +147,7 @@ migrée.
 - [Migration des données](docs/migration-donnees.md)
 - [Sauvegardes et restauration](docs/sauvegardes.md)
 - [Application installable et page hors ligne](docs/application-installable.md)
-- [Challenges collectifs](docs/challenges.md), [clubs](docs/clubs.md), [services connectés](docs/connecteurs.md) et [API de lecture](docs/api.md)
+- [Challenges collectifs](docs/challenges.md), [clubs](docs/clubs.md), [partenaires et tirages](docs/partenaires.md), [services connectés](docs/connecteurs.md) et [API de lecture](docs/api.md)
 - [Conformité (Loi 25, santé, données)](docs/conformite.md)
 - [Brouillons juridiques en français et en anglais, à faire relire](docs/juridique/README.md)
 - Procédures de l'équipe, en brouillon : [demandes de droits](docs/procedures/demandes-droits.md), [incidents de confidentialité](docs/procedures/incidents-confidentialite.md), [modération](docs/procedures/moderation.md)

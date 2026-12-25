@@ -218,6 +218,23 @@ export const CONSERVATION = {
     jours: 30,
     application: 'purge-planifiee',
   },
+  demandesPartenariat: {
+    donnees: 'Demandes de partenariat reçues par le formulaire (entreprise, nom, adresse courriel et message)',
+    duree: '12 mois après leur réception, ou moins si la personne demande leur suppression',
+    en: {
+      donnees: 'Partnership requests received through the form (company, name, email address and message)',
+      duree: '12 months after they are received, or less if the person asks for them to be deleted',
+    },
+    jours: 365,
+    application: 'purge-planifiee',
+  },
+  tiragesSimules: {
+    donnees: 'Essais de tirage au sort faits par l’équipe, sans aucun lot remis',
+    duree: '30 jours après l’essai',
+    en: { donnees: 'Trial draws made by the team, with no prize given', duree: '30 days after the trial' },
+    jours: 30,
+    application: 'purge-planifiee',
+  },
   temoins: {
     donnees: 'Choix des témoins, dans votre navigateur',
     duree: '6 mois, puis redemandé',

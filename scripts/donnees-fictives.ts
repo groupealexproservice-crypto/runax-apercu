@@ -20,16 +20,20 @@
  *   Registre, compteur et liste figée sortent du calcul de l'application : ils se tiennent entre eux.
  * - Clubs (migration 0023) : un club privé avec un animateur, une sortie et ses trois réponses, une invitation entamée,
  *   une personne retirée, une publication masquée, des avis lus et non lus.
+ * - Partenaires (migration 0024) : une marque à l'accord signé, une autre à l'étude, leurs lots et un code, deux demandes
+ *   reçues, un tirage simulé et ses deux suites.
  */
 import { createHash } from 'node:crypto';
 import type { ActionAudit, EvenementAudit, RoleActeur, TypeCibleAudit } from '@/lib/domain/audit';
 import type { ContenuAvis } from '@/lib/domain/avis-incident';
 import { REGLES_PAR_DEFAUT, semainesDeCampagne, type ReglesCampagne } from '@/lib/domain/campagnes';
 import { MOTIFS_SIGNALEMENT } from '@/lib/domain/communaute';
+import { REGLES_CONCOURS_PAR_DEFAUT } from '@/lib/domain/concours';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { evaluerSorties, statutsDesSemaines } from '@/lib/domain/contributions';
 import { REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
 import { cleAvis, type TypeAvis } from '@/lib/domain/avis';
+import { ACCORD_DEMANDE } from '@/lib/domain/partenaires';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { genererPlan, type Discipline, type Jour, type Niveau } from '@/lib/domain/plan';
 import { titreDuPlan } from '@/lib/domain/plans-enregistres';
@@ -113,8 +117,6 @@ function aleatoire(graine: number): () => number {
   };
 }
 
-/** Challenge publié du 2 février au 1er mars 2026, première semaine close, et brouillon encore incomplet. */
-/** Connexion active, connexion retirée, un message de chaque état et deux activités écartées. */
 /** Ce qui se passe dans le club fictif : invitation, retrait, publications, avis et réglages. */
 function vieDeClubFictive(
   clubId: string,
@@ -179,6 +181,192 @@ function vieDeClubFictive(
   };
 }
 
+/** Marque fictive au dossier complet, accord signé, et marque encore à l'étude ; un essai de tirage et ses suites. */
+function partenairesFictifs(
+  campagneId: string,
+  equipe: string,
+  [partenaire, gagnante, suivante]: readonly [string, string, string],
+): Pick<
+  Required<CollectionsDecrites>,
+  | 'marques'
+  | 'marqueAcces'
+  | 'partenariats'
+  | 'lots'
+  | 'avantages'
+  | 'codesRemis'
+  | 'demandesPartenariat'
+  | 'concours'
+  | 'concoursValidations'
+  | 'tirages'
+  | 'gagnants'
+> {
+  const [debut, milieu, fin] = ['2026-01-20T09:00:00.000Z', '2026-01-24T09:00:00.000Z', '2026-02-13T09:00:00.000Z'];
+  const suivi = { creeLe: debut, modifieLe: milieu };
+  const empreinte = (texte: string) => createHash('sha256').update(texte).digest('hex');
+  const confirme = { confirmeLe: milieu, confirmePar: 'marque' as const };
+  const lot = { partenariatId: 'partenariat-fictif-1', detailsFr: '', detailsEn: '', ...suivi };
+  const regles = { ...REGLES_CONCOURS_PAR_DEFAUT, territoires: ['CA-QC', 'FR'] };
+  return {
+    marques: [
+      {
+        id: 'marque-fictive-1',
+        nom: 'Marque fictive (test)',
+        site: 'https://marque.example.test/',
+        presentationFr: 'Marque fictive pour les tests.',
+        presentationEn: 'Fictional brand for tests.',
+        statut: 'active',
+        demonstration: true,
+        accordLe: '2026-01-19',
+        accordReference: 'Accord fictif, dossier 1',
+        termineeLe: null,
+        ...suivi,
+      },
+      {
+        id: 'marque-fictive-2',
+        nom: 'Marque fictive à l’étude (test)',
+        site: null,
+        presentationFr: '',
+        presentationEn: '',
+        statut: 'prospect',
+        demonstration: false,
+        accordLe: null,
+        accordReference: null,
+        termineeLe: null,
+        ...suivi,
+      },
+    ],
+    marqueAcces: [{ marqueId: 'marque-fictive-1', usagerId: partenaire, ouvertLe: milieu, ouvertParId: equipe }],
+    partenariats: [
+      {
+        id: 'partenariat-fictif-1',
+        marqueId: 'marque-fictive-1',
+        campagneId,
+        statut: 'approuve',
+        texteFr: 'Partenariat fictif pour les tests.',
+        texteEn: 'Fictional partnership for tests.',
+        brief: 'Accord fictif.\nSur deux lignes.',
+        approuveLe: milieu,
+        ...suivi,
+      },
+    ],
+    lots: [
+      {
+        ...lot,
+        id: 'lot-fictif-1',
+        semaine: 1,
+        titreFr: 'Lot fictif de la semaine',
+        titreEn: 'Fictional weekly prize',
+        quantite: 1,
+        valeurCents: 4999,
+        ...confirme,
+      },
+      {
+        ...lot,
+        id: 'lot-fictif-2',
+        semaine: 0,
+        titreFr: 'Lot fictif final',
+        titreEn: 'Fictional final prize',
+        quantite: 2,
+        valeurCents: null,
+        confirmeLe: null,
+        confirmePar: null,
+      },
+    ],
+    avantages: [
+      {
+        id: 'avantage-fictif-1',
+        partenariatId: 'partenariat-fictif-1',
+        titreFr: 'Avantage fictif',
+        titreEn: 'Fictional offer',
+        conditionsFr: 'Conditions fictives.',
+        conditionsEn: 'Fictional terms.',
+        code: 'FICTIF-10',
+        acces: 'inscrits',
+        debut: '2026-02-02',
+        fin: '2026-03-31',
+        ...confirme,
+        utilisations: 0,
+        utilisationsLe: fin,
+        ...suivi,
+      },
+    ],
+    codesRemis: [{ avantageId: 'avantage-fictif-1', usagerId: gagnante, remisLe: fin }],
+    demandesPartenariat: [
+      {
+        id: 'demande-fictive-1',
+        entreprise: 'Entreprise fictive (test)',
+        nom: 'Personne fictive',
+        courriel: 'partenaire@example.test',
+        message: 'Demande fictive.\nSur deux lignes.',
+        langue: 'fr',
+        accordVersion: ACCORD_DEMANDE.version,
+        statut: 'nouvelle',
+        recueLe: milieu,
+        traiteeLe: null,
+      },
+      {
+        id: 'demande-fictive-2',
+        entreprise: 'Fictional company (test)',
+        nom: 'Fictional person',
+        courriel: 'partner@example.test',
+        message: 'Fictional request.',
+        langue: 'en',
+        accordVersion: ACCORD_DEMANDE.version,
+        statut: 'traitee',
+        recueLe: debut,
+        traiteeLe: milieu,
+      },
+    ],
+    concours: [{ campagneId, regles, ouvertLe: null, modifieLe: milieu }],
+    concoursValidations: [
+      {
+        campagneId,
+        type: 'reglement',
+        reference: 'Règlement fictif, version 1',
+        valideeLe: milieu,
+        noteeParId: equipe,
+      },
+    ],
+    tirages: [
+      {
+        id: 'tirage-fictif-1',
+        campagneId,
+        semaine: 1,
+        nature: 'simulation',
+        graine: empreinte('graine fictive'),
+        candidats: 2,
+        empreinte: empreinte('liste fictive'),
+        regles,
+        faitLe: fin,
+        faitParId: equipe,
+      },
+    ],
+    gagnants: [
+      {
+        tirageId: 'tirage-fictif-1',
+        rang: 1,
+        usagerId: gagnante,
+        lotId: 'lot-fictif-1',
+        statut: 'verifie',
+        raison: null,
+        repondreAvant: '2026-02-27',
+        modifieLe: fin,
+      },
+      {
+        tirageId: 'tirage-fictif-1',
+        rang: 2,
+        usagerId: suivante,
+        lotId: 'lot-fictif-1',
+        statut: 'ecarte',
+        raison: 'non-admissible',
+        repondreAvant: null,
+        modifieLe: fin,
+      },
+    ],
+  };
+}
+
+/** Connexion active, connexion retirée, un message de chaque état et deux activités écartées. */
 function connecteursFictifs(
   actif: string,
   parti: string,
@@ -1232,5 +1420,6 @@ export function genererDonneesFictives(graine = 1): Donnees {
     ...vieDeClubFictive('club-fictif-1', 'sortie-club-fictive-1', [u(0), u(3), u(4), u(6)]),
     ...campagnesFictives(sorties, u(0), [u(3), u(4), u(6), u(7), u(10)], u(9)),
     ...connecteursFictifs(u(3), u(4)),
+    ...partenairesFictifs('campagne-fictive-1', u(0), [u(2), u(3), u(4)]),
   };
 }

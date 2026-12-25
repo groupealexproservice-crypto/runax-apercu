@@ -264,6 +264,13 @@ export const sitePages: SitePage[] = [
     section: 'runax',
     keywords: 'faq question aide',
   },
+  {
+    href: '/partenaires',
+    title: 'Partenaires',
+    titleEn: 'Partners',
+    section: 'runax',
+    keywords: 'partenaire marque commandite sponsor lot soutenir challenge',
+  },
   { href: '/contact', title: 'Contact', titleEn: 'Contact', section: 'runax', keywords: 'contact écrire message' },
   { href: '/plan-du-site', title: 'Plan du site', titleEn: 'Site map', section: 'runax' },
 

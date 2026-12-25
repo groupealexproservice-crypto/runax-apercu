@@ -134,10 +134,10 @@ nav.chips .chip {
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
-.carte-challenge h2 {
+.carte-challenge :is(h2, h3) {
   font-size: var(--display-sm);
 }
-.carte-challenge h2 a {
+.carte-challenge :is(h2, h3) a {
   text-decoration: none;
 }
 .carte-challenge__dates {
@@ -270,7 +270,7 @@ nav.chips .chip {
 .fiche-equipe section > .form + * {
   margin-top: var(--sp-4);
 }
-.fiche-equipe section > * + h3 {
+.fiche-equipe section > :is(*, .form) + h3 {
   margin-top: var(--sp-6);
 }
 .table--dates .form-status {

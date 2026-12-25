@@ -58,6 +58,23 @@ const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
   club_invitations_places_check: { nom: 'clubInvitations', champs: { utilisees: 6 } },
   club_publications_vide_check: { nom: 'clubPublications', champs: { texte: '' } },
   avis_sortie_check: { nom: 'avis', champs: { evenementId: null } },
+  marques_site_check: { nom: 'marques', champs: { site: 'http://exemple.test' } },
+  marques_accord_check: { nom: 'marques', champs: { accordLe: null } },
+  marques_fin_check: { nom: 'marques', champs: { termineeLe: '2026-03-02T09:00:00.000Z' } },
+  partenariats_approbation_check: { nom: 'partenariats', champs: { approuveLe: null } },
+  lots_semaine_check: { nom: 'lots', champs: { semaine: 61 } },
+  lots_quantite_check: { nom: 'lots', champs: { quantite: 0 } },
+  lots_valeur_check: { nom: 'lots', champs: { valeurCents: 0 } },
+  lots_confirmation_check: { nom: 'lots', champs: { confirmePar: null } },
+  avantages_code_check: { nom: 'avantages', champs: { code: 'code avec espaces' } },
+  avantages_dates_check: { nom: 'avantages', champs: { fin: '2025-01-01' } },
+  avantages_confirmation_check: { nom: 'avantages', champs: { confirmeLe: null } },
+  avantages_utilisations_check: { nom: 'avantages', champs: { utilisationsLe: null } },
+  demandes_partenariat_traitement_check: { nom: 'demandesPartenariat', champs: { statut: 'traitee' } },
+  tirages_semaine_check: { nom: 'tirages', champs: { semaine: 61 } },
+  tirages_preuve_check: { nom: 'tirages', champs: { graine: 'graine-lisible' } },
+  gagnants_rang_check: { nom: 'gagnants', champs: { rang: 0 } },
+  gagnants_ecart_check: { nom: 'gagnants', champs: { raison: 'refus' } },
 };
 
 export function suiteTablesDecrites(fabrique: FabriqueStockage): void {

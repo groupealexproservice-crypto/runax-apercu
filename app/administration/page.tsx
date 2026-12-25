@@ -15,6 +15,7 @@ const LIENS = [
   { href: '/administration/messages', label: 'Messages Athlète ↔ Coach' },
   { href: '/administration/coachs', label: 'Coachs et affectations' },
   { href: '/administration/challenges', label: 'Challenges collectifs' },
+  { href: '/administration/partenaires', label: 'Partenaires' },
   { href: '/administration/receptions', label: 'Messages des connecteurs' },
   { href: '/administration/signalements', label: 'Signalements' },
   { href: '/administration/comptes', label: 'Comptes' },

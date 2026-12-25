@@ -1,33 +1,16 @@
 'use client';
 
-import { useActionState, useEffect, useId, useRef } from 'react';
+import { useActionState, useId } from 'react';
 import { FormulaireSignalement } from '@/components/communaute/FormulaireSignalement';
 import { NomDeMembre } from '@/components/communaute/NomDeMembre';
 import { useLangue } from '@/components/i18n/Langue';
 import { ChampZone, MessageForm } from '@/components/ui/Champs';
 import { VoletDeGeste } from '@/components/ui/GesteConfirme';
+import { ReponseDeListe } from '@/components/ui/ReponseDeListe';
 import { actionPublier, actionSupprimerPublication } from '@/lib/actions/clubs';
-import type { EtatForm } from '@/lib/actions/formulaire';
 import { PUBLICATION_MAX } from '@/lib/domain/clubs';
 import { remplir } from '@/lib/i18n/remplir';
 import { textesClubs } from '@/lib/i18n/textes/clubs';
-
-/**
- * Réponse d'un geste qui retire une ligne de sa liste. La ligne partie, le bouton qui avait le focus n'existe plus : la
- * réponse le reçoit, et se montre à l'écran.
- */
-export function ReponseDeListe({ etat }: { etat: EtatForm }) {
-  const cadre = useRef<HTMLDivElement>(null);
-  const id = useId();
-  useEffect(() => {
-    if (etat.message) cadre.current?.focus();
-  }, [etat]);
-  return (
-    <div ref={cadre} tabIndex={-1} className="reponse-de-liste">
-      <MessageForm etat={etat} id={id} />
-    </div>
-  );
-}
 
 export interface NouvelleAffichee {
   id: string;

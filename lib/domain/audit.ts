@@ -30,7 +30,19 @@ export type ActionAudit =
   | 'campagne.archiver'
   | 'campagne.clore'
   | 'reception.relancer'
-  | 'reception.abandonner';
+  | 'reception.abandonner'
+  | 'marque.signer'
+  | 'marque.terminer'
+  | 'marque.ouvrir-acces'
+  | 'marque.fermer-acces'
+  | 'partenariat.approuver'
+  | 'partenariat.retirer'
+  | 'concours.valider'
+  | 'concours.ouvrir'
+  | 'tirage.simuler'
+  | 'tirage.tirer'
+  | 'gagnant.suivre'
+  | 'demande.supprimer';
 
 export type TypeCibleAudit =
   | 'sortie'
@@ -46,7 +58,11 @@ export type TypeCibleAudit =
   | 'publication'
   | 'fil'
   | 'campagne'
-  | 'reception';
+  | 'reception'
+  | 'marque'
+  | 'partenariat'
+  | 'tirage'
+  | 'demande';
 
 export type RoleActeur = 'administrateur' | 'membre';
 
@@ -86,6 +102,18 @@ const LIBELLES_ACTION: Record<ActionAudit, string> = {
   'campagne.clore': 'Semaine d’un challenge collectif close',
   'reception.relancer': 'Message d’un connecteur relancé',
   'reception.abandonner': 'Message d’un connecteur abandonné',
+  'marque.signer': 'Accord signé avec une marque',
+  'marque.terminer': 'Accord terminé avec une marque',
+  'marque.ouvrir-acces': 'Accès ouvert à l’espace d’une marque',
+  'marque.fermer-acces': 'Accès fermé à l’espace d’une marque',
+  'partenariat.approuver': 'Partenariat approuvé',
+  'partenariat.retirer': 'Partenariat retiré',
+  'concours.valider': 'Validation d’un concours notée ou retirée',
+  'concours.ouvrir': 'Concours réel ouvert',
+  'tirage.simuler': 'Tirage simulé',
+  'tirage.tirer': 'Tirage réel',
+  'gagnant.suivre': 'Suite donnée à une personne tirée au sort',
+  'demande.supprimer': 'Demande de partenariat supprimée',
 };
 
 const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
@@ -103,6 +131,10 @@ const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
   fil: 'un fil athlète et coach',
   campagne: 'un challenge collectif',
   reception: 'un message d’un connecteur',
+  marque: 'une marque',
+  partenariat: 'un partenariat',
+  tirage: 'un tirage',
+  demande: 'une demande de partenariat',
 };
 
 export function libelleAction(action: ActionAudit): string {

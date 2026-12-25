@@ -52,6 +52,17 @@ const TABLES = [
   'club_publications',
   'avis',
   'preferences_avis',
+  'marques',
+  'marque_acces',
+  'partenariats',
+  'lots',
+  'avantages',
+  'codes_remis',
+  'demandes_partenariat',
+  'concours',
+  'concours_validations',
+  'tirages',
+  'gagnants',
 ];
 
 /**

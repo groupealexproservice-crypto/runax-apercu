@@ -112,6 +112,7 @@ import { textesImport } from '@/lib/i18n/textes/import';
 import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
 import { textesModeration } from '@/lib/i18n/textes/moderation';
 import { textesOutils } from '@/lib/i18n/textes/outils';
+import { textesPartenaires } from '@/lib/i18n/textes/partenaires';
 import { textesPlanDuSite } from '@/lib/i18n/textes/plan-du-site';
 import { textesPlans } from '@/lib/i18n/textes/plans';
 import { textesReglages } from '@/lib/i18n/textes/reglages';
@@ -709,6 +710,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
         '/communaute': textesCommunaute[langue].metaTitre,
         '/challenges': textesCampagnes[langue].catalogue.metaTitre,
         '/clubs': textesClubs[langue].catalogue.metaTitre,
+        '/partenaires': textesPartenaires[langue].page.metaTitre,
       };
       return textes[href] ?? titreDeEspace(href, langue) ?? trouverContenu(href, langue)?.titre;
     };
@@ -1678,6 +1680,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/moderation',
       '/mon-espace/notifications',
       '/mon-espace/onboarding',
+      '/mon-espace/partenaire',
       '/mon-espace/performance',
       '/mon-espace/pilotage',
       '/mon-espace/plans',
@@ -2685,6 +2688,7 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
         ],
       ],
       [textesClubs, ['acces.public', 'roles.admin']],
+      [textesPartenaires, ['espace.codes.titre']],
       [textesAvis, ['metaTitre']],
     ] as const) {
       const francais = feuilles(textes.fr);

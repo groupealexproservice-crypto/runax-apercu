@@ -5,7 +5,9 @@
 import type { ReglagesAvis, TypeAvis } from '@/lib/domain/avis';
 import type { StatutCampagne } from '@/lib/domain/campagnes';
 import type { FournisseurConnecteur, GesteSource, RaisonReception, StatutReception } from '@/lib/domain/connecteurs';
+import type { NatureTirage, RaisonEcart, StatutGagnant, ValidationConcours } from '@/lib/domain/concours';
 import type { RaisonExclusion, StatutContribution } from '@/lib/domain/contributions';
+import type { AccesAvantage, StatutMarque, StatutPartenariat } from '@/lib/domain/partenaires';
 import type { Locale } from '@/lib/i18n/locales';
 
 /** Challenge collectif de l'équipe. Textes dans les deux langues ; dates civiles dans son fuseau. */
@@ -207,6 +209,164 @@ export interface PreferencesAvisStockees extends ReglagesAvis {
   modifieLe: string;
 }
 
+/** Marque partenaire, ou qui pourrait le devenir. Elle ne s'affiche qu'avec un accord signé. */
+export interface MarqueStockee {
+  id: string;
+  nom: string;
+  site: string | null;
+  presentationFr: string;
+  presentationEn: string;
+  statut: StatutMarque;
+  /** Exemple servant à essayer la plateforme : dit partout où il s'affiche. */
+  demonstration: boolean;
+  /** Date de signature, et où le document est classé ; null avant la signature. */
+  accordLe: string | null;
+  accordReference: string | null;
+  termineeLe: string | null;
+  creeLe: string;
+  modifieLe: string;
+}
+
+/** Compte du site qui peut lire l'espace d'une marque. */
+export interface AccesMarqueStocke {
+  marqueId: string;
+  usagerId: string;
+  ouvertLe: string;
+  ouvertParId: string | null;
+}
+
+/** Une marque et un challenge : ce qui s'affiche, et ce qui est convenu. */
+export interface PartenariatStocke {
+  id: string;
+  marqueId: string;
+  campagneId: string;
+  statut: StatutPartenariat;
+  texteFr: string;
+  texteEn: string;
+  /** Lu par l'équipe et par la marque seulement. */
+  brief: string;
+  approuveLe: string | null;
+  creeLe: string;
+  modifieLe: string;
+}
+
+/** Qui a confirmé qu'un lot ou un code est disponible : la marque, ou l'équipe d'après un écrit de la marque. */
+export type AuteurConfirmation = 'marque' | 'equipe';
+
+/** Lot offert par une marque, pour le tirage d'une semaine ou le tirage final. */
+export interface LotStocke {
+  id: string;
+  partenariatId: string;
+  /** Numéro de la semaine ; 0 pour le tirage final. */
+  semaine: number;
+  titreFr: string;
+  titreEn: string;
+  detailsFr: string;
+  detailsEn: string;
+  quantite: number;
+  /** Valeur au détail d'un lot, en cents ; null si elle n'est pas connue. */
+  valeurCents: number | null;
+  /** Disponibilité confirmée pour ce lot tel qu'il est écrit : le corriger la retire. */
+  confirmeLe: string | null;
+  confirmePar: AuteurConfirmation | null;
+  creeLe: string;
+  modifieLe: string;
+}
+
+/** Code offert par une marque aux personnes d'un challenge. */
+export interface AvantageStocke {
+  id: string;
+  partenariatId: string;
+  titreFr: string;
+  titreEn: string;
+  conditionsFr: string;
+  conditionsEn: string;
+  code: string;
+  acces: AccesAvantage;
+  debut: string;
+  fin: string;
+  confirmeLe: string | null;
+  confirmePar: AuteurConfirmation | null;
+  /** Nombre d'utilisations donné par la marque ; null tant qu'elle ne l'a pas donné. */
+  utilisations: number | null;
+  utilisationsLe: string | null;
+  creeLe: string;
+  modifieLe: string;
+}
+
+/** Personne qui a lu un code : une ligne, quel que soit le nombre de lectures. */
+export interface CodeRemisStocke {
+  avantageId: string;
+  usagerId: string;
+  remisLe: string;
+}
+
+/** Demande de partenariat reçue par le formulaire public. */
+export interface DemandePartenariatStockee {
+  id: string;
+  entreprise: string;
+  nom: string;
+  courriel: string;
+  message: string;
+  langue: Locale;
+  /** Version du texte accepté avant l'envoi (ACCORD_DEMANDE, lib/domain/partenaires.ts). */
+  accordVersion: string;
+  statut: 'nouvelle' | 'traitee';
+  recueLe: string;
+  traiteeLe: string | null;
+}
+
+/** Tirages d'un challenge ; sans ligne, les règles par défaut (lib/domain/concours.ts). */
+export interface ConcoursStocke {
+  campagneId: string;
+  /** Règles du tirage (ReglesConcours, lib/domain/concours.ts). */
+  regles: object;
+  /** Ouverture d'un concours réel ; ses règles ne changent plus ensuite. */
+  ouvertLe: string | null;
+  modifieLe: string;
+}
+
+/** Validation écrite d'un concours réel, avec la référence de son document. */
+export interface ValidationConcoursStockee {
+  campagneId: string;
+  type: ValidationConcours;
+  reference: string;
+  valideeLe: string;
+  noteeParId: string | null;
+}
+
+/** Tirage simulé, ou réel. L'ordre des personnes vient de la graine : il se refait et se vérifie. */
+export interface TirageStocke {
+  id: string;
+  campagneId: string;
+  /** Numéro de la semaine ; 0 pour le tirage final. */
+  semaine: number;
+  nature: NatureTirage;
+  graine: string;
+  /** Nombre de personnes admises et empreinte de leur liste, au moment du tirage. */
+  candidats: number;
+  empreinte: string;
+  /** Règles appliquées (ReglesConcours, lib/domain/concours.ts). */
+  regles: object;
+  faitLe: string;
+  faitParId: string | null;
+}
+
+/** Personne tirée au sort, avec son lot et la suite donnée. */
+export interface GagnantStocke {
+  tirageId: string;
+  /** Place dans l'ordre du tirage. */
+  rang: number;
+  /** Null une fois le compte supprimé. */
+  usagerId: string | null;
+  lotId: string;
+  statut: StatutGagnant;
+  raison: RaisonEcart | null;
+  /** Dernier jour pour répondre, une fois la personne vérifiée. */
+  repondreAvant: string | null;
+  modifieLe: string;
+}
+
 /** Toutes les tables décrites, dans l'ordre d'import : une table ne désigne que des tables d'avant elle. */
 export interface LignesDecrites {
   campagnes: CampagneStockee;
@@ -224,6 +384,17 @@ export interface LignesDecrites {
   clubPublications: PublicationClubStockee;
   avis: AvisStocke;
   preferencesAvis: PreferencesAvisStockees;
+  marques: MarqueStockee;
+  marqueAcces: AccesMarqueStocke;
+  partenariats: PartenariatStocke;
+  lots: LotStocke;
+  avantages: AvantageStocke;
+  codesRemis: CodeRemisStocke;
+  demandesPartenariat: DemandePartenariatStockee;
+  concours: ConcoursStocke;
+  concoursValidations: ValidationConcoursStockee;
+  tirages: TirageStocke;
+  gagnants: GagnantStocke;
 }
 
 export type NomDecrit = keyof LignesDecrites;

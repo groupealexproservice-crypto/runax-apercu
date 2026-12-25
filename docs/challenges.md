@@ -4,28 +4,32 @@
 
 ## Où en est le module
 
-Étapes 1 à 3 terminées (24 décembre 2026), sur `feature/challenges-and-recap`. Rien n'est en ligne. L'étape 3, les clubs, a sa propre page : `docs/clubs.md`.
+Étapes 1 à 4 terminées (25 décembre 2026), sur `feature/challenges-and-recap`. Rien n'est en ligne. Les clubs (étape 3) et les partenaires (étape 4) ont leur propre page : `docs/clubs.md` et `docs/partenaires.md`.
 
-| Page                           | Pour qui             | Ce qu'elle fait                                                                                                    |
-| ------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `/challenges`                  | Tout le monde        | Catalogue : en cours, à venir, terminés                                                                            |
-| `/challenges/[slug]`           | Tout le monde        | Total du groupe, semaines, règles, questions, inscription ; pour une personne inscrite, ses sorties et ses raisons |
-| `/challenges/[slug]/reglement` | Tout le monde        | Toutes les versions du règlement, avec leur date d'effet                                                           |
-| `/administration/challenges`   | L'équipe             | Brouillon, règlement, publication, suivi en nombres, clôture, vérification du total, archivage                     |
-| `/mon-espace` (carte)          | La personne inscrite | Où en est sa semaine ; sinon, le challenge ouvert                                                                  |
-| `/mon-espace/connexions`       | La personne          | Le connecteur d'essai, là où il est ouvert : relier, suivre ce qui arrive, retirer l'accès                         |
-| `/administration/receptions`   | L'équipe             | Messages des services connectés, en nombres ; relancer ou abandonner ceux qui ont échoué                           |
+| Page                                       | Pour qui                    | Ce qu'elle fait                                                                                                    |
+| ------------------------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `/challenges`                              | Tout le monde               | Catalogue : en cours, à venir, terminés                                                                            |
+| `/challenges/[slug]`                       | Tout le monde               | Total du groupe, semaines, règles, questions, inscription ; pour une personne inscrite, ses sorties et ses raisons |
+| `/challenges/[slug]/reglement`             | Tout le monde               | Toutes les versions du règlement, avec leur date d'effet                                                           |
+| `/administration/challenges`               | L'équipe                    | Brouillon, règlement, publication, suivi en nombres, clôture, vérification du total, archivage                     |
+| `/mon-espace` (carte)                      | La personne inscrite        | Où en est sa semaine ; sinon, le challenge ouvert                                                                  |
+| `/mon-espace/connexions`                   | La personne                 | Le connecteur d'essai, là où il est ouvert : relier, suivre ce qui arrive, retirer l'accès                         |
+| `/administration/receptions`               | L'équipe                    | Messages des services connectés, en nombres ; relancer ou abandonner ceux qui ont échoué                           |
+| `/partenaires`                             | Une marque                  | Ce que nous demandons, ce qu'elle reçoit, sa demande                                                               |
+| `/mon-espace/partenaire`                   | Une marque à l'accord signé | Totaux de ses challenges, lots et codes à confirmer                                                                |
+| `/administration/partenaires`              | L'équipe                    | Marques, accords, accès, textes, lots et codes ; demandes reçues                                                   |
+| `/administration/challenges/[id]/concours` | L'équipe                    | Règles du tirage, validations, essais, tirages réels s'ils sont permis                                             |
 
 Références : `docs/clubs.md` (clubs et leurs sorties), `docs/connecteurs.md` (messages d'un service, connecteur d'essai) et `docs/api.md` (lecture des challenges et des clubs publics).
 
 ### L'essayer
 
-1. `npm run demonstration` remplit un stockage **vide** : quatre challenges étiquetés « Démonstration », dont un brouillon, et neuf comptes
+1. `npm run demonstration` remplit un stockage **vide** : quatre challenges étiquetés « Démonstration », dont un brouillon, une marque inventée, deux clubs et dix comptes
    fictifs en `@example.test`. La commande refuse de tourner dès qu'un compte existe, ou sur un site ouvert à
    l'indexation. Elle affiche un mot de passe tiré au hasard, une seule fois.
 2. Ajouter `demo-equipe@example.test` à `RUNAX_ADMIN_EMAILS`, puis lancer le site.
-3. Se connecter avec `demo-ana@example.test` pour voir une participation, avec `demo-equipe@example.test` pour
-   l'administration.
+3. Se connecter avec `demo-ana@example.test` pour voir une participation, avec `demo-marque@example.test` pour l'espace
+   d'une marque, avec `demo-equipe@example.test` pour l'administration.
 
 ### Lancer un vrai challenge
 

@@ -103,7 +103,10 @@ les plus protecteurs pour tous :
   modération faite par des personnes ;
 - un challenge collectif ne montre jamais qui participe, ne classe personne et ne demande aucune distance par personne : la
   page ne donne qu'une somme, à partir de 5 participants ;
-- aucune publicité, aucune mesure d'audience, aucun profilage publicitaire, aucune recommandation automatique. Des
+- une marque qui soutient un challenge ne lit que des totaux, à partir de 5 personnes ; aucun concours avec des lots ne
+  s'ouvre sans une validation écrite des territoires et de l'âge.
+  `[À DÉCIDER : une personne mineure peut-elle lire un code, ou participer à un tirage ?]` ;
+- aucune publicité ciblée, aucune mesure d'audience, aucun profilage publicitaire, aucune recommandation automatique. Des
   alertes de charge et de récupération sont calculées automatiquement : ce sont des repères, sans décision automatique ;
 - la fréquence cardiaque et les bilans de récupération ne sont gardés qu'avec un accord exprès pour chacun ; la fréquence
   cardiaque et le détail des bilans ne sont visibles que par la personne ;

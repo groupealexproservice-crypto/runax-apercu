@@ -8,6 +8,7 @@ import { Rejoindre } from '@/components/campagnes/Rejoindre';
 import { SemainesDuChallenge } from '@/components/campagnes/SemainesDuChallenge';
 import { TotalDuGroupe } from '@/components/campagnes/TotalDuGroupe';
 import { Lien } from '@/components/i18n/Langue';
+import { SoutiensDuChallenge } from '@/components/partenaires/SoutiensDuChallenge';
 import { DonneesStructurees } from '@/components/seo/DonneesStructurees';
 import { Badge } from '@/components/ui/Badge';
 import { PageHero } from '@/components/ui/PageHero';
@@ -22,8 +23,11 @@ import { alternatesDe } from '@/lib/i18n/pages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesCampagnes } from '@/lib/i18n/textes/campagnes';
+import { textesPartenaires } from '@/lib/i18n/textes/partenaires';
 import { apercuDePartage } from '@/lib/seo';
+import { paysProposes } from '@/lib/serveur/ages';
 import { campagneParAdresse } from '@/lib/serveur/campagnes';
+import { partenairesDuChallenge } from '@/lib/serveur/partenaires';
 import { usagerConnecte, vueDe } from '@/lib/serveur/vue';
 
 type Parametres = { params: Promise<{ slug: string }> };
@@ -67,10 +71,17 @@ export default async function Page({ params }: Parametres) {
   const t = textesCampagnes[langue];
   const { titre, accroche, description } = textesDuChallenge(challenge, langue);
   const { moi, objectifM } = challenge;
+  const soutiens = await partenairesDuChallenge(challenge.id, vueDe(compte));
+  const { questionLots } = textesPartenaires[langue].challenge;
   const brouillon = challenge.statut === 'brouillon';
   const version = challenge.reglement.find((v) => v.enVigueur);
   const { questions } = t;
   const avecSaisie = version?.regles.saisieManuelle ?? true;
+  // La réponse suit ce que la page montre : aucun lot, des lots d'exemple, ou ceux d'un concours ouvert.
+  const lots =
+    soutiens.lots.length === 0
+      ? questions.lots
+      : { q: questions.lots.q, r: challenge.demonstration ? questionLots.exemple : questionLots.avecLots };
   const faq = [
     questions.prix,
     { q: questions.vie.q, r: remplir(questions.vie.r, { n: SEUIL_PUBLIC }) },
@@ -78,7 +89,7 @@ export default async function Page({ params }: Parametres) {
     { q: questions.montre.q, r: avecSaisie ? questions.montre.avecSaisie : questions.montre.sansSaisie },
     questions.plan,
     questions.correction,
-    questions.lots,
+    lots,
     questions.depart,
   ];
 
@@ -180,6 +191,16 @@ export default async function Page({ params }: Parametres) {
           </div>
         </section>
       )}
+
+      <SoutiensDuChallenge
+        challenge={challenge}
+        soutiens={soutiens}
+        inscrit={moi?.statut === 'active'}
+        langue={langue}
+        territoires={paysProposes(langue)
+          .filter(({ code }) => soutiens.regles?.territoires.includes(code))
+          .map(({ nom }) => nom)}
+      />
 
       {version ? (
         <section className="sec sec--tight sec-challenge" aria-labelledby="reglement-titre">

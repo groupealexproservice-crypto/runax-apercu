@@ -27,6 +27,8 @@ export const config = {
   paymentsEnabled: flag('STRIPE_PAYMENTS_ENABLED'),
   alexEnabled: flag('ALEX_ENABLED'),
   gpsEnabled: flag('GPS_FEATURE_ENABLED'),
+  /** Concours réels des challenges : éteint, seul un essai de tirage se lance (docs/partenaires.md). */
+  concoursReels: flag('RUNAX_CONCOURS_REELS'),
   /**
    * Interrupteur de secours de l'application installable (A5) : à true, le service worker n'est plus enregistré et
    * celui déjà installé chez les visiteurs est retiré à leur prochaine visite. Faux par défaut : l'application est

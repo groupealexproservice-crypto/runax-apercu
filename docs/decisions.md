@@ -3229,3 +3229,48 @@ Référence du module : `docs/challenges.md`. Cette partie dit comment il est co
 
 - **Choix** : dans les clubs et dans le fil, un pseudo n'est un lien que si la personne a ouvert son profil.
 - **Raison** : il menait sinon à une page introuvable.
+
+## Partenaires et tirages (25 décembre 2026)
+
+### Une marque ne s'affiche qu'après un accord signé
+
+- **Choix** : l'équipe note la date et la référence de l'accord ; le document reste chez elle. Il faut aussi un texte approuvé
+  dans les deux langues. La fin de l'accord retire la marque, ferme ses accès et bloque tout tirage réel.
+- **Exemple** : une marque inventée ne se relie qu'à un challenge d'exemple, se dit inventée sur la page, et ne paraît jamais
+  parmi les partenaires.
+
+### Des totaux, jamais des personnes
+
+- **Choix** : l'espace d'une marque lit des sommes, à partir de cinq personnes, le même seuil que le public. En dessous, il
+  écrit « Moins de 5 ». Les visites et les achats ne sont pas mesurés, et la page le dit.
+- **Raison** : une petite somme désigne une personne. Un nombre qu'on ne mesure pas ne s'invente pas.
+
+### Un code se demande
+
+- **Choix** : la page dit qu'un code existe ; elle ne le reçoit qu'après le geste de la personne inscrite.
+- **Raison** : un code écrit dans la page se copie sans participer, et compterait comme lu par qui ne l'a pas demandé.
+
+### Courir plus ne donne pas plus de chances
+
+- **Choix** : une chance par personne et par tirage. Un code s'ouvre à l'inscription ou dès la première sortie comptée, sans
+  regarder sa distance.
+- **Raison** : récompenser les kilomètres pousse à courir trop.
+
+### L'ordre d'un tirage se refait
+
+- **Choix** : l'ordre vient d'une clé tirée au hasard et de l'identifiant de chaque compte (`lib/serveur/tirage.ts`). La clé, le
+  nombre de personnes et l'empreinte de leur liste sont gardés ; la liste, non.
+- **Raison** : on peut prouver un tirage sans garder qui a participé. Écarter une personne ne change pas l'ordre des autres :
+  son lot passe à la suivante.
+
+### Un concours réel est refusé par défaut
+
+- **Choix** : il faut un réglage du serveur, six validations écrites, des territoires, des lots confirmés et des accords
+  signés. Le serveur le vérifie à l'ouverture, puis avant chaque tirage. Une fois le concours ouvert, ses règles et ses lots ne
+  changent plus. Un tirage réel ne se refait pas.
+- **Raison** : ces questions relèvent d'un juriste. Le site les pose et garde les réponses ; il n'en donne aucune.
+
+### Le site n'écrit à personne
+
+- **Choix** : ni gagnant, ni marque ne reçoit de message. L'équipe vérifie chaque personne, puis lui écrit elle-même.
+- **Raison** : un message envoyé trop tôt promet un lot. Personne ne doit l'apprendre avant la vérification.

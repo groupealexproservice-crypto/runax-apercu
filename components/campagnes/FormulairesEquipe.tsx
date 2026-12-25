@@ -1,7 +1,7 @@
 'use client';
 
-import { useActionState, useId, type ReactNode } from 'react';
-import { ChampCase, ChampChoix, ChampTexte, ChampZone, MessageForm } from '@/components/ui/Champs';
+import { useActionState, useId } from 'react';
+import { ChampCase, ChampChoix, ChampTexte, ChampZone, GroupeDeCases, MessageForm } from '@/components/ui/Champs';
 import {
   creerPiloteMontreal,
   enregistrerChallenge,
@@ -139,38 +139,6 @@ export function FormulaireChallenge({
         </button>
       </div>
     </form>
-  );
-}
-
-function GroupeDeCases({
-  id,
-  legende,
-  indice,
-  erreur,
-  children,
-}: {
-  id: string;
-  legende: string;
-  indice?: string;
-  erreur?: string;
-  children: ReactNode;
-}) {
-  const decrit = [indice ? `${id}-indice` : null, erreur ? `${id}-erreur` : null].filter(Boolean).join(' ');
-  return (
-    <fieldset className="field groupe-cases" aria-describedby={decrit || undefined}>
-      <legend className="legend">{legende}</legend>
-      {indice ? (
-        <p id={`${id}-indice`} className="field__hint">
-          {indice}
-        </p>
-      ) : null}
-      {children}
-      {erreur ? (
-        <p id={`${id}-erreur`} className="field__error">
-          {erreur}
-        </p>
-      ) : null}
-    </fieldset>
   );
 }
 

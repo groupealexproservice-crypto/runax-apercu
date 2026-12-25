@@ -10,7 +10,16 @@ import { textesCampagnes } from '@/lib/i18n/textes/campagnes';
 import type { CarteCampagne } from '@/lib/serveur/campagnes';
 
 /** Un challenge collectif dans le catalogue : phase, dates et total réel, ou pourquoi il n'y en a pas encore. */
-export function CarteChallenge({ challenge, langue }: { challenge: CarteCampagne; langue: Locale }) {
+export function CarteChallenge({
+  challenge,
+  langue,
+  niveau: Titre = 'h2',
+}: {
+  challenge: CarteCampagne;
+  langue: Locale;
+  /** Niveau du titre : « h3 » sous un titre de partie. */
+  niveau?: 'h2' | 'h3';
+}) {
   const t = textesCampagnes[langue];
   const { titre, accroche } = textesDuChallenge(challenge, langue);
   const { total, objectifM } = challenge;
@@ -20,11 +29,11 @@ export function CarteChallenge({ challenge, langue }: { challenge: CarteCampagne
         <Badge variant={challenge.phase === 'en-cours' ? 'solid' : 'neutral'}>{t.phases[challenge.phase]}</Badge>
         {challenge.demonstration ? <Badge variant="example">{t.demonstration.etiquette}</Badge> : null}
       </p>
-      <h2>
+      <Titre>
         <Lien className="stretched" href={`/challenges/${challenge.slug}`}>
           {titre}
         </Lien>
-      </h2>
+      </Titre>
       <p>{accroche}</p>
       <p className="carte-challenge__dates">{periodeEnClair(challenge, langue)}</p>
       <div className="carte-challenge__total">

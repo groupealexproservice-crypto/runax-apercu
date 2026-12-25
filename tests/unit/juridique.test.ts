@@ -10,8 +10,10 @@ import { describe, expect, it } from 'vitest';
 import { choixDePays, CODE_PAYS, lireConfigurationAges } from '@/lib/domain/age';
 import { SEUIL_PUBLIC } from '@/lib/domain/campagnes';
 import { lignesConservation } from '@/lib/domain/conservation';
+import { VALIDATIONS_CONCOURS } from '@/lib/domain/concours';
 import { TEXTES_CONSENTEMENT, TYPES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
+import { ACCORD_DEMANDE } from '@/lib/domain/partenaires';
 import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
 import { legal } from '@/lib/contenu/runax';
 import { legalEn } from '@/lib/contenu/legal-en';
@@ -229,7 +231,7 @@ describe('brouillons juridiques', () => {
         'pour chaque sortie de la période, si elle compte et pourquoi',
         'additionne les distances, y compris celles de vos sorties privées, sans nom ni tracé',
         `Les sommes ne sont publiées qu'à partir de ${SEUIL_PUBLIC} participants.`,
-        "Aucune page ne montre qui participe, et l'équipe ne voit que des nombres.",
+        "Aucune page ne montre qui participe, et l'équipe ne voit que des nombres, sauf le pseudo des personnes sorties à un tirage au sort.",
         'ceux des semaines closes restent dans une somme qui ne désigne personne',
       ],
       en: [
@@ -237,7 +239,7 @@ describe('brouillons juridiques', () => {
         'for each activity in the period, whether it counts and why',
         'adds up distances, including those of your private activities, without names or routes',
         `The sums are published only from ${SEUIL_PUBLIC} participants.`,
-        'No page shows who takes part, and the team sees only numbers.',
+        'No page shows who takes part, and the team sees only numbers, except the username of people drawn.',
         'those of closed weeks stay in a sum that points to no one',
       ],
     };
@@ -313,6 +315,72 @@ describe('brouillons juridiques', () => {
         langue === 'fr' ? 'jamais un pseudo, un lieu ni une heure' : 'never a username, a place or a time',
       );
     }
+  });
+
+  it('partenaires et tirages : ce que lit une marque, ce qui est gardé, et la même chose sur le site et dans les brouillons', () => {
+    const phrases = {
+      confidentialite: {
+        fr: [
+          'quand vous demandez un code offert par une marque, le site garde lequel et à quelle date',
+          "le site n'en garde que le nombre et une empreinte",
+          "l'entreprise, votre nom, votre adresse courriel, votre message, la langue et la version de l'accord que vous avez lu",
+          `Une marque qui soutient un challenge lit des totaux, à partir de ${SEUIL_PUBLIC} personnes`,
+          'Elle ne reçoit jamais un nom, un pseudo, une adresse, une sortie ni une donnée de santé.',
+          'les codes de partenaires que vous avez lus, vos accès à une marque, les tirages où votre compte est sorti',
+          'Votre place dans un tirage au sort reste, sans lien avec vous.',
+        ],
+        en: [
+          'when you ask for a code offered by a brand, the site keeps which one and when',
+          'the site keeps only their number and a hash of the list',
+          'the company, your name, your email address, your message, the language and the version of the agreement you read',
+          `A brand that supports a challenge reads totals, from ${SEUIL_PUBLIC} people`,
+          'It never receives a name, a username, an address, an activity or health data.',
+          'the partner codes you read, your access to a brand, the draws your account came out of',
+          'Your place in a draw stays, with no link to you.',
+        ],
+      },
+      conditions: {
+        fr: [
+          "sa page la nomme, avec la mention d'un partenariat commercial",
+          'Un lot ne se gagne que si la page du challenge annonce un concours et ses règles',
+          'une seule chance par personne et par tirage, quelle que soit la distance courue',
+        ],
+        en: [
+          'its page names it, with the mention of a commercial partnership',
+          'A prize can only be won if the challenge page announces a contest and its rules',
+          'one chance per person and per draw, whatever the distance run',
+        ],
+      },
+    };
+    const brouillons = { confidentialite: BROUILLONS.politique, conditions: BROUILLONS.conditions };
+    const lisible = (texte: string) => texte.replace(/\s+/g, ' ').replaceAll('’', "'");
+    for (const sujet of ['confidentialite', 'conditions'] as const) {
+      const pages = { fr: legal, en: legalEn };
+      for (const langue of LANGUES) {
+        const publiee = lisible(JSON.stringify(pages[langue].find(({ href }) => href === `/legal/${sujet}`)?.sections));
+        const brouillon = lisible(lire(brouillons[sujet][langue]));
+        for (const phrase of phrases[sujet][langue]) {
+          expect(publiee, `${sujet}, ${langue}`).toContain(phrase);
+          expect(brouillon, brouillons[sujet][langue]).toContain(phrase);
+        }
+      }
+    }
+    // Le registre a une fiche par traitement ; l'accord du formulaire y est mot pour mot, avec sa version.
+    const titres = { fr: 'Demande de partenariat', en: 'Partnership request' };
+    for (const langue of LANGUES) {
+      const registre = lire(BROUILLONS.registre[langue]);
+      for (const fiche of ['T25', 'T26', 'T27']) expect(registre).toMatch(new RegExp(`^### ${fiche} — `, 'm'));
+      expect(registre).toContain(`**${titres[langue]}** (version ${ACCORD_DEMANDE.version})`);
+      expect(citationApres(registre, titres[langue])).toBe(ACCORD_DEMANDE.textes[langue]);
+      // Le nombre de validations qui bloquent un concours réel est celui du code.
+      expect(lisible(registre)).toContain(
+        langue === 'fr'
+          ? `${VALIDATIONS_CONCOURS.length} validations écrites`
+          : `${VALIDATIONS_CONCOURS.length} written validations`,
+      );
+    }
+    expect(lire('efvp.fr.md')).toContain('fiches T1 à T27');
+    expect(lire('pia.en.md')).toContain('entries T1 to T27');
   });
 
   it('les textes des accords et leur version sont ceux du code, dans chaque langue', () => {

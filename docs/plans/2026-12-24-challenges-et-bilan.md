@@ -52,9 +52,9 @@ Le calcul lui-même est venu avec l'étape 1 : sans lui, le total d'une page n'a
 
 ## Étape 4 : partenaires
 
-- [ ] Migration `0024` : marques, offres, lots, codes, demandes de partenariat, accès d'un partenaire, tirages et gagnants simulés, validations.
-- [ ] Page publique `/partenaires` et formulaire avec consentement ; administration ; espace partenaire en chiffres agrégés (petits nombres cachés).
-- [ ] Tirage simulé rejouable depuis une graine et une liste figée ; exclusions selon le règlement ; tirage réel refusé sans validations.
+- [x] Migration `0024` : marques, offres, lots, codes, demandes de partenariat, accès d'un partenaire, tirages et gagnants, validations.
+- [x] Page publique `/partenaires` et formulaire avec consentement ; administration ; espace partenaire en chiffres agrégés (petits nombres cachés).
+- [x] Tirage simulé rejouable depuis une graine ; de la liste, seule une empreinte est gardée ; exclusions selon les règles ; tirage réel refusé sans validations.
 
 ## Étape 5 : bilan de course
 

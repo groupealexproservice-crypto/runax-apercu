@@ -1,8 +1,8 @@
 /**
  * Données de démonstration : des comptes en example.test, leurs sorties, des challenges collectifs étiquetés
- * « Démonstration » sur chaque page, et deux clubs dont le nom le dit. Tout passe par les mêmes fonctions que les gestes
- * d'un membre : les totaux, les semaines closes, les raisons affichées et les notifications sont calculés, pas écrits. Les
- * dates suivent le jour du chargement.
+ * « Démonstration » sur chaque page, une marque inventée qui en soutient un, et deux clubs dont le nom le dit. Tout passe
+ * par les mêmes fonctions que les gestes d'un membre ou de l'équipe : les totaux, les semaines closes, le tirage d'essai et
+ * les notifications sont calculés, pas écrits. Les dates suivent le jour du chargement.
  *
  * Un stockage qui contient déjà un compte est refusé : la démonstration ne se mêle jamais à de vraies personnes.
  */
@@ -24,11 +24,25 @@ import {
   retirerMembreDuClub,
 } from '@/lib/serveur/clubs';
 import { connecterCompte } from '@/lib/serveur/connexions';
+import { reglerConcours, simulerTirage } from '@/lib/serveur/concours';
 import { cloreSemainesEchues } from '@/lib/serveur/contributions';
 import { maintenantDe, stockageDe, type OptionsStockage } from '@/lib/serveur/depots';
 import { creerSortie, definirPartage } from '@/lib/serveur/journal';
 import type { UsagerStocke } from '@/lib/serveur/modele';
 import { hacherMotDePasse } from '@/lib/serveur/mots-de-passe';
+import {
+  approuverPartenariat,
+  confirmer,
+  creerMarque,
+  enregistrerAvantage,
+  enregistrerLot,
+  envoyerDemande,
+  lireCode,
+  modifierPartenariat,
+  ouvrirAcces,
+  proposerPartenariat,
+  signerAccord,
+} from '@/lib/serveur/partenaires';
 import { recevoirEvenement } from '@/lib/serveur/receptions';
 import { annulerSortie, proposerSortie, repondreSortie } from '@/lib/serveur/sorties-club';
 
@@ -37,6 +51,8 @@ const HEURE = 60 * 60 * 1000;
 
 /** Le premier prénom sert d'exemple : ses sorties montrent aussi ce qui ne compte pas. */
 const MEMBRES = ['ana', 'bo', 'cam', 'dan', 'eli', 'flo', 'gil', 'hana'] as const;
+/** Compte de la marque inventée : il ne court pas. */
+const MARQUE = 'marque';
 const EQUIPE = 'equipe';
 const [ANA, BO, CAM, DAN, ELI, FLO, GIL, HANA] = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
@@ -97,6 +113,22 @@ const PISTE = {
   description: 'Un petit groupe sur invitation, inventé lui aussi.',
 };
 
+/** Marque inventée, ses lots et ses codes : chaque texte le dit, puisqu'il se lit sur la page du challenge. */
+const SOUTIEN = {
+  marque: { nom: 'Marque de démonstration', site: '', presentationFr: '', presentationEn: '' },
+  textes: {
+    texteFr: 'Une marque inventée, pour montrer où se lit un soutien.',
+    texteEn: 'A made-up brand, to show where support is shown.',
+    brief: 'Convenu pour la démonstration : trois lots, deux codes, un texte par langue.',
+  },
+  lots: [
+    { semaine: '1', titreFr: 'Gourde fictive', titreEn: 'Made-up bottle', quantite: '2', valeur: '25' },
+    { semaine: '2', titreFr: 'Casquette fictive', titreEn: 'Made-up cap', quantite: '1', valeur: '' },
+    { semaine: '3', titreFr: 'Sac fictif', titreEn: 'Made-up bag', quantite: '1', valeur: '' },
+    { semaine: '0', titreFr: 'Dossard fictif', titreEn: 'Made-up race entry', quantite: '1', valeur: '90' },
+  ],
+} as const;
+
 interface Course {
   membre: number;
   jour: string;
@@ -144,7 +176,7 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
   const motDePasse = randomBytes(15).toString('base64url');
   const hache = await hacherMotDePasse(motDePasse);
   const creeLe = instant(ajouterJoursIso(lundi, -60), 9).toISOString();
-  const comptes = [...MEMBRES, EQUIPE].map((prenom): UsagerStocke => ({
+  const comptes = [...MEMBRES, MARQUE, EQUIPE].map((prenom): UsagerStocke => ({
     id: randomUUID(),
     pseudo: `demo-${prenom}`,
     pseudoNormalise: `demo-${prenom}`,
@@ -171,7 +203,8 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
     for (const compte of comptes) await d.usagers.inserer(compte);
   });
   const idDe = (rang: number) => comptes[rang]?.id ?? '';
-  const equipe = { usagerId: idDe(MEMBRES.length), estAdmin: true };
+  const marque = { usagerId: idDe(MEMBRES.length), estAdmin: false };
+  const equipe = { usagerId: idDe(MEMBRES.length + 1), estAdmin: true };
 
   async function creer(textes: Textes, debut: string, jours: number, publier = true): Promise<string> {
     const le = { stockage, maintenant: instant(ajouterJoursIso(debut < lundi ? debut : lundi, -3), 9) };
@@ -291,6 +324,73 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
   );
 
   await cloreSemainesEchues({ stockage, maintenant });
+
+  // Marque inventée : son accord et ses textes avant le départ, ses codes et un tirage d'essai maintenant. La semaine 2
+  // reste à essayer une fois close, et le lot de la semaine 3 à confirmer.
+  const avantDepart = { stockage, maintenant: instant(jour(-2), 9) };
+  const maintenu = { stockage, maintenant };
+  const marqueId = await creerMarque(equipe, SOUTIEN.marque, { demonstration: true }, avantDepart);
+  await signerAccord(
+    equipe,
+    marqueId,
+    { accordLe: jour(-3), accordReference: 'Aucun document : marque inventée' },
+    avantDepart,
+  );
+  await ouvrirAcces(equipe, marqueId, `demo-${MARQUE}`, avantDepart);
+  const partenariatId = await proposerPartenariat(equipe, marqueId, enCours, avantDepart);
+  await modifierPartenariat(equipe, partenariatId, SOUTIEN.textes, avantDepart);
+  await approuverPartenariat(equipe, partenariatId, avantDepart);
+  for (const lot of SOUTIEN.lots) {
+    const saisie = { ...lot, detailsFr: '', detailsEn: '' };
+    const id = await enregistrerLot(equipe, partenariatId, null, saisie, avantDepart);
+    if (lot.semaine === '3') continue;
+    await confirmer(lot.semaine === '2' ? equipe : marque, { type: 'lot', id, confirme: true }, avantDepart);
+  }
+  const finEnCours = jour(41);
+  for (const code of [
+    {
+      titreFr: 'Dix pour cent fictifs',
+      titreEn: 'A made-up ten per cent',
+      conditionsFr: 'Ce code ne s’utilise nulle part.',
+      conditionsEn: 'This code cannot be used anywhere.',
+      code: 'EXEMPLE-10',
+      debut: debutEnCours,
+      fin: finEnCours,
+      acces: 'inscrits',
+    },
+    {
+      titreFr: 'Livraison fictive',
+      titreEn: 'Made-up delivery',
+      conditionsFr: 'Ce code ne s’utilise nulle part.',
+      conditionsEn: 'This code cannot be used anywhere.',
+      code: 'EXEMPLE-LIVRAISON',
+      debut: ajouterJoursIso(lundi, 7),
+      fin: finEnCours,
+      acces: 'sortie-comptee',
+    },
+  ]) {
+    const id = await enregistrerAvantage(equipe, partenariatId, null, code, avantDepart);
+    await confirmer(marque, { type: 'avantage', id, confirme: true }, avantDepart);
+    if (code.acces === 'inscrits') for (const membre of autres) await lireCode(idDe(membre), id, maintenu);
+  }
+  await reglerConcours(
+    equipe,
+    enCours,
+    { exclusion: 'une-fois', semainesFinal: '3', delaiReponseJours: '14', territoires: ['CA-QC'] },
+    avantDepart,
+  );
+  await simulerTirage(equipe, enCours, 1, { ...maintenu, administrateurs: [`demo-${EQUIPE}@example.test`] });
+  await envoyerDemande(
+    {
+      entreprise: 'Boutique de démonstration',
+      nom: 'Personne fictive',
+      courriel: 'demo-boutique@example.test',
+      message: 'Demande inventée : une boutique proposerait un lieu de départ pour le prochain challenge.',
+      accord: true,
+    },
+    'fr',
+    maintenu,
+  );
 
   // Il y a cinq jours, puis une minute de plus à chaque geste : l'ordre des arrivées et des nouvelles est le leur.
   let minute = 0;

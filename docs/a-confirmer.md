@@ -91,6 +91,14 @@ ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant ta
   événement aux adultes. À trancher par RUNAX, avec le juriste, avant l'ouverture : réserver la création d'événements à
   l'équipe et aux coachs, demander « 18 ans ou plus ? », ou exiger l'accord d'un parent. À dire aussi : la responsabilité
   de RUNAX pour un événement proposé par un membre.
+- **Partenaires et concours** (`docs/partenaires.md`), avant de signer avec une première marque ou d'annoncer un lot. À trancher
+  par RUNAX, avec le juriste : les territoires où un concours est permis et à quelles conditions ; l'âge pour participer, et
+  si une personne mineure peut lire un code ; le règlement complet et sa langue ; ce que l'accord avec une marque doit
+  contenir (confidentialité, livraison des lots, usage du nom) ; combien de temps garder un tirage réel et la fiche d'une
+  marque après son accord ; ce qu'il faut dire aux personnes d'un ordre calculé au hasard, et leur recours ; qui écrit aux
+  gagnants, et qui répond aux réclamations. Tant que rien n'est tranché, `RUNAX_CONCOURS_REELS` reste à `false`.
+- **Textes des partenaires**, à relire : la mention « Partenariat commercial », l'accord de la demande
+  (`ACCORD_DEMANDE`, `lib/domain/partenaires.ts`) et les conditions dites sur `/partenaires`.
 - **Équipe administratrice** : liste des adresses de `RUNAX_ADMIN_EMAILS` et règles de modération (délais, personnes autorisées). Les procédures sont rédigées en brouillon (`docs/procedures/`) : la modération ne doit pas être ouverte avant leur validation et la désignation des personnes.
 - **Modération motivée (C2)** : à relire par le juriste : le libellé des six règles de la communauté
   (`lib/domain/moderation.ts`) ; l'application des articles 16, 17 et 20 du DSA et la dispense de l'article 19 pour une

@@ -27,6 +27,8 @@ export async function refuserTemoins(page: Page, bouton = 'Tout refuser'): Promi
 export async function verifierAccessibilite(page: Page): Promise<void> {
   // Après une navigation côté client (action de formulaire), on attend le titre de la page avant l'analyse.
   await expect(page).toHaveTitle(/BENEX ATHLETIC/);
+  // Depuis le haut de la page. Plus bas, l'en-tête collant recouvre ce qui passe dessous, et axe le croit trop petit.
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   const resultat = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'])
     .analyze();
@@ -242,11 +244,13 @@ async function defautsEspacement(page: Page): Promise<string[]> {
           const precedent = blocs[rang]!;
           const place = bloc.getBoundingClientRect();
           const avant = precedent.getBoundingClientRect();
-          if (bloc.matches('dt + dd') && Math.abs(place.left - avant.left) >= 1) {
+          // Posée à côté de son libellé, une valeur n'a pas à s'aligner sur lui.
+          const dessous = place.top >= avant.bottom - 1;
+          if (dessous && bloc.matches('dt + dd') && Math.abs(place.left - avant.left) >= 1) {
             defauts.push(`${nom(bloc)} : décalé de ${Math.round(place.left - avant.left)} px sous son libellé`);
           }
           // Deux blocs côte à côte (boutons, cases d'une grille) ne se suivent pas de haut en bas.
-          if (precedent.matches('nav, dt, summary') || place.top < avant.bottom - 1) return;
+          if (precedent.matches('nav, dt, summary') || !dessous) return;
           const detache =
             bloc.matches('.pile > :is(h2, section), .pile > section > h3') || precedent.matches('.pile > section');
           const ecart = place.top - avant.bottom;

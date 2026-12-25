@@ -1,8 +1,8 @@
 'use client';
 
 import { useLangue } from '@/components/i18n/Langue';
-import { Cadre, useFormulaire } from '@/components/social/Formulaires';
 import { ChampChoix, ChampTexte, ChampZone } from '@/components/ui/Champs';
+import { Cadre, useFormulaire } from '@/components/ui/Formulaire';
 import { actionCreerClub, actionModifierClub } from '@/lib/actions/clubs';
 import { actionModifierSortie, actionProposerSortie } from '@/lib/actions/sorties-club';
 import { ACCES_CLUB, ACCES_PAR_DEFAUT, FUSEAU_CLUB_PAR_DEFAUT, PUBLICATION_CLUB } from '@/lib/domain/clubs';

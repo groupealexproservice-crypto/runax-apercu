@@ -103,7 +103,10 @@ the most protective for everyone:
   done by people;
 - a group challenge never shows who takes part, ranks no one and asks no one for a distance: the page only gives a sum, from
   5 participants;
-- no advertising, no audience measurement, no advertising profiling, no automatic recommendation. Load and recovery
+- a brand that supports a challenge only reads totals, from 5 people; no contest with prizes opens without a written
+  validation of the territories and of the age.
+  `[TO BE DECIDED: can a minor read a code, or take part in a draw?]`;
+- no targeted advertising, no audience measurement, no advertising profiling, no automatic recommendation. Load and recovery
   alerts are calculated automatically: they are guides, with no automated decision;
 - heart rate and recovery check-ins are only kept with an express consent for each; heart rate and the details of the
   check-ins are only visible to the person;

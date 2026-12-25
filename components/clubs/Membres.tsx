@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useId } from 'react';
-import { ReponseDeListe } from '@/components/clubs/Nouvelles';
+import { ReponseDeListe } from '@/components/ui/ReponseDeListe';
 import { useLangue } from '@/components/i18n/Langue';
 import { ChampChoix, MessageForm } from '@/components/ui/Champs';
 import { actionChangerRole, actionLeverExclusion, actionRetirerMembre } from '@/lib/actions/clubs';

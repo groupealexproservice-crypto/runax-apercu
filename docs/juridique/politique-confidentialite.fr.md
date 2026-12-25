@@ -52,9 +52,12 @@ juridique.
 | Clubs, challenges et événements      | Clubs, challenges et événements que vous créez (nom, description, dates, lieu et heure), vos adhésions, votre rôle et vos inscriptions ; dans un club, vos nouvelles, vos réponses aux sorties (oui, peut-être ou non), les invitations que vous créez, dont seule une empreinte du lien est gardée, et, si un responsable vous en retire, ce retrait et sa date. Qui est vraiment venu à une sortie n'est jamais relevé. Classements et régularité d'un club calculés sur les sorties partagées, sans les sorties importées de Strava | Exécution du contrat (fonctions que vous choisissez d'utiliser)                                                              |
 | Vous prévenir de la vie de vos clubs | Notifications dans Mon espace : leur nature, leur date et ce dont elles parlent, sans aucun texte ; vos réglages. Un courriel ne les double que si vous le demandez, et ne donne aucun détail.                                                                                                                                                                                                                                                                                                                                         | Exécution du contrat ; consentement pour le courriel, que vous coupez quand vous voulez                                      |
 | Challenges collectifs                | Date de votre inscription ou de votre départ, la version et la langue du règlement que vous avez lu ; puis, pour chaque sortie de la période, si elle compte et pourquoi, et vos semaines validées. Les sorties importées de Strava n'y comptent jamais                                                                                                                                                                                                                                                                                | Exécution du contrat (fonction que vous choisissez d'utiliser)                                                               |
+| Partenaires d'un challenge collectif | Codes de partenaires : quand vous demandez un code offert par une marque, le site garde lequel et à quelle date. Accès de votre compte à l'espace d'une marque, et sa date, si l'équipe l'ouvre                                                                                                                                                                                                                                                                                                                                        | Exécution du contrat (fonction que vous choisissez d'utiliser)                                                               |
+| Tirages au sort                      | Pour un essai de l'équipe ou un concours, la liste des personnes qui ont validé la semaine est calculée, puis oubliée ; le site n'en garde que le nombre et une empreinte. Pour chaque personne tirée : le lot et l'étape (à vérifier, vérifiée, lot accepté, lot remis, ou écartée avec la raison)                                                                                                                                                                                                                                    | Intérêt légitime : préparer un tirage juste et pouvoir le prouver (art. 6.1.f) ; exécution du contrat pour un concours       |
+| Répondre à la demande d'une marque   | Par la page Partenaires : l'entreprise, votre nom, votre adresse courriel, votre message, la langue et la version de l'accord que vous avez lu                                                                                                                                                                                                                                                                                                                                                                                         | Consentement (art. 6.1.a)                                                                                                    |
 | Protéger votre compte                | Second facteur, si vous l'activez : secret de l'application d'authentification (gardé sur le serveur, jamais montré après l'activation), codes de secours gardés sous forme d'empreinte, date d'activation                                                                                                                                                                                                                                                                                                                             | Exécution du contrat ; obligation de sécurité (art. 32)                                                                      |
 | Prouver vos accords                  | Pour chaque accord particulier : type, version du texte lu, date d'accord, date de retrait                                                                                                                                                                                                                                                                                                                                                                                                                                             | Obligation légale de prouver le consentement (art. 7.1)                                                                      |
-| Protéger le service                  | Empreinte (SHA-256) de l'adresse IP, du courriel saisi ou de l'identifiant du compte, et heure de chaque tentative, gardées une heure au plus pour limiter les tentatives (connexion, inscription, liens, signalements, commentaires, messages, clubs et leurs nouvelles, challenges, événements, inscriptions et réponses) ; jamais dans les sauvegardes                                                                                                                                                                              | Intérêt légitime : la sécurité des comptes (art. 6.1.f ; art. 32)                                                            |
+| Protéger le service                  | Empreinte (SHA-256) de l'adresse IP, du courriel saisi ou de l'identifiant du compte, et heure de chaque tentative, gardées une heure au plus pour limiter les tentatives (connexion, inscription, liens, signalements, commentaires, messages, clubs et leurs nouvelles, challenges, événements, inscriptions, réponses et demandes de partenariat) ; jamais dans les sauvegardes                                                                                                                                                     | Intérêt légitime : la sécurité des comptes (art. 6.1.f ; art. 32)                                                            |
 | Pouvoir restaurer le service         | Copies de sauvegarde chiffrées de la base                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Intérêt légitime et obligation de sécurité (art. 32)                                                                         |
 | Vous répondre                        | Ce que vous nous écrivez à l'adresse de contact                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Intérêt légitime : répondre à votre demande ; obligation légale pour une demande d'exercice de vos droits                    |
 
@@ -64,12 +67,14 @@ juridique.
 
 ## 4. Ce que nous ne faisons pas
 
-- Aucune publicité, aucun outil de mesure d'audience, aucun pixel de suivi.
+- Aucune publicité ciblée, aucun outil de mesure d'audience, aucun pixel de suivi. La page d'un challenge collectif peut
+  nommer une marque qui le soutient ; cette mention est la même pour tout le monde.
 - Aucune vente, location ou échange de vos données.
 - Aucun profilage publicitaire, aucune recommandation automatique de contenus ou de personnes.
 - Aucune décision automatisée : chaque retrait de contenu est décidé par une personne de l'équipe BENEX ATHLETIC. Les
   alertes de charge et de récupération sont calculées automatiquement à partir de vos séances et de vos bilans ; ce sont
   des repères, jamais un diagnostic, et rien n'en découle sans la décision d'une personne.
+  Un tirage au sort classe au hasard les personnes admises ; une personne de l'équipe vérifie chacune avant toute suite.
 - Aucune intelligence artificielle n'est appliquée à vos données. L'assistant Alex, quand il est affiché, ne fait
   qu'une recherche parmi les pages du site, dans votre navigateur ; il ne reçoit aucune donnée de votre compte.
 - Aucune position GPS ne nous est envoyée. Le suivi en direct ne demande la position de l'appareil qu'après un accord
@@ -149,8 +154,13 @@ pages des clubs ne le sont pas.
 
 Le total d'un challenge collectif, proposé par l'équipe, additionne les distances, y compris celles de vos sorties
 privées, sans nom ni tracé. Les sommes ne sont publiées qu'à partir de 5 participants. Aucune page ne montre qui
-participe, et l'équipe ne voit que des nombres. Si vous partez ou supprimez votre compte, vos kilomètres des semaines
-encore ouvertes quittent le total ; ceux des semaines closes restent dans une somme qui ne désigne personne.
+participe, et l'équipe ne voit que des nombres, sauf le pseudo des personnes sorties à un tirage au sort. Si vous partez ou
+supprimez votre compte, vos kilomètres des semaines encore ouvertes quittent le total ; ceux des semaines closes restent
+dans une somme qui ne désigne personne. Votre place dans un tirage au sort reste, sans lien avec vous.
+
+Une marque qui soutient un challenge lit des totaux, à partir de 5 personnes : inscriptions, personnes actives, sorties,
+kilomètres, semaines validées et codes lus. Elle ne reçoit jamais un nom, un pseudo, une adresse, une sortie ni une donnée
+de santé.
 
 Quand l'équipe masque un de vos contenus ou prend une mesure sur votre profil (pseudo remplacé par un pseudo neutre,
 présentation retirée), vous lisez dans Mon espace › Modération la règle appliquée et l'explication, et vous pouvez
@@ -201,6 +211,8 @@ d'accès.
 - Notifications de vos clubs (nature et date, sans texte) : 90 jours après leur création.
 - Réponses aux sorties d’un club (oui, peut-être ou non) : 90 jours après la sortie.
 - Invitations à un club (empreinte du lien seulement) : jusqu’à leur échéance, 30 jours au plus.
+- Demandes de partenariat reçues par le formulaire (entreprise, nom, adresse courriel et message) : 12 mois après leur réception, ou moins si la personne demande leur suppression.
+- Essais de tirage au sort faits par l’équipe, sans aucun lot remis : 30 jours après l’essai.
 - Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.
 - Copies de sauvegarde chiffrées : 30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées.
 
@@ -249,7 +261,8 @@ Vous pouvez à tout moment :
 
 - **consulter et télécharger vos données** : Mon espace › Confidentialité et données › Exporter mes données, un fichier JSON
   qui contient votre compte, vos sorties, vos plans, vos commentaires et bravos, vos clubs avec vos nouvelles, vos réponses
-  et vos notifications, vos blocages, vos signalements avec la suite donnée, les décisions qui visent vos contenus ou votre profil, l'historique de vos accords et la fréquence cardiaque gardée. Il
+  et vos notifications, les codes de partenaires que vous avez lus, vos accès à une marque, les tirages où votre compte est sorti,
+  vos blocages, vos signalements avec la suite donnée, les décisions qui visent vos contenus ou votre profil, l'historique de vos accords et la fréquence cardiaque gardée. Il
   ne contient ni votre mot de passe, ni vos jetons de session, ni le nom des personnes qui ont signalé vos contenus ;
 - **corriger** votre profil et vos sorties ;
 - **retirer votre accord** pour la fréquence cardiaque : les valeurs gardées sont effacées tout de suite ;
@@ -302,6 +315,8 @@ Ces faits sont vérifiables dans le dépôt :
 - clubs, sorties de club et notifications : `lib/domain/clubs.ts`, `lib/domain/avis.ts`, `lib/serveur/clubs.ts`,
   `lib/serveur/sorties-club.ts`, `lib/serveur/avis.ts` ;
 - challenges collectifs : `lib/domain/campagnes.ts`, `lib/domain/contributions.ts`, `lib/serveur/campagnes.ts` ;
+- partenaires, codes, tirages et demandes : `lib/domain/partenaires.ts`, `lib/domain/concours.ts`,
+  `lib/serveur/partenaires.ts`, `lib/serveur/concours.ts` ;
 - modération : `lib/domain/moderation.ts`, `lib/serveur/moderation.ts` ;
 - import et positions GPS : `lib/domain/confidentialite-gps.ts`, `components/outils/ImportSortie.tsx` ;
 - témoins : `lib/domain/temoins.ts`, `lib/serveur/cookie-session.ts` ; application installable : `public/sw.js` ;

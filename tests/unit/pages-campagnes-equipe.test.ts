@@ -315,6 +315,12 @@ describe('fiche d’un challenge', () => {
     for (const nom of ['effetLe', 'resumeFr', 'resumeEn']) expect(champ(html, nom), nom).not.toBeNull();
   });
 
+  it('mène aux lots et aux tirages, publié comme en brouillon', async () => {
+    expect(liens(await rendreFiche())).toContain('/administration/challenges/c1/concours');
+    etat.fiche = { ...FICHE, statut: 'brouillon', publieeLe: null };
+    expect(liens(await rendreFiche())).toContain('/administration/challenges/c1/concours');
+  });
+
   it('dit ce qui vient de changer', async () => {
     expect(dit(await rendreFiche('publie'))('Challenge publié : sa page est ouverte à tous.')).toBe(true);
     expect(dit(await rendreFiche('archive'))('ses semaines sont closes, sa page reste lisible.')).toBe(true);

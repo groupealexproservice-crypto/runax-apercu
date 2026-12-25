@@ -33,6 +33,7 @@ const colonnes: { titre: MessageKey; liens: { href: string; cle: MessageKey }[] 
       { href: '/espaces', cle: 'footer.links.spaces' },
       { href: '/abonnement', cle: 'nav.subscription' },
       { href: '/faq', cle: 'footer.links.faq' },
+      { href: '/partenaires', cle: 'footer.links.partners' },
       { href: '/contact', cle: 'footer.links.contact' },
     ],
   },

@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { ReponseDeListe } from '@/components/clubs/Nouvelles';
+import { ReponseDeListe } from '@/components/ui/ReponseDeListe';
 import { useLangue } from '@/components/i18n/Langue';
 import { VoletDeGeste } from '@/components/ui/GesteConfirme';
 import { actionAnnulerSortie, actionSupprimerSortie } from '@/lib/actions/sorties-club';

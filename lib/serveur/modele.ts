@@ -895,5 +895,16 @@ export function donneesVides(): Donnees {
     clubPublications: [],
     avis: [],
     preferencesAvis: [],
+    marques: [],
+    marqueAcces: [],
+    partenariats: [],
+    lots: [],
+    avantages: [],
+    codesRemis: [],
+    demandesPartenariat: [],
+    concours: [],
+    concoursValidations: [],
+    tirages: [],
+    gagnants: [],
   };
 }

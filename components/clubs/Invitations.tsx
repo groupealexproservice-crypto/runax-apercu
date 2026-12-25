@@ -1,9 +1,10 @@
 'use client';
 
-import { useActionState, useId, useRef, useState } from 'react';
+import { useActionState, useId } from 'react';
 import { useLangue } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
-import { ReponseDeListe } from '@/components/clubs/Nouvelles';
+import { ReponseDeListe } from '@/components/ui/ReponseDeListe';
+import { ACopier } from '@/components/ui/ACopier';
 import { ChampChoix, ChampTexte, MessageForm } from '@/components/ui/Champs';
 import { actionCreerInvitation, actionRetirerInvitation } from '@/lib/actions/clubs';
 import { DUREES_INVITATION, PLACES_INVITATION_MAX, type EtatInvitation } from '@/lib/domain/clubs';
@@ -15,43 +16,6 @@ export interface InvitationAffichee {
   ligne: string;
   pseudo: string;
   etat: EtatInvitation;
-}
-
-/** Le lien, montré une seule fois. Le bouton le copie ; s'il ne le peut pas, il le sélectionne et le dit. */
-function LienACopier({ adresse }: { adresse: string }) {
-  const champ = useRef<HTMLInputElement>(null);
-  const [copie, setCopie] = useState<'copie' | 'aCopier' | null>(null);
-  const id = useId();
-  const t = textesClubs[useLangue()].gestion.invitations;
-  const copier = async () => {
-    try {
-      await navigator.clipboard.writeText(adresse);
-      setCopie('copie');
-    } catch {
-      champ.current?.select();
-      setCopie('aCopier');
-    }
-  };
-  return (
-    <div className="field">
-      <label htmlFor={id}>{t.lien}</label>
-      <input
-        ref={champ}
-        id={id}
-        className="input"
-        type="text"
-        readOnly
-        value={adresse}
-        onFocus={(e) => e.currentTarget.select()}
-      />
-      <div className="btn-row">
-        <button type="button" className="btn btn--primary btn--sm" onClick={copier}>
-          {t.copier}
-        </button>
-        <span role="status">{copie ? t[copie] : null}</span>
-      </div>
-    </div>
-  );
 }
 
 /** Invitations d'un club : créer un lien, voir où en sont ceux qui courent, en retirer un. */
@@ -102,7 +66,8 @@ export function Invitations({
           </button>
         </div>
       </form>
-      {lien ? <LienACopier key={lien.invitationId} adresse={lien.adresse} /> : null}
+      {/* Le lien, montré une seule fois. */}
+      {lien ? <ACopier key={lien.invitationId} valeur={lien.adresse} libelle={t.lien} textes={t} /> : null}
       <h3>{t.enCours}</h3>
       <ReponseDeListe etat={retiree} />
       {invitations.length === 0 ? (

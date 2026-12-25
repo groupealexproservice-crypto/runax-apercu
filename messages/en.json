@@ -55,6 +55,7 @@
       "tools": "Tools",
       "import": "Import a run",
       "challenges": "Group challenges",
+      "partners": "Partners",
       "coach": "Athlete and coach",
       "montreal": "Free group run in Montréal",
       "faq": "Frequently asked questions",
@@ -679,5 +680,20 @@
     "removedWithRuns": "Access removed, and runs deleted from your journal.",
     "closed": "This connection is not open.",
     "rateLimited": "Too many changes in a short time. Try again in an hour."
+  },
+  "partners": {
+    "notFound": "This offer is no longer available: open the page again.",
+    "codeNeedsEnrolment": "Join the challenge to read this code.",
+    "codeNeedsRun": "This code opens as soon as one of your runs counts for the challenge.",
+    "codeNotOpen": "This code is not open yet: its date is shown next to it.",
+    "codeOver": "This code is no longer valid.",
+    "codeShown": "Here is your code.",
+    "usesInvalid": "Enter a whole number, from 0 to 1,000,000.",
+    "usesSaved": "Number saved.",
+    "confirmed": "Confirmed: the team can see it.",
+    "unconfirmed": "The confirmation has been withdrawn.",
+    "rateLimited": "Too many changes in a short time. Try again in an hour.",
+    "requestLimited": "Too many requests came from this connection. Try again in an hour.",
+    "requestSent": "Your request has been saved. The team will read it and reply to the address you gave."
   }
 }

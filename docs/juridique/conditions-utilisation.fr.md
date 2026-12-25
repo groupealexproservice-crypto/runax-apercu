@@ -122,10 +122,18 @@ Aucun paiement n'est demandé aujourd'hui, et aucune carte n'est enregistrée.
 - Un challenge collectif est proposé par l'équipe BENEX ATHLETIC. Son règlement, daté et numéroté, est publié sur sa page
   et s'ajoute à ces conditions ; une nouvelle version ne vaut que pour les sorties à venir. Participer est gratuit, et
   chaque personne reste juge de son effort.
+- Une marque peut soutenir un challenge : sa page la nomme, avec la mention d'un partenariat commercial. Un code est offert
+  par la marque, aux conditions écrites à côté de lui. Un lot ne se gagne que si la page du challenge annonce un concours et
+  ses règles ; une seule chance par personne et par tirage, quelle que soit la distance courue. Un challenge d'exemple ne
+  fait rien gagner.
 - Quand la personne responsable part ou supprime son compte, le club passe au membre du plus haut rôle, puis au plus
   ancien ; sans autre membre, il est supprimé. Les sorties qu'une personne a proposées à un club lui restent ; ses nouvelles,
   ses invitations et ses réponses partent avec elle. Les challenges et les événements ouverts à tous partent avec le compte
   de la personne qui les a créés.
+
+> **Note pour le juriste** : aucun concours réel ne s'ouvre aujourd'hui ; il faut un réglage du serveur et les validations
+> écrites de `docs/partenaires.md`. Dire quelles règles s'appliquent aux concours selon le territoire, qui peut y participer,
+> si une personne mineure peut lire un code, et ce que doit contenir le règlement.
 
 > **Note pour le juriste** : un événement réunit des personnes en vrai, et un membre peut avoir 13 ou 14 ans. Le site ne
 > garde pas la date de naissance : il ne peut pas réserver les événements aux adultes. Préciser la responsabilité de

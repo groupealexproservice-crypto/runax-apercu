@@ -15,6 +15,14 @@ import {
   TITRE_CAMPAGNE_MAX,
 } from '@/lib/domain/campagnes';
 import { DUREES_INVITATION, PLACES_INVITATION_MAX, PUBLICATION_MAX } from '@/lib/domain/clubs';
+import { COURRIEL_MAX } from '@/lib/domain/comptes';
+import {
+  NATURES_TIRAGE,
+  RAISONS_ECART,
+  SEMAINES_MAX,
+  STATUTS_GAGNANT,
+  VALIDATIONS_CONCOURS,
+} from '@/lib/domain/concours';
 import {
   FOURNISSEURS_CONNECTEURS,
   GESTES_SOURCE,
@@ -24,11 +32,31 @@ import {
 } from '@/lib/domain/connecteurs';
 import { RAISONS_EXCLUSION, STATUTS_CONTRIBUTION } from '@/lib/domain/contributions';
 import { estEmpreinteFichier } from '@/lib/domain/doublons';
+import {
+  ACCES_AVANTAGE,
+  BRIEF_MAX,
+  DETAILS_LOT_MAX,
+  ENTREPRISE_MAX,
+  estCodePromotionnel,
+  MESSAGE_DEMANDE_MAX,
+  NOM_CONTACT_MAX,
+  NOM_MARQUE_MAX,
+  QUANTITE_LOT_MAX,
+  REFERENCE_MAX,
+  SITE_MARQUE_MAX,
+  STATUTS_MARQUE,
+  STATUTS_PARTENARIAT,
+  TEXTE_PARTENAIRE_MAX,
+  TITRE_LOT_MAX,
+  UTILISATIONS_MAX,
+  VALEUR_LOT_MAX_CENTS,
+} from '@/lib/domain/partenaires';
 import { locales } from '@/lib/i18n/locales';
 import type { LignesDecrites, NomDecrit } from '../modele-decrit';
 import {
   booleen,
   date,
+  dateOuNulle,
   entier,
   entierOuNul,
   horodatage,
@@ -414,6 +442,260 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
     cle: ['usagerId'],
     references: { usagerId: cascade('usagers') },
     export: { section: 'vieDesClubs' },
+  },
+  marques: {
+    table: 'marques',
+    champs: {
+      id: texte,
+      nom: texte,
+      site: texteOuNul,
+      presentationFr: texte,
+      presentationEn: texte,
+      statut: liste(STATUTS_MARQUE),
+      demonstration: booleen,
+      accordLe: dateOuNulle,
+      accordReference: texteOuNul,
+      termineeLe: horodatageOuNul,
+      creeLe: horodatage,
+      modifieLe: horodatage,
+    },
+    cle: ['id'],
+    longueurs: {
+      nom: NOM_MARQUE_MAX,
+      presentationFr: TEXTE_PARTENAIRE_MAX,
+      presentationEn: TEXTE_PARTENAIRE_MAX,
+      accordReference: REFERENCE_MAX,
+    },
+    controles: [
+      {
+        nom: 'marques_site_check',
+        respecte: (m) => m.site === null || (m.site.startsWith('https://') && m.site.length <= SITE_MARQUE_MAX),
+      },
+      {
+        nom: 'marques_accord_check',
+        respecte: (m) =>
+          (m.statut === 'prospect') === (m.accordLe === null) && (m.accordLe === null) === (m.accordReference === null),
+      },
+      { nom: 'marques_fin_check', respecte: (m) => (m.statut === 'terminee') === (m.termineeLe !== null) },
+    ],
+  },
+  marqueAcces: {
+    table: 'marque_acces',
+    champs: { marqueId: texte, usagerId: texte, ouvertLe: horodatage, ouvertParId: texteOuNul },
+    cle: ['marqueId', 'usagerId'],
+    references: { marqueId: cascade('marques'), usagerId: cascade('usagers'), ouvertParId: nul('usagers') },
+    export: { section: 'partenaires' },
+  },
+  partenariats: {
+    table: 'partenariats',
+    champs: {
+      id: texte,
+      marqueId: texte,
+      campagneId: texte,
+      statut: liste(STATUTS_PARTENARIAT),
+      texteFr: texte,
+      texteEn: texte,
+      brief: texte,
+      approuveLe: horodatageOuNul,
+      creeLe: horodatage,
+      modifieLe: horodatage,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'partenariats_marque_id_campagne_id_key', champs: ['marqueId', 'campagneId'] }],
+    references: { marqueId: cascade('marques'), campagneId: cascade('campagnes') },
+    longueurs: { texteFr: TEXTE_PARTENAIRE_MAX, texteEn: TEXTE_PARTENAIRE_MAX, brief: BRIEF_MAX },
+    controles: [
+      {
+        nom: 'partenariats_approbation_check',
+        respecte: (p) => (p.statut === 'approuve') === (p.approuveLe !== null),
+      },
+    ],
+  },
+  lots: {
+    table: 'lots',
+    champs: {
+      id: texte,
+      partenariatId: texte,
+      semaine: entier,
+      titreFr: texte,
+      titreEn: texte,
+      detailsFr: texte,
+      detailsEn: texte,
+      quantite: entier,
+      valeurCents: entierOuNul,
+      confirmeLe: horodatageOuNul,
+      confirmePar: listeOuNulle(['marque', 'equipe']),
+      creeLe: horodatage,
+      modifieLe: horodatage,
+    },
+    cle: ['id'],
+    references: { partenariatId: cascade('partenariats') },
+    longueurs: {
+      titreFr: TITRE_LOT_MAX,
+      titreEn: TITRE_LOT_MAX,
+      detailsFr: DETAILS_LOT_MAX,
+      detailsEn: DETAILS_LOT_MAX,
+    },
+    controles: [
+      { nom: 'lots_semaine_check', respecte: (l) => l.semaine >= 0 && l.semaine <= SEMAINES_MAX },
+      { nom: 'lots_quantite_check', respecte: (l) => l.quantite >= 1 && l.quantite <= QUANTITE_LOT_MAX },
+      {
+        nom: 'lots_valeur_check',
+        respecte: (l) => l.valeurCents === null || (l.valeurCents >= 1 && l.valeurCents <= VALEUR_LOT_MAX_CENTS),
+      },
+      { nom: 'lots_confirmation_check', respecte: (l) => (l.confirmeLe === null) === (l.confirmePar === null) },
+    ],
+  },
+  avantages: {
+    table: 'avantages',
+    champs: {
+      id: texte,
+      partenariatId: texte,
+      titreFr: texte,
+      titreEn: texte,
+      conditionsFr: texte,
+      conditionsEn: texte,
+      code: texte,
+      acces: liste(ACCES_AVANTAGE),
+      debut: date,
+      fin: date,
+      confirmeLe: horodatageOuNul,
+      confirmePar: listeOuNulle(['marque', 'equipe']),
+      utilisations: entierOuNul,
+      utilisationsLe: horodatageOuNul,
+      creeLe: horodatage,
+      modifieLe: horodatage,
+    },
+    cle: ['id'],
+    references: { partenariatId: cascade('partenariats') },
+    longueurs: {
+      titreFr: TITRE_LOT_MAX,
+      titreEn: TITRE_LOT_MAX,
+      conditionsFr: DETAILS_LOT_MAX,
+      conditionsEn: DETAILS_LOT_MAX,
+    },
+    controles: [
+      { nom: 'avantages_code_check', respecte: (a) => estCodePromotionnel(a.code) },
+      { nom: 'avantages_dates_check', respecte: (a) => a.fin >= a.debut },
+      { nom: 'avantages_confirmation_check', respecte: (a) => (a.confirmeLe === null) === (a.confirmePar === null) },
+      {
+        nom: 'avantages_utilisations_check',
+        respecte: (a) =>
+          (a.utilisations === null) === (a.utilisationsLe === null) &&
+          (a.utilisations === null || (a.utilisations >= 0 && a.utilisations <= UTILISATIONS_MAX)),
+      },
+    ],
+  },
+  codesRemis: {
+    table: 'codes_remis',
+    champs: { avantageId: texte, usagerId: texte, remisLe: horodatage },
+    cle: ['avantageId', 'usagerId'],
+    references: { avantageId: cascade('avantages'), usagerId: cascade('usagers') },
+    export: { section: 'partenaires' },
+  },
+  demandesPartenariat: {
+    table: 'demandes_partenariat',
+    champs: {
+      id: texte,
+      entreprise: texte,
+      nom: texte,
+      courriel: texte,
+      message: texte,
+      langue: liste(locales),
+      accordVersion: texte,
+      statut: liste(['nouvelle', 'traitee']),
+      recueLe: horodatage,
+      traiteeLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    longueurs: {
+      entreprise: ENTREPRISE_MAX,
+      nom: NOM_CONTACT_MAX,
+      courriel: COURRIEL_MAX,
+      message: MESSAGE_DEMANDE_MAX,
+      accordVersion: 20,
+    },
+    controles: [
+      {
+        nom: 'demandes_partenariat_traitement_check',
+        respecte: (x) => (x.statut === 'traitee') === (x.traiteeLe !== null),
+      },
+    ],
+  },
+  concours: {
+    table: 'concours',
+    champs: {
+      campagneId: texte,
+      regles: objet,
+      ouvertLe: horodatageOuNul,
+      modifieLe: horodatage,
+    },
+    cle: ['campagneId'],
+    references: { campagneId: cascade('campagnes') },
+  },
+  concoursValidations: {
+    table: 'concours_validations',
+    champs: {
+      campagneId: texte,
+      type: liste(VALIDATIONS_CONCOURS),
+      reference: texte,
+      valideeLe: horodatage,
+      noteeParId: texteOuNul,
+    },
+    cle: ['campagneId', 'type'],
+    references: { campagneId: cascade('campagnes'), noteeParId: nul('usagers') },
+    export: {
+      absente: 'Une validation appartient au dossier du concours ; le lien vers qui l’a notée part avec son compte.',
+    },
+    longueurs: { reference: REFERENCE_MAX },
+  },
+  tirages: {
+    table: 'tirages',
+    champs: {
+      id: texte,
+      campagneId: texte,
+      semaine: entier,
+      nature: liste(NATURES_TIRAGE),
+      graine: texte,
+      candidats: entier,
+      empreinte: texte,
+      regles: objet,
+      faitLe: horodatage,
+      faitParId: texteOuNul,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'tirages_reel_idx', champs: ['campagneId', 'semaine'], si: (t) => t.nature === 'reel' }],
+    references: { campagneId: cascade('campagnes'), faitParId: nul('usagers') },
+    export: {
+      absente: 'Un tirage appartient au dossier du concours ; le lien vers qui l’a lancé part avec son compte.',
+    },
+    controles: [
+      { nom: 'tirages_semaine_check', respecte: (t) => t.semaine >= 0 && t.semaine <= SEMAINES_MAX },
+      {
+        nom: 'tirages_preuve_check',
+        respecte: (t) => estEmpreinteFichier(t.graine) && estEmpreinteFichier(t.empreinte) && t.candidats >= 0,
+      },
+    ],
+  },
+  gagnants: {
+    table: 'gagnants',
+    champs: {
+      tirageId: texte,
+      rang: entier,
+      usagerId: texteOuNul,
+      lotId: texte,
+      statut: liste(STATUTS_GAGNANT),
+      raison: listeOuNulle(RAISONS_ECART),
+      repondreAvant: dateOuNulle,
+      modifieLe: horodatage,
+    },
+    cle: ['tirageId', 'rang'],
+    references: { tirageId: cascade('tirages'), usagerId: nul('usagers'), lotId: cascade('lots') },
+    export: { section: 'partenaires' },
+    controles: [
+      { nom: 'gagnants_rang_check', respecte: (g) => g.rang >= 1 },
+      { nom: 'gagnants_ecart_check', respecte: (g) => (g.statut === 'ecarte') === (g.raison !== null) },
+    ],
   },
 };
 

@@ -71,6 +71,12 @@ describe('chemins vers les challenges collectifs', () => {
     ]);
   });
 
+  it('le pied de page mène une marque à la page Partenaires, dans chaque langue', () => {
+    expect(versAdresse(rendre(createElement(SiteFooter, { langue: 'fr' })), '/partenaires')).toEqual(['Partenaires']);
+    etat.langue = 'en';
+    expect(versAdresse(rendre(createElement(SiteFooter, { langue: 'en' })), '/en/partenaires')).toEqual(['Partners']);
+  });
+
   it('la communauté les distingue des challenges entre membres, et les montre aussi sans compte', async () => {
     const page = () => communaute.default({ searchParams: Promise.resolve({}) });
     const visiteur = rendre(await page());

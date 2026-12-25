@@ -137,6 +137,10 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/onboarding',
     // Notifications : textes dans lib/i18n/textes/avis.ts.
     '/mon-espace/notifications',
+    // Partenaires des challenges : la page publique et l'espace d'une marque ; textes dans lib/i18n/textes/partenaires.ts,
+    // accord de la demande dans lib/domain/partenaires.ts, réponses des actions dans messages/*.json (« partners »).
+    '/partenaires',
+    '/mon-espace/partenaire',
     // Clubs : textes dans lib/i18n/textes/clubs.ts, refus dans messages/*.json (« clubs », « social »). Le catalogue est
     // public ; la page d'un club, sa gestion et une invitation restent hors indexation. Noms, présentations, sorties et
     // nouvelles montrés tels que leur auteur les a écrits.

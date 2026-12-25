@@ -1,6 +1,6 @@
 /**
- * Ce que partagent les actions des clubs, des sorties de club, des challenges et des événements entre membres. Ce module
- * n'est pas une action serveur. Chaque refus se lit dans la langue de la page, sous le champ qu'il vise s'il en vise un,
+ * Ce que partagent les actions des clubs, des sorties de club, des challenges, des événements entre membres et des
+ * partenaires. Ce module n'est pas une action serveur. Chaque refus se lit dans la langue de la page, sous le champ qu'il vise s'il en vise un,
  * et le texte écrit revient avec lui.
  */
 import { redirect } from 'next/navigation';
@@ -20,6 +20,7 @@ const LIMITES = {
   'social-adhesion': { max: 60, refus: 'social.rateLimitedJoin' },
   'club-nouvelle': { max: 10, refus: 'clubs.rateLimited' },
   'club-geste': { max: 120, refus: 'clubs.rateLimited' },
+  'partenaire-geste': { max: 60, refus: 'partners.rateLimited' },
 } as const satisfies Record<string, { max: number; refus: MessageKey }>;
 
 /** Vrai tant que la personne reste sous la limite de ce geste. */
@@ -67,6 +68,7 @@ const CHAMP_DU_REFUS: Partial<Record<MessageKey, string>> = {
   'clubs.invitationDays': 'jours',
   'clubs.invitationPlaces': 'places',
   'clubs.postLength': 'texte',
+  'partners.usesInvalid': 'utilisations',
 };
 
 /** Refus d'une saisie : sous son champ s'il en vise un, avec tout ce qui était écrit. */

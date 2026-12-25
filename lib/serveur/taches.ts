@@ -52,6 +52,8 @@ export interface BilanPurge {
   avis: number;
   reponsesClub: number;
   invitations: number;
+  demandesPartenariat: number;
+  tiragesSimules: number;
 }
 
 /**
@@ -62,7 +64,7 @@ export interface BilanPurge {
  * comptées par la limitation après une heure (lib/serveur/limitation.ts, FENETRE_MAX_MS), synthèses et rappels du poste de
  * pilotage après 90 jours, alertes après un an, événements de paiement après 90 jours, messages des connecteurs après
  * 30 jours, traités ou non, avis des clubs après 90 jours, réponses à une sortie de club 90 jours après elle,
- * invitations à leur échéance.
+ * invitations à leur échéance, demandes de partenariat après 12 mois, essais de tirage après 30 jours.
  */
 export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<BilanPurge> {
   const maintenant = options?.maintenant ?? new Date();
@@ -94,6 +96,14 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
     const avis = await d.avis.supprimer({ creeLe: avant(CONSERVATION.avis.jours) });
     const reponsesClub = await d.social.purgerReponsesAvant(dateDuJour(limite(CONSERVATION.reponsesClub.jours)));
     const invitations = await d.clubInvitations.supprimer({ expireLe: { max: maintenant.toISOString() } });
+    const demandesPartenariat = await d.demandesPartenariat.supprimer({
+      recueLe: avant(CONSERVATION.demandesPartenariat.jours),
+    });
+    // Un tirage réel ne s'efface pas ici : sa durée se fixe avant d'ouvrir le premier concours (docs/a-confirmer.md).
+    const tiragesSimules = await d.tirages.supprimer({
+      nature: 'simulation',
+      faitLe: avant(CONSERVATION.tiragesSimules.jours),
+    });
     return {
       sessions: 'faite',
       jetons,
@@ -113,6 +123,8 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
       avis,
       reponsesClub,
       invitations,
+      demandesPartenariat,
+      tiragesSimules,
     };
   });
 }

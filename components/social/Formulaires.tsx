@@ -1,9 +1,8 @@
 'use client';
 
-import { useActionState, useId, type ReactNode } from 'react';
 import { useLangue } from '@/components/i18n/Langue';
-import { ChampChoix, ChampTexte, ChampZone, MessageForm } from '@/components/ui/Champs';
-import type { EtatForm } from '@/lib/actions/formulaire';
+import { ChampChoix, ChampTexte, ChampZone } from '@/components/ui/Champs';
+import { Cadre, useFormulaire } from '@/components/ui/Formulaire';
 import {
   actionCreerChallenge,
   actionCreerEvenement,
@@ -16,40 +15,8 @@ import { textesSocial } from '@/lib/i18n/textes/social';
 
 /**
  * Formulaires d'un challenge et d'un événement entre membres : sans contenu, ils le créent ; avec, ils le modifient. Un
- * refus s'affiche sous le champ qu'il vise, et ce qui était écrit reste en place. Ceux d'un club reprennent le même cadre
- * (components/clubs/FormulairesClub.tsx).
+ * refus s'affiche sous le champ qu'il vise, et ce qui était écrit reste en place.
  */
-type Action = (etat: EtatForm, formData: FormData) => Promise<EtatForm>;
-
-export function useFormulaire<T extends Record<string, string>>(action: Action, valeurs: T) {
-  const [etat, envoyer, enCours] = useActionState(action, {});
-  const id = useId();
-  const v: T = { ...valeurs, ...etat.valeurs };
-  return { cadre: { etat, envoyer, enCours, id }, id, v, e: etat.erreurs ?? {} };
-}
-
-export function Cadre({
-  cadre: { etat, envoyer, enCours, id },
-  libelle,
-  children,
-}: {
-  cadre: { etat: EtatForm; envoyer: (formData: FormData) => void; enCours: boolean; id: string };
-  libelle: string;
-  children: ReactNode;
-}) {
-  return (
-    <form action={envoyer} className="form" noValidate>
-      {children}
-      <MessageForm etat={etat} id={`${id}-message`} />
-      <div className="btn-row">
-        <button className="btn btn--primary" type="submit" disabled={enCours}>
-          {libelle}
-        </button>
-      </div>
-    </form>
-  );
-}
-
 function Description({ id, defaut, erreur }: { id: string; defaut: string; erreur?: string }) {
   const { champs } = textesSocial[useLangue()];
   return (

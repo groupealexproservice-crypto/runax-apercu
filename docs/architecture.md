@@ -133,7 +133,8 @@ version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.t
   challenges et aux événements ; la 0020 efface les bilans et les alertes de santé gardés sans accord ; la 0021 ajoute
   les challenges collectifs et les champs d'une sortie dont ils ont besoin (heure, fuseau, activité, terrain, source) ; la
   0022 ajoute les services connectés, leurs messages et les activités écartées ; la 0023 donne aux clubs une adresse, un
-  accès, des invitations, des publications, des sorties à heure dite et des notifications. Les bornes
+  accès, des invitations, des publications, des sorties à heure dite et des notifications ; la 0024 ajoute les partenaires,
+  leurs lots et leurs codes, les tirages et les demandes reçues. Les bornes
   de conformité aussi : pays, âge minimal de 13 à 16 ans, fréquence cardiaque de 25 à 250 bpm, retrait après l'accord. `scripts/db-migrer.mjs` applique chaque migration une seule fois, dans une transaction,
   sous verrou consultatif, et refuse une migration modifiée après son application. Il ne sert qu'en local et dans
   l'intégration continue : aucune base hébergée n'existe.
@@ -174,6 +175,12 @@ version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.t
   à partir de cinq participants. Leurs tables ont une description unique (`lib/serveur/depots/decrites.ts`). Référence :
   `docs/challenges.md`. Une API de lecture (`app/api/challenges/`, `lib/serveur/api-challenges.ts`) dit la même chose que
   les pages publiques, et sa participation à la personne connectée : `docs/api.md`.
+- **Partenaires et tirages** (`lib/domain/partenaires.ts`, `lib/domain/concours.ts`, `lib/serveur/partenaires.ts`,
+  `lib/serveur/concours.ts`, `lib/serveur/tirage.ts`, `components/partenaires/`) : une marque ne s'affiche qu'avec un accord
+  signé et un partenariat approuvé, et son espace ne lit que des sommes, à partir de cinq personnes. Un code ne quitte le
+  serveur qu'après le geste de la personne. L'ordre d'un tirage vient d'une clé gardée : il se refait et se compare. Un
+  concours réel est refusé par le serveur tant qu'il manque un réglage, une validation, un lot confirmé ou un accord.
+  Référence : `docs/partenaires.md`.
 - **Services connectés** (`lib/domain/connecteurs.ts`, `lib/serveur/connexions.ts`, `lib/serveur/receptions.ts`,
   `app/api/integrations/[fournisseur]/webhook/`) : un message signé est gardé une fois, puis appliqué dans une transaction
   sous le verrou du compte ; un échec se reprend après 1, 5, 15 et 60 minutes, puis attend l'équipe
@@ -384,6 +391,8 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `campagnes.ts`                | Challenges collectifs : saisie, semaines, règlement versionné et ses phrases, contrôle à publier   |
 | `contributions.ts`            | Une sortie compte-t-elle, pour combien, dans quelle semaine, sinon pourquoi                        |
 | `doublons.ts`                 | Deux sources, une même sortie                                                                      |
+| `partenaires.ts`              | Marque, accord, texte, lot, code et demande : saisie validée, phases, petits nombres cachés        |
+| `concours.ts`                 | Règles d'un tirage et leurs phrases, ce qui manque avant qu'il soit réel, suite d'un gagnant       |
 | `comptage.ts`                 | Ce qui compte dans les kilomètres, les records et la charge : une règle pour tout le site          |
 | `activite-source.ts`          | Activité, terrain et heure de départ d'un fichier ou d'un service, dans les mots du journal        |
 | `connecteurs.ts`              | Message d'un service connecté : lecture, bornes, sortie du journal, ouverture du connecteur        |

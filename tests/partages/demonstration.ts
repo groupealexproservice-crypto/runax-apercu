@@ -11,9 +11,17 @@ import {
   reconcilierCampagne,
 } from '@/lib/serveur/campagnes';
 import { avisDe } from '@/lib/serveur/avis';
+import { concoursPourEquipe, verifierTirage } from '@/lib/serveur/concours';
 import { catalogueClubs, gestionClub, pageClub } from '@/lib/serveur/clubs';
 import { etatConnexions } from '@/lib/serveur/connexions';
 import type { Stockage } from '@/lib/serveur/depots';
+import {
+  espacePartenaire,
+  lireCode,
+  marquesPourEquipe,
+  pagePartenaires,
+  partenairesDuChallenge,
+} from '@/lib/serveur/partenaires';
 import { receptionsPourEquipe, relancerReception } from '@/lib/serveur/receptions';
 import { chargerDemonstration } from '../../scripts/donnees-demonstration';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
@@ -116,6 +124,59 @@ export function suiteDemonstration(fabrique: FabriqueStockage): void {
           expect(gestion?.membres.map((m) => m.role)).toEqual(['admin', 'animateur', 'membre']);
           expect(gestion?.invitations.map((i) => [i.etat, i.utilisees])).toEqual([['valable', 3]]);
           expect(gestion?.exclus).toHaveLength(1);
+        } finally {
+          await essai.fermer();
+        }
+      }
+    });
+
+    it('une marque inventée soutient le challenge en cours : lots, codes, espace à elle et un tirage d’essai', async () => {
+      for (const maintenant of JOURS) {
+        const essai = await fabrique();
+        const options = { stockage: essai.stockage, maintenant };
+        const compte = async (prenom: string) =>
+          (await essai.stockage.lire((d) => d.usagers.parCourriel(`demo-${prenom}@example.test`)))?.id ?? '';
+        try {
+          await chargerDemonstration(options);
+          const [enCours] = await catalogueCampagnes(options);
+          const campagneId = enCours?.id ?? '';
+          const ana = await compte('ana');
+          const vu = await partenairesDuChallenge(campagneId, { usagerId: ana, estAdmin: false }, options);
+          expect(vu.partenaires.map((p) => [p.nom, p.demonstration, p.site])).toEqual([
+            ['Marque de démonstration', true, null],
+          ]);
+          expect(vu.lots.map((lot) => lot.semaine)).toEqual([1, 2, 0]);
+          expect(vu.avantages.map((a) => [a.phase, a.acces, a.peutLire])).toEqual([
+            ['ouvert', 'inscrits', true],
+            ['a-venir', 'sortie-comptee', false],
+          ]);
+          expect(await lireCode(ana, vu.avantages[0]?.id ?? '', options)).toBe('EXEMPLE-10');
+          // Une marque inventée n'est jamais nommée parmi les partenaires.
+          expect((await pagePartenaires(options)).marques).toEqual([]);
+
+          const [espace] = await espacePartenaire(await compte('marque'), options);
+          const [partenariat] = espace?.partenariats ?? [];
+          expect(partenariat?.chiffres).toMatchObject({ inscrits: 8, actifs: 8 });
+          // Les mêmes semaines closes que sur la page du challenge.
+          const page = await campagneParAdresse(enCours?.slug ?? '', { usagerId: null, estAdmin: false }, options);
+          const closes = page?.semaines.filter((s) => s.close).map((s) => s.numero);
+          expect(closes).toContain(1);
+          expect(partenariat?.semaines.map((s) => s.numero)).toEqual(closes);
+          expect(partenariat?.lots.map((lot) => lot.confirmePar)).toEqual(['marque', 'equipe', null, 'marque']);
+
+          const reglages = { ...options, administrateurs: ['demo-equipe@example.test'] };
+          const fiche = await concoursPourEquipe(EQUIPE, campagneId, reglages);
+          expect(fiche?.ouvertLe).toBeNull();
+          const tirage = fiche?.tirages.find((t) => t.semaine === 1);
+          expect(tirage?.reel).toBeNull();
+          expect(tirage?.essai?.personnes).toHaveLength(2);
+          expect((await verifierTirage(EQUIPE, tirage?.essai?.id ?? '', reglages)).etat).toBe('identique');
+
+          const { marques, demandes } = await marquesPourEquipe(EQUIPE, options);
+          expect(marques.map((m) => [m.nom, m.statut, m.demonstration])).toEqual([
+            ['Marque de démonstration', 'active', true],
+          ]);
+          expect(demandes.map((d) => [d.courriel, d.statut])).toEqual([['demo-boutique@example.test', 'nouvelle']]);
         } finally {
           await essai.fermer();
         }

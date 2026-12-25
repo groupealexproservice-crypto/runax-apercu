@@ -1,0 +1,154 @@
+/*
+ * Partenaires : page publique, parties d'un challenge, espace d'une marque et écrans de l'équipe. Une marque se lit comme
+ * le reste de la page, sans encart publicitaire ; seul le tirage d'un lot porte un repère, celui d'un dossard.
+ */
+
+/* Conditions : le principe à gauche, ce qu'il veut dire à droite */
+.engagements {
+  display: grid;
+  margin-bottom: 0;
+  border-top: 1px solid var(--line);
+}
+.engagements > div {
+  display: grid;
+  gap: var(--sp-2) var(--sp-7);
+  padding: var(--sp-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+.engagements dt {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+.engagements dd {
+  max-width: 65ch;
+  margin: 0;
+  color: var(--muted);
+}
+@media (min-width: 860px) {
+  .engagements > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    align-items: baseline;
+  }
+}
+
+/* Marques */
+.soutiens {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--sp-6) var(--sp-7);
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.soutiens > li {
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+  max-width: 65ch;
+}
+
+/* Codes */
+.offres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--sp-6) var(--sp-7);
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.offres > li {
+  display: grid;
+  gap: var(--sp-3);
+  align-content: start;
+  max-width: 560px;
+  padding-top: var(--sp-3);
+  border-top: 3px solid var(--line-2);
+}
+.offres h4 {
+  font-size: var(--fs-lg);
+}
+
+/* Lots : le tirage en repère, puis ce qui se gagne */
+.lots {
+  display: grid;
+  gap: var(--sp-5);
+  padding: 0;
+  list-style: none;
+}
+.lots > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-items: start;
+}
+.lots > li > div {
+  display: grid;
+  gap: var(--sp-2);
+  overflow-wrap: anywhere;
+}
+.lot__tirage {
+  display: grid;
+  place-content: center;
+  width: 96px;
+  min-height: 72px;
+  padding: var(--sp-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--graphite-1);
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+}
+
+/* Demande d'une marque */
+.demande .form {
+  max-width: 720px;
+}
+
+/* Espace d'une marque : deux colonnes tiennent sur un téléphone quand la semaine passe à la ligne */
+.espace-marque .table--dates th[scope='row'] {
+  white-space: normal;
+}
+/* Ce qu'on lui demande d'écrire prend sa propre ligne */
+.liste-gestion > li > .utilisations {
+  flex-basis: 100%;
+  max-width: 420px;
+}
+/* La réponse d'un bouton de la liste se lit juste dessous */
+.liste-gestion form + .reponse-de-liste {
+  margin-top: var(--sp-2);
+}
+.fait-seul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-3);
+  margin: var(--sp-2) 0 0;
+}
+.fait-seul dt {
+  color: var(--muted);
+}
+.fait-seul dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Équipe : règles et preuve d'un tirage */
+.cases-en-colonnes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--sp-2) var(--sp-4);
+}
+.preuve {
+  display: grid;
+  margin: var(--sp-3) 0;
+}
+.preuve dt {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.preuve dd {
+  margin: 0 0 var(--sp-3);
+  overflow-wrap: anywhere;
+}

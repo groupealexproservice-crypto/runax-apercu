@@ -9,6 +9,7 @@ const DOSSIERS = [
   'app/communaute',
   'app/clubs',
   'app/challenges',
+  'app/partenaires',
   'app/administration',
 ];
 

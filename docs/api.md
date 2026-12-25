@@ -24,4 +24,6 @@ La participation se lit avec la session du site (le même témoin de connexion q
 
 Rejoindre, quitter, publier, clore une semaine : ces gestes passent par les formulaires du site, qui vérifient la session, l'origine de la demande, la limite de tentatives et, pour l'équipe, son accès. Les ouvrir à une application mobile demandera une connexion propre à l'application (jetons courts et révocables). Rien de cela n'existe aujourd'hui.
 
+Les partenaires d'un challenge, ses codes et ses lots n'y sont pas non plus : la mention d'une marque, son texte approuvé et les règles d'un tirage se lisent ensemble, sur la page (`docs/partenaires.md`).
+
 Les messages des services connectés ont leur propre adresse, décrite dans `docs/connecteurs.md`.
