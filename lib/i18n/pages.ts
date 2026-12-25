@@ -141,6 +141,9 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     // accord de la demande dans lib/domain/partenaires.ts, réponses des actions dans messages/*.json (« partners »).
     '/partenaires',
     '/mon-espace/partenaire',
+    // Récap de course : textes dans lib/i18n/textes/recap.ts, l'image comprise.
+    '/mon-espace/recap',
+    '/mon-espace/recap/[periode]',
     // Clubs : textes dans lib/i18n/textes/clubs.ts, refus dans messages/*.json (« clubs », « social »). Le catalogue est
     // public ; la page d'un club, sa gestion et une invitation restent hors indexation. Noms, présentations, sorties et
     // nouvelles montrés tels que leur auteur les a écrits.

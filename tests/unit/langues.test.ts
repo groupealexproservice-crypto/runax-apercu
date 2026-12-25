@@ -113,6 +113,7 @@ import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
 import { textesModeration } from '@/lib/i18n/textes/moderation';
 import { textesOutils } from '@/lib/i18n/textes/outils';
 import { textesPartenaires } from '@/lib/i18n/textes/partenaires';
+import { textesRecap } from '@/lib/i18n/textes/recap';
 import { textesPlanDuSite } from '@/lib/i18n/textes/plan-du-site';
 import { textesPlans } from '@/lib/i18n/textes/plans';
 import { textesReglages } from '@/lib/i18n/textes/reglages';
@@ -1688,6 +1689,8 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/plans/[id]/calendrier',
       '/mon-espace/plans/[id]/modifier',
       '/mon-espace/profil',
+      '/mon-espace/recap',
+      '/mon-espace/recap/[periode]',
       '/mon-espace/securite',
       '/mon-espace/sorties',
       '/mon-espace/sorties/[id]',
@@ -1828,6 +1831,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       // Les autres pages, dans le volet.
       { href: '/en/mon-espace/sorties/nouvelle', hrefLang: null, courant: null, texte: 'New run' },
       { href: '/en/mon-espace/sorties/direct', hrefLang: null, courant: null, texte: 'Stopwatch and tracking' },
+      { href: '/en/mon-espace/recap', hrefLang: null, courant: null, texte: 'Recaps' },
       { href: '/en/mon-espace/pilotage', hrefLang: null, courant: null, texte: 'Training dashboard' },
       { href: '/en/mon-espace/plans', hrefLang: null, courant: null, texte: 'Saved plans' },
       { href: '/en/mon-espace/academie', hrefLang: null, courant: null, texte: 'Academy' },
@@ -1870,6 +1874,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       ['/en/mon-espace/plans/abc/calendrier', 'Plan'],
       ['/en/mon-espace/coach/athletes/abc', 'Coach'],
       ['/mon-espace/pilotage', 'Performance'],
+      ['/en/mon-espace/recap/2026-12', 'Performance'],
       ['/mon-espace/messages/abc', 'Coach'],
     ] as const) {
       const marques = liensDe(rendu('en', chemin, createElement(MenuEspace))).filter((l) => l.courant === 'true');
@@ -1892,6 +1897,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       ['/mon-espace/messages', null, 'Coach'],
       ['/mon-espace/sorties/nouvelle', null, 'Nouvelle sortie'],
       ['/mon-espace/sorties/direct', null, 'Chronomètre et suivi'],
+      ['/mon-espace/recap', null, 'Récaps'],
       ['/mon-espace/pilotage', null, 'Poste de pilotage'],
       ['/mon-espace/plans', null, 'Plans enregistrés'],
       ['/mon-espace/academie', null, 'Académie'],
@@ -2689,6 +2695,7 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
       ],
       [textesClubs, ['acces.public', 'roles.admin']],
       [textesPartenaires, ['espace.codes.titre']],
+      [textesRecap, ['jours.initiales.5', 'comparaison.colonnes', 'image.fichier']],
       [textesAvis, ['metaTitre']],
     ] as const) {
       const francais = feuilles(textes.fr);

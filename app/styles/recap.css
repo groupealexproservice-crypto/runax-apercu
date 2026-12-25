@@ -1,0 +1,215 @@
+/*
+ * Récap de course. Les jours d'un mois ou d'une année tiennent sur sept couloirs, un par jour de la semaine : ceux où la
+ * personne a couru prennent la couleur du tartan. Le reste reprend le système existant.
+ */
+
+/* Page d'un récap : un cadre assez haut pour que « Suivant » ne bouge pas d'une page à l'autre */
+.recap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-5);
+}
+.recap__page {
+  min-height: 30rem;
+  padding: clamp(var(--sp-5), 4vw, var(--sp-7));
+  background: var(--graphite-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.recap__page h2 {
+  font-size: var(--display-sm);
+}
+.recap__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+}
+/* Le rang reste au milieu, et « Suivant » à droite, sur la première page comme sur la dernière */
+.recap__nav p {
+  margin: 0 auto 0 0;
+  color: var(--muted);
+}
+/* Trop étroit pour les trois : le rang passe au-dessus, et chaque bouton garde son côté d'une page à l'autre */
+@media (max-width: 560px) {
+  .recap__nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    justify-items: start;
+  }
+  .recap__nav p {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+  .recap__nav .btn--primary {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+.recap__chiffre {
+  font-family: var(--font-display);
+  font-size: var(--display-xl);
+  font-weight: 800;
+  line-height: 0.9;
+  color: var(--accent-ink);
+}
+.recap__faits,
+.recap__reperes {
+  display: grid;
+  gap: var(--sp-2);
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-lg);
+}
+.recap__reperes {
+  gap: 0;
+  font-size: var(--fs-xl);
+  line-height: 1.35;
+}
+.recap__reperes li {
+  padding: var(--sp-5) 0;
+  border-top: 1px solid var(--line);
+}
+.recap__reperes li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+/* Sept couloirs */
+.couloirs {
+  display: grid;
+  grid-template-columns: auto repeat(var(--colonnes), minmax(0, 1fr));
+  grid-template-rows: repeat(7, clamp(22px, 3vw, 30px)) auto;
+  grid-auto-flow: column;
+}
+.couloirs__nom {
+  align-self: center;
+  padding-right: var(--sp-3);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1;
+}
+.couloirs__semaine {
+  display: contents;
+}
+.couloirs__jour {
+  border-top: 1px solid var(--line-2);
+}
+.couloirs__jour--couru {
+  background: var(--accent);
+}
+.couloirs__jour--repos {
+  background: var(--accent-soft);
+}
+.couloirs__jour--hors {
+  border-top-color: transparent;
+}
+.couloirs__borne {
+  padding-top: var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+.couloirs--mois .couloirs__jour,
+.couloirs--mois .couloirs__borne {
+  margin-right: 2px;
+}
+@media (max-width: 640px) {
+  .couloirs--annee .couloirs__borne {
+    font-size: var(--fs-xs);
+  }
+}
+
+/* Barres : un nom, la distance en couleur, le nombre */
+.recap__barres {
+  display: grid;
+  gap: var(--sp-3);
+  padding: 0;
+  list-style: none;
+}
+.recap__barres li {
+  display: grid;
+  /* Des largeurs fixes : toutes les barres partent de la même ligne */
+  grid-template-columns: 11.5rem minmax(0, 1fr) 12rem;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+.recap__barre {
+  height: 22px;
+  background: var(--accent-soft);
+  border-left: 3px solid var(--ink);
+}
+.recap__barre > span {
+  display: block;
+  width: calc(var(--part) * 100%);
+  height: 100%;
+  background: var(--accent);
+}
+@media (max-width: 760px) {
+  .recap__barres li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .recap__barre {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+.table--recap th[scope='row'] {
+  color: var(--chalk);
+  font-size: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.table--recap tr:last-child th[scope='row'] {
+  border-bottom: 0;
+}
+@media (max-width: 560px) {
+  .table--recap :is(th, td) {
+    padding-inline: var(--sp-2);
+  }
+  .table--recap thead th {
+    letter-spacing: 0.04em;
+  }
+}
+
+/* Image à partager : l'aperçu à côté de ses cases */
+.image-recap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-5) var(--sp-7);
+  align-items: flex-start;
+}
+.image-recap__toile {
+  width: min(100%, 300px);
+  height: auto;
+  aspect-ratio: 9 / 16;
+  background: var(--graphite-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+}
+.image-recap__reglages {
+  display: grid;
+  flex: 1 1 260px;
+  gap: var(--sp-4);
+}
+.image-recap .check + .check {
+  margin-top: var(--sp-2);
+}
+
+/* Liste des récaps */
+.liste-recaps {
+  display: grid;
+  margin-top: var(--sp-3);
+  padding: 0;
+  list-style: none;
+}
+.liste-recaps li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-4);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--line);
+}

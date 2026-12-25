@@ -35,7 +35,8 @@ vi.mock('next/og', async (importOriginal) => {
 });
 
 const { GET } = await import('@/app/challenges/[slug]/partage.png/route');
-const { COULEURS_IMAGE, imagePng, texteAffichable } = await import('@/lib/serveur/image-partage');
+const { COULEURS_IMAGE } = await import('@/lib/ecosysteme/couleurs-image');
+const { imagePng, texteAffichable } = await import('@/lib/serveur/image-partage');
 
 const demander = (slug: string, suite = '') =>
   GET(new Request(`http://localhost/challenges/${slug}/partage.png${suite}`), { params: Promise.resolve({ slug }) });

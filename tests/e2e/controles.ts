@@ -219,7 +219,7 @@ function lireChevauchements(page: Page, largeur: number): Promise<string[]> {
  * chaque page, les zones mises à jour sur place (role="status", dont le minuteur) et, dans les écrans de compte, de Mon
  * espace, de la communauté et de l'équipe (« pile », app/styles/espace.css), chaque bloc à l'intérieur. Restent serrés
  * exprès : le fil d'Ariane et le surtitre, un libellé et sa valeur (dt, dd), un résumé (summary), qui porte sa propre
- * hauteur.
+ * hauteur, et les parties d'un dessin (role="img"), qui a son échelle.
  */
 async function defautsEspacement(page: Page): Promise<string[]> {
   return page.evaluate(
@@ -239,6 +239,7 @@ async function defautsEspacement(page: Page): Promise<string[]> {
         'main :is(.wrap, .wrap--narrow, [role="status"]), .pile :is(section, article, form, div, li, details)',
       );
       for (const parent of parents) {
+        if (parent.closest('[role="img"]')) continue;
         const blocs = [...parent.children].filter(empile);
         blocs.slice(1).forEach((bloc, rang) => {
           const precedent = blocs[rang]!;

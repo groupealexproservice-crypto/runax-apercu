@@ -142,7 +142,7 @@ function pourAutrui<T extends SortieDetail>(vue: T): T {
 }
 
 /** Le journal d'une personne, du plus récent au plus ancien. Les doublons se cherchent parmi les sorties données. */
-function versJournal(sorties: SortieStockee[]): SortieJournal[] {
+export function versJournal(sorties: SortieStockee[]): SortieJournal[] {
   const doublons = doublonsParmi(sorties);
   return [...sorties]
     .sort(parDateDecroissante)

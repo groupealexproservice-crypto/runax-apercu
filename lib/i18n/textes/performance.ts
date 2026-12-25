@@ -21,6 +21,7 @@ interface TextesPerformance {
   aucuneSortieDistance: string;
   ajouterSortie: string;
   ouvrirJournal: string;
+  ouvrirRecaps: string;
   chronometre: string;
   periode: string;
   periodes: { jour: string; semaine: string; mois: string; annee: string };
@@ -115,6 +116,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     aucuneSortieDistance: '{distance} : aucune course sur cette distance',
     ajouterSortie: 'Ajouter une sortie',
     ouvrirJournal: 'Ouvrir le journal',
+    ouvrirRecaps: 'Ouvrir vos récaps',
     chronometre: 'Chronomètre et suivi',
     periode: 'Période',
     periodes: { jour: 'Jour', semaine: 'Semaine', mois: 'Mois', annee: 'Année' },
@@ -217,6 +219,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     aucuneSortieDistance: '{distance}: no run at this distance',
     ajouterSortie: 'Add a run',
     ouvrirJournal: 'Open the log',
+    ouvrirRecaps: 'Open your recaps',
     chronometre: 'Stopwatch and tracking',
     periode: 'Period',
     periodes: { jour: 'Day', semaine: 'Week', mois: 'Month', annee: 'Year' },

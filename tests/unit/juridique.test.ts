@@ -383,6 +383,32 @@ describe('brouillons juridiques', () => {
     expect(lire('pia.en.md')).toContain('entries T1 to T27');
   });
 
+  it('récap de course : calculé sans copie, image faite chez la personne ; la même phrase sur le site et dans les brouillons', () => {
+    const phrases = {
+      fr: [
+        'un mois ou une année de course, calculés à partir de votre journal à chaque ouverture, sans en garder de copie',
+        "Son image se dessine dans votre navigateur et ne nous est jamais envoyée ; si vous la partagez, elle va à l'application que vous choisissez",
+        'Les sorties importées de Strava ne figurent jamais sur cette image',
+      ],
+      en: [
+        'a month or a year of running, calculated from your log each time you open it, with no copy kept',
+        'Its image is drawn in your browser and is never sent to us; if you share it, it goes to the app you choose',
+        'Activities imported from Strava never appear on this image',
+      ],
+    };
+    const lisible = (texte: string) => texte.replace(/\s+/g, ' ').replaceAll('’', "'");
+    const pages = { fr: legal, en: legalEn };
+    for (const langue of LANGUES) {
+      const page = pages[langue].find(({ href }) => href === '/legal/confidentialite');
+      for (const phrase of phrases[langue]) {
+        expect(lisible(JSON.stringify(page?.sections)), langue).toContain(phrase);
+        expect(lisible(lire(BROUILLONS.politique[langue])), BROUILLONS.politique[langue]).toContain(phrase);
+      }
+      // Rien n'est gardé : le récap est un usage du journal (T5), pas un traitement de plus.
+      expect(lire(BROUILLONS.registre[langue])).toMatch(/`lib\/serveur\/journal\.ts`.*`lib\/serveur\/recap\.ts`/);
+    }
+  });
+
   it('les textes des accords et leur version sont ceux du code, dans chaque langue', () => {
     const fr = lire(BROUILLONS.registre.fr);
     const en = lire(BROUILLONS.registre.en);

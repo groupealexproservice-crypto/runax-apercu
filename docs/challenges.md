@@ -1,24 +1,25 @@
-# Challenges collectifs et bilan de course
+# Challenges collectifs et récap de course
 
-État des lieux, écarts et décisions du module « Challenges » et « Bilan de course » (Run Recap). Le plan de travail, étape par étape, est dans `docs/plans/2026-12-24-challenges-et-bilan.md`. Aucune mise en production, aucun paiement et aucun concours réel ne font partie de ce travail.
+État des lieux, écarts et décisions du module « Challenges » et « Récap de course » (Run Recap). Le plan de travail, étape par étape, est dans `docs/plans/2026-12-24-challenges-et-bilan.md`. Aucune mise en production, aucun paiement et aucun concours réel ne font partie de ce travail.
 
 ## Où en est le module
 
-Étapes 1 à 4 terminées (25 décembre 2026), sur `feature/challenges-and-recap`. Rien n'est en ligne. Les clubs (étape 3) et les partenaires (étape 4) ont leur propre page : `docs/clubs.md` et `docs/partenaires.md`.
+Étapes 1 à 5 terminées (25 décembre 2026), sur `feature/challenges-and-recap`. Rien n'est en ligne. Les clubs (étape 3), les partenaires (étape 4) et le récap (étape 5) ont leur propre page : `docs/clubs.md`, `docs/partenaires.md` et `docs/recap.md`.
 
-| Page                                       | Pour qui                    | Ce qu'elle fait                                                                                                    |
-| ------------------------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `/challenges`                              | Tout le monde               | Catalogue : en cours, à venir, terminés                                                                            |
-| `/challenges/[slug]`                       | Tout le monde               | Total du groupe, semaines, règles, questions, inscription ; pour une personne inscrite, ses sorties et ses raisons |
-| `/challenges/[slug]/reglement`             | Tout le monde               | Toutes les versions du règlement, avec leur date d'effet                                                           |
-| `/administration/challenges`               | L'équipe                    | Brouillon, règlement, publication, suivi en nombres, clôture, vérification du total, archivage                     |
-| `/mon-espace` (carte)                      | La personne inscrite        | Où en est sa semaine ; sinon, le challenge ouvert                                                                  |
-| `/mon-espace/connexions`                   | La personne                 | Le connecteur d'essai, là où il est ouvert : relier, suivre ce qui arrive, retirer l'accès                         |
-| `/administration/receptions`               | L'équipe                    | Messages des services connectés, en nombres ; relancer ou abandonner ceux qui ont échoué                           |
-| `/partenaires`                             | Une marque                  | Ce que nous demandons, ce qu'elle reçoit, sa demande                                                               |
-| `/mon-espace/partenaire`                   | Une marque à l'accord signé | Totaux de ses challenges, lots et codes à confirmer                                                                |
-| `/administration/partenaires`              | L'équipe                    | Marques, accords, accès, textes, lots et codes ; demandes reçues                                                   |
-| `/administration/challenges/[id]/concours` | L'équipe                    | Règles du tirage, validations, essais, tirages réels s'ils sont permis                                             |
+| Page                                                 | Pour qui                    | Ce qu'elle fait                                                                                                    |
+| ---------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `/challenges`                                        | Tout le monde               | Catalogue : en cours, à venir, terminés                                                                            |
+| `/challenges/[slug]`                                 | Tout le monde               | Total du groupe, semaines, règles, questions, inscription ; pour une personne inscrite, ses sorties et ses raisons |
+| `/challenges/[slug]/reglement`                       | Tout le monde               | Toutes les versions du règlement, avec leur date d'effet                                                           |
+| `/administration/challenges`                         | L'équipe                    | Brouillon, règlement, publication, suivi en nombres, clôture, vérification du total, archivage                     |
+| `/mon-espace` (carte)                                | La personne inscrite        | Où en est sa semaine ; sinon, le challenge ouvert                                                                  |
+| `/mon-espace/connexions`                             | La personne                 | Le connecteur d'essai, là où il est ouvert : relier, suivre ce qui arrive, retirer l'accès                         |
+| `/administration/receptions`                         | L'équipe                    | Messages des services connectés, en nombres ; relancer ou abandonner ceux qui ont échoué                           |
+| `/partenaires`                                       | Une marque                  | Ce que nous demandons, ce qu'elle reçoit, sa demande                                                               |
+| `/mon-espace/partenaire`                             | Une marque à l'accord signé | Totaux de ses challenges, lots et codes à confirmer                                                                |
+| `/administration/partenaires`                        | L'équipe                    | Marques, accords, accès, textes, lots et codes ; demandes reçues                                                   |
+| `/administration/challenges/[id]/concours`           | L'équipe                    | Règles du tirage, validations, essais, tirages réels s'ils sont permis                                             |
+| `/mon-espace/recap` et `/mon-espace/recap/[periode]` | La personne                 | Ses mois et ses années de course, en pages, et l'image à garder ou à partager                                      |
 
 Références : `docs/clubs.md` (clubs et leurs sorties), `docs/connecteurs.md` (messages d'un service, connecteur d'essai) et `docs/api.md` (lecture des challenges et des clubs publics).
 
@@ -56,7 +57,7 @@ Références : `docs/clubs.md` (clubs et leurs sorties), `docs/connecteurs.md` (
 | Connecteurs et webhooks                                                | Aucun                                                  | Réception signée, file d'échec et reprise ; un seul connecteur, d'essai, éteint par défaut. Aucun fournisseur réel n'est annoncé |
 | Crews : accès, rôles, invitations, événements, présence, notifications | Clubs ouverts à tous les membres, événements sans club | Clubs publics ou privés, invitations qui expirent, animateurs, sorties de club, réponses, notifications choisies                 |
 | Partenaires, lots, codes, tirage                                       | Aucun                                                  | Marques, offres, lots, tirage **simulé** et rejouable ; un tirage réel est bloqué tant que les validations manquent              |
-| Bilan mensuel et annuel partageable                                    | Performance sur 7 et 28 jours                          | Bilan en pages, comparaison seulement si elle a un sens, image verticale faite dans le navigateur                                |
+| Bilan mensuel et annuel partageable                                    | Performance sur 7 et 28 jours                          | Récap en pages, comparaison seulement si elle a un sens, image verticale faite dans le navigateur                                |
 
 ## Décisions
 
@@ -66,7 +67,7 @@ Références : `docs/clubs.md` (clubs et leurs sorties), `docs/connecteurs.md` (
 4. **Le règlement est écrit par le code.** Ses phrases viennent des paramètres appliqués (distance minimale, sports, saisie à la main, point de départ, plafond par jour) : il ne peut pas dire autre chose que ce que fait le calcul. Une nouvelle version ne s'applique qu'à partir d'un jour à venir, et les anciennes restent lisibles.
 5. **Une semaine close ne bouge plus.** Quelques jours après sa fin, la semaine est close : liste des personnes admissibles et totaux figés. Une correction tardive ne change plus ce résultat ; une suppression efface les données de la personne, pas la somme anonyme.
 6. **Participer n'est pas montrer.** Le compteur prend toutes les sorties de la personne, partagées ou non, parce qu'il n'affiche qu'une somme ; c'est dit avant l'inscription. Le total ne s'affiche qu'à partir de cinq participants. Aucun classement à la vitesse ou au kilométrage.
-7. **Strava reste dehors.** Une sortie d'origine Strava ne compte dans aucune campagne et n'entre dans aucun bilan partagé.
+7. **Strava reste dehors.** Une sortie d'origine Strava ne compte dans aucune campagne et n'entre dans aucune image de récap.
 8. **Doublons.** Deux sources qui décrivent la même sortie (heures qui se chevauchent, ou même jour avec 50 m et 60 s d'écart au plus) ne comptent qu'une fois. La personne peut dire que ce sont deux sorties différentes.
 9. **Tables décrites.** Les nouvelles tables ont une seule description (colonnes, clé, références) d'où viennent les deux adaptateurs, la migration de données, la lecture complète et le contrôle de l'export : une table ne peut plus être oubliée à un endroit. Détail dans `docs/decisions.md`.
 10. **Pas de concours réel.** Le tirage est une simulation étiquetée. Le tirage réel, la communication aux gagnants et l'envoi des lots attendent une validation juridique (Québec, Canada, autres territoires) et administrative écrite.

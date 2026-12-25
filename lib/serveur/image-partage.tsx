@@ -5,15 +5,9 @@ import { ImageResponse } from 'next/og';
 import type { ReactElement } from 'react';
 
 /**
- * Images à partager, dessinées par le serveur avec la police des titres. Le dessin n'accepte ni variables CSS ni polices
- * woff2 : les couleurs du thème sombre (app/styles/base.css) sont redites ici, et un test vérifie qu'elles y sont encore.
+ * Images à partager, dessinées par le serveur avec la police des titres. Le dessin n'accepte ni variables CSS
+ * (lib/ecosysteme/couleurs-image.ts) ni polices woff2.
  */
-export const COULEURS_IMAGE = {
-  fond: '#0a0a0c',
-  texte: '#f5f4f1',
-  discret: '#a7a5a0',
-  tartan: '#ff6038',
-} as const;
 
 /** Images gardées en mémoire : dessiner prend du temps de calcul, et ces adresses sont publiques. */
 const GARDEES_MAX = 60;

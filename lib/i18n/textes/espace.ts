@@ -26,6 +26,7 @@ interface TextesEspace {
     espaceCoach: string;
     nouvelle: string;
     direct: string;
+    recap: string;
     pilotage: string;
     plans: string;
     academie: string;
@@ -188,6 +189,7 @@ const fr: TextesEspace = {
     espaceCoach: 'Espace coach',
     nouvelle: 'Nouvelle sortie',
     direct: 'Chronomètre et suivi',
+    recap: 'Récaps',
     pilotage: 'Poste de pilotage',
     plans: 'Plans enregistrés',
     academie: 'Académie',
@@ -385,6 +387,7 @@ const en: TextesEspace = {
     espaceCoach: 'Coach area',
     nouvelle: 'New run',
     direct: 'Stopwatch and tracking',
+    recap: 'Recaps',
     pilotage: 'Training dashboard',
     plans: 'Saved plans',
     academie: 'Academy',

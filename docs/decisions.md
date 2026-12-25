@@ -3274,3 +3274,39 @@ Référence du module : `docs/challenges.md`. Cette partie dit comment il est co
 
 - **Choix** : ni gagnant, ni marque ne reçoit de message. L'équipe vérifie chaque personne, puis lui écrit elle-même.
 - **Raison** : un message envoyé trop tôt promet un lot. Personne ne doit l'apprendre avant la vérification.
+
+## Récap de course (25 décembre 2026)
+
+### « Récap », pas « bilan »
+
+- **Choix** : la page s'appelle « Récap », en anglais “Recap”.
+- **Raison** : « bilan » est déjà le bilan de récupération, une donnée de santé gardée avec un accord. Deux choses au même
+  nom se confondent, dans la page comme dans la politique.
+
+### Rien n'est gardé
+
+- **Choix** : le récap se calcule dans le journal à chaque ouverture. La demande prévoyait un instantané ; il n'y en a pas.
+- **Raison** : une copie devient fausse dès qu'une sortie est corrigée, et c'est une donnée de plus à protéger, à exporter et
+  à effacer.
+
+### Aucun chiffre que le journal ne prouve pas
+
+- **Choix** : pas d'allure moyenne, qui mélangerait des séances sans rapport. Une « première distance » demande cinq sorties
+  d'avant ; un « meilleur temps », un temps à battre. Une comparaison prend les mêmes jours de la période d'avant, ou dit
+  pourquoi elle attend. Une barre d'avant le premier jour du journal écrit « Avant votre journal », jamais « 0 km ».
+- **Raison** : un journal commence souvent bien après la première course. Son premier 10 km n'est pas toujours le premier,
+  et un mois sans mesure n'est pas un mois sans course.
+
+### Comparer sans juger
+
+- **Choix** : les deux périodes côte à côte, sans flèche, sans couleur et sans pourcentage. Les jours sans course sont un
+  repère au même titre que la régularité.
+- **Raison** : courir moins peut être voulu. Un rouge ou un « −30 % » pousserait à compenser.
+
+### L'image ne quitte pas l'appareil
+
+- **Choix** : elle se dessine dans le navigateur. Le pseudo, le temps et les repères attendent une case cochée ; un lieu n'est
+  jamais proposé ; les sorties de Strava n'y figurent pas.
+- **Raison** : un partage ne se reprend pas. Il part donc de ce qui en dit le moins, et l'aperçu est l'image elle-même.
+- **À savoir** : le dessin n'attend que les polices du site. La police de secours, prise sur l'appareil, manque sur
+  beaucoup de téléphones ; l'attendre empêchait l'image de se faire.

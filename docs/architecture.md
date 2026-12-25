@@ -181,6 +181,9 @@ version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.t
   serveur qu'après le geste de la personne. L'ordre d'un tirage vient d'une clé gardée : il se refait et se compare. Un
   concours réel est refusé par le serveur tant qu'il manque un réglage, une validation, un lot confirmé ou un accord.
   Référence : `docs/partenaires.md`.
+- **Récap de course** (`lib/domain/recap.ts`, `lib/serveur/recap.ts`, `components/recap/`, `app/mon-espace/recap/`) : un
+  mois ou une année, relus dans le journal à chaque ouverture ; aucune table, aucune copie. Les pages se suivent par des
+  liens, sans script. L'image se dessine dans le navigateur, et le serveur ne la reçoit jamais. Référence : `docs/recap.md`.
 - **Services connectés** (`lib/domain/connecteurs.ts`, `lib/serveur/connexions.ts`, `lib/serveur/receptions.ts`,
   `app/api/integrations/[fournisseur]/webhook/`) : un message signé est gardé une fois, puis appliqué dans une transaction
   sous le verrou du compte ; un échec se reprend après 1, 5, 15 et 60 minutes, puis attend l'équipe
@@ -394,6 +397,7 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `partenaires.ts`              | Marque, accord, texte, lot, code et demande : saisie validée, phases, petits nombres cachés        |
 | `concours.ts`                 | Règles d'un tirage et leurs phrases, ce qui manque avant qu'il soit réel, suite d'un gagnant       |
 | `comptage.ts`                 | Ce qui compte dans les kilomètres, les records et la charge : une règle pour tout le site          |
+| `recap.ts`                    | Récap d'un mois ou d'une année : totaux, jours, régularité, repères, comparaison                   |
 | `activite-source.ts`          | Activité, terrain et heure de départ d'un fichier ou d'un service, dans les mots du journal        |
 | `connecteurs.ts`              | Message d'un service connecté : lecture, bornes, sortie du journal, ouverture du connecteur        |
 | `essais.ts`                   | Délais entre deux essais, pour les courriels et les messages reçus                                 |

@@ -51,7 +51,7 @@ Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avan
 
 ## En construction
 
-- **Challenges collectifs et bilan de course** (branche `feature/challenges-and-recap`) : campagnes publiques de l'équipe, règlement versionné, registre des contributions, semaines, clubs, partenaires et tirages d'essai (faits) ; bilan mensuel et annuel partageable (à venir). État des lieux et décisions : `docs/challenges.md` ; plan : `docs/plans/2026-12-24-challenges-et-bilan.md`.
+- **Challenges collectifs et récap de course** (branche `feature/challenges-and-recap`) : campagnes publiques de l'équipe, règlement versionné, registre des contributions, semaines, clubs, partenaires et tirages d'essai, récap du mois et de l'année avec son image (faits) ; indicateurs et liste de contrôle démontrée (à venir). État des lieux et décisions : `docs/challenges.md` ; plan : `docs/plans/2026-12-24-challenges-et-bilan.md`.
 - **Performance Lab** (branche `feature/performance-lab`, après le module précédent) : profil de performance évolutif, tests sportifs encadrés, comparaison des séances, mesures distinguées en mesurées, déclarées et estimées, Race Lab et espace d'analyse des entraîneurs. Aucun score inventé, aucun diagnostic ; toute proposition passe par une validation.
 
 ## Étape suivante : connexions et mobile

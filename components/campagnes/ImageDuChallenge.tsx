@@ -1,5 +1,6 @@
 import { MARQUE } from '@/lib/ecosysteme/marque';
-import { COULEURS_IMAGE, texteAffichable } from '@/lib/serveur/image-partage';
+import { COULEURS_IMAGE } from '@/lib/ecosysteme/couleurs-image';
+import { texteAffichable } from '@/lib/serveur/image-partage';
 
 /** Taille lue par les messageries et les réseaux pour un grand aperçu. */
 export const TAILLE_APERCU = { width: 1200, height: 630 } as const;

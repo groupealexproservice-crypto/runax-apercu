@@ -17,18 +17,25 @@ export interface RecordsJournal {
 }
 
 export interface RecordDistance {
-  id: string;
+  id: DistanceRecord;
   label: string;
   sortie: SortieRecord | null;
 }
 
-const DISTANCES_RECORD = [
+export const DISTANCES_RECORD = [
   { id: '1km', label: '1 km', metres: 1000 },
   { id: '5km', label: '5 km', metres: 5000 },
   { id: '10km', label: '10 km', metres: 10000 },
   { id: 'semi', label: 'Semi-marathon', labelEn: 'Half marathon', metres: 21097.5 },
   { id: 'marathon', label: 'Marathon', metres: 42195 },
 ] as const;
+export type DistanceRecord = (typeof DISTANCES_RECORD)[number]['id'];
+
+/** Nom d'une distance standard dans la langue de la page : « 5 km », « Semi-marathon », « Half marathon ». */
+export function nomDeDistance(id: DistanceRecord, langue: Locale): string {
+  const distance = DISTANCES_RECORD.find((d) => d.id === id) ?? DISTANCES_RECORD[0];
+  return langue === 'en' && 'labelEn' in distance ? distance.labelEn : distance.label;
+}
 
 export function recordsDuJournal(sorties: readonly SortieRecord[]): RecordsJournal {
   let distance: SortieRecord | null = null;
@@ -62,7 +69,6 @@ export function recordsParDistance(sorties: readonly SortieRecord[], langue: Loc
       if (sortie.distanceM < cible.metres || sortie.distanceM > cible.metres * 1.02) continue;
       if (!meilleure || sortie.dureeS < meilleure.dureeS) meilleure = sortie;
     }
-    const label = langue === 'en' && 'labelEn' in cible ? cible.labelEn : cible.label;
-    return { id: cible.id, label, sortie: meilleure };
+    return { id: cible.id, label: nomDeDistance(cible.id, langue), sortie: meilleure };
   });
 }

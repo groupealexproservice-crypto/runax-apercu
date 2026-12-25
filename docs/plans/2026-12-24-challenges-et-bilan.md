@@ -56,10 +56,13 @@ Le calcul lui-même est venu avec l'étape 1 : sans lui, le total d'une page n'a
 - [x] Page publique `/partenaires` et formulaire avec consentement ; administration ; espace partenaire en chiffres agrégés (petits nombres cachés).
 - [x] Tirage simulé rejouable depuis une graine ; de la liste, seule une empreinte est gardée ; exclusions selon les règles ; tirage réel refusé sans validations.
 
-## Étape 5 : bilan de course
+## Étape 5 : récap de course
 
-- [ ] `lib/domain/bilan.ts` : bilan d'un mois ou d'une année depuis les sorties sans doublon ; repères de régularité ; comparaison honnête ; état vide.
-- [ ] Page `/mon-espace/bilan` en pages successives ; image verticale 1080 × 1920 faite dans le navigateur, aperçu, choix de ce qui s'affiche, aucun pseudo ni lieu par défaut.
+Nommé « récap » : « bilan » est déjà le bilan de récupération, une donnée de santé.
+
+- [x] `lib/domain/recap.ts` : récap d'un mois ou d'une année depuis les sorties sans doublon ; repères de régularité ; comparaison honnête ; état vide.
+- [x] Page `/mon-espace/recap` en pages successives ; image verticale 1080 × 1920 faite dans le navigateur, aperçu, choix de ce qui s'affiche, aucun pseudo ni lieu par défaut.
+- [x] Carte sur le tableau de bord, `GET /api/recaps/[periode]`, `docs/recap.md`, politique de confidentialité.
 
 ## Étape 6 : qualité et livraison
 

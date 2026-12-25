@@ -31,7 +31,7 @@ const ONGLETS: {
   {
     href: '/mon-espace/performance',
     cle: 'performance',
-    sections: ['/mon-espace/performance', '/mon-espace/pilotage'],
+    sections: ['/mon-espace/performance', '/mon-espace/pilotage', '/mon-espace/recap'],
     icone: <path d="M5 19V9M12 19V5M19 19v-7" />,
   },
   {
@@ -57,6 +57,7 @@ const ONGLETS: {
 const AUTRES = [
   { href: '/mon-espace/sorties/nouvelle', cle: 'nouvelle' },
   { href: '/mon-espace/sorties/direct', cle: 'direct' },
+  { href: '/mon-espace/recap', cle: 'recap' },
   { href: '/mon-espace/pilotage', cle: 'pilotage' },
   { href: '/mon-espace/plans', cle: 'plans' },
   { href: '/mon-espace/academie', cle: 'academie' },

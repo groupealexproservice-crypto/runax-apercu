@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { CarteChallengeEspace } from '@/components/campagnes/CarteChallengeEspace';
 import { CarteClubsEspace } from '@/components/clubs/CarteClubsEspace';
 import { CartePartenaireEspace } from '@/components/partenaires/CartePartenaireEspace';
+import { CarteRecapEspace } from '@/components/recap/CarteRecapEspace';
 import { TexteMarkdown } from '@/components/contenu/TexteMarkdown';
 import { TexteDuPlan } from '@/components/entrainement/PlanAffiche';
 import { BandeauSemaine } from '@/components/espace/BandeauSemaine';
@@ -198,6 +199,7 @@ export default async function Page() {
             </p>
           </article>
 
+          <CarteRecapEspace usagerId={usager.id} langue={langue} />
           <CarteChallengeEspace usagerId={usager.id} langue={langue} />
           <CarteClubsEspace usagerId={usager.id} langue={langue} />
           <CartePartenaireEspace usagerId={usager.id} langue={langue} />

@@ -322,6 +322,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
                 <Lien className="btn btn--ghost" href="/mon-espace/sorties">
                   {t.ouvrirJournal}
                 </Lien>
+                <Lien className="btn btn--ghost" href="/mon-espace/recap">
+                  {t.ouvrirRecaps}
+                </Lien>
                 <Lien className="btn btn--ghost" href="/mon-espace/sorties/direct">
                   {t.chronometre}
                 </Lien>
