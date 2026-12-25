@@ -468,7 +468,8 @@ a.card:hover,
   min-height: 140px;
   resize: vertical;
 }
-.input:focus-visible,
+/* « within » : le bouton du calendrier, dans un champ de date, garde le cadre du champ. */
+.input:focus-within,
 .select:focus-visible,
 .textarea:focus-visible {
   outline: 2px solid var(--accent);

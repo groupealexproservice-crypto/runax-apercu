@@ -42,9 +42,11 @@ export async function verifierAccessibilite(page: Page): Promise<void> {
 
 /**
  * Va jusqu'à un élément avec la seule touche Tab, comme une personne qui n'a pas de souris. À chaque arrêt, l'élément se
- * voit, son cadre aussi, et ni l'en-tête ni la barre du bas ne le recouvrent (WCAG 2.2, 2.4.7 et 2.4.11).
+ * voit, son cadre aussi, et ni l'en-tête ni la barre du bas ne le recouvrent (WCAG 2.2, 2.4.7 et 2.4.11). Après un lien,
+ * on attend d'abord la page qui porte l'élément : une touche partie sur l'ancienne se perdrait avec elle.
  */
 export async function allerAuClavier(page: Page, cible: Locator): Promise<void> {
+  await expect(cible).toBeVisible();
   for (let arret = 1; arret <= 120; arret++) {
     await page.keyboard.press('Tab');
     expect(await defautDeLArret(page), `arrêt ${arret}`).toBe('');
@@ -53,6 +55,23 @@ export async function allerAuClavier(page: Page, cible: Locator): Promise<void> 
   throw new Error('Cent vingt touches Tab sans arriver à l’élément attendu.');
 }
 
+/** Tous les défauts d'une page parcourue avec la touche Tab, du début à la fin. Sans défaut, la liste est vide. */
+export async function defautsAuClavier(page: Page): Promise<string[]> {
+  const defauts: string[] = [];
+  for (let arret = 1; arret <= 200; arret++) {
+    await page.keyboard.press('Tab');
+    const defaut = await defautDeLArret(page);
+    if (defaut === FIN_DE_PAGE) {
+      expect(arret, 'arrêts au clavier').toBeGreaterThan(5);
+      return defauts;
+    }
+    if (defaut !== '') defauts.push(`arrêt ${arret}, ${defaut}`);
+  }
+  throw new Error('Deux cents touches Tab sans sortir de la page.');
+}
+
+const FIN_DE_PAGE = 'le clavier a quitté la page';
+
 function defautDeLArret(page: Page): Promise<string> {
   return page.evaluate(async () => {
     const image = () => new Promise((suite) => requestAnimationFrame(suite));
@@ -60,7 +79,8 @@ function defautDeLArret(page: Page): Promise<string> {
     for (let place = Number.NaN; place !== scrollY; await image(), await image()) place = scrollY;
     const element = document.activeElement;
     if (!(element instanceof HTMLElement) || element === document.body) return 'le clavier a quitté la page';
-    const texte = element.getAttribute('aria-label') ?? element.innerText;
+    const etiquette = element instanceof HTMLInputElement ? element.labels?.[0]?.innerText : undefined;
+    const texte = element.getAttribute('aria-label') ?? etiquette ?? element.innerText;
     const nom = `${element.tagName.toLowerCase()} « ${texte.trim().slice(0, 40)} »`;
     const { outlineStyle, outlineWidth } = getComputedStyle(element);
     if (outlineStyle === 'none' || parseFloat(outlineWidth) < 2) return `${nom} : aucun cadre`;
