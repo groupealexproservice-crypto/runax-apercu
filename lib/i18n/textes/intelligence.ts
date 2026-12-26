@@ -17,6 +17,7 @@ interface TextesIntelligence {
   scoreComposanteAbsente: string;
   recuperationTitre: string;
   recuperationVide: string;
+  recuperationSansMesure: string;
   recuperationValeur: string;
   recuperationFacteurs: string;
   predictionTitre: string;
@@ -65,6 +66,7 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     scoreComposanteAbsente: 'indisponible',
     recuperationTitre: 'Indice de récupération',
     recuperationVide: 'Indice indisponible : accord de récupération ou bilan manquant.',
+    recuperationSansMesure: 'Indice indisponible : le dernier bilan n’a ni fatigue, ni sommeil, ni qualité de sommeil.',
     recuperationValeur: 'Indice estimé : {n}/100. Confiance : {confiance}.',
     recuperationFacteurs: 'Facteurs lus : {facteurs}.',
     predictionTitre: 'Estimation de course',
@@ -112,6 +114,7 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     scoreComposanteAbsente: 'unavailable',
     recuperationTitre: 'Recovery index',
     recuperationVide: 'Index unavailable: recovery consent or check-in missing.',
+    recuperationSansMesure: 'Index unavailable: the latest check-in has no fatigue, sleep, or sleep quality.',
     recuperationValeur: 'Estimated index: {n}/100. Confidence: {confiance}.',
     recuperationFacteurs: 'Factors read: {facteurs}.',
     predictionTitre: 'Race estimate',

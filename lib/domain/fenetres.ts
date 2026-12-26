@@ -27,7 +27,7 @@ export interface SemaineSuivie {
   dureeCourseS: number;
   /** Toutes les activités, chacune une fois. */
   dureeS: number;
-  charge: number;
+  charge: number | null;
   seances: number;
   sansRpe: number;
 }
@@ -71,7 +71,7 @@ export function semainesDe(seances: SeanceSuivie[], aujourdhui: string, nombre =
       distanceM: metresCourus(courues),
       dureeCourseS: courues.reduce((total, seance) => total + seance.dureeS, 0),
       dureeS: dans.reduce((total, seance) => total + seance.dureeS, 0),
-      charge: dans.reduce((total, seance) => total + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0),
+      charge: chargeComplete(dans),
       seances: dans.length,
       sansRpe: dans.filter((seance) => chargeSeance(seance.rpe, seance.dureeS) === null).length,
     });
@@ -80,8 +80,19 @@ export function semainesDe(seances: SeanceSuivie[], aujourdhui: string, nombre =
   return fenetres.reverse();
 }
 
-export function chargeRecente(seances: SeanceSuivie[], aujourdhui: string): number {
-  return semainesDe(seances, aujourdhui, 1)[0]?.charge ?? 0;
+function chargeComplete(seances: readonly SeanceSuivie[]): number | null {
+  if (seances.length === 0) return 0;
+  let total = 0;
+  for (const seance of seances) {
+    const charge = chargeSeance(seance.rpe, seance.dureeS);
+    if (charge === null) return null;
+    total += charge;
+  }
+  return total;
+}
+
+export function chargeRecente(seances: SeanceSuivie[], aujourdhui: string): number | null {
+  return semainesDe(seances, aujourdhui, 1)[0]?.charge ?? null;
 }
 
 /** Répartition des séances de la période suivie. Les quatre bandes sont toujours présentes, même à zéro. */
@@ -118,11 +129,11 @@ export function repartitionIntensite(
 export function tendanceCharge(semaines: SemaineSuivie[]): TendanceCharge {
   const recente = semaines.at(-1);
   const precedente = semaines.at(-2);
-  if (!recente || !precedente || precedente.charge === 0) {
+  if (!recente || !precedente || recente.charge === null || precedente.charge === null || precedente.charge === 0) {
     return {
       code: 'insuffisant',
       message:
-        recente && recente.charge > 0
+        recente && recente.charge !== null && recente.charge > 0
           ? 'Les 7 jours d’avant n’ont pas de charge notée. La comparaison attend une deuxième fenêtre.'
           : 'Pas encore de charge calculée sur deux fenêtres de 7 jours. Notez l’effort ressenti de vos séances.',
     };
@@ -133,7 +144,7 @@ export function tendanceCharge(semaines: SemaineSuivie[]): TendanceCharge {
       message: 'La charge des 7 derniers jours dépasse de plus de 30 % celle des 7 jours d’avant.',
     };
   }
-  if (precedente.charge > 0 && recente.charge < precedente.charge * 0.7) {
+  if (recente.charge !== null && precedente.charge > 0 && recente.charge < precedente.charge * 0.7) {
     return {
       code: 'baisse',
       message: 'La charge des 7 derniers jours est nettement sous celle des 7 jours d’avant.',

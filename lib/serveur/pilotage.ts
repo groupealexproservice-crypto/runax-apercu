@@ -83,7 +83,7 @@ export async function actualiserCompte(
     usagerId,
     fin: synthese.fin,
     seancesRpe: synthese.seancesRpe,
-    charge: synthese.charge,
+    charge: synthese.charge ?? 0,
     suffisant: synthese.suffisant,
     calculeLe: maintenant,
   });

@@ -84,6 +84,18 @@ describe('indice de récupération', () => {
     expect(indice.reference).toBe('personnelle');
     expect(indice.facteurs).toContain('fatigue-au-dessus-de-la-reference');
   });
+
+  it('reste vide si le dernier bilan n’a aucune mesure', () => {
+    const indice = indiceRecuperation({
+      accord: true,
+      bilans: [{ date: JOUR, fatigue: null, sommeilMin: null, qualiteSommeil: null }],
+      aujourdhui: JOUR,
+      chargeRecente: null,
+      chargePrecedente: null,
+    });
+    expect(indice.valeur).toBeNull();
+    expect(indice.facteurs).toContain('bilan-sans-mesure');
+  });
 });
 
 describe('adaptation et coach', () => {

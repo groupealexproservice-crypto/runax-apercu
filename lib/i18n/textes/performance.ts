@@ -34,6 +34,7 @@ interface TextesPerformance {
   chargeJauge: string;
   /** Marques « {charge} » et « {plafond} ». */
   chargeJaugeAria: string;
+  chargeAbsente: string;
   reperes: string;
   chargeASurveiller: string;
   alertes: {
@@ -161,6 +162,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     kmParMois: 'Kilomètres par mois',
     chargeJauge: 'Charge des 7 derniers jours : {charge}. Semaine précédente : {precedente}.',
     chargeJaugeAria: 'Charge {charge} sur {plafond}',
+    chargeAbsente: 'indisponible',
     reperes:
       'Repères indicatifs d’entraînement, qui ne remplacent pas un avis médical. Ils ne changent rien à votre plan.',
     chargeASurveiller: 'Charge à surveiller',
@@ -295,6 +297,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     kmParMois: 'Kilometres per month',
     chargeJauge: 'Load over the last 7 days: {charge}. Previous week: {precedente}.',
     chargeJaugeAria: 'Load {charge} out of {plafond}',
+    chargeAbsente: 'unavailable',
     reperes: 'Indicative training markers, which do not replace medical advice. They change nothing in your plan.',
     chargeASurveiller: 'Load to watch',
     alertes: {

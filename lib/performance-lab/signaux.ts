@@ -16,7 +16,7 @@ export interface EntreeSignaux {
   chargePrecedente: number | null;
   seancesRpeEleve: number;
   fatigueDeclaree: number | null;
-  joursJournal: number;
+  joursJournal: number | null;
   allureRalentie?: boolean;
 }
 
@@ -24,7 +24,7 @@ const HAUSSE = 1.3;
 
 export function signauxPrudents(entree: EntreeSignaux): SignalPrudent[] {
   const signaux: SignalPrudent[] = [];
-  if (entree.joursJournal < 28) {
+  if (entree.joursJournal === null || entree.joursJournal < 28) {
     signaux.push({
       code: 'historique-court',
       texte: 'Moins de 28 jours de journal. Les comparaisons de charge restent incomplètes.',

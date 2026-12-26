@@ -77,7 +77,7 @@ export function assemblerIntelligence(entree: {
   const derniere = [...retenues].sort((a, b) => b.date.localeCompare(a.date) || b.distanceM - a.distanceM)[0] ?? null;
   const joursJournal =
     dates[0] === undefined
-      ? 0
+      ? null
       : Math.round(
           (Date.parse(`${entree.aujourdhui}T00:00:00.000Z`) - Date.parse(`${dates[0]}T00:00:00.000Z`)) / 86_400_000,
         ) + 1;

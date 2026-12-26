@@ -72,7 +72,9 @@ export default async function Page() {
             <h2>{t.recuperationTitre}</h2>
             <p>
               {recuperation.valeur === null
-                ? t.recuperationVide
+                ? recuperation.facteurs.includes('bilan-sans-mesure')
+                  ? t.recuperationSansMesure
+                  : t.recuperationVide
                 : remplir(t.recuperationValeur, { n: recuperation.valeur, confiance: recuperation.confiance })}
             </p>
             {recuperation.facteurs.length === 0 ? null : (

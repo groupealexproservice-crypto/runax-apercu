@@ -95,7 +95,7 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
       chargePrecedente: chargeFenetre(precedentes),
       seancesRpeEleve: recentes.filter((s) => s.rpe !== null && s.rpe >= RPE_ELEVE).length,
       fatigueDeclaree: null,
-      joursJournal: dates[0] ? joursEntre(dates[0], aujourdhui) : 0,
+      joursJournal: dates[0] ? joursEntre(dates[0], aujourdhui) : null,
       discipline: profil?.discipline ?? null,
       objectif: profil?.objectif ?? null,
       versionProfil: profil?.version ?? null,

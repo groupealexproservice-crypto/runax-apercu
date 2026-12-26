@@ -24,7 +24,7 @@ describe('synthèse hebdo', () => {
   it('reste insuffisante sous deux efforts notés, sans charge inventée', () => {
     const une = syntheseHebdo([seance({ date: JOUR, rpe: 6 })], JOUR);
     expect(une.suffisant).toBe(false);
-    expect(une.charge).toBe(0);
+    expect(une.charge).toBeNull();
     expect(une.seancesRpe).toBe(1);
   });
 
