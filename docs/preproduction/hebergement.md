@@ -6,7 +6,7 @@
 - Compose local : application + PostgreSQL 16, ports et volumes séparés de la production
 - Variables : `infra/preproduction/env.example` (noms seulement)
 - Contrôle : `npm run preprod:verifier`
-- Santé : `/api/sante` (déjà construit)
+- Santé : `/api/sante`, plus `npm run preprod:sante -- --url http://localhost:3101` (`docs/preproduction/sante.md`)
 
 La préproduction refuse de démarrer si `RUNAX_ENVIRONNEMENT=essai` ou `RUNAX_PREPRODUCTION=true` et que l’indexation, Stripe, Shopify ou `runax.ca` sont demandés (`lib/domain/preproduction.ts`).
 

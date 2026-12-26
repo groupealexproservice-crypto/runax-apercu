@@ -53,6 +53,8 @@ function fichiersAttendus() {
     'docs/preproduction/hebergement.md',
     'docs/preproduction/commercialisation.md',
     'docs/preproduction/registre-decisions.md',
+    'docs/preproduction/sante.md',
+    'docs/preproduction/integrations.md',
     'docs/sauvegardes.md',
   ];
 }
@@ -129,7 +131,14 @@ if (commande === 'verifier') verifier();
 else if (commande === 'sauvegarder') sauvegarder();
 else if (commande === 'restaurer') restaurer();
 else if (commande === 'retour') retour();
-else {
-  console.error('Usage : node scripts/preproduction.mjs verifier|sauvegarder|restaurer|retour');
+else if (commande === 'sante') {
+  const resultat = spawnSync('npm', ['run', 'preprod:sante', '--', ...process.argv.slice(3)], {
+    cwd: racine,
+    stdio: 'inherit',
+    env: process.env,
+  });
+  process.exit(resultat.status ?? 1);
+} else {
+  console.error('Usage : node scripts/preproduction.mjs verifier|sauvegarder|restaurer|retour|sante');
   process.exit(1);
 }

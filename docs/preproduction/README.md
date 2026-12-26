@@ -14,11 +14,14 @@ Ce dossier prépare une préproduction reproductible et l’infrastructure comme
 | Checkout Shopify                         | oui      | fermé, plan mensuel exigé                    | tests unitaires ; produit relu en brouillon                     | non                                                 | non                               |
 | Stripe                                   | oui      | délai 10 s repris de la PR nº 24             | test du délai                                                   | paiement toujours coupé                             | non                               |
 | Webhook Shopify                          | oui      | route fermée, HMAC préparé                   | test HMAC                                                       | n’ouvre pas le coaching                             | non                               |
+| Santé de préproduction                   | oui      | `preprod:sante` et healthcheck compose       | `/api/sante` local 200 ; Docker absent                          | non                                                 | non                               |
 | `runax.ca`                               | —        | inchangé                                     | en-têtes publics : boutique Shopify                             | —                                                   | la plateforme Next.js n’y est pas |
 
 ## Lire ensuite
 
 - [Hébergement, sauvegarde, restauration, retour arrière](hebergement.md)
+- [Santé de préproduction](sante.md)
+- [Intégrations externes](integrations.md)
 - [Abonnements, facturation, clients](commercialisation.md)
 - [Registre des décisions et des accès manquants](registre-decisions.md)
 
