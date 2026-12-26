@@ -266,3 +266,27 @@ describe('totaux', () => {
     expect(textes(anglais)).toContain('Performance lab');
   });
 });
+
+describe('affichage de la charge de Performance', () => {
+  const ouvrirPerformance = () => performance.default({ searchParams: Promise.resolve({}) });
+
+  it('affiche la somme partielle connue en FR et EN, sans jauge comparative', async () => {
+    etat.journal = [sortie('rpe', { rpe: 5 }), sortie('absent', { rpe: null })];
+    const fr = await rendre('fr', ouvrirPerformance);
+    expect(fr).toContain('150 (charge partielle connue)');
+    expect(fr).not.toMatch(/aria-label="Charge 150 sur/);
+    const en = await rendre('en', ouvrirPerformance);
+    expect(en).toContain('150 (known partial load)');
+    expect(en).not.toMatch(/aria-label="Load 150 out of/);
+  });
+
+  it('affiche indisponible lorsque toutes les charges manquent, jamais un faux zéro', async () => {
+    etat.journal = [sortie('absent', { rpe: null })];
+    const fr = await rendre('fr', ouvrirPerformance);
+    expect(fr).toContain('Charge des 7 derniers jours : charge indisponible.');
+    expect(fr).not.toContain('Charge des 7 derniers jours : 0.');
+    const en = await rendre('en', ouvrirPerformance);
+    expect(en).toContain('Load over the last 7 days: load unavailable.');
+    expect(en).not.toContain('Load over the last 7 days: 0.');
+  });
+});

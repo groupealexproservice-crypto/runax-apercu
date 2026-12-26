@@ -726,7 +726,7 @@ describe('espace coach, dans chaque langue', () => {
         [
           'test-seconde',
           ...['Rédiger un programme', 'Ouvrir les messages'],
-          ...['240', 'Charge des 7 derniers jours', '12,5 km', 'Volume des 7 derniers jours'],
+          ...['240 (partielle)', 'Charge des 7 derniers jours', '12,5 km', 'Volume des 7 derniers jours'],
           ...['3', 'Sorties au journal'],
           'Sommeil : 7 h 30 par nuit en moyenne, sur 3 nuits saisies en 7 jours.',
           'Alertes à examiner',
@@ -755,7 +755,7 @@ describe('espace coach, dans chaque langue', () => {
         [
           'test-seconde',
           ...['Write a program', 'Open messages'],
-          ...['240', 'Load over the last 7 days', '12.5 km', 'Volume over the last 7 days'],
+          ...['240 (partial)', 'Load over the last 7 days', '12.5 km', 'Volume over the last 7 days'],
           ...['3', 'Runs in the log'],
           'Sleep: 7 h 30 min per night on average, over 3 nights entered in 7 days.',
           'Alerts to review',

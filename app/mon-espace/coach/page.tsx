@@ -209,7 +209,13 @@ function Resume({
       </div>
       <ul className="resume-grille">
         <li>
-          <strong>{formaterEntier(semaine?.charge ?? 0, langue)}</strong>
+          <strong>
+            {semaine?.charge === null || semaine?.charge === undefined
+              ? langue === 'fr'
+                ? 'Indisponible'
+                : 'Unavailable'
+              : `${formaterEntier(semaine.charge, langue)}${semaine.chargeEtat === 'partielle' ? (langue === 'fr' ? ' (partielle)' : ' (partial)') : ''}`}
+          </strong>
           <span>{t.charge}</span>
         </li>
         <li>

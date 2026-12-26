@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { assemblerLab, type SortieLab } from '@/lib/performance-lab/assemblage';
 import { assemblerMoteurs, type MoteursLab } from '@/lib/performance-lab/moteurs';
-import { chargeSeance, RPE_ELEVE } from '@/lib/domain/charge';
+import { chargeComparable, RPE_ELEVE } from '@/lib/domain/charge';
 import { ajouterJoursIso } from '@/lib/domain/validation';
 import { planApplicable, validerTexteAvis } from '@/lib/performance-lab/coaching';
 import type { LabV1 } from '@/lib/performance-lab/contrat';
@@ -75,15 +75,13 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
     const quinzaine = ajouterJoursIso(aujourdhui, -14);
     const recentes = retenues.filter((s) => s.date > veille && s.date <= aujourdhui);
     const precedentes = retenues.filter((s) => s.date > quinzaine && s.date <= veille);
-    const somme = (liste: typeof retenues) =>
-      liste.reduce((total, s) => total + (chargeSeance(s.rpe, s.dureeS) ?? 0), 0);
     const dates = sorties.map((s) => s.date).sort();
     return assemblerMoteurs({
       aujourdhui,
       effort,
       distanceCibleM: course?.distanceM ?? null,
-      chargeRecente: recentes.some((s) => s.rpe !== null) ? somme(recentes) : null,
-      chargePrecedente: precedentes.some((s) => s.rpe !== null) ? somme(precedentes) : null,
+      chargeRecente: chargeComparable(recentes),
+      chargePrecedente: chargeComparable(precedentes),
       seancesRpeEleve: recentes.filter((s) => s.rpe !== null && s.rpe >= RPE_ELEVE).length,
       fatigueDeclaree: null,
       joursJournal: dates[0] ? joursEntre(dates[0], aujourdhui) : 0,

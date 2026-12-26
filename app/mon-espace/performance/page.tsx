@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
-import { alertesFatigue, chargeSeance } from '@/lib/domain/charge';
+import { alertesFatigue, chargeCumulee, type ChargeCumulee } from '@/lib/domain/charge';
 import { metresCourus, uneFois } from '@/lib/domain/comptage';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
 import {
@@ -62,8 +62,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const semaines = semainesDe(sorties, aujourdhui);
   const bandes = repartitionIntensite(sorties, aujourdhui);
   const tendance = tendanceCharge(semaines);
+  const semaineRecente = semaines.at(-1);
+  const semaineAvant = semaines.at(-2);
   const cleTendance =
-    tendance.code === 'insuffisant' && (semaines.at(-1)?.charge ?? 0) > 0 ? 'insuffisant-avant' : tendance.code;
+    tendance.code === 'insuffisant' &&
+    semaineRecente?.chargeEtat === 'complete' &&
+    semaineRecente.charge !== null &&
+    semaineRecente.charge > 0 &&
+    (semaineAvant?.chargeEtat === 'vide' || semaineAvant?.chargeEtat === 'indisponible')
+      ? 'insuffisant-avant'
+      : tendance.code;
   const volume = ecartVolume(profil?.volumeHebdoMin ?? null, sorties, aujourdhui);
   const monotonie = monotonieDe(sorties, aujourdhui);
   const acwr = acwrDe(sorties, aujourdhui);
@@ -90,9 +98,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
     parType.set(sortie.type, actuel);
   }
   const chargeSur = (debutExclus: string, fin: string) =>
-    comptees
-      .filter((seance) => seance.date > debutExclus && seance.date <= fin)
-      .reduce((somme, seance) => somme + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0);
+    chargeCumulee(comptees.filter((seance) => seance.date > debutExclus && seance.date <= fin));
   const ecart =
     volume.ecartMin === null ? '' : ` (${volume.ecartMin >= 0 ? '+' : '−'}${entier(Math.abs(volume.ecartMin))} min)`;
 
@@ -296,7 +302,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
                         <td>{entier(semaine.seances)}</td>
                         <td>{km(semaine.distanceM)} km</td>
                         <td>{entier(Math.round(semaine.dureeS / 60))} min</td>
-                        <td>{entier(semaine.charge)}</td>
+                        <td>{libelleCharge(semaine.charge, semaine.chargeEtat, t, langue)}</td>
                         <td>{entier(semaine.sansRpe)}</td>
                       </tr>
                     ))}
@@ -505,29 +511,48 @@ function HistogrammeKm({ barres, t, langue }: { barres: { cle: string; km: numbe
   );
 }
 
+function libelleCharge(valeur: number | null, etat: ChargeCumulee['etat'], t: Textes, langue: Locale): string {
+  if (etat === 'vide') return t.chargeVide;
+  if (valeur === null) return t.chargeIndisponible;
+  const charge = formaterEntier(valeur, langue);
+  return etat === 'partielle' ? remplir(t.chargePartielle, { charge }) : charge;
+}
+
 function JaugeCharge({
   charge,
   precedente,
   t,
   langue,
 }: {
-  charge: number;
-  precedente: number;
+  charge: ChargeCumulee;
+  precedente: ChargeCumulee;
   t: Textes;
   langue: Locale;
 }) {
-  const plafond = Math.max(charge, precedente, 1);
+  const complete = charge.etat === 'complete' && precedente.etat === 'complete';
+  const valeur = charge.valeur;
+  const avant = precedente.valeur;
   const entier = (valeur: number) => formaterEntier(valeur, langue);
   return (
     <div className="pile">
-      <p>{remplir(t.chargeJauge, { charge: entier(charge), precedente: entier(precedente) })}</p>
-      <div
-        className="volume-piste"
-        role="img"
-        aria-label={remplir(t.chargeJaugeAria, { charge: entier(charge), plafond: entier(plafond) })}
-      >
-        <span style={{ width: `${Math.round((charge / plafond) * 100)}%` }} />
-      </div>
+      <p data-testid="charge-semaine">
+        {remplir(t.chargeJauge, {
+          charge: libelleCharge(valeur, charge.etat, t, langue),
+          precedente: libelleCharge(avant, precedente.etat, t, langue),
+        })}
+      </p>
+      {complete && valeur !== null && avant !== null ? (
+        <div
+          className="volume-piste"
+          role="img"
+          aria-label={remplir(t.chargeJaugeAria, {
+            charge: entier(valeur),
+            plafond: entier(Math.max(valeur, avant, 1)),
+          })}
+        >
+          <span style={{ width: `${Math.round((valeur / Math.max(valeur, avant, 1)) * 100)}%` }} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -576,20 +601,31 @@ function Courbe({ semaines, t, langue }: { semaines: SemaineSuivie[]; t: Textes;
   const largeur = 720;
   const hauteur = 220;
   const marge = 28;
-  const maximum = Math.max(1, ...semaines.map((semaine) => semaine.charge));
+  const charges = semaines.flatMap((semaine) =>
+    semaine.chargeEtat === 'complete' && semaine.charge !== null ? [semaine.charge] : [],
+  );
+  const maximum = Math.max(1, ...charges);
   const pas = semaines.length <= 1 ? 0 : (largeur - marge * 2) / (semaines.length - 1);
   const points = semaines.map((semaine, index) => {
     const x = marge + index * pas;
-    const y = hauteur - marge - (semaine.charge / maximum) * (hauteur - marge * 2);
+    const y =
+      semaine.chargeEtat === 'complete' && semaine.charge !== null
+        ? hauteur - marge - (semaine.charge / maximum) * (hauteur - marge * 2)
+        : null;
     return { x, y, fin: semaine.fin };
   });
   return (
     <>
       <svg className="courbe-charge" viewBox={`0 0 ${largeur} ${hauteur}`} role="img" aria-label={t.chargeRpeAria}>
-        <polyline points={points.map((point) => `${point.x},${point.y}`).join(' ')} />
-        {points.map((point) => (
-          <circle key={point.fin} cx={point.x} cy={point.y} r="3.5" fill="var(--accent)" />
-        ))}
+        {points.map((point, index) => {
+          const precedent = points[index - 1];
+          return point.y !== null && precedent && precedent.y !== null ? (
+            <polyline key={point.fin} points={`${precedent.x},${precedent.y} ${point.x},${point.y}`} />
+          ) : null;
+        })}
+        {points.map((point) =>
+          point.y === null ? null : <circle key={point.fin} cx={point.x} cy={point.y} r="3.5" fill="var(--accent)" />,
+        )}
         <Axe
           libelles={points.map((point, index) => ({
             x: point.x,
@@ -604,7 +640,7 @@ function Courbe({ semaines, t, langue }: { semaines: SemaineSuivie[]; t: Textes;
         lignes={semaines.map((semaine) =>
           remplir(t.pointCourbe, {
             fin: formaterDateLongue(semaine.fin, langue),
-            charge: formaterEntier(semaine.charge, langue),
+            charge: libelleCharge(semaine.charge, semaine.chargeEtat, t, langue),
           }),
         )}
       />

@@ -1,5 +1,5 @@
 /**
- * BENEX Performance Score — indice de progression, version 2.
+ * BENEX Performance Score — indice de progression, version 4.
  *
  * Pondération documentée (choix d'ingénierie, pas une vérité scientifique) :
  * - régularité 25 % : séances de course des 28 derniers jours, plafond 12 ;
@@ -13,7 +13,7 @@
  * Strava, les doublons et les autres sports sont exclus.
  */
 
-import { chargeFenetre } from './charge-interne';
+import { chargeComparable } from '@/lib/domain/charge';
 import { borner, dansFenetre, joursAvant } from './dates';
 import { expliquerFacteurs, type FacteurExplique } from './facteurs';
 import { seancesAutorisees } from './filtres';
@@ -40,7 +40,7 @@ export interface SeanceScore {
 }
 
 export interface ScorePerformance {
-  version: 3;
+  version: 4;
   valeur: number | null;
   confiance: 'insuffisante' | 'moyenne' | 'elevee';
   composantes: {
@@ -91,7 +91,7 @@ function allureMediane(seances: readonly SeanceScore[]): number | null {
 
 function scoreVide(facteurs: string[], niveau: NiveauPratique = 'indetermine'): ScorePerformance {
   return {
-    version: 3,
+    version: 4,
     valeur: null,
     confiance: 'insuffisante',
     composantes: { ...COMPOSANTES_VIDES },
@@ -126,8 +126,8 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
   const endurance = recentes.some((s) => s.distanceM >= 15_000) ? 1 : 0.4;
   const avecRpe = recentes.filter((s) => s.rpe !== null && s.rpe >= 1 && s.rpe <= 10).length;
   const qualite = avecRpe === recentes.length ? 1 : null;
-  const chargeRecente = chargeFenetre(quinzaine);
-  const chargeAvant = chargeFenetre(precedente);
+  const chargeRecente = chargeComparable(quinzaine);
+  const chargeAvant = chargeComparable(precedente);
   const tolerance =
     chargeAvant === null || chargeRecente === null || chargeAvant <= 0
       ? null
@@ -159,7 +159,7 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
               tolerance * PONDERATION_SCORE.tolerance),
         );
   return {
-    version: 3,
+    version: 4,
     valeur: valeur === null ? null : Math.max(0, Math.min(100, valeur)),
     confiance: valeur === null ? 'insuffisante' : recentes.length >= 8 ? 'elevee' : 'moyenne',
     composantes,

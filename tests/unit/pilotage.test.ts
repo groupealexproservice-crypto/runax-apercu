@@ -38,6 +38,17 @@ describe('synthèse hebdo', () => {
   });
 });
 
+describe('charge partielle du pilotage', () => {
+  it('ne rend pas le total affichable avec une séance non mesurable', () => {
+    const resultat = syntheseHebdo(
+      [seance({ date: JOUR, rpe: 6 }), seance({ date: JOUR, rpe: 4 }), seance({ date: JOUR, rpe: null })],
+      JOUR,
+    );
+    expect(resultat.suffisant).toBe(false);
+    expect(resultat.seancesRpe).toBe(2);
+  });
+});
+
 describe('signaux de suivi', () => {
   it('signale trois jours de suite à effort 7, le silence d’un programme publié, et une douleur', () => {
     const signaux = signauxDeSuivi(
