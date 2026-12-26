@@ -201,10 +201,12 @@ describe('contrat BENEX SCIENTIFIC CORE', () => {
     const canonique = adapterDepuisIntelligence(ATHLETE, JOUR).charge7;
     expect(instantane.charge7).toBe(520);
     expect(semaine?.charge).toBe(1103);
+    expect(semaine?.chargeEtat).toBe('partielle');
     expect(semaine?.distanceM).toBe(49_000);
     expect(nativeIntel.valeur).toBe(520);
     expect(nativeIntel.etat).toBe('partielle');
     expect(nativeDomaine.valeur).toBe(1103);
+    expect(nativeDomaine.etat).toBe('partielle');
     expect(canonique.valeur).toBe(520);
     expect(canonique.etat).toBe('partielle');
     expect(nativeIntel.methode).not.toBe(canonique.methode);

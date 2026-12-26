@@ -5,9 +5,8 @@
  * La valeur comparable n’existe que dans l’état `complete`.
  */
 
-import { chargeSeance } from '@/lib/domain/charge';
+import { chargeCumulee } from '@/lib/domain/charge';
 import type { EtatLecture } from '@/lib/science/contrat';
-import { rpeValide } from './filtres';
 
 export interface SeanceChargeInterne {
   rpe: number | null;
@@ -24,33 +23,16 @@ export interface LectureChargeInterne {
   inconnues: number;
 }
 
-function chargeMesuree(seance: SeanceChargeInterne): number | null {
-  if (!rpeValide(seance.rpe)) return null;
-  if (seance.dureeS === undefined || !Number.isFinite(seance.dureeS) || seance.dureeS <= 0) return null;
-  return chargeSeance(seance.rpe, seance.dureeS);
-}
-
 /** Lecture à quatre états. Une séance de 30 min à RPE 5 produit 150, jamais 5. */
 export function lireChargeFenetre(seances: readonly SeanceChargeInterne[]): LectureChargeInterne {
-  if (seances.length === 0) {
-    return { valeur: null, etat: 'vide', comparable: null, connues: 0, inconnues: 0 };
-  }
-  let somme = 0;
-  let connues = 0;
-  for (const seance of seances) {
-    const charge = chargeMesuree(seance);
-    if (charge === null) continue;
-    somme += charge;
-    connues += 1;
-  }
-  const inconnues = seances.length - connues;
-  if (connues === 0) {
-    return { valeur: null, etat: 'indisponible', comparable: null, connues, inconnues };
-  }
-  if (inconnues > 0) {
-    return { valeur: somme, etat: 'partielle', comparable: null, connues, inconnues };
-  }
-  return { valeur: somme, etat: 'complete', comparable: somme, connues, inconnues };
+  const lecture = chargeCumulee(seances);
+  return {
+    valeur: lecture.valeur,
+    etat: lecture.etat,
+    comparable: lecture.etat === 'complete' ? lecture.valeur : null,
+    connues: lecture.connues,
+    inconnues: lecture.inconnues,
+  };
 }
 
 /**

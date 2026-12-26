@@ -126,7 +126,7 @@ Sans reconstruire les huit moteurs, sans brancher encore les pages :
 
 ## 8. Suite pôle A — convergence native
 
-Branche `cursor/phase2-scientific-core-moteurs`. `chargeFenetre` n’additionne plus les RPE. Une fenêtre incomplète n’est plus comparable. Le score natif exige les six composantes. `lireMoteursDe` exclut Strava, retient les courses, et n’utilise plus `chargeSeance(...) ?? 0`. Les adaptateurs restent en place. `semainesDe` du domaine n’est pas migré ici.
+Branche `cursor/phase2-scientific-core-moteurs`. `chargeFenetre` n’additionne plus les RPE. Une fenêtre incomplète n’est plus comparable. Le score natif exige les six composantes. `lireMoteursDe` exclut Strava, retient les courses, et n’utilise plus `chargeSeance(...) ?? 0`. `semainesDe` expose `chargeEtat` et n’écrit plus un zéro pour un RPE manquant. `syntheseHebdo` garde le zéro sentinelle persisté, avec `suffisant: false` dès que la semaine n’est pas complète. Voir aussi `docs/science/strava-exclusion.md`.
 
 ## 7. Ce qui n’est pas prouvé
 

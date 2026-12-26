@@ -115,6 +115,7 @@ describe('contrat CORE côté serveur, stockage JSON', () => {
     expect(contratLab.lab.moteurs.athlete.metresConnus).toBe(28_000);
     expect(contratLab.lab.charge7.valeur).toBe(contratIntel.canonique.charge7.valeur);
     expect(contratDomaine.semaine?.charge).toBe(1103);
+    expect(contratDomaine.semaine?.chargeEtat).toBe('partielle');
     expect(contratDomaine.canonique.charge7.valeur).toBe(520);
     expect(contratDomaine.canonique.volume7.valeur).toBe(28_000);
 

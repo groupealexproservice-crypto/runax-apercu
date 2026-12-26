@@ -8,7 +8,8 @@ import { PageHero } from '@/components/ui/PageHero';
 import { lundiDeLaSemaine } from '@/lib/domain/calendrier-plan';
 import { libelleStatutAffectation } from '@/lib/domain/coaching';
 import { semainesDe } from '@/lib/domain/fenetres';
-import { formaterEntier, formaterKm } from '@/lib/domain/formats';
+import { formaterKm } from '@/lib/domain/formats';
+import { libelleChargeEtat } from '@/lib/science';
 import { libelleAlerte } from '@/lib/domain/pilotage';
 import { libelleSommeil } from '@/lib/domain/recuperation';
 import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
@@ -209,7 +210,11 @@ function Resume({
       </div>
       <ul className="resume-grille">
         <li>
-          <strong>{formaterEntier(semaine?.charge ?? 0, langue)}</strong>
+          <strong>
+            {semaine
+              ? libelleChargeEtat(semaine.charge, semaine.chargeEtat, langue)
+              : libelleChargeEtat(null, 'vide', langue)}
+          </strong>
           <span>{t.charge}</span>
         </li>
         <li>

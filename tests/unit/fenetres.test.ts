@@ -37,7 +37,8 @@ describe('fenêtres de performance', () => {
     });
     expect(semaines.find((semaine) => semaine.fin === '2026-12-04')).toMatchObject({
       distanceM: 3000,
-      charge: 0,
+      charge: null,
+      chargeEtat: 'indisponible',
       sansRpe: 1,
     });
     expect(chargeRecente(seances, AUJOURDHUI)).toBe(chargeSeance(5, 1800));

@@ -5,7 +5,7 @@
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { accorder, type Formes } from '@/lib/i18n/remplir';
-import { alertesFatigue, chargeSeance, type SeanceCharge } from './charge';
+import { alertesFatigue, chargeCumulee, type SeanceCharge } from './charge';
 import { uneFois } from './comptage';
 import { ajouterJoursIso } from './validation';
 
@@ -63,8 +63,13 @@ export interface SeancePilotage extends SeanceCharge {
 export interface SyntheseHebdo {
   fin: string;
   seancesRpe: number;
+  /**
+   * Champ persisté non nullable. `0` n’est une charge réelle que si `suffisant` est vrai.
+   * Une semaine partielle ou indisponible reste `suffisant: false` : le zéro sentinelle n’est pas affiché.
+   */
   charge: number;
   suffisant: boolean;
+  chargeEtat: 'complete' | 'partielle' | 'indisponible' | 'vide';
 }
 
 export interface SignalPilotage {
@@ -84,13 +89,15 @@ function dansFenetre(date: string, aujourdhui: string): boolean {
 
 /** Synthèse des 7 derniers jours. Moins de deux efforts notés : rien n'est estimé. */
 export function syntheseHebdo(seances: readonly SeancePilotage[], aujourdhui: string): SyntheseHebdo {
-  const recentes = uneFois(seances).filter((seance) => dansFenetre(seance.date, aujourdhui) && seance.rpe !== null);
-  const charge = recentes.reduce((total, seance) => total + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0);
+  const recentes = uneFois(seances).filter((seance) => dansFenetre(seance.date, aujourdhui));
+  const lecture = chargeCumulee(recentes);
+  const suffisant = lecture.etat === 'complete' && lecture.connues >= SEANCES_RPE_MIN;
   return {
     fin: aujourdhui,
-    seancesRpe: recentes.length,
-    charge: recentes.length >= SEANCES_RPE_MIN ? charge : 0,
-    suffisant: recentes.length >= SEANCES_RPE_MIN,
+    seancesRpe: lecture.connues,
+    charge: suffisant && lecture.valeur !== null ? lecture.valeur : 0,
+    suffisant,
+    chargeEtat: lecture.etat,
   };
 }
 

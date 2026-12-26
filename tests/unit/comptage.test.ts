@@ -69,9 +69,10 @@ describe('ce que le journal additionne', () => {
       seances: 3,
       dureeS: 1800 + 3600 + 4200,
       charge: 150 + 300,
+      chargeEtat: 'partielle',
       sansRpe: 1,
     });
-    expect(chargeRecente(JOURNAL, JOUR)).toBe(450);
+    expect(chargeRecente(JOURNAL, JOUR)).toBeNull();
     expect(volumeMetres(JOURNAL, JOUR, 7)).toBe(5000);
     // Le volume déclaré dans le profil est un temps de course.
     expect(ecartVolume(60, JOURNAL, JOUR)).toEqual({ viseMin: 60, faitMin: 30, ecartMin: -30 });

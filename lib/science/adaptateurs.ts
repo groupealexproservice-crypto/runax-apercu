@@ -75,17 +75,16 @@ export function envelopperChargeIntelligence(
   };
 }
 
-/** Enveloppe native de la semaine domaine. Sur cette branche, `charge` reste un nombre, y compris après un `?? 0`. */
+/** Enveloppe native de la semaine domaine. La charge absente reste `null`, jamais un zéro inventé. */
 export function envelopperSemaineDomaine(semaine: SemaineSuivie): LectureScientifique {
   const fenetre: FenetreLecture = {
     debutExclus: semaine.debutExclus,
     finIncluse: semaine.fin,
     fuseau: 'America/Montreal',
   };
-  const vide = semaine.seances === 0;
   return {
-    valeur: vide ? null : semaine.charge,
-    etat: vide ? 'vide' : semaine.sansRpe > 0 ? 'partielle' : 'complete',
+    valeur: semaine.chargeEtat === 'vide' || semaine.chargeEtat === 'indisponible' ? null : semaine.charge,
+    etat: semaine.chargeEtat,
     unite: 'points-foster',
     fenetre,
     sources: SOURCES_VIDES,

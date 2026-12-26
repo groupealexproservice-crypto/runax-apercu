@@ -12,7 +12,10 @@ interface TextesIntelligence {
   fil: string;
   scoreTitre: string;
   scoreVide: string;
+  scoreVideJournal: string;
   scoreValeur: string;
+  chargeTitre: string;
+  chargeTexte: string;
   recuperationTitre: string;
   recuperationVide: string;
   recuperationValeur: string;
@@ -48,8 +51,11 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     lead: 'Lectures calculées à partir de votre journal autorisé. Aucune estimation n’est un avis médical.',
     fil: 'Intelligence',
     scoreTitre: 'Score de progression',
-    scoreVide: 'Score indisponible : journal trop court ou donnée manquante.',
+    scoreVide: 'Score indisponible : journal trop court ou donnée manquante. Aucun score artificiel n’est affiché.',
+    scoreVideJournal: 'Score vide : aucune course autorisée sur 28 jours.',
     scoreValeur: 'Score estimé : {n}/100. Confiance : {confiance}.',
+    chargeTitre: 'Charge des 7 derniers jours',
+    chargeTexte: 'Charge : {charge}. État : {etat}. Une charge partielle n’entre pas dans les comparaisons.',
     recuperationTitre: 'Indice de récupération',
     recuperationVide: 'Indice indisponible : accord de récupération, bilan manquant ou bilan incomplet.',
     recuperationValeur: 'Indice estimé : {n}/100. Confiance : {confiance}.',
@@ -84,8 +90,11 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     lead: 'Readings calculated from your authorized log. No estimate is medical advice.',
     fil: 'Intelligence',
     scoreTitre: 'Progress score',
-    scoreVide: 'Score unavailable: log too short or missing data.',
+    scoreVide: 'Score unavailable: log too short or missing data. No artificial score is shown.',
+    scoreVideJournal: 'Empty score: no authorized run over 28 days.',
     scoreValeur: 'Estimated score: {n}/100. Confidence: {confiance}.',
+    chargeTitre: 'Load over the last 7 days',
+    chargeTexte: 'Load: {charge}. State: {etat}. A partial load is not used in comparisons.',
     recuperationTitre: 'Recovery index',
     recuperationVide: 'Index unavailable: recovery consent, check-in missing or check-in incomplete.',
     recuperationValeur: 'Estimated index: {n}/100. Confidence: {confiance}.',

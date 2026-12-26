@@ -41,7 +41,6 @@ export function seanceAutorisee(seance: SeanceFiltrable, aujourdhui: string): bo
   if (seance.sport !== undefined && seance.sport !== 'course') return false;
   if (!estDateIso(seance.date) || !estDateIso(aujourdhui) || seance.date > aujourdhui) return false;
   if (!distanceValide(seance.distanceM)) return false;
-  if (!dureeValide(seance.dureeS)) return false;
   return true;
 }
 

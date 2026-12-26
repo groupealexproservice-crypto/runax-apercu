@@ -583,7 +583,7 @@ describe('branches restantes des moteurs', () => {
     expect(borner(0.4, 0.2, 0.8)).toBe(0.4);
     expect(seanceAutorisee({ ...seance(JOUR, 5000), date: '2026-02-31' }, JOUR)).toBe(false);
     expect(seanceAutorisee(seance(JOUR, 5000), 'pas-une-date')).toBe(false);
-    expect(seanceAutorisee({ ...seance(JOUR, 5000), dureeS: 0 }, JOUR)).toBe(false);
+    expect(seanceAutorisee({ ...seance(JOUR, 5000), dureeS: 0 }, JOUR)).toBe(true);
     expect(seanceAutorisee({ ...seance(JOUR, 5000), distanceM: Number.NaN }, JOUR)).toBe(false);
     expect(
       trierParDatePuisDistance([

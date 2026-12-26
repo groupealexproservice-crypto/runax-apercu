@@ -261,8 +261,22 @@ describe('totaux', () => {
     expect(lus.join(' ')).toContain('Les kilomètres, les allures et les records viennent de vos courses à pied.');
     expect(lus).toContain('Laboratoire de performance');
     expect(lus.join(' ')).toContain('Aucun signal ne remplace un avis médical.');
+    expect(lus.join(' ')).toMatch(/Charge des 7 derniers jours/);
     const anglais = await rendre('en', ouvrirPerformance());
     verifierAnglais(anglais);
     expect(textes(anglais)).toContain('Performance lab');
+  });
+
+  it('Performance : une charge partielle ou indisponible n’est pas affichée comme un zéro', async () => {
+    etat.journal = [
+      sortie('notee', { rpe: 5, distanceM: 5000, dureeS: 1800 }),
+      sortie('sans-rpe', { rpe: null, distanceM: 4000, dureeS: 1500 }),
+    ];
+    const html = await rendre('fr', () => performance.default({ searchParams: Promise.resolve({}) }));
+    const lus = textes(html).join(' ');
+    expect(lus).toContain('charge partielle connue');
+    expect(lus).not.toMatch(/Charge des 7 derniers jours : 0\./);
+    const anglais = await rendre('en', () => performance.default({ searchParams: Promise.resolve({}) }));
+    expect(textes(anglais).join(' ')).toContain('known partial load');
   });
 });
