@@ -40,6 +40,7 @@ export default async function Page() {
       <section className="sec">
         <div className="wrap pile">
           <p className="small">{t.limites}</p>
+          <p className="small">{t.inacheve}</p>
           {instantane.stravaExclues > 0 ? <p>{remplir(t.strava, { n: instantane.stravaExclues })}</p> : null}
 
           <article className="seance-jour pile">

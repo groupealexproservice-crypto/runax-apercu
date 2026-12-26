@@ -38,6 +38,7 @@ interface TextesIntelligence {
   effacer: string;
   fournisseur: string;
   limites: string;
+  inacheve: string;
 }
 
 export const textesIntelligence = textesParLangue<TextesIntelligence>({
@@ -76,6 +77,7 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     effacer: 'Effacer la mémoire',
     fournisseur: 'Fournisseur actif : règles internes. Aucun service d’intelligence artificielle externe n’est appelé.',
     limites: 'Les données Strava, la fréquence cardiaque et les bilans sans accord ne sont pas utilisés.',
+    inacheve: 'Aucun de ces moteurs n’est terminé. Une lecture partielle n’est pas une décision automatique.',
   },
   en: {
     metaTitre: 'Training intelligence',
@@ -112,5 +114,6 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     effacer: 'Erase memory',
     fournisseur: 'Active provider: internal rules. No external artificial-intelligence service is called.',
     limites: 'Strava data, heart rate and check-ins without consent are not used.',
+    inacheve: 'None of these engines is finished. A partial reading is not an automatic decision.',
   },
 });

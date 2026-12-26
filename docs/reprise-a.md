@@ -8,9 +8,9 @@ Branche : `feature/grok-super-lab-a`
 Base : `b25d52c5cd7bbeb0569ca0716711b0bd4d48b32c` (`feature/challenges-and-recap`)  
 Date : 26 décembre 2026
 
-Le périmètre A indépendant est vérifié. L’intégration avec l’équipe B n’est pas faite : `feature/grok-pro-experience-b` est absente. La page `app/mon-espace/performance` n’est pas branchée.
+Le périmètre A indépendant est vérifié. L’intégration avec l’équipe B n’est pas faite : `feature/grok-pro-experience-b` est absente. La page `app/mon-espace/performance` lit `lireLab()` et `lireMoteursLab()` depuis `d5ea6a0`.
 
-La PR #20 a été fusionnée par le propriétaire dans `feature/challenges-and-recap` (`c914517`), pas dans `main`. Les correctifs suivants restent sur `feature/grok-super-lab-a`.
+La PR #20 a été fusionnée par le propriétaire dans `feature/challenges-and-recap` (`c914517`), pas dans `main`. La PR #21 a ensuite été fusionnée dans la même branche (`e89caba`), avec la tête `d5ea6a0`. Le commit coach `878a49f` n’est pas dans cette fusion : il est dans la PR #22, avec la suite de ce lot.
 
 ## Ce qui existait déjà
 
@@ -84,13 +84,18 @@ Matrice : `lib/performance-lab/connecteurs-matrice.ts`. Garmin, COROS, Polar, Su
 ## Limites
 
 - Thème et styles non modifiés. L’équipe B est absente : `/mon-espace/performance` lit le Lab, et le suivi coach montre les séances que l’athlète a partagées.
-- `lireLab()` est appelé par `/mon-espace/performance`
+- `lireLab()` est appelé par `/mon-espace/performance` et par le tableau de bord `/mon-espace`
+- Le tableau de bord montre l’objectif, les disponibilités, l’historique, la prochaine séance, le volume du mois, la progression et les records lus dans le journal
+- L’aide au plan préremplit la durée de départ avec le journal ; le plan reste un exemple
+- Le pilotage dit si le paiement est coupé et quels connecteurs restent `non_connecte`
 - Pas de montre réelle
 - Pas de fusion dans `main`
+- La PR #24 est fusionnée dans `feature/challenges-and-recap` (`e40afc7`) et reprise ici. `/mon-espace/intelligence` existe. Aucun des huit moteurs n’est déclaré terminé.
+- Le dossier `docs/valuation/` sépare la cible de 500 000 $ CA, le coût de remplacement estimé, les actifs bâtis, les droits non établis, les revenus à 0 $ et l’absence d’audit indépendant.
 
 ## Mise en ligne
 
-Rien de cette branche n’est publié. `gh-pages` sert encore l’aperçu RUNAX du 12 décembre 2026, qui n’est pas cette plateforme : il n’a pas été écrasé. `runax.ca` et le DNS n’ont pas été touchés. Aucun hébergement dédié n’a pu être confirmé sans compte Hostinger. La liste de `docs/mise-en-ligne.md` reste ouverte : domaine, relectures, hébergement, sans dépense de notre côté.
+Rien de cette branche n’est publié. `gh-pages` sert encore l’aperçu RUNAX du 12 décembre 2026, qui n’est pas cette plateforme : il n’a pas été écrasé. `runax.ca` sert encore la boutique Shopify. Le DNS n’a pas été touché. Shopify ne peut pas exécuter ce serveur Next.js. Le produit de coaching à 35 $ est en brouillon : le checkout est préparé et reste fermé. La marche à suivre est dans `docs/mise-en-ligne-runax-ca.md`. Aucune dépense.
 
 ## Reprise intégration
 
