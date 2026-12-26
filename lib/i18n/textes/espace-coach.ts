@@ -66,6 +66,10 @@ interface TextesEspaceCoach {
     publie: string;
     modifier: string;
     enDirect: string;
+    seancesLab: string;
+    aucuneSeanceLab: string;
+    /** Marques « {date} », « {km} » et « {temps} ». */
+    ligneSeanceLab: string;
   };
   formulaire: { titre: string; contenu: string; indice: string; enregistrer: string; creer: string };
 }
@@ -118,6 +122,9 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       publie: 'dernière publication le {date}',
       modifier: 'Modifier ce programme',
       enDirect: 'Un programme publié se modifie en direct : l’athlète voit tout de suite la nouvelle version.',
+      seancesLab: 'Séances partagées pour le laboratoire',
+      aucuneSeanceLab: 'Aucune séance partagée pour l’instant.',
+      ligneSeanceLab: '{date} · {km} km · {temps}',
     },
     formulaire: {
       titre: 'Titre du programme',
@@ -174,6 +181,9 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       publie: 'last published on {date}',
       modifier: 'Edit this program',
       enDirect: 'A published program is edited live: the athlete sees the new version right away.',
+      seancesLab: 'Sessions shared for the lab',
+      aucuneSeanceLab: 'No shared session yet.',
+      ligneSeanceLab: '{date} · {km} km · {temps}',
     },
     formulaire: {
       titre: 'Program title',

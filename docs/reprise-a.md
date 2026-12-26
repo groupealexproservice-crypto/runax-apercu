@@ -83,7 +83,7 @@ Matrice : `lib/performance-lab/connecteurs-matrice.ts`. Garmin, COROS, Polar, Su
 
 ## Limites
 
-- Thème et styles non modifiés. L’équipe B est absente : la page `/mon-espace/performance` lit `lireLab()` et `lireMoteursLab()`, avec les textes français et anglais déjà exigés par cette page.
+- Thème et styles non modifiés. L’équipe B est absente : `/mon-espace/performance` lit le Lab, et le suivi coach montre les séances que l’athlète a partagées.
 - `lireLab()` est appelé par `/mon-espace/performance`
 - Pas de montre réelle
 - Pas de fusion dans `main`

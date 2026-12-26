@@ -25,7 +25,7 @@ Une fonctionnalité n’est `EXISTING — VALIDATED` que si le code existe et qu
 | Espace       | Entrée                                            | Statut                | Écart                                                                                                       |
 | ------------ | ------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Athlète      | `/mon-espace`, `/espaces/athlete`                 | EXISTING — VALIDATED  | Journal, profil, export, suppression. Tableau de bord encore partiel face à la section 06.                  |
-| Entraîneurs  | `/mon-espace/coach`, `/espaces/pro`               | EXISTING — INCOMPLETE | Suivi, programmes, messages. Pas de facturation coach, pas de calendrier glisser-déposer.                   |
+| Entraîneurs  | `/mon-espace/coach`, `/espaces/pro`               | EXISTING — INCOMPLETE | Suivi, programmes, messages, séances Lab partagées. Pas de facturation coach.                               |
 | Pilotage     | `/administration`, `/espaces/admin`               | EXISTING — INCOMPLETE | Signalements, comptes, journal. Pas d’administration commerciale complète.                                  |
 | Aide au plan | `/entrainement/plans`, `/espaces/ai`              | EXISTING — INCOMPLETE | Plans d’exemple. Pas un coach conversationnel branché aux données.                                          |
 | Académie     | `/apprendre`, `/espaces/academy`                  | EXISTING — INCOMPLETE | Cours et méthodes. Catalogue vidéo sans vidéo publiée.                                                      |
