@@ -50,7 +50,7 @@ export function assemblerIntelligence(entree: {
   sorties: readonly SortieIntelligence[];
   accordRecuperation: boolean;
   bilans: readonly BilanIndex[];
-  distanceCibleM: number;
+  distanceCibleM: number | null;
   discipline: string | null;
   objectif: string | null;
   versionProfil: number | null;
@@ -64,8 +64,15 @@ export function assemblerIntelligence(entree: {
   const depuis14 = joursAvant(entree.aujourdhui, 14);
   const recentes = retenues.filter((s) => s.date > depuis7 && s.date <= entree.aujourdhui);
   const precedentes = retenues.filter((s) => s.date > depuis14 && s.date <= depuis7);
-  const charge = (liste: typeof retenues) =>
-    liste.some((s) => s.rpe !== null) ? liste.reduce((t, s) => t + (s.rpe ?? 0), 0) : null;
+  const charge = (liste: typeof retenues) => {
+    if (liste.length === 0) return null;
+    let total = 0;
+    for (const seance of liste) {
+      if (seance.rpe === null) return null;
+      total += seance.rpe;
+    }
+    return total;
+  };
   const dates = retenues.map((s) => s.date).sort();
   const derniere = [...retenues].sort((a, b) => b.date.localeCompare(a.date) || b.distanceM - a.distanceM)[0] ?? null;
   const joursJournal =
@@ -77,7 +84,7 @@ export function assemblerIntelligence(entree: {
   const dernierJour = dates.at(-1);
   const joursSansSeance =
     dernierJour === undefined
-      ? 0
+      ? null
       : Math.round(
           (Date.parse(`${entree.aujourdhui}T00:00:00.000Z`) - Date.parse(`${dernierJour}T00:00:00.000Z`)) / 86_400_000,
         );

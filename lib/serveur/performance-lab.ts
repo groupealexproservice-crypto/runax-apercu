@@ -75,15 +75,24 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
     const quinzaine = ajouterJoursIso(aujourdhui, -14);
     const recentes = retenues.filter((s) => s.date > veille && s.date <= aujourdhui);
     const precedentes = retenues.filter((s) => s.date > quinzaine && s.date <= veille);
-    const somme = (liste: typeof retenues) =>
-      liste.reduce((total, s) => total + (chargeSeance(s.rpe, s.dureeS) ?? 0), 0);
+    const chargeFenetre = (liste: typeof retenues) => {
+      if (liste.length === 0) return null;
+      const charges = liste.map((s) => chargeSeance(s.rpe, s.dureeS));
+      if (charges.some((charge) => charge === null)) return null;
+      let total = 0;
+      for (const charge of charges) {
+        if (charge === null) return null;
+        total += charge;
+      }
+      return total;
+    };
     const dates = sorties.map((s) => s.date).sort();
     return assemblerMoteurs({
       aujourdhui,
       effort,
-      distanceCibleM: course?.distanceM ?? 10_000,
-      chargeRecente: recentes.some((s) => s.rpe !== null) ? somme(recentes) : null,
-      chargePrecedente: precedentes.some((s) => s.rpe !== null) ? somme(precedentes) : null,
+      distanceCibleM: course?.distanceM ?? null,
+      chargeRecente: chargeFenetre(recentes),
+      chargePrecedente: chargeFenetre(precedentes),
       seancesRpeEleve: recentes.filter((s) => s.rpe !== null && s.rpe >= RPE_ELEVE).length,
       fatigueDeclaree: null,
       joursJournal: dates[0] ? joursEntre(dates[0], aujourdhui) : 0,

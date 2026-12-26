@@ -153,6 +153,30 @@ describe('adaptation et coach', () => {
     expect(instantane.adaptation.appliquee).toBe(false);
   });
 
+  it('laisse la charge indisponible si un RPE manque, et n’invente pas une cible de 10 km', () => {
+    const instantane = assemblerIntelligence({
+      aujourdhui: JOUR,
+      sorties: [
+        seance('2026-12-16', 8_000, { rpe: 4 }),
+        seance('2026-12-18', 8_000, { rpe: null }),
+        seance('2026-12-22', 8_000, { rpe: 9 }),
+        seance('2026-12-24', 8_000, { rpe: 9 }),
+      ],
+      accordRecuperation: false,
+      bilans: [],
+      distanceCibleM: null,
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      tests: [],
+      seancesManquees: 0,
+    });
+    expect(instantane.adaptation.code).toBe('aucune');
+    expect(instantane.prediction.estimeS).toBeNull();
+    expect(instantane.prediction.distanceCibleM).toBeNull();
+    expect(instantane.signaux.some((signal) => signal.code === 'charge-hausse')).toBe(false);
+  });
+
   it('signale une allure ralentie seulement avec assez de sorties comparables', () => {
     const lente = [
       { date: '2026-12-10', distanceM: 10_000, dureeS: 3000 },

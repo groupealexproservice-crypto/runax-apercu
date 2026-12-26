@@ -17,7 +17,7 @@ export interface EffortSource {
 
 export interface PredictionCourse {
   methodeId: 'riegel-1981';
-  distanceCibleM: number;
+  distanceCibleM: number | null;
   estimeS: number | null;
   basS: number | null;
   hautS: number | null;
@@ -41,7 +41,7 @@ export function margePrediction(distanceSourceM: number, distanceCibleM: number)
 
 export function predireCourse(
   effort: EffortSource | null,
-  distanceCibleM: number,
+  distanceCibleM: number | null,
   aujourdhui: string,
 ): PredictionCourse {
   const methode = methodeParId('riegel-1981');
@@ -56,7 +56,9 @@ export function predireCourse(
     hypotheses,
     nature: 'estimation',
   };
-  if (!effort || effort.distanceM <= 0 || effort.dureeS <= 0 || distanceCibleM <= 0) return vide;
+  if (!effort || effort.distanceM <= 0 || effort.dureeS <= 0 || distanceCibleM === null || distanceCibleM <= 0) {
+    return vide;
+  }
   const estimeS = Math.round(predireRiegel(effort.dureeS, effort.distanceM / 1000, distanceCibleM / 1000));
   const marge = margePrediction(effort.distanceM, distanceCibleM);
   const age = joursEntre(effort.date, aujourdhui);

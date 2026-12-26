@@ -2,7 +2,7 @@
 
 Date : 26 décembre 2026. Page : `/mon-espace/intelligence`, lecture `lireIntelligenceDe()` de la PR #24. Contrat des huit fiches : `assemblage.ts`, tests `tests/unit/intelligence-moteurs.test.ts`. Le score affiché vient de `performance-score.ts`. L’adaptation affichée vient de `proposerAdaptation()`. L’indice de récupération affiché vient de `recovery-index.ts`. La fiche contrat `recuperation.ts` reste une lecture distincte, elle aussi non terminée.
 
-Aucun de ces moteurs n’est terminé (`termine: false`). Le journal reste la source des séances. Les sorties Strava sont écartées du calcul. `LabV1` n’est pas modifié. Aucune montre n’est branchée.
+Aucun de ces moteurs n’est terminé (`termine: false`). Le journal reste la source des séances. Les sorties Strava sont écartées du calcul. `LabV1` n’est pas modifié. Aucune montre n’est branchée. Un RPE absent laisse la charge de la fenêtre indisponible. Sans course cible enregistrée, aucune distance de 10 km n’est inventée.
 
 | Id                  | État      | Algorithme réel                                                                               | Limite                                                                         |
 | ------------------- | --------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |

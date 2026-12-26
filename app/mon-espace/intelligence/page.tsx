@@ -83,12 +83,12 @@ export default async function Page() {
           <article className="seance-jour pile">
             <h2>{t.predictionTitre}</h2>
             <p>
-              {prediction.estimeS === null
+              {prediction.estimeS === null || prediction.basS === null || prediction.hautS === null
                 ? t.predictionVide
                 : remplir(t.predictionValeur, {
                     estime: prediction.estimeS,
-                    bas: prediction.basS ?? 0,
-                    haut: prediction.hautS ?? 0,
+                    bas: prediction.basS,
+                    haut: prediction.hautS,
                     confiance: prediction.confiance,
                   })}
             </p>

@@ -100,7 +100,7 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
   if (intention === 'prediction') {
     sources.push('race');
     const p = instantane.prediction;
-    if (p.estimeS === null) {
+    if (p.estimeS === null || p.distanceCibleM === null || p.basS === null || p.hautS === null) {
       return {
         version: 1,
         intention,

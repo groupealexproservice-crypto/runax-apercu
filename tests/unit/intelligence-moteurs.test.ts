@@ -37,6 +37,7 @@ describe('huit moteurs nommés', () => {
       chargePrecedente: 200,
       fatigueDeclaree: null,
       joursSansSeance: 1,
+      seancesManquees: 0,
     });
     expect(plan.code).toBe('alleger');
     expect(plan.appliquee).toBe(false);
@@ -105,6 +106,7 @@ describe('huit moteurs nommés', () => {
       tests: [],
       bilans,
       joursSansSeance: 4,
+      seancesManquees: 0,
     });
     const fiches = [
       lecture.intelligence,

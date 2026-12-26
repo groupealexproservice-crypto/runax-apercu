@@ -31,9 +31,9 @@ export function proposerAdaptation(entree: {
   chargeRecente: number | null;
   chargePrecedente: number | null;
   fatigueDeclaree: number | null;
-  joursSansSeance: number;
+  joursSansSeance: number | null;
 }): PropositionAdaptation {
-  if (entree.joursSansSeance >= 10) {
+  if (entree.joursSansSeance !== null && entree.joursSansSeance >= 10) {
     return {
       version: 1,
       code: 'reprendre',
@@ -99,11 +99,11 @@ export function entrainementAdaptatif(entree: {
   chargeRecente: number | null;
   chargePrecedente: number | null;
   fatigueDeclaree: number | null;
-  joursSansSeance: number;
-  seancesManquees?: number;
+  joursSansSeance: number | null;
+  seancesManquees: number;
 }): EntrainementAdaptatif {
   const proposition = proposerAdaptation({
-    seancesManquees: entree.seancesManquees ?? 0,
+    seancesManquees: entree.seancesManquees,
     chargeRecente: entree.chargeRecente,
     chargePrecedente: entree.chargePrecedente,
     fatigueDeclaree: entree.fatigueDeclaree,

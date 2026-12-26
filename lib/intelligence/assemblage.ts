@@ -55,7 +55,7 @@ export interface LectureIntelligence {
 export function assemblerIntelligence(entree: {
   aujourdhui: string;
   effort: EffortSource | null;
-  distanceCibleM: number;
+  distanceCibleM: number | null;
   chargeRecente: number | null;
   chargePrecedente: number | null;
   seancesRpeEleve: number;
@@ -74,7 +74,8 @@ export function assemblerIntelligence(entree: {
   }[];
   tests: readonly { protocole: string; date: string; distanceM: number; dureeS: number; valideHumain: boolean }[];
   bilans: readonly BilanRecuperation[];
-  joursSansSeance: number;
+  joursSansSeance: number | null;
+  seancesManquees: number;
 }): LectureIntelligence {
   const utilisables = entree.sorties.filter((sortie) => usageIaAutorise(sortie.origine));
   const stravaExclues = entree.sorties.length - utilisables.length;
@@ -100,6 +101,7 @@ export function assemblerIntelligence(entree: {
     chargePrecedente: entree.chargePrecedente,
     fatigueDeclaree: entree.fatigueDeclaree,
     joursSansSeance: entree.joursSansSeance,
+    seancesManquees: entree.seancesManquees,
   });
   return {
     version: 1,
@@ -126,7 +128,7 @@ export function assemblerIntelligence(entree: {
       etat: prediction.estimeS === null ? 'insuffisant' : 'incomplet',
       termine: false,
       lecture: prediction,
-      passages: passagesObjectif(entree.distanceCibleM, prediction.estimeS),
+      passages: entree.distanceCibleM === null ? null : passagesObjectif(entree.distanceCibleM, prediction.estimeS),
       absents: ['conditions-competition', 'denivele', 'physiologie'],
     },
     riskMonitor: {

@@ -72,7 +72,13 @@ function mediane(valeurs: readonly number[]): number | null {
   if (valeurs.length === 0) return null;
   const tri = [...valeurs].sort((a, b) => a - b);
   const milieu = Math.floor(tri.length / 2);
-  return tri.length % 2 === 0 ? ((tri[milieu - 1] ?? 0) + (tri[milieu] ?? 0)) / 2 : (tri[milieu] ?? null);
+  if (tri.length % 2 === 0) {
+    const gauche = tri[milieu - 1];
+    const droite = tri[milieu];
+    if (gauche === undefined || droite === undefined) return null;
+    return (gauche + droite) / 2;
+  }
+  return tri[milieu] ?? null;
 }
 
 /** Compare l’allure récente à la référence personnelle. Sans assez de sorties, aucun signal n’est inventé. */
