@@ -1,9 +1,8 @@
 /**
  * BENEX Adaptive Training Engine — propositions, jamais d'application automatique.
  * Une hausse de charge injustifiée est refusée. L'athlète (ou le coach) décide.
- *
- * L’interface nommée de l’équipe A reste distincte : le plan affiché est un exemple,
- * aucune séance n’est modifiée toute seule.
+ * `proposerAdaptation` est la lecture de la PR #24. `entrainementAdaptatif` reprend la même règle
+ * dans le contrat des huit moteurs, sans appliquer la proposition.
  */
 
 import type { FicheMoteur } from './contrat';
@@ -14,6 +13,17 @@ export interface PropositionAdaptation {
   texte: string;
   appliquee: false;
   reversible: true;
+}
+
+export interface EntrainementAdaptatif extends FicheMoteur {
+  id: 'adaptive-training';
+  code: PropositionAdaptation['code'];
+  texte: string;
+  planExemple: true;
+  seanceModifiee: false;
+  semaineReplanifiee: false;
+  appliquee: false;
+  raison: string;
 }
 
 export function proposerAdaptation(entree: {
@@ -75,23 +85,31 @@ export function proposerAdaptation(entree: {
   };
 }
 
-export interface EntrainementAdaptatif extends FicheMoteur {
-  id: 'adaptive-training';
-  planExemple: true;
-  seanceModifiee: false;
-  semaineReplanifiee: false;
-  raison: string;
-}
-
-export function entrainementAdaptatif(): EntrainementAdaptatif {
+export function entrainementAdaptatif(entree: {
+  chargeRecente: number | null;
+  chargePrecedente: number | null;
+  fatigueDeclaree: number | null;
+  joursSansSeance: number;
+  seancesManquees?: number;
+}): EntrainementAdaptatif {
+  const proposition = proposerAdaptation({
+    seancesManquees: entree.seancesManquees ?? 0,
+    chargeRecente: entree.chargeRecente,
+    chargePrecedente: entree.chargePrecedente,
+    fatigueDeclaree: entree.fatigueDeclaree,
+    joursSansSeance: entree.joursSansSeance,
+  });
   return {
     id: 'adaptive-training',
     version: 1,
-    etat: 'non_construit',
+    etat: 'incomplet',
     termine: false,
+    code: proposition.code,
+    texte: proposition.texte,
     planExemple: true,
     seanceModifiee: false,
     semaineReplanifiee: false,
-    raison: 'Le plan affiché reste un exemple. Aucune replanification automatique n’est construite.',
+    appliquee: false,
+    raison: 'Proposition seulement. Le plan enregistré reste un exemple tant qu’un humain ne l’a pas validé.',
   };
 }
