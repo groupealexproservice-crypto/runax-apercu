@@ -181,7 +181,8 @@ Ordre fixé par les dépendances. Chaque ligne marquée **(Alexandre)** attend u
 
 ### P2 — Performance Lab et AI Coach, par étapes vérifiables
 
-8. Zones d'allure à partir d'une course de référence (le calcul des allures existe), affichées comme estimations.
+8. Zones d'allure : déjà faites à partir d'une sortie réelle du journal (`lib/domain/allures.ts`) ; reste à les
+   relier aux séances du plan, toujours comme estimations.
 9. Zones cardiaques à partir d'une fréquence maximale déclarée, sous l'accord « santé », marquées « déclaratif ».
 10. Estimation de la VO2 max à partir d'une course (formules publiées, référence citée), marquée « estimation ».
 11. Adaptation des séances par règles explicables (charge, récupération, séances manquées), validées par le coach pour
@@ -212,5 +213,5 @@ Ordre fixé par les dépendances. Chaque ligne marquée **(Alexandre)** attend u
 | Délai maximal des appels à Stripe (10 s) | TERMINÉ ET TESTÉ | `lib/serveur/stripe-http.ts`, `tests/unit/stripe-delai.test.ts`              |
 | Cette cartographie et feuille de route   | TERMINÉ          | `docs/cartographie-benex.md`                                                 |
 
-Prochaines tâches techniques possibles sans décision : zones d'allure (point 8), puis zones cardiaques déclaratives
-(point 9), chacune sur sa branche avec ses tests.
+Prochaines tâches techniques possibles sans décision : zones cardiaques déclaratives (point 9), puis allures du plan
+reliées aux zones (point 8), chacune avec ses tests.
