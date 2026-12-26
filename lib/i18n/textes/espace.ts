@@ -93,6 +93,34 @@ interface TextesEspace {
       insuffisant: string;
       lien: string;
     };
+    suivi: {
+      titre: string;
+      profil: string;
+      sansProfil: string;
+      volumeDeclare: string;
+      disponibilites: string;
+      historique: string;
+      lienProfil: string;
+      objectif: string;
+      sansObjectif: string;
+      course: string;
+      sansCourse: string;
+      prochaine: string;
+      prochaineLien: string;
+      sansProchaine: string;
+      mois: string;
+      progressionHausse: string;
+      progressionBaisse: string;
+      progressionStable: string;
+      progressionInsuffisante: string;
+      records: string;
+      recordDistance: string;
+      recordDuree: string;
+      recordAllure: string;
+      sansRecord: string;
+      reperes: string;
+      lienPerformance: string;
+    };
     bilan: {
       titre: string;
       /** Bilan du jour déjà enregistré ; marques « {n} » (de 1 à 5) et « {duree} ». */
@@ -254,6 +282,34 @@ const fr: TextesEspace = {
       synthese: 'Effort perçu : {n} séances notées, charge {charge}.',
       insuffisant: 'Pas assez de séances notées pour une synthèse de l’effort.',
       lien: 'Ouvrir la synthèse de l’effort',
+    },
+    suivi: {
+      titre: 'Suivi du journal',
+      profil: 'Profil : {discipline}, {niveau}.',
+      sansProfil: 'Aucun profil de coureur n’est encore enregistré.',
+      volumeDeclare: 'Volume déclaré : {minutes} min par semaine.',
+      disponibilites: 'Disponibilités : {texte}.',
+      historique: 'Historique déclaré : {texte}.',
+      lienProfil: 'Corriger le profil de coureur',
+      objectif: 'Objectif principal : {objectif}.',
+      sansObjectif: 'Aucun objectif principal n’est déclaré.',
+      course: 'Course visée le {date}, {km} km.',
+      sansCourse: 'Aucune course n’est enregistrée dans le laboratoire.',
+      prochaine: 'Prochaine séance le {date}, dans le plan {titre}.',
+      prochaineLien: 'Ouvrir le plan',
+      sansProchaine: 'Aucune séance n’est datée après aujourd’hui dans vos plans enregistrés.',
+      mois: '{km} km de course depuis le {date}. {minutes} min d’entraînement ce mois-ci, {n} courses.',
+      progressionHausse: 'Les 7 derniers jours font {km} km, au-dessus des {precedent} km des 7 jours d’avant.',
+      progressionBaisse: 'Les 7 derniers jours font {km} km, sous les {precedent} km des 7 jours d’avant.',
+      progressionStable: 'Les 7 derniers jours font {km} km, proches des {precedent} km des 7 jours d’avant.',
+      progressionInsuffisante: 'Pas assez d’historique pour comparer les 7 derniers jours aux 7 jours d’avant.',
+      records: 'Records lus dans votre journal',
+      recordDistance: 'Plus longue distance : {titre}, {km} km.',
+      recordDuree: 'Plus longue durée : {titre}, {duree}.',
+      recordAllure: 'Meilleure allure : {titre}, {allure}.',
+      sansRecord: 'Aucun record de course pour l’instant.',
+      reperes: 'Ces chiffres viennent du journal. Ils ne remplacent pas un avis médical.',
+      lienPerformance: 'Ouvrir la page Performance',
     },
     bilan: {
       titre: 'Bilan de récupération',
@@ -452,6 +508,34 @@ const en: TextesEspace = {
       synthese: 'Perceived effort: {n} rated sessions, load {charge}.',
       insuffisant: 'Not enough rated sessions for an effort summary.',
       lien: 'Open the effort summary',
+    },
+    suivi: {
+      titre: 'Log overview',
+      profil: 'Profile: {discipline}, {niveau}.',
+      sansProfil: 'No runner profile is saved yet.',
+      volumeDeclare: 'Declared volume: {minutes} min per week.',
+      disponibilites: 'Availability: {texte}.',
+      historique: 'Declared history: {texte}.',
+      lienProfil: 'Correct the runner profile',
+      objectif: 'Main goal: {objectif}.',
+      sansObjectif: 'No main goal is declared.',
+      course: 'Target race on {date}, {km} km.',
+      sansCourse: 'No race is saved in the lab.',
+      prochaine: 'Next session on {date}, in the plan {titre}.',
+      prochaineLien: 'Open the plan',
+      sansProchaine: 'No session is dated after today in your saved plans.',
+      mois: '{km} km of running since {date}. {minutes} min of training this month, {n} runs.',
+      progressionHausse: 'The last 7 days total {km} km, above the {precedent} km of the 7 days before.',
+      progressionBaisse: 'The last 7 days total {km} km, below the {precedent} km of the 7 days before.',
+      progressionStable: 'The last 7 days total {km} km, close to the {precedent} km of the 7 days before.',
+      progressionInsuffisante: 'Not enough history to compare the last 7 days with the 7 days before.',
+      records: 'Records read from your log',
+      recordDistance: 'Longest distance: {titre}, {km} km.',
+      recordDuree: 'Longest duration: {titre}, {duree}.',
+      recordAllure: 'Best pace: {titre}, {allure}.',
+      sansRecord: 'No running record yet.',
+      reperes: 'These figures come from the log. They do not replace medical advice.',
+      lienPerformance: 'Open the Performance page',
     },
     bilan: {
       titre: 'Recovery check-in',

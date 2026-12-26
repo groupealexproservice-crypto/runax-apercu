@@ -17,13 +17,17 @@ import { metresCourus } from '@/lib/domain/comptage';
 import { accordActif, accordEnCours } from '@/lib/domain/consentements';
 import { semainesDe } from '@/lib/domain/fenetres';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
+import { DISCIPLINES, NIVEAUX } from '@/lib/domain/onboarding';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
 import { formaterDureeSommeil, libelleSommeil } from '@/lib/domain/recuperation';
+import { tableauAthlete } from '@/lib/domain/tableau-athlete';
+import { formaterTemps } from '@/lib/domain/temps';
 import { dateDuJour, formaterDateHeure, formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
+import { lireLab } from '@/lib/performance-lab/lecture';
 import { coachingDeAthlete, estCoach, programmesPubliesPour } from '@/lib/serveur/coaching';
 import { profilDe } from '@/lib/serveur/comptes';
 import { consentementsDe } from '@/lib/serveur/consentements';
@@ -82,6 +86,44 @@ export default async function Page() {
   const minutes = Math.round((semaine?.dureeCourseS ?? 0) / 60);
   const vise = coureur?.volumeHebdoMin ?? null;
   const bilanDuJour = bilans.find((bilan) => bilan.date === aujourdhui) ?? null;
+  const lab = await lireLab();
+  const tableau = tableauAthlete({
+    sorties,
+    plans: plans.map((enregistre) => {
+      const montrePlan = planDansLaLangue(enregistre, langue);
+      return {
+        id: enregistre.id,
+        titre: montrePlan.titre,
+        seances: enregistre.plan.seancesStructurees ?? [],
+      };
+    }),
+    profil: coureur
+      ? {
+          discipline: coureur.discipline,
+          objectif: coureur.objectif,
+          niveau: coureur.niveau,
+          volumeHebdoMin: coureur.volumeHebdoMin,
+          disponibilites: coureur.disponibilites,
+          historique: coureur.historique,
+        }
+      : null,
+    course: lab.course,
+    aujourdhui,
+  });
+  const disciplineLibelle =
+    DISCIPLINES.find((item) => item.id === tableau.profil?.discipline)?.[langue === 'en' ? 'libelleEn' : 'libelle'] ??
+    tableau.profil?.discipline;
+  const niveauLibelle =
+    NIVEAUX.find((item) => item.id === tableau.profil?.niveau)?.[langue === 'en' ? 'libelleEn' : 'libelle'] ??
+    tableau.profil?.niveau;
+  const progressionTexte =
+    tableau.progression.code === 'hausse'
+      ? t.suivi.progressionHausse
+      : tableau.progression.code === 'baisse'
+        ? t.suivi.progressionBaisse
+        : tableau.progression.code === 'stable'
+          ? t.suivi.progressionStable
+          : t.suivi.progressionInsuffisante;
 
   return (
     <>
@@ -198,6 +240,102 @@ export default async function Page() {
                   })
                 : t.volume.insuffisant}{' '}
               <Lien href="/mon-espace/pilotage">{t.volume.lien}</Lien>
+            </p>
+          </article>
+
+          <article className="seance-jour pile">
+            <h2>{t.suivi.titre}</h2>
+            <p>
+              {tableau.profil && disciplineLibelle && niveauLibelle
+                ? remplir(t.suivi.profil, { discipline: disciplineLibelle, niveau: niveauLibelle })
+                : t.suivi.sansProfil}
+            </p>
+            <p>
+              {tableau.profil?.objectif
+                ? remplir(t.suivi.objectif, { objectif: tableau.profil.objectif })
+                : t.suivi.sansObjectif}
+            </p>
+            {tableau.profil && tableau.profil.volumeHebdoMin > 0 ? (
+              <p>{remplir(t.suivi.volumeDeclare, { minutes: tableau.profil.volumeHebdoMin })}</p>
+            ) : null}
+            {tableau.profil?.disponibilites ? (
+              <p>{remplir(t.suivi.disponibilites, { texte: tableau.profil.disponibilites })}</p>
+            ) : null}
+            {tableau.profil?.historique ? (
+              <p>{remplir(t.suivi.historique, { texte: tableau.profil.historique })}</p>
+            ) : null}
+            <p className="small">
+              <Lien href="/mon-espace/onboarding">{t.suivi.lienProfil}</Lien>
+            </p>
+            <p>
+              {tableau.course
+                ? remplir(t.suivi.course, {
+                    date: formaterDateLongue(tableau.course.date, langue),
+                    km: formaterKm(tableau.course.distanceM, langue),
+                  })
+                : t.suivi.sansCourse}
+            </p>
+            {tableau.prochaine ? (
+              <p>
+                {remplir(t.suivi.prochaine, {
+                  date: formaterDateLongue(tableau.prochaine.jour, langue),
+                  titre: tableau.prochaine.titrePlan,
+                })}{' '}
+                <Lien href={`/mon-espace/plans/${tableau.prochaine.planId}`}>{t.suivi.prochaineLien}</Lien>
+              </p>
+            ) : (
+              <p>{t.suivi.sansProchaine}</p>
+            )}
+            <p>
+              {remplir(t.suivi.mois, {
+                km: formaterKm(tableau.mois.metres, langue),
+                date: formaterDateLongue(tableau.mois.debut, langue),
+                minutes: Math.round(tableau.mois.dureeS / 60),
+                n: tableau.mois.courses,
+              })}
+            </p>
+            <p>
+              {tableau.progression.precedentMetres === null
+                ? progressionTexte
+                : remplir(progressionTexte, {
+                    km: formaterKm(tableau.progression.metres, langue),
+                    precedent: formaterKm(tableau.progression.precedentMetres, langue),
+                  })}
+            </p>
+            <h3>{t.suivi.records}</h3>
+            {tableau.records.distance || tableau.records.duree || tableau.records.allure ? (
+              <ul>
+                {tableau.records.distance ? (
+                  <li>
+                    {remplir(t.suivi.recordDistance, {
+                      titre: tableau.records.distance.titre,
+                      km: formaterKm(tableau.records.distance.distanceM, langue),
+                    })}
+                  </li>
+                ) : null}
+                {tableau.records.duree ? (
+                  <li>
+                    {remplir(t.suivi.recordDuree, {
+                      titre: tableau.records.duree.titre,
+                      duree: formaterTemps(tableau.records.duree.dureeS),
+                    })}
+                  </li>
+                ) : null}
+                {tableau.records.allure ? (
+                  <li>
+                    {remplir(t.suivi.recordAllure, {
+                      titre: tableau.records.allure.titre,
+                      allure: tableau.records.allure.allure,
+                    })}
+                  </li>
+                ) : null}
+              </ul>
+            ) : (
+              <p>{t.suivi.sansRecord}</p>
+            )}
+            <p className="small">{t.suivi.reperes}</p>
+            <p className="small">
+              <Lien href="/mon-espace/performance">{t.suivi.lienPerformance}</Lien>
             </p>
           </article>
 

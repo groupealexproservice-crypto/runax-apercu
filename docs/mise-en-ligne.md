@@ -5,8 +5,9 @@ service, crée un compte chez un fournisseur, touche au DNS, migre des données 
 dans `main` demande l'accord écrit de RUNAX : elle est marquée **(accord écrit)**._
 
 La liste suit l'ordre dans lequel les choses dépendent les unes des autres. Elle renvoie aux documents qui donnent le
-détail au lieu de le répéter. Le domaine `runax.ca` et la boutique Shopify actuelle ne sont pas concernés et ne doivent
-pas être modifiés sans accord écrit.
+détail au lieu de le répéter. Le fondateur a demandé que `runax.ca` serve cette plateforme, sans laisser la boutique
+Shopify sur ce domaine. Ce changement n’est pas fait : voir `docs/mise-en-ligne-runax-ca.md`. Le DNS et la boutique
+ne se modifient pas sans la personne autorisée.
 
 ## En bref
 

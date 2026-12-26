@@ -184,6 +184,23 @@ export async function PageHub() {
             {t.introduction} {paiementPret(process.env) ? null : `${t.paiementCoupe} `}
             <Lien href="/abonnement">{t.voirCoaching}</Lien>
           </p>
+          <section aria-labelledby="parcours-titre">
+            <h2 id="parcours-titre">{t.parcours.titre}</h2>
+            <ul className="liste-simple">
+              <li>
+                <Lien href="/mon-espace/sorties">{t.parcours.journal}</Lien>
+              </li>
+              <li>
+                <Lien href="/mon-espace/performance">{t.parcours.performance}</Lien>
+              </li>
+              <li>
+                <Lien href="/mon-espace/plans">{t.parcours.plans}</Lien>
+              </li>
+              <li>
+                <Lien href="/mon-espace/coach">{t.parcours.coach}</Lien>
+              </li>
+            </ul>
+          </section>
           <ul className="grid grid--4 espaces">
             {ESPACES.map((espace) => {
               const etat = etatDe(espace, langue);

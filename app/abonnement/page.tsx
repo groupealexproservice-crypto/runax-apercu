@@ -5,6 +5,7 @@ import { texteRiche } from '@/components/i18n/riche';
 import { Badge } from '@/components/ui/Badge';
 import { PageHero } from '@/components/ui/PageHero';
 import { config } from '@/lib/config';
+import { checkoutShopify } from '@/lib/domain/checkout-shopify';
 import { paiementPret } from '@/lib/domain/paiement';
 import { calculerTaxesQuebec, formaterMontant, PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
 import { getT } from '@/lib/i18n/messages';
@@ -32,6 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const taxes = calculerTaxesQuebec(PRIX_ABONNEMENT_HT_CENTS);
   const montant = (cents: number) => formaterMontant(cents, langue);
   const pret = paiementPret(process.env);
+  const shopify = checkoutShopify(process.env);
   const usager = pret ? await usagerCourant() : null;
   const abonnement = usager ? await abonnementDe(usager.id) : null;
   const { paiement } = await searchParams;
@@ -120,6 +122,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
             </p>
           ) : null}
           {pret ? null : <p>{t.paiement.ferme}</p>}
+          <section aria-labelledby="shopify-titre">
+            <h2 id="shopify-titre">{t.paiement.shopifyTitre}</h2>
+            <p>{shopify.ouvert ? t.paiement.shopifyPret : t.paiement.shopifyBrouillon}</p>
+            {shopify.ouvert && shopify.url ? (
+              <p>
+                <a className="btn btn--primary" href={shopify.url} rel="noopener noreferrer">
+                  {t.paiement.shopifyLien}
+                </a>
+              </p>
+            ) : null}
+          </section>
         </div>
       </section>
     </>

@@ -52,6 +52,10 @@ const fr = {
     payer: 'Continuer vers le paiement sécurisé',
     gerer: 'Gérer ou annuler l’abonnement',
     connexion: 'Connectez-vous pour continuer vers le paiement',
+    shopifyTitre: 'Paiement Shopify',
+    shopifyBrouillon: `Le produit « ${MARQUE} — Coaching humain personnalisé » est en brouillon à ${prixMensuel('fr')} CA. Le checkout n’est pas ouvert.`,
+    shopifyPret: 'Le checkout Shopify est préparé. Aucun débit n’est confirmé par cette page seule.',
+    shopifyLien: 'Continuer vers le checkout Shopify',
   },
 };
 
@@ -100,6 +104,10 @@ const en: TextesAbonnement = {
     payer: 'Continue to secure payment',
     gerer: 'Manage or cancel the subscription',
     connexion: 'Sign in to continue to payment',
+    shopifyTitre: 'Shopify payment',
+    shopifyBrouillon: `The product “${MARQUE} — Coaching humain personnalisé” is a draft at ${prixMensuel('en')}. Checkout is not open.`,
+    shopifyPret: 'Shopify checkout is prepared. This page alone does not confirm a charge.',
+    shopifyLien: 'Continue to Shopify checkout',
   },
 };
 
