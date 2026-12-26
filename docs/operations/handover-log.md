@@ -13,6 +13,18 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-26 15 h 49 HNE — Pôle E — reprise après le contrôle de 15 h 47 HNE
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`, tête de départ `11ca970480637f4241fc020441f43d53f3ef3198`
+- Contrôle programmé : « BENEX ATHLETIC — disponibilité toutes les 5 minutes », `6e85dbc8-4385-5e46-a1b2-7f7f606fd1c0`, déclenché à 15 h 47 min 15 s HNE.
+- Pôle A `RUNNING`, `ded0c00`, PR nº 22 ouverte, doublon évité.
+- Pôles B, C et D `RUNNING`, branches toujours absentes du distant, doublon évité.
+- Pôle E terminé à 15 h 47 HNE après consolidation ; cette entrée est la reprise.
+- Branche `cursor/pole-a-moteurs-science` observée à `cc5dd697`, non modifiée.
+- CI de la PR nº 25 sur `11ca9704`, relecture vers 15 h 50 HNE : `qualite` succès ; Cursor Security succès ; `postgres` et `parcours` encore en cours ; Cursor Approval encore en cours ; aucun échec lu. Consolidation non refaite.
+- Non fait : aucune fusion, aucune écriture sur une autre branche, aucune modification de `runax.ca`.
+
 ### 2026-12-26 15 h 46 HNE — Pôle E — consolidation des sources de valorisation
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`

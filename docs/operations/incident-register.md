@@ -24,13 +24,19 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Un blocage ex
 - Fait : le 26 décembre 2026 à 15 h 42 HNE, `https://runax.ca` répond 200 avec `powered-by: Shopify`.
 - Action interdite ici : modifier le site, le DNS ou la boutique.
 
-### INC-004 — Contrôle toutes les cinq minutes sans preuve de passage
+### INC-004 — Contrôle toutes les cinq minutes : un passage consigné, surveillance non déclarée vérifiée
 
-- Gravité : bloque la déclaration « surveillance automatisée vérifiée ».
-- Briefing : programmé, aucun passage à 15 h 41 HNE.
-- Relecture de ce lot : aucune session cloud de source `automations` visible ; l’agent du pôle E n’a aucune souscription d’événement ; l’identifiant de l’automatisation n’était pas fourni, donc `get-automation` n’a pas été appelé.
-- Preuves de déclenchement, de reprise et d’anti-doublon : non obtenues.
-- Suite : le coordinateur qui détient l’identifiant doit relire l’automatisation et coller ici l’heure du premier passage réel.
+- Gravité : un passage réel est maintenant écrit. Cela ne déclare pas la surveillance vérifiée au-delà de ce passage.
+- Briefing initial : programmé, aucun passage à 15 h 41 HNE.
+- Passage consigné : automatisation « BENEX ATHLETIC — disponibilité toutes les 5 minutes », identifiant `6e85dbc8-4385-5e46-a1b2-7f7f606fd1c0`, déclenchée le 26 décembre 2026 à 15 h 47 min 15 s HNE (20:47:15 UTC).
+- Relecture de cet agent : `get-automation` pour cet identifiant a répondu « Automation not found (or not accessible to this run's principal) ». Le passage ci-dessous reprend les faits du contrôle de 15 h 47 HNE, sans activité inventée.
+- Pôle A : `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84`, `RUNNING`, `feature/grok-super-lab-a` à `ded0c00`, PR nº 22 ouverte. Doublon évité.
+- Pôle B : `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab`, `RUNNING` ; `feature/benex-pole-b-produit` absente du distant. Doublon évité.
+- Pôle C : `bc-8c6ac24d-717d-5be7-ba0c-002979dace58`, `RUNNING` ; `feature/benex-pole-c-infra` absente du distant. Doublon évité.
+- Pôle D : `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0`, `RUNNING` ; `feature/benex-pole-d-qualite` absente du distant. Doublon évité.
+- Pôle E : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`, terminé à 15 h 47 HNE après la consolidation, tête `11ca9704`, PR nº 25 ouverte, non fusionnée. La mission suivante est la reprise.
+- Branche nouvelle observée, non modifiée par le pôle E : `cursor/pole-a-moteurs-science`, tête `cc5dd6979db66492897195e48b6967f41feb634e`, commit « Pôle A : approfondir les huit moteurs d’intelligence et leur validation » à 15 h 48 HNE.
+- Relecture locale à 15 h 49 HNE : `feature/grok-super-lab-a` encore `ded0c00` ; branches B, C et D toujours absentes ; PR nº 22 toujours ouverte et `dirty`.
 
 ### INC-005 — Estimations internes de valorisation non consolidables en un seul chiffre
 
