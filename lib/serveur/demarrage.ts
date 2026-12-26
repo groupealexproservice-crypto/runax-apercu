@@ -23,6 +23,8 @@ import pg from 'pg';
 import { ErreurConfigurationAge, lireConfigurationAges } from '@/lib/domain/age';
 import { refusConnecteurEssai } from '@/lib/domain/connecteurs';
 import { clesPaiementManquantes } from '@/lib/domain/paiement';
+import { refusPreproduction } from '@/lib/domain/preproduction';
+import { reglagesCheckoutShopifyManquants } from '@/lib/domain/checkout-shopify';
 import { ErreurConfigurationLangues, lireConfigurationLangues } from '@/lib/i18n/locales';
 import { ErreurConfigurationPlateforme, lireIdentitePlateforme } from '@/lib/plateforme';
 import { ErreurConfigurationCourriel, lireConfigurationCourriel, lireEnvironnement } from './courriel/configuration';
@@ -91,6 +93,17 @@ export function verifierDemarrage(
     journal.error(
       `[démarrage] Paiement refusé : ${clesPaiement.join(', ')} manquent alors que STRIPE_PAYMENTS_ENABLED=true.`,
     );
+    refuse = true;
+  }
+  const checkoutShopify = reglagesCheckoutShopifyManquants(env);
+  if (checkoutShopify.length > 0) {
+    journal.error(
+      `[démarrage] Checkout Shopify refusé : ${checkoutShopify.join(', ')} manquent alors que SHOPIFY_CHECKOUT_ENABLED=true.`,
+    );
+    refuse = true;
+  }
+  for (const raison of refusPreproduction(env)) {
+    journal.error(`[démarrage] Préproduction refusée : ${raison}`);
     refuse = true;
   }
   const connecteur = refusConnecteurEssai(env);

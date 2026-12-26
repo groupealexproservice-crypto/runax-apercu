@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 import { PageHero } from '@/components/ui/PageHero';
 import { config } from '@/lib/config';
 import { checkoutShopify } from '@/lib/domain/checkout-shopify';
+import { brouillonFactureCoaching } from '@/lib/domain/facturation-coaching';
 import { paiementPret } from '@/lib/domain/paiement';
 import { calculerTaxesQuebec, formaterMontant, PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
 import { getT } from '@/lib/i18n/messages';
@@ -34,6 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const montant = (cents: number) => formaterMontant(cents, langue);
   const pret = paiementPret(process.env);
   const shopify = checkoutShopify(process.env);
+  const facture = brouillonFactureCoaching(process.env);
   const usager = pret ? await usagerCourant() : null;
   const abonnement = usager ? await abonnementDe(usager.id) : null;
   const { paiement } = await searchParams;
@@ -87,6 +89,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
             <p>{t.prix.note}</p>
           </section>
 
+          <section aria-labelledby="facture-titre">
+            <h2 id="facture-titre">{t.facture.titre}</h2>
+            <p>{remplir(t.facture.fermee, { ttc: montant(facture.ttcCents) })}</p>
+          </section>
+
           <section aria-labelledby="ce-quon-sait">
             <h2 id="ce-quon-sait">{t.nonDecide.titre}</h2>
             <ul>
@@ -124,7 +131,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           {pret ? null : <p>{t.paiement.ferme}</p>}
           <section aria-labelledby="shopify-titre">
             <h2 id="shopify-titre">{t.paiement.shopifyTitre}</h2>
-            <p>{shopify.ouvert ? t.paiement.shopifyPret : t.paiement.shopifyBrouillon}</p>
+            <p>
+              {shopify.ouvert
+                ? t.paiement.shopifyPret
+                : shopify.raison === 'plan-mensuel-manquant'
+                  ? t.paiement.shopifyPlanManquant
+                  : t.paiement.shopifyBrouillon}
+            </p>
             {shopify.ouvert && shopify.url ? (
               <p>
                 <a className="btn btn--primary" href={shopify.url} rel="noopener noreferrer">

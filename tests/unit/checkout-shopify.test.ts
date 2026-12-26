@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { checkoutShopify, HANDLE_COACHING_SHOPIFY, PRIX_COACHING_SHOPIFY_CENTS } from '@/lib/domain/checkout-shopify';
+import {
+  checkoutShopify,
+  HANDLE_COACHING_SHOPIFY,
+  PRIX_COACHING_SHOPIFY_CENTS,
+  reglagesCheckoutShopifyManquants,
+} from '@/lib/domain/checkout-shopify';
 import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
+
+const pret = {
+  SHOPIFY_CHECKOUT_ENABLED: 'true',
+  SHOPIFY_PRODUIT_PUBLIE: 'true',
+  SHOPIFY_PLAN_MENSUEL_VERIFIE: 'true',
+  SHOPIFY_STORE_DOMAIN: 'ukgst1-rr.myshopify.com',
+  SHOPIFY_VARIANT_ID: '48496758489177',
+};
 
 describe('checkout Shopify du coaching', () => {
   it('reste fermé par défaut, même si un domaine est connu', () => {
@@ -13,6 +26,7 @@ describe('checkout Shopify du coaching', () => {
         SHOPIFY_VARIANT_ID: '48496758489177',
       }),
     ).toMatchObject({ ouvert: false, raison: 'coupe' });
+    expect(reglagesCheckoutShopifyManquants({})).toEqual([]);
   });
 
   it('refuse d’ouvrir le checkout tant que le produit est déclaré brouillon', () => {
@@ -26,25 +40,28 @@ describe('checkout Shopify du coaching', () => {
     ).toEqual({ ouvert: false, url: null, raison: 'produit-brouillon' });
   });
 
-  it('n’ouvre le panier que si le drapeau, la publication, le domaine et la variante sont posés', () => {
+  it('refuse d’ouvrir le checkout tant que le plan mensuel n’est pas vérifié', () => {
     expect(
       checkoutShopify({
         SHOPIFY_CHECKOUT_ENABLED: 'true',
         SHOPIFY_PRODUIT_PUBLIE: 'true',
+        SHOPIFY_PLAN_MENSUEL_VERIFIE: 'false',
         SHOPIFY_STORE_DOMAIN: 'ukgst1-rr.myshopify.com',
         SHOPIFY_VARIANT_ID: '48496758489177',
       }),
-    ).toEqual({
+    ).toEqual({ ouvert: false, url: null, raison: 'plan-mensuel-manquant' });
+  });
+
+  it('n’ouvre le panier que si le drapeau, la publication, le plan mensuel, le domaine et la variante sont posés', () => {
+    expect(checkoutShopify(pret)).toEqual({
       ouvert: true,
       url: 'https://ukgst1-rr.myshopify.com/cart/48496758489177:1',
       raison: 'pret',
     });
     expect(
       checkoutShopify({
-        SHOPIFY_CHECKOUT_ENABLED: 'true',
-        SHOPIFY_PRODUIT_PUBLIE: 'true',
+        ...pret,
         SHOPIFY_STORE_DOMAIN: 'https://runax.ca/cart',
-        SHOPIFY_VARIANT_ID: '48496758489177',
       }).raison,
     ).toBe('domaine-manquant');
   });

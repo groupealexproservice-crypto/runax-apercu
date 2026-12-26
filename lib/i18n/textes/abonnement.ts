@@ -27,6 +27,11 @@ const fr = {
     total: 'Total par mois, taxes incluses',
     note: "Montants calculés pour le Québec. Les autres provinces seront précisées avant l'ouverture des paiements.",
   },
+  facture: {
+    titre: 'Facture',
+    /** Marque « {ttc} ». */
+    fermee: 'Aucune facture n’est émise. Le brouillon reste à {ttc} TTC Québec. Rien n’est encaissé.',
+  },
   nonDecide: {
     titre: "Ce qui n'est pas encore décidé",
     liste: [
@@ -54,6 +59,7 @@ const fr = {
     connexion: 'Connectez-vous pour continuer vers le paiement',
     shopifyTitre: 'Paiement Shopify',
     shopifyBrouillon: `Le produit « ${MARQUE} — Coaching humain personnalisé » est en brouillon à ${prixMensuel('fr')} CA. Le checkout n’est pas ouvert.`,
+    shopifyPlanManquant: `Le produit « ${MARQUE} — Coaching humain personnalisé » n’a pas de plan mensuel vérifié. Un panier à ${prixMensuel('fr')} CA ne serait pas un abonnement. Le checkout n’est pas ouvert.`,
     shopifyPret: 'Le checkout Shopify est préparé. Aucun débit n’est confirmé par cette page seule.',
     shopifyLien: 'Continuer vers le checkout Shopify',
   },
@@ -78,6 +84,10 @@ const en: TextesAbonnement = {
     tvq: `QST (${formaterTaux(TAUX_TVQ, 'en')}), calculated on the price before taxes`,
     total: 'Total per month, taxes included',
     note: 'Amounts calculated for Québec. Other provinces will be specified before payments open.',
+  },
+  facture: {
+    titre: 'Invoice',
+    fermee: 'No invoice is issued. The draft stays at {ttc} including Québec tax. Nothing is collected.',
   },
   nonDecide: {
     titre: 'Not decided yet',
@@ -106,6 +116,7 @@ const en: TextesAbonnement = {
     connexion: 'Sign in to continue to payment',
     shopifyTitre: 'Shopify payment',
     shopifyBrouillon: `The product “${MARQUE} — Coaching humain personnalisé” is a draft at ${prixMensuel('en')}. Checkout is not open.`,
+    shopifyPlanManquant: `The product “${MARQUE} — Coaching humain personnalisé” has no verified monthly plan. A ${prixMensuel('en')} cart would not be a subscription. Checkout is not open.`,
     shopifyPret: 'Shopify checkout is prepared. This page alone does not confirm a charge.',
     shopifyLien: 'Continue to Shopify checkout',
   },
