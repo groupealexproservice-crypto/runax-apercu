@@ -21,7 +21,7 @@ export interface MoteursLab {
 export function assemblerMoteurs(entree: {
   aujourdhui: string;
   effort: EffortSource | null;
-  distanceCibleM: number;
+  distanceCibleM: number | null;
   chargeRecente: number | null;
   chargePrecedente: number | null;
   seancesRpeEleve: number;
