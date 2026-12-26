@@ -26,6 +26,7 @@ import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
+import { lireLab, lireMoteursLab } from '@/lib/performance-lab/lecture';
 import { journalDe } from '@/lib/serveur/journal';
 import { profilCoureurDe } from '@/lib/serveur/suivi';
 import { exigerUsager } from '@/lib/serveur/vue';
@@ -54,6 +55,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const periode =
     periodeBrute === 'jour' || periodeBrute === 'mois' || periodeBrute === 'annee' ? periodeBrute : 'semaine';
   const sorties = await journalDe(usager.id);
+  const lab = await lireLab();
+  const moteurs = await lireMoteursLab();
   const profil = await profilCoureurDe(usager.id);
   const aujourdhui = dateDuJour(new Date());
   const semaines = semainesDe(sorties, aujourdhui);
@@ -331,6 +334,58 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
               </div>
             </>
           )}
+          <h2>{t.labTitre}</h2>
+          <p>{t.labLead}</p>
+          <p>
+            {lab.semaine.precedentMetres === null
+              ? remplir(t.labSemaineSansPrecedent, { km: km(lab.semaine.metres) })
+              : remplir(t.labSemaine, { km: km(lab.semaine.metres), precedent: km(lab.semaine.precedentMetres) })}
+          </p>
+          <h3>{t.labSeances}</h3>
+          {lab.seances.length === 0 ? (
+            <p>{t.labAucuneSeance}</p>
+          ) : (
+            <ul>
+              {lab.seances.map((seance) => (
+                <li key={seance.id}>
+                  {remplir(t.labSeance, {
+                    date: formaterDateLongue(seance.date, langue),
+                    km: km(seance.metres),
+                    temps: formaterTemps(seance.dureeS),
+                  })}
+                  {seance.prevuS === null ? null : ` · ${remplir(t.labPrevu, { temps: formaterTemps(seance.prevuS) })}`}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p>{lab.avisCoach ? remplir(t.labAvis, { texte: lab.avisCoach.texte }) : t.labAucunAvis}</p>
+          <p>
+            {moteurs.prediction.estimeS === null ||
+            moteurs.prediction.basS === null ||
+            moteurs.prediction.hautS === null
+              ? t.labPredictionAbsente
+              : remplir(t.labPrediction, {
+                  temps: formaterTemps(moteurs.prediction.estimeS),
+                  bas: formaterTemps(moteurs.prediction.basS),
+                  haut: formaterTemps(moteurs.prediction.hautS),
+                })}
+          </p>
+          <h3>{t.labSignaux}</h3>
+          {moteurs.signaux.length === 0 ? (
+            <p>{t.labAucunSignal}</p>
+          ) : (
+            <ul>
+              {moteurs.signaux.map((signal) => (
+                <li key={signal.code}>{t.labSignal[signal.code]}</li>
+              ))}
+            </ul>
+          )}
+          <h3>{t.labMethodes}</h3>
+          <ul>
+            {moteurs.methodes.map((methode) => (
+              <li key={methode.id}>{t.labMethode[methode.id as keyof typeof t.labMethode]}</li>
+            ))}
+          </ul>
         </div>
       </section>
     </>

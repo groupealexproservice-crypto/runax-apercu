@@ -23,8 +23,8 @@ export interface ResultatTest {
 export function validerResultatTest(brut: ResultatTest): ResultatTest | null {
   const protocole = nettoyerTexte(brut.protocole);
   const contexte = nettoyerTexte(brut.contexte, true);
-  if (protocole.length < 2 || protocole.length > PROTOCOLE_MAX) return null;
-  if (contexte.length > CONTEXTE_MAX) return null;
+  if ([...protocole].length < 2 || [...protocole].length > PROTOCOLE_MAX) return null;
+  if ([...contexte].length > CONTEXTE_MAX) return null;
   if (!estDateIso(brut.date)) return null;
   if (!Number.isFinite(brut.distanceM) || brut.distanceM <= 0) return null;
   if (!Number.isFinite(brut.dureeS) || brut.dureeS <= 0) return null;

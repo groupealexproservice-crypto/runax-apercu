@@ -100,6 +100,37 @@ interface TextesPerformance {
   /** Marques « {fin} » et « {charge} ». */
   pointCourbe: string;
   donneesGraphique: string;
+  labTitre: string;
+  labLead: string;
+  /** Marques « {km} » et « {precedent} ». */
+  labSemaine: string;
+  labSemaineSansPrecedent: string;
+  labSeances: string;
+  labAucuneSeance: string;
+  /** Marques « {date} », « {km} » et « {temps} ». */
+  labSeance: string;
+  labPrevu: string;
+  labAvis: string;
+  labAucunAvis: string;
+  /** Marques « {temps} », « {bas} » et « {haut} ». */
+  labPrediction: string;
+  labPredictionAbsente: string;
+  labSignaux: string;
+  labAucunSignal: string;
+  labMethodes: string;
+  labSignal: {
+    'charge-hausse': string;
+    'rpe-eleve': string;
+    'fatigue-declaree': string;
+    'historique-court': string;
+  };
+  labMethode: {
+    'riegel-1981': string;
+    'charge-rpe': string;
+    'monotonie-foster': string;
+    'acwr-journal': string;
+    'passages-allure-constante': string;
+  };
 }
 
 export const textesPerformance = textesParLangue<TextesPerformance>({
@@ -205,6 +236,35 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     barreTexte: '{cle} : {km} km',
     pointCourbe: '{fin} : charge {charge}',
     donneesGraphique: 'Données du graphique',
+    labTitre: 'Laboratoire de performance',
+    labLead:
+      'Ces lectures viennent du journal dédoublonné. Une estimation n’est pas un chrono promis. Aucun signal ne remplace un avis médical.',
+    labSemaine: 'Semaine en cours : {km} km. Même portion de la semaine précédente : {precedent} km.',
+    labSemaineSansPrecedent: 'Semaine en cours : {km} km. La semaine précédente n’a pas encore de total comparable.',
+    labSeances: 'Séances de la semaine',
+    labAucuneSeance: 'Aucune séance de course cette semaine.',
+    labSeance: '{date} · {km} km · {temps}',
+    labPrevu: 'prévu {temps}',
+    labAvis: 'Avis publié du coach : {texte}',
+    labAucunAvis: 'Aucun avis publié.',
+    labPrediction: 'Estimation sur la distance visée : {temps}, fourchette {bas} à {haut}.',
+    labPredictionAbsente: 'Pas encore d’effort pour estimer un chrono.',
+    labSignaux: 'Signaux à regarder',
+    labAucunSignal: 'Aucun signal inhabituel sur les données disponibles.',
+    labMethodes: 'Méthodes utilisées',
+    labSignal: {
+      'charge-hausse': 'La charge des 7 derniers jours dépasse de plus de 30 % celle des 7 jours d’avant.',
+      'rpe-eleve': 'Au moins deux séances récentes ont un effort ressenti élevé.',
+      'fatigue-declaree': 'Une fatigue forte a été déclarée. Ce n’est pas un avis médical.',
+      'historique-court': 'Moins de 28 jours de journal. Les comparaisons de charge restent incomplètes.',
+    },
+    labMethode: {
+      'riegel-1981': 'Prédiction de Riegel : estimation, avec fourchette. Ce n’est pas un chrono promis.',
+      'charge-rpe': 'Charge de séance : effort ressenti multiplié par les minutes.',
+      'monotonie-foster': 'Monotonie : régularité des charges sur 7 jours.',
+      'acwr-journal': 'Rapport de charge : comparaison, pas un prédicteur de blessure.',
+      'passages-allure-constante': 'Passages à allure constante : estimation, pas une mesure.',
+    },
   },
   en: {
     metaTitre: 'Performance',
@@ -305,5 +365,34 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     barreTexte: '{cle}: {km} km',
     pointCourbe: '{fin}: load {charge}',
     donneesGraphique: 'Chart data',
+    labTitre: 'Performance lab',
+    labLead:
+      'These readings come from the deduplicated log. An estimate is not a promised time. No signal replaces medical advice.',
+    labSemaine: 'Current week: {km} km. Same portion of the previous week: {precedent} km.',
+    labSemaineSansPrecedent: 'Current week: {km} km. The previous week has no comparable total yet.',
+    labSeances: 'Sessions this week',
+    labAucuneSeance: 'No run this week.',
+    labSeance: '{date} · {km} km · {temps}',
+    labPrevu: 'planned {temps}',
+    labAvis: 'Published coach note: {texte}',
+    labAucunAvis: 'No published note.',
+    labPrediction: 'Estimate for the target distance: {temps}, range {bas} to {haut}.',
+    labPredictionAbsente: 'No effort yet to estimate a time.',
+    labSignaux: 'Signals to review',
+    labAucunSignal: 'No unusual signal in the available data.',
+    labMethodes: 'Methods used',
+    labSignal: {
+      'charge-hausse': 'Load over the last 7 days is more than 30% above the 7 days before.',
+      'rpe-eleve': 'At least two recent sessions have a high perceived effort.',
+      'fatigue-declaree': 'High fatigue was declared. This is not medical advice.',
+      'historique-court': 'Fewer than 28 days of log. Load comparisons stay incomplete.',
+    },
+    labMethode: {
+      'riegel-1981': 'Riegel prediction: an estimate, with a range. It is not a promised time.',
+      'charge-rpe': 'Session load: perceived effort multiplied by minutes.',
+      'monotonie-foster': 'Monotony: how even the loads are over 7 days.',
+      'acwr-journal': 'Load ratio: a comparison, not an injury predictor.',
+      'passages-allure-constante': 'Constant-pace splits: an estimate, not a measurement.',
+    },
   },
 });

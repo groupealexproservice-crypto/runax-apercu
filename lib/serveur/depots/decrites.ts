@@ -842,6 +842,10 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
     longueurs: { texte: AVIS_MAX },
     controles: [
       { nom: 'lab_avis_publication_check', respecte: (a) => (a.statut === 'publie') === (a.publieLe !== null) },
+      {
+        nom: 'lab_avis_texte_check',
+        respecte: (a) => [...a.texte].length >= 1 && [...a.texte].length <= AVIS_MAX,
+      },
     ],
   },
 };

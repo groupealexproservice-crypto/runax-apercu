@@ -17,7 +17,8 @@ export interface AvisLab {
 
 export function validerTexteAvis(texte: string): string | null {
   const propre = nettoyerTexte(texte, true);
-  if (propre.length < 1 || propre.length > AVIS_MAX) return null;
+  const n = [...propre].length;
+  if (n < 1 || n > AVIS_MAX) return null;
   return propre;
 }
 

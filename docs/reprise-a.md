@@ -1,32 +1,36 @@
 # Reprise A — Performance Lab (équipe Grok Bot Super)
 
-STATUT=PARTIEL
+STATUT=PRET
+
+Inventaire de phase 0 : `docs/feature-inventory.md`. Lectures P1 : `lireMoteursLab()` (méthodes, prédiction, signaux, athlète numérique, hub). `LabV1` inchangé.
 
 Branche : `feature/grok-super-lab-a`  
 Base : `b25d52c5cd7bbeb0569ca0716711b0bd4d48b32c` (`feature/challenges-and-recap`)  
 Date : 26 décembre 2026
 
-L'intégration avec l'équipe B n'est pas faite. La page `app/mon-espace/performance` n'est pas branchée : le périmètre A s'arrête au moteur, aux données et aux services.
+Le périmètre A indépendant est vérifié. L’intégration avec l’équipe B n’est pas faite : `feature/grok-pro-experience-b` est absente. La page `app/mon-espace/performance` n’est pas branchée.
+
+La PR #20 a été fusionnée par le propriétaire dans `feature/challenges-and-recap` (`c914517`), pas dans `main`. Les correctifs suivants restent sur `feature/grok-super-lab-a`.
 
 ## Ce qui existait déjà
 
 Le journal (`lib/serveur/journal.ts`, table `sorties`) est la seule source des séances. Le dédoublonnage (`lib/domain/doublons.ts`, `lib/domain/comptage.ts`) compte une sortie une fois. La page Performance actuelle montre la charge (`lib/domain/performance.ts`, `fenetres.ts`, `charge.ts`), pas le Lab.
 
-Claude a livré l'audit (`claude/runax-audit-dev-8k40nr`, `e1f8cf9`) puis 18 commits challenges/récap jusqu'à BASE. La branche `feature/performance-lab` n'existait pas. Aucun `lireLab`, aucune table Lab.
+Claude a livré l’audit (`claude/runax-audit-dev-8k40nr`, `e1f8cf9`) puis 18 commits challenges/récap jusqu’à BASE. La branche `feature/performance-lab` n’existait pas. Aucun `lireLab`, aucune table Lab.
 
-Le brouillon 0019 resté sur une autre machine n'a pas été rejoué. La migration 0019 du dépôt reste celle déjà appliquée. Dernière migration avant ce travail : `0025`. Suivante réservée : `0026_performance_lab.sql`.
+Le brouillon 0019 resté sur une autre machine n’a pas été rejoué. La migration 0019 du dépôt reste celle déjà appliquée. Dernière migration avant ce travail : `0025`. Suivante réservée : `0026_performance_lab.sql`.
 
-Travail parallèle non fusionné, laissé intact : `claude/magical-mendel-65tgqs`, branches Codex et Cursor.
+Travail parallèle non fusionné, laissé intact : `claude/magical-mendel-65tgqs`, `claude/benex-direction-technique`, branches Codex et Cursor.
 
 ## Contrat v1
 
-`lib/performance-lab/lecture.ts` exporte `lireLab(): Promise<LabV1>`. Session lue côté serveur (`usagerCourant`). Accès refusé : aucune donnée.
+`lib/performance-lab/lecture.ts` exporte `lireLab(): Promise<LabV1>`. Session lue côté serveur (`usagerCourant`, cookie `runax-session`). Accès refusé : aucune donnée.
 
-`lireLabDe(usagerId)` sert aux tests et aux deux stockages.
+`lireLabDe(usagerId)` sert aux tests de stockage et aux deux adaptateurs.
 
-Semaine : lundi → aujourd'hui (Montréal), fin incluse. Période précédente arrêtée au même jour. Séances de course dédoublonnées, date décroissante puis id croissant. `null` = inconnu.
+Semaine : lundi → aujourd’hui (Montréal), fin incluse. Période précédente arrêtée au même jour. Séances de course dédoublonnées, date décroissante puis id croissant. `null` = inconnu.
 
-Cas de recette au 25/12/2026 : 10 000 m en 2 400 s prévus en 2 460 s, 5 000 m en 1 200 s, même 10 km reçu deux fois, 12 000 m la période d'avant. Attendu : 15 km, 4:00/km, premier effort 60 s plus court, +25 %.
+Cas de recette au 25/12/2026 : 10 000 m en 2 400 s prévus en 2 460 s, 5 000 m en 1 200 s, même 10 km reçu deux fois, 12 000 m la période d’avant. Attendu : 15 km, 4:00/km, premier effort 60 s plus court, +25 %.
 
 ## Données (0026)
 
@@ -46,11 +50,13 @@ Parité JSON / PostgreSQL : registre `TABLES_DECRITES`.
 
 `lib/serveur/performance-lab.ts` : lecture, profil, mesures, prévus, course, tests, sélection, avis coach.
 
-Coach : affectation active et rôle coach. Autre compte, lien terminé : refus. Double publication du même avis : idempotente. L'athlète ne voit que l'avis publié. Un plan ne s'applique qu'après `acceptee` (`planApplicable`). Les propositions d'allure existantes (`deciderAllure`) restent la voie de modification du plan.
+Coach : affectation active et rôle coach. Autre compte, fin du lien, révocation du rôle : refus dès la lecture suivante. Double publication du même avis : idempotente. L’athlète ne voit que l’avis publié. Un plan ne s’applique qu’après `acceptee` (`planApplicable`). Les propositions d’allure existantes (`deciderAllure`) restent la voie de modification du plan.
 
 ## Analyse
 
-Prévu / réalisé seulement si un seul prévu et une seule course ce jour-là, distance compatible. Durée d'effort = `dureeS` du journal. Temps écoulé inconnu sans départ. Séances compatibles : sport, terrain, type, distance ±2 %.
+Prévu / réalisé seulement si un seul prévu et une seule course ce jour-là, distance compatible. Durée d’effort = `dureeS` du journal. Temps écoulé inconnu sans départ. Séances compatibles : sport, terrain, type, distance ±2 %.
+
+Dimanche et lundi restent distincts. Une semaine incomplète lundi–vendredi n’inclut pas le dimanche précédent dans la période d’avant, arrêtée au même jour. Unités km/mi : 15 000 m = 15 km ≈ 9,320568 mi.
 
 Race Lab : 10 000 m, 21 097,5 m, 42 195 m. Passages à allure constante = estimation. Résultat saisi = mesure.
 
@@ -60,21 +66,32 @@ Aucun diagnostic, aucun score.
 
 Matrice : `lib/performance-lab/connecteurs-matrice.ts`. Garmin, COROS, Polar, Suunto, Fitbit : `non_connecte`. HealthKit et Health Connect : `non_prevu`. Strava : restrictions du dépôt. Aucun fournisseur simulé comme connecté. Priorité proposée : Garmin Activity API, à confirmer selon les accès.
 
-## Interfaces pour l'intégration (équipe B / réunion finale)
+## Vérifications ajoutées
+
+- `lireLab()` exercé avec cookie, empreinte et `usagerCourant` ; refus sans cookie, jeton inconnu, session expirée, politique ancienne.
+- Réimport du même fichier : volume et séances inchangés.
+- Suppression d’une sortie : totaux recalculés.
+- Démonstration chargée sur un stockage JSON vide dédié hors dépôt, puis refusée dès qu’un compte existe. Aucune base réelle.
+
+## Interfaces pour l’intégration (équipe B / réunion finale)
 
 - `lireLab()` / `LabV1`
 - `selectionPourCoach`, `proposerAvisLab`, `publierAvisLab`
 - `enregistrerCourseLab`, `enregistrerTestLab`, `enregistrerPrevuLab`
 - Ne pas modifier `LabV1` sans accord des deux équipes
-- Brancher `VueLab` seulement à l'intégration
+- Brancher `VueLab` seulement à l’intégration
 
 ## Limites
 
-- Pages, i18n, thème et styles non modifiés
-- `lireLab()` n'est pas encore appelé par une page
+- Thème et styles non modifiés. L’équipe B est absente : la page `/mon-espace/performance` lit `lireLab()` et `lireMoteursLab()`, avec les textes français et anglais déjà exigés par cette page.
+- `lireLab()` est appelé par `/mon-espace/performance`
 - Pas de montre réelle
 - Pas de fusion dans `main`
 
+## Mise en ligne
+
+Rien de cette branche n’est publié. `gh-pages` sert encore l’aperçu RUNAX du 12 décembre 2026, qui n’est pas cette plateforme : il n’a pas été écrasé. `runax.ca` et le DNS n’ont pas été touchés. Aucun hébergement dédié n’a pu être confirmé sans compte Hostinger. La liste de `docs/mise-en-ligne.md` reste ouverte : domaine, relectures, hébergement, sans dépense de notre côté.
+
 ## Reprise intégration
 
-Si la branche B n'est pas prête : « Reprends la section Réunion finale avec les deux SHA livrés ».
+Si la branche B n’est pas prête : « Reprends la section Réunion finale avec les deux SHA livrés ».

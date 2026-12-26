@@ -87,6 +87,7 @@ const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
   lab_tests_distance_m_check: { nom: 'labTests', champs: { distanceM: 0 } },
   lab_tests_duree_s_check: { nom: 'labTests', champs: { dureeS: 0 } },
   lab_avis_publication_check: { nom: 'labAvis', champs: { statut: 'publie', publieLe: null } },
+  lab_avis_texte_check: { nom: 'labAvis', champs: { texte: '' } },
 };
 
 export function suiteTablesDecrites(fabrique: FabriqueStockage): void {
