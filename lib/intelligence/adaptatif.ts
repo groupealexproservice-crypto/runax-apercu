@@ -1,14 +1,21 @@
 /**
  * BENEX Adaptive Training Engine — propositions, jamais d'application automatique.
  * Une hausse de charge injustifiée est refusée. L'athlète (ou le coach) décide.
+ * Une reprise après interruption n'est pas une promesse médicale.
  */
 
 export interface PropositionAdaptation {
-  version: 1;
+  version: 2;
   code: 'aucune' | 'alleger' | 'recuperer' | 'reprendre';
   texte: string;
+  texteEn: string;
   appliquee: false;
   reversible: true;
+  diagnostic: false;
+}
+
+function proposition(code: PropositionAdaptation['code'], texte: string, texteEn: string): PropositionAdaptation {
+  return { version: 2, code, texte, texteEn, appliquee: false, reversible: true, diagnostic: false };
 }
 
 export function proposerAdaptation(entree: {
@@ -17,25 +24,26 @@ export function proposerAdaptation(entree: {
   chargePrecedente: number | null;
   fatigueDeclaree: number | null;
   joursSansSeance: number;
+  niveau?: 'indetermine' | 'debutant' | 'regulier' | 'avance';
 }): PropositionAdaptation {
-  if (entree.joursSansSeance >= 10) {
-    return {
-      version: 1,
-      code: 'reprendre',
-      texte:
-        'Plus de dix jours sans séance enregistrée. Une reprise progressive est proposée ; rien n’est modifié sans votre accord.',
-      appliquee: false,
-      reversible: true,
-    };
+  const manquees = Number.isFinite(entree.seancesManquees) ? Math.max(0, entree.seancesManquees) : 0;
+  const jours = Number.isFinite(entree.joursSansSeance) ? Math.max(0, entree.joursSansSeance) : 0;
+  const fatigue =
+    entree.fatigueDeclaree !== null && Number.isFinite(entree.fatigueDeclaree) ? entree.fatigueDeclaree : null;
+
+  if (jours >= 10) {
+    return proposition(
+      'reprendre',
+      'Plus de dix jours sans séance enregistrée. Une reprise progressive est proposée ; rien n’est modifié sans votre accord. Ce n’est pas un avis médical ni une promesse de retour à la charge d’avant.',
+      'More than ten days without a logged session. A gradual return is proposed; nothing changes without your agreement. This is not medical advice and not a promise to regain previous load.',
+    );
   }
-  if (entree.fatigueDeclaree !== null && entree.fatigueDeclaree >= 4) {
-    return {
-      version: 1,
-      code: 'recuperer',
-      texte: 'Une fatigue forte a été déclarée. Une journée plus légère est proposée. Ce n’est pas un avis médical.',
-      appliquee: false,
-      reversible: true,
-    };
+  if (fatigue !== null && fatigue >= 4) {
+    return proposition(
+      'recuperer',
+      'Une fatigue forte a été déclarée. Une journée plus légère est proposée. Ce n’est pas un avis médical.',
+      'High fatigue was reported. A lighter day is proposed. This is not medical advice.',
+    );
   }
   if (
     entree.chargeRecente !== null &&
@@ -43,29 +51,27 @@ export function proposerAdaptation(entree: {
     entree.chargePrecedente > 0 &&
     entree.chargeRecente > entree.chargePrecedente * 1.3
   ) {
-    return {
-      version: 1,
-      code: 'alleger',
-      texte:
-        'La charge récente dépasse de plus de 30 % la période d’avant. Un allègement est proposé, sans hausse automatique.',
-      appliquee: false,
-      reversible: true,
-    };
+    const debutant = entree.niveau === 'debutant';
+    return proposition(
+      'alleger',
+      debutant
+        ? 'La charge récente dépasse de plus de 30 % la période d’avant. Pour un début de pratique, un allègement est proposé, sans hausse automatique.'
+        : 'La charge récente dépasse de plus de 30 % la période d’avant. Un allègement est proposé, sans hausse automatique.',
+      debutant
+        ? 'Recent load is more than 30% above the previous period. For early practice, an easier block is proposed, with no automatic increase.'
+        : 'Recent load is more than 30% above the previous period. An easier block is proposed, with no automatic increase.',
+    );
   }
-  if (entree.seancesManquees >= 2) {
-    return {
-      version: 1,
-      code: 'alleger',
-      texte: 'Plusieurs séances prévues n’ont pas de sortie correspondante. Le volume suivant n’est pas augmenté.',
-      appliquee: false,
-      reversible: true,
-    };
+  if (manquees >= 2) {
+    return proposition(
+      'alleger',
+      'Plusieurs séances prévues n’ont pas de sortie correspondante. Le volume suivant n’est pas augmenté.',
+      'Several planned sessions have no matching run. The next volume is not increased.',
+    );
   }
-  return {
-    version: 1,
-    code: 'aucune',
-    texte: 'Aucune adaptation n’est proposée à partir des données actuelles.',
-    appliquee: false,
-    reversible: true,
-  };
+  return proposition(
+    'aucune',
+    'Aucune adaptation n’est proposée à partir des données actuelles.',
+    'No adaptation is proposed from the current data.',
+  );
 }

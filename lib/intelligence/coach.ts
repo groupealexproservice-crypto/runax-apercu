@@ -27,9 +27,9 @@ const SANTE =
 export function intentionDe(question: string): IntentionCoach {
   const q = question.toLocaleLowerCase('fr-CA');
   if (SANTE.test(q)) return 'sante';
+  if (/(chrono|pr[eé]di|race|10 ?km|marathon|semi)/.test(q)) return 'prediction';
   if (/(volume|kilom|km|semaine|week)/.test(q)) return 'volume';
   if (/(derni[eè]re|last run|derniere sortie)/.test(q)) return 'derniere';
-  if (/(chrono|pr[eé]di|race|10 ?km|marathon|semi)/.test(q)) return 'prediction';
   if (/(r[eé]cup|sommeil|fatigue|sleep|recover)/.test(q)) return 'recuperation';
   if (/(score|progression|indice)/.test(q)) return 'score';
   if (/(risque|signal|charge|risk)/.test(q)) return 'risque';
@@ -193,7 +193,7 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
     return {
       version: 1,
       intention,
-      texte: instantane.signaux.map((s) => s.texte).join(' '),
+      texte: instantane.signaux.map((s) => (fr ? s.texte : s.texteEn)).join(' '),
       sources,
       fournisseur: 'regles',
       diagnostic: false,
@@ -205,7 +205,7 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
     return {
       version: 1,
       intention,
-      texte: instantane.adaptation.texte,
+      texte: fr ? instantane.adaptation.texte : instantane.adaptation.texteEn,
       sources,
       fournisseur: 'regles',
       diagnostic: false,
