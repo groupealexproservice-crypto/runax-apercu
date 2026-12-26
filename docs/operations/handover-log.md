@@ -13,6 +13,23 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-26 17 h 02 HNE — Pôle E — contrôle programmé et reprise
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`, tête de départ `a47ee906cbf6a8df1992a917367a463fdc0df556`
+- Contrôle programmé lu à 17 h 02 HNE. Faits consignés tels que lus, sans activité inventée.
+- Pôle A `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84` : `RUNNING` ; `feature/grok-super-lab-a` encore à `8fa81acf8cdb0a0c5a7f6a9170da0853105a505b` ; PR nº 22 ouverte. Doublon non lancé. CI de `8fa81acf` : `qualite`, `postgres` et `parcours` queued ; Cursor Approval et Cursor Security `neutral`. Aucun échec lu.
+- Pôle B `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab` : `RUNNING` ; `cursor/benex-pole-b-produit-c4ab` encore à `47b691e022089b1de916776cfdf67af74190b3bc` ; PR nº 34 ouverte. Doublon non lancé. CI de `47b691e0` : `postgres`, `qualite` et `parcours` queued ; Cursor Security succès ; Cursor Approval `neutral`. Aucun échec lu.
+- Pôle C `bc-8c6ac24d-717d-5be7-ba0c-002979dace58` : `RUNNING` au contrôle ; `cursor/benex-pole-c-infra-ce58` encore à `5cc36ac3bd5c9ec074e70333c584a1665d18c372` ; PR nº 29 ouverte. Doublon non lancé. CI de `5cc36ac3` : `postgres`, `docker-preprod`, `qualite` et `parcours` queued ; Cursor Security succès ; Cursor Approval `neutral`. Aucun échec lu.
+- Pôle D `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0` : `RUNNING` ; aucune branche lue ; aucun fichier changé signalé. Le transcript n’a plus avancé depuis 16 h 49 HNE (dernière étape lue : vérification des en-têtes de sécurité et de la balise robots). Doublon non lancé tant que le statut reste `RUNNING`.
+- Pôle E : terminé à 16 h 59 HNE après `a47ee906cbf6a8df1992a917367a463fdc0df556`, « Consigner le contrôle programmé de 16 h 56 HNE ». PR nº 25 ouverte. Cette entrée est la reprise.
+- Réconciliation `bc-3b53f31b-960f-5b0a-9615-3328cf33e98d` : terminée à 17 h 01 HNE ; `feature/benex-reconciliation` à `08548cf37341a2df04193451f56748f3b80d80ae` ; PR nº 38 ouverte, non fusionnée. `5cc36ac` est intégré par merge dans cette branche de réconciliation seulement. Le pôle E n’écrit pas sur cette branche et ne la fusionne pas.
+- CI de la PR nº 25 sur `a47ee906` à ce passage : `qualite`, `postgres` et `parcours` queued ; Cursor Security succès ; Cursor Approval `in_progress`. Aucun échec lu. CI non déclarée réussie. Aucune correction de fichier.
+- Relecture de cet agent vers 17 h 04 HNE : têtes A, B, réconciliation et Codex confirmées. Pôle C alors terminé, tête `367c269f903ecf2aee8a6dd5aaf0543139434d23`, « Registre clients fermé et sauvegarde compose vers une base vierge », PR nº 29 ouverte, `mergeable: true`, `unstable`. CI de `367c269f` : `qualite`, `postgres`, `parcours` et `docker-preprod` queued ; Cursor Approval et Cursor Security `in_progress`. Aucun échec lu. PR nº 22 ouverte, tête `8fa81acf`, `mergeable: true`, `unstable`. PR nº 34 ouverte, tête `47b691e0`, `mergeable: true`, `unstable`. PR nº 25 ouverte, `mergeable: true`, `unstable`. PR nº 38 ouverte, tête `08548cf3`, `mergeable: true`, `unstable`. Contrôles de `a47ee906` à cette relecture : GitHub encore queued ; Cursor Approval et Cursor Security succès. Les succès Cursor ne rendent pas la CI GitHub terminée. Transcript du pôle D relu : dernière étape encore à 16 h 49 HNE. Contrôles de 16 h 56 HNE, 16 h 50 HNE et 16 h 44 HNE, consolidation et inventaire non refaits.
+- Codex relu au distant, non écrit, non fusionné : M1 `codex/benex-donnees-absentes` à `f7bc620ce219` ; M2 `codex/benex-parcours-espaces` à `18c3a3b7c3b6` ; M3 `codex/benex-coaching-35` à `9b26b75ecc21` ; M4 `codex/benex-specifications-scientifiques` à `3bed0316f198`. Réconciliation Codex non lancée.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible, pas une valeur acquise. Titulaire toujours non établi.
+- Non fait : aucune fusion, aucune écriture sur une autre branche, aucune modification de `runax.ca`.
+
 ### 2026-12-26 16 h 56 HNE — Pôle E — contrôle programmé et reprise
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
