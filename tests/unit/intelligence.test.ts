@@ -68,6 +68,40 @@ describe('indice de récupération', () => {
     expect(indice.diagnostic).toBe(false);
   });
 
+  it('reste vide quand le dernier bilan n’a aucune mesure physiologique', () => {
+    const indice = indiceRecuperation({
+      accord: true,
+      bilans: [{ date: JOUR, fatigue: null, sommeilMin: null, qualiteSommeil: null }],
+      aujourdhui: JOUR,
+      chargeRecente: 40,
+      chargePrecedente: 20,
+    });
+    expect(indice.valeur).toBeNull();
+    expect(indice.facteurs).toContain('bilan-sans-mesure');
+    expect(indice.diagnostic).toBe(false);
+  });
+
+  it('écarte un bilan daté après le jour du calcul', () => {
+    const instantane = assemblerIntelligence({
+      aujourdhui: JOUR,
+      sorties: [seance('2026-12-24', 10_000), seance('2026-12-25', 8_000)],
+      accordRecuperation: true,
+      bilans: [
+        { date: '2026-12-25', fatigue: 2, sommeilMin: 450, qualiteSommeil: 4 },
+        { date: '2026-12-27', fatigue: 5, sommeilMin: 200, qualiteSommeil: 1 },
+      ],
+      distanceCibleM: 10_000,
+      discipline: 'route',
+      objectif: '10 km',
+      versionProfil: 1,
+      tests: [],
+      seancesManquees: 0,
+    });
+    expect(instantane.adaptation.code).not.toBe('recuperer');
+    expect(instantane.signaux.some((signal) => signal.code === 'fatigue-declaree')).toBe(false);
+    expect(instantane.recuperation.facteurs).not.toContain('fatigue-declaree-forte');
+  });
+
   it('compare à la référence personnelle', () => {
     const indice = indiceRecuperation({
       accord: true,
