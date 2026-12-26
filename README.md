@@ -148,6 +148,8 @@ migrée.
 - [Mise en ligne : liste de contrôle ordonnée](docs/mise-en-ligne.md)
 - [Migration des données](docs/migration-donnees.md)
 - [Sauvegardes et restauration](docs/sauvegardes.md)
+- [Préproduction et retour arrière](docs/preproduction.md)
+- [Préproduction et commercialisation, sans mise en production](docs/preproduction/README.md)
 - [Application installable et page hors ligne](docs/application-installable.md)
 - [Challenges collectifs](docs/challenges.md), [clubs](docs/clubs.md), [partenaires et tirages](docs/partenaires.md), [récap de course](docs/recap.md), [services connectés](docs/connecteurs.md), [indicateurs de l'équipe](docs/indicateurs.md) et [API de lecture](docs/api.md)
 - [Livraison des challenges](docs/livraison-challenges.md) et [ce qui est démontré, essai par essai](docs/challenges-verification.md)
