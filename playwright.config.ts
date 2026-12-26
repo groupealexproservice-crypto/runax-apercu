@@ -23,6 +23,7 @@ const ADMINISTRATEURS_TEST = ['chromium', 'mobile'].flatMap((gabarit) =>
     `admin-connecteurs-${gabarit}-r${essai}@example.test`,
     `admin-partenaires-${gabarit}-r${essai}@example.test`,
     `admin-indicateurs-${gabarit}-r${essai}@example.test`,
+    `admin-refus-${gabarit}-r${essai}@example.test`,
   ]),
 );
 

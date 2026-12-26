@@ -63,7 +63,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const bandes = repartitionIntensite(sorties, aujourdhui);
   const tendance = tendanceCharge(semaines);
   const cleTendance =
-    tendance.code === 'insuffisant' && (semaines.at(-1)?.charge ?? 0) > 0 ? 'insuffisant-avant' : tendance.code;
+    tendance.code === 'insuffisant' && (semaines.at(-1)?.charge ?? null) !== null && (semaines.at(-1)?.charge ?? 0) > 0
+      ? 'insuffisant-avant'
+      : tendance.code;
   const volume = ecartVolume(profil?.volumeHebdoMin ?? null, sorties, aujourdhui);
   const monotonie = monotonieDe(sorties, aujourdhui);
   const acwr = acwrDe(sorties, aujourdhui);
@@ -89,10 +91,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
     actuel.distanceM += metresCourus([sortie]);
     parType.set(sortie.type, actuel);
   }
-  const chargeSur = (debutExclus: string, fin: string) =>
-    comptees
-      .filter((seance) => seance.date > debutExclus && seance.date <= fin)
-      .reduce((somme, seance) => somme + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0);
+  const chargeSur = (debutExclus: string, fin: string) => {
+    const dans = comptees.filter((seance) => seance.date > debutExclus && seance.date <= fin);
+    if (dans.length === 0) return 0;
+    let total = 0;
+    for (const seance of dans) {
+      const charge = chargeSeance(seance.rpe, seance.dureeS);
+      if (charge === null) return null;
+      total += charge;
+    }
+    return total;
+  };
   const ecart =
     volume.ecartMin === null ? '' : ` (${volume.ecartMin >= 0 ? '+' : '−'}${entier(Math.abs(volume.ecartMin))} min)`;
 
@@ -110,6 +119,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
       />
       <section className="sec">
         <div className="wrap pile">
+          <p>
+            <Lien href="/mon-espace/intelligence">{textesEspace[langue].menu.intelligence}</Lien>
+          </p>
           {sorties.length === 0 ? (
             <>
               <p>{t.vide}</p>
@@ -296,7 +308,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
                         <td>{entier(semaine.seances)}</td>
                         <td>{km(semaine.distanceM)} km</td>
                         <td>{entier(Math.round(semaine.dureeS / 60))} min</td>
-                        <td>{entier(semaine.charge)}</td>
+                        <td>{semaine.charge === null ? t.chargeAbsente : entier(semaine.charge)}</td>
                         <td>{entier(semaine.sansRpe)}</td>
                       </tr>
                     ))}
@@ -511,13 +523,23 @@ function JaugeCharge({
   t,
   langue,
 }: {
-  charge: number;
-  precedente: number;
+  charge: number | null;
+  precedente: number | null;
   t: Textes;
   langue: Locale;
 }) {
-  const plafond = Math.max(charge, precedente, 1);
   const entier = (valeur: number) => formaterEntier(valeur, langue);
+  if (charge === null || precedente === null) {
+    return (
+      <p>
+        {remplir(t.chargeJauge, {
+          charge: charge === null ? t.chargeAbsente : entier(charge),
+          precedente: precedente === null ? t.chargeAbsente : entier(precedente),
+        })}
+      </p>
+    );
+  }
+  const plafond = Math.max(charge, precedente, 1);
   return (
     <div className="pile">
       <p>{remplir(t.chargeJauge, { charge: entier(charge), precedente: entier(precedente) })}</p>
@@ -576,12 +598,16 @@ function Courbe({ semaines, t, langue }: { semaines: SemaineSuivie[]; t: Textes;
   const largeur = 720;
   const hauteur = 220;
   const marge = 28;
-  const maximum = Math.max(1, ...semaines.map((semaine) => semaine.charge));
+  const chargesConnues = semaines
+    .map((semaine) => semaine.charge)
+    .filter((charge): charge is number => charge !== null);
+  const maximum = Math.max(1, ...chargesConnues);
   const pas = semaines.length <= 1 ? 0 : (largeur - marge * 2) / (semaines.length - 1);
-  const points = semaines.map((semaine, index) => {
+  const points = semaines.flatMap((semaine, index) => {
+    if (semaine.charge === null) return [];
     const x = marge + index * pas;
     const y = hauteur - marge - (semaine.charge / maximum) * (hauteur - marge * 2);
-    return { x, y, fin: semaine.fin };
+    return [{ x, y, fin: semaine.fin }];
   });
   return (
     <>
@@ -604,7 +630,7 @@ function Courbe({ semaines, t, langue }: { semaines: SemaineSuivie[]; t: Textes;
         lignes={semaines.map((semaine) =>
           remplir(t.pointCourbe, {
             fin: formaterDateLongue(semaine.fin, langue),
-            charge: formaterEntier(semaine.charge, langue),
+            charge: semaine.charge === null ? t.chargeAbsente : formaterEntier(semaine.charge, langue),
           }),
         )}
       />

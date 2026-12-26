@@ -32,6 +32,13 @@ interface TextesEspaces {
     note: string;
   };
   aide: { titre: string; texte: string };
+  parcours: {
+    titre: string;
+    journal: string;
+    performance: string;
+    plans: string;
+    coach: string;
+  };
 }
 
 const fr: TextesEspaces = {
@@ -68,6 +75,13 @@ const fr: TextesEspaces = {
     texte:
       'Elle additionne les séances dont vous avez noté l’effort. Avec moins de deux efforts notés, elle dit que les données ne suffisent pas. Un coach décide de chaque alerte, et aucun plan n’est réécrit. Les calculs suivent des règles écrites. Le coach déterministe de Mon espace lit le journal autorisé ; aucun modèle externe n’est appelé.',
   },
+  parcours: {
+    titre: 'Parcours déjà ouverts dans la plateforme',
+    journal: 'Journal d’entraînement',
+    performance: 'Charge et laboratoire',
+    plans: 'Plans enregistrés',
+    coach: 'Espace coach',
+  },
 };
 
 const en: TextesEspaces = {
@@ -103,6 +117,13 @@ const en: TextesEspaces = {
     titre: 'What the aid does',
     texte:
       'It adds up the sessions whose effort you noted. With fewer than two noted efforts, it says that the data is not enough. A coach decides on every alert, and no plan is rewritten. The calculations follow written rules. The deterministic coach in My space reads the authorized log; no external model is called.',
+  },
+  parcours: {
+    titre: 'Paths already open in the platform',
+    journal: 'Training log',
+    performance: 'Load and lab',
+    plans: 'Saved plans',
+    coach: 'Coach area',
   },
 };
 

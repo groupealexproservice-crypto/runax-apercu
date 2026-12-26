@@ -13,19 +13,33 @@ interface TextesIntelligence {
   scoreTitre: string;
   scoreVide: string;
   scoreValeur: string;
+  scoreComposantes: string;
+  scoreComposanteAbsente: string;
   recuperationTitre: string;
   recuperationVide: string;
+  recuperationSansMesure: string;
   recuperationValeur: string;
+  recuperationFacteurs: string;
   predictionTitre: string;
   predictionVide: string;
   predictionValeur: string;
+  predictionSourceTest: string;
+  predictionSourceJournal: string;
   signauxTitre: string;
   aucunSignal: string;
+  allureIndisponible: string;
+  predictionAbsents: string;
+  hubAbsents: string;
   adaptationTitre: string;
   athleteTitre: string;
   athleteTexte: string;
+  athleteProfil: string;
+  athleteTest: string;
+  athleteSansTest: string;
+  athleteAbsents: string;
   hubTitre: string;
   hubTexte: string;
+  hubSources: string;
   strava: string;
   coachTitre: string;
   coachLead: string;
@@ -38,6 +52,7 @@ interface TextesIntelligence {
   effacer: string;
   fournisseur: string;
   limites: string;
+  inacheve: string;
 }
 
 export const textesIntelligence = textesParLangue<TextesIntelligence>({
@@ -50,19 +65,34 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     scoreTitre: 'Score de progression',
     scoreVide: 'Pas encore assez de séances autorisées pour un score.',
     scoreValeur: 'Score estimé : {n}/100. Confiance : {confiance}.',
+    scoreComposantes:
+      'Composantes : régularité {regularite}, progression {progression}, performance {performance}, endurance {endurance}, qualité {qualite}, tolérance {tolerance}.',
+    scoreComposanteAbsente: 'indisponible',
     recuperationTitre: 'Indice de récupération',
     recuperationVide: 'Indice indisponible : accord de récupération ou bilan manquant.',
+    recuperationSansMesure: 'Indice indisponible : le dernier bilan n’a ni fatigue, ni sommeil, ni qualité de sommeil.',
     recuperationValeur: 'Indice estimé : {n}/100. Confiance : {confiance}.',
+    recuperationFacteurs: 'Facteurs lus : {facteurs}.',
     predictionTitre: 'Estimation de course',
     predictionVide: 'Pas encore d’effort autorisé pour une estimation.',
     predictionValeur: 'Estimation : {estime} s, fourchette {bas}–{haut} s. Confiance : {confiance}.',
+    predictionSourceTest: 'Source : dernier test validé par une personne.',
+    predictionSourceJournal: 'Source : dernière sortie autorisée du journal.',
     signauxTitre: 'Signaux prudents',
     aucunSignal: 'Aucun signal inhabituel. L’absence de signal n’est pas une assurance.',
+    allureIndisponible: 'Comparaison d’allure indisponible : pas assez de sorties récentes et de référence.',
+    predictionAbsents: 'Conditions de compétition, dénivelé intégré et physiologie : indisponibles.',
+    hubAbsents: 'Synchronisation montre, permissions fournisseur et historisation des corrections : indisponibles.',
     adaptationTitre: 'Adaptation proposée',
     athleteTitre: 'Athlète numérique',
     athleteTexte: '{n} séances autorisées, {km} km connus. Représentation statistique, pas un double biologique.',
+    athleteProfil: 'Discipline : {discipline}. Objectif : {objectif}.',
+    athleteTest: 'Dernier test validé : {protocole}, {date}.',
+    athleteSansTest: 'Aucun test validé par une personne.',
+    athleteAbsents: 'Habitudes, contraintes et préférences : indisponibles.',
     hubTitre: 'Hub de données',
     hubTexte: '{n} séances lues, doublons : {doublons}, unités mètre et seconde, jour de Montréal.',
+    hubSources: 'Sources : saisie {saisie}, fichier {fichier}, autre {autre}.',
     strava: 'Sorties Strava exclues de ces calculs : {n}.',
     coachTitre: 'Coach déterministe',
     coachLead:
@@ -76,6 +106,7 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     effacer: 'Effacer la mémoire',
     fournisseur: 'Fournisseur actif : règles internes. Aucun service d’intelligence artificielle externe n’est appelé.',
     limites: 'Les données Strava, la fréquence cardiaque et les bilans sans accord ne sont pas utilisés.',
+    inacheve: 'Aucun de ces moteurs n’est terminé. Une lecture partielle n’est pas une décision automatique.',
   },
   en: {
     metaTitre: 'Training intelligence',
@@ -86,19 +117,34 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     scoreTitre: 'Progress score',
     scoreVide: 'Not enough authorized sessions yet for a score.',
     scoreValeur: 'Estimated score: {n}/100. Confidence: {confiance}.',
+    scoreComposantes:
+      'Components: regularity {regularite}, progression {progression}, performance {performance}, endurance {endurance}, quality {qualite}, tolerance {tolerance}.',
+    scoreComposanteAbsente: 'unavailable',
     recuperationTitre: 'Recovery index',
     recuperationVide: 'Index unavailable: recovery consent or check-in missing.',
+    recuperationSansMesure: 'Index unavailable: the latest check-in has no fatigue, sleep, or sleep quality.',
     recuperationValeur: 'Estimated index: {n}/100. Confidence: {confiance}.',
+    recuperationFacteurs: 'Factors read: {facteurs}.',
     predictionTitre: 'Race estimate',
     predictionVide: 'No authorized effort yet for an estimate.',
     predictionValeur: 'Estimate: {estime} s, range {bas}–{haut} s. Confidence: {confiance}.',
+    predictionSourceTest: 'Source: latest test validated by a person.',
+    predictionSourceJournal: 'Source: latest authorized run in the log.',
     signauxTitre: 'Cautious signals',
     aucunSignal: 'No unusual signal. The absence of a signal is not an assurance.',
+    allureIndisponible: 'Pace comparison unavailable: not enough recent and reference runs.',
+    predictionAbsents: 'Race conditions, integrated elevation, and physiology: unavailable.',
+    hubAbsents: 'Watch sync, provider permissions, and correction history: unavailable.',
     adaptationTitre: 'Proposed adaptation',
     athleteTitre: 'Digital athlete',
     athleteTexte: '{n} authorized sessions, {km} km known. A statistical picture, not a biological twin.',
+    athleteProfil: 'Discipline: {discipline}. Goal: {objectif}.',
+    athleteTest: 'Latest validated test: {protocole}, {date}.',
+    athleteSansTest: 'No test validated by a person.',
+    athleteAbsents: 'Habits, constraints, and preferences: unavailable.',
     hubTitre: 'Data hub',
     hubTexte: '{n} sessions read, duplicates: {doublons}, metre and second units, Montreal day.',
+    hubSources: 'Sources: manual {saisie}, file {fichier}, other {autre}.',
     strava: 'Strava runs excluded from these calculations: {n}.',
     coachTitre: 'Deterministic coach',
     coachLead:
@@ -112,5 +158,6 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     effacer: 'Erase memory',
     fournisseur: 'Active provider: internal rules. No external artificial-intelligence service is called.',
     limites: 'Strava data, heart rate and check-ins without consent are not used.',
+    inacheve: 'None of these engines is finished. A partial reading is not an automatic decision.',
   },
 });

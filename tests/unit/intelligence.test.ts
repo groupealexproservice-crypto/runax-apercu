@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { proposerAdaptation } from '@/lib/intelligence/adaptatif';
+import { compterSeancesManquees, proposerAdaptation } from '@/lib/intelligence/adaptatif';
+import { allureRalentie } from '@/lib/performance-lab/signaux';
 import { fournisseurCoach, intentionDe, repondreCoach } from '@/lib/intelligence/coach';
 import { assemblerIntelligence } from '@/lib/intelligence/moteur';
 import { PONDERATION_SCORE, scorePerformance } from '@/lib/intelligence/performance-score';
@@ -16,7 +17,7 @@ function seance(
     date,
     distanceM,
     dureeS: Math.round(distanceM / 3),
-    rpe: extra.rpe ?? 5,
+    rpe: extra.rpe === undefined ? 5 : extra.rpe,
     doublonDe: extra.doublonDe ?? null,
     sport: 'course',
     origine: extra.origine ?? ('saisie' as const),
@@ -36,6 +37,28 @@ describe('score de progression', () => {
     expect(score.valeur).toBeGreaterThan(0);
     expect(score.valeur).toBeLessThanOrEqual(100);
     expect(score.nature).toBe('estimation');
+    expect(Object.values(score.composantes).every((valeur) => valeur !== null)).toBe(true);
+  });
+
+  it('ne traite pas un RPE absent comme une charge nulle', () => {
+    const dates = ['2026-12-10', '2026-12-12', '2026-12-14', '2026-12-20', '2026-12-22', '2026-12-24'];
+    const avecRpe = dates.map((date) => seance(date, 8000, { rpe: 6 }));
+    const sansRpe = dates.map((date) => seance(date, 8000, { rpe: null }));
+    const rpeZero = dates.map((date) => seance(date, 8000, { rpe: 0 }));
+    const scoreSans = scorePerformance(sansRpe, JOUR);
+    const scoreZero = scorePerformance(rpeZero, JOUR);
+    expect(scorePerformance(avecRpe, JOUR).composantes.tolerance).not.toBeNull();
+    expect(scoreSans.valeur).not.toBeNull();
+    expect(scoreSans.composantes.tolerance).toBeNull();
+    expect(scoreZero.composantes.tolerance).toBe(0.7);
+    expect(scoreSans.composantes.tolerance).not.toBe(scoreZero.composantes.tolerance);
+  });
+
+  it('laisse la progression indisponible sans volume sur les 14 jours d’avant', () => {
+    const seances = ['2026-12-20', '2026-12-22', '2026-12-24'].map((date) => seance(date, 8000));
+    const score = scorePerformance(seances, JOUR);
+    expect(score.valeur).not.toBeNull();
+    expect(score.composantes.progression).toBeNull();
   });
 });
 
@@ -67,6 +90,18 @@ describe('indice de récupération', () => {
     expect(indice.valeur).not.toBeNull();
     expect(indice.reference).toBe('personnelle');
     expect(indice.facteurs).toContain('fatigue-au-dessus-de-la-reference');
+  });
+
+  it('reste vide si le dernier bilan n’a aucune mesure', () => {
+    const indice = indiceRecuperation({
+      accord: true,
+      bilans: [{ date: JOUR, fatigue: null, sommeilMin: null, qualiteSommeil: null }],
+      aujourdhui: JOUR,
+      chargeRecente: null,
+      chargePrecedente: null,
+    });
+    expect(indice.valeur).toBeNull();
+    expect(indice.facteurs).toContain('bilan-sans-mesure');
   });
 });
 
@@ -103,8 +138,72 @@ describe('adaptation et coach', () => {
     expect(sante.intention).toBe('sante');
     expect(sante.diagnostic).toBe(false);
     expect(sante.texte).toMatch(/professionnel de la santé/);
+    expect(instantane.sourcePrediction).toBe('journal');
     expect(intentionDe('Quel est mon volume cette semaine ?')).toBe('volume');
     expect(fournisseurCoach({ RUNAX_IA_FOURNISSEUR: 'externe' }).id).toBe('regles');
     expect(fournisseurCoach({ RUNAX_IA_FOURNISSEUR: 'externe' }).externePret).toBe(false);
+  });
+
+  it('préfère un test validé et compte une séance prévue sans sortie', () => {
+    expect(compterSeancesManquees([{ date: '2026-12-20' }, { date: '2026-12-27' }], ['2026-12-24'], JOUR)).toBe(1);
+    const instantane = assemblerIntelligence({
+      aujourdhui: JOUR,
+      sorties: [seance('2026-12-24', 5_000)],
+      accordRecuperation: false,
+      bilans: [],
+      distanceCibleM: 10_000,
+      discipline: 'route',
+      objectif: '10 km',
+      versionProfil: 1,
+      tests: [
+        {
+          protocole: '10 km',
+          date: '2026-12-21',
+          distanceM: 10_000,
+          dureeS: 2400,
+          valideHumain: true,
+        },
+      ],
+      seancesManquees: 2,
+    });
+    expect(instantane.sourcePrediction).toBe('test-valide');
+    expect(instantane.prediction.estimeS).toBe(2400);
+    expect(instantane.adaptation.code).toBe('alleger');
+    expect(instantane.adaptation.appliquee).toBe(false);
+  });
+
+  it('laisse la charge indisponible si un RPE manque, et n’invente pas une cible de 10 km', () => {
+    const instantane = assemblerIntelligence({
+      aujourdhui: JOUR,
+      sorties: [
+        seance('2026-12-16', 8_000, { rpe: 4 }),
+        seance('2026-12-18', 8_000, { rpe: null }),
+        seance('2026-12-22', 8_000, { rpe: 9 }),
+        seance('2026-12-24', 8_000, { rpe: 9 }),
+      ],
+      accordRecuperation: false,
+      bilans: [],
+      distanceCibleM: null,
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      tests: [],
+      seancesManquees: 0,
+    });
+    expect(instantane.adaptation.code).toBe('aucune');
+    expect(instantane.prediction.estimeS).toBeNull();
+    expect(instantane.prediction.distanceCibleM).toBeNull();
+    expect(instantane.signaux.some((signal) => signal.code === 'charge-hausse')).toBe(false);
+  });
+
+  it('signale une allure ralentie seulement avec assez de sorties comparables', () => {
+    const lente = [
+      { date: '2026-12-10', distanceM: 10_000, dureeS: 3000 },
+      { date: '2026-12-12', distanceM: 10_000, dureeS: 3000 },
+      { date: '2026-12-22', distanceM: 10_000, dureeS: 3400 },
+      { date: '2026-12-24', distanceM: 10_000, dureeS: 3400 },
+    ];
+    expect(allureRalentie(lente, JOUR)).toBe(true);
+    expect(allureRalentie(lente.slice(0, 2), JOUR)).toBeNull();
   });
 });

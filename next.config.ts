@@ -23,6 +23,10 @@ const nextConfig: NextConfig = {
     '/challenges/[slug]/partage.png': ['./app/fonts/*.woff'],
   },
   reactStrictMode: true,
+  // En développement, Next.js bloque les scripts demandés depuis 127.0.0.1 si l’hôte n’est pas autorisé.
+  // Les pages qui appellent notFound() arrivent alors dans la coquille d’erreur et restent blanches,
+  // alors qu’une adresse absente est déjà rendue. localhost n’est pas concerné. Sans effet en production.
+  allowedDevOrigins: ['127.0.0.1'],
   // Les clubs avaient leur page sous « Communauté », avec leur identifiant ; app/clubs/[slug] y reconnaît l'ancien lien.
   async redirects() {
     return ['', '/en'].flatMap((langue) => [
