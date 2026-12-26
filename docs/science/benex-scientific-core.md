@@ -138,3 +138,7 @@ Aucun moteur n’est terminé. La convergence ne doit pas migrer tout le produit
 - L’affichage réel de `syntheseHebdo.charge = 0` sur les pages coach et pilotage n’a pas été ouvert ici.
 - La PR 36 n’a pas été exécutée localement dans ce livrable. Seuls sa tête, `chargeFenetre` et `syntheseHebdo` ont été lus.
 - L’égalité des deux piles après une future convergence n’existe pas encore.
+
+## 10. Suite
+
+Le contrat et les adaptateurs sont dans `docs/science/contrat-benex-scientific-core.md` et `lib/science/`. Cet inventaire n’est pas réécrit.
