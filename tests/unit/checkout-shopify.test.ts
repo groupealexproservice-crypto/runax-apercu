@@ -52,17 +52,33 @@ describe('checkout Shopify du coaching', () => {
     ).toEqual({ ouvert: false, url: null, raison: 'plan-mensuel-manquant' });
   });
 
-  it('n’ouvre le panier que si le drapeau, la publication, le plan mensuel, le domaine et la variante sont posés', () => {
+  it('reste fermé même avec tous les réglages préparatoires valides : une variante seule n’est pas un abonnement', () => {
     expect(checkoutShopify(pret)).toEqual({
-      ouvert: true,
-      url: 'https://ukgst1-rr.myshopify.com/cart/48496758489177:1',
-      raison: 'pret',
+      ouvert: false,
+      url: null,
+      raison: 'activation-interdite',
     });
+    expect(reglagesCheckoutShopifyManquants(pret)).toEqual([]);
     expect(
       checkoutShopify({
         ...pret,
         SHOPIFY_STORE_DOMAIN: 'https://runax.ca/cart',
       }).raison,
     ).toBe('domaine-manquant');
+  });
+
+  it('ne fabrique aucune URL quel que soit le réglage des trois drapeaux', () => {
+    for (const checkout of ['false', 'true', ' TRUE '])
+      for (const publie of ['false', 'true', ' TRUE '])
+        for (const plan of ['false', 'true', ' TRUE ']) {
+          const resultat = checkoutShopify({
+            ...pret,
+            SHOPIFY_CHECKOUT_ENABLED: checkout,
+            SHOPIFY_PRODUIT_PUBLIE: publie,
+            SHOPIFY_PLAN_MENSUEL_VERIFIE: plan,
+          });
+          expect(resultat.ouvert).toBe(false);
+          expect(resultat.url).toBeNull();
+        }
   });
 });

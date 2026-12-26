@@ -33,7 +33,7 @@ Le montage possible, une fois autorisé :
 3. Garder Shopify pour le checkout du coaching, sur le domaine technique de la boutique.
 4. Ne pas publier l’ancien thème du 12 décembre.
 
-Le code prépare ce checkout dans `lib/domain/checkout-shopify.ts`. Il reste fermé tant que `SHOPIFY_CHECKOUT_ENABLED` et `SHOPIFY_PRODUIT_PUBLIE` ne sont pas vrais. Le produit étant en brouillon, le checkout n’est pas ouvert. Aucun webhook Shopify n’est branché : un paiement réussi dans Shopify ne mettrait pas encore à jour l’abonnement dans la plateforme. Ce n’est pas une intégration terminée.
+Le code prépare ce checkout dans `lib/domain/checkout-shopify.ts`. Il reste fermé même avec tous les drapeaux vrais. Le produit a été lu en brouillon et sans plan mensuel vérifié. Le webhook Shopify répond 404 ; aucun avis Shopify ne met à jour l’abonnement. Cette fermeture est volontaire jusqu’à une activation commerciale séparée, autorisée et testée.
 
 Le produit n’a pas de plan de vente. Même publié, un panier à 35 $ serait un achat, pas un abonnement mensuel récurrent, tant qu’un plan de vente n’est pas créé dans Shopify.
 
