@@ -13,6 +13,15 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-26 15 h 45 HNE — Pôle E — faits 15 h 44 et règle d’intégration
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`, tête de départ `de461f149aee4f55d7219e8732825d89c1fcf97e`
+- Relu : PR nº 22 `mergeable: false`, `dirty` après la fusion de la PR nº 24 ; `feature/grok-super-lab-a` encore `ded0c00` ; branches B, C et D non poussées.
+- Relu : CI de la PR nº 25 encore en cours à 15 h 45 HNE sur `de461f14`. Aucun échec lu à cette heure.
+- Fait : mise à jour des registres ; création de `integration-rules.md`.
+- Non fait : aucune intégration, aucune fusion de la PR nº 25, aucune modification de `runax.ca`, aucune dépense, aucun secret.
+
 ### 2026-12-26 15 h 42 HNE — Pôle E — création de la mémoire commune
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`

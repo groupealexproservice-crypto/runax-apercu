@@ -1,6 +1,6 @@
 # Propriété des tâches
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Un seul pôle écrit une branche donnée. Les autres lisent, commentent dans leur passation, et n’écrasent pas.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Un seul pôle écrit une branche donnée. Les autres lisent, commentent dans leur passation, et n’écrasent pas. L’intégration suit `integration-rules.md` et n’est pas exécutée par le pôle E.
 
 ## Branches réservées
 
@@ -31,7 +31,8 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Un seul pôle écrit une branche donn�
 
 | PR    | Tête                                     | Base                                       | État lu                                                           | Propriétaire de suivi |
 | ----- | ---------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------- | --------------------- |
-| nº 22 | `feature/grok-super-lab-a` (`ded0c00`)   | `feature/challenges-and-recap`             | ouverte, conflit (`dirty`)                                        | A, E                  |
+| nº 22 | `feature/grok-super-lab-a` (`ded0c00`)   | `feature/challenges-and-recap`             | ouverte, `mergeable: false`, `dirty` (relu 15 h 44 HNE)           | A, E                  |
+| nº 25 | `feature/benex-pole-e-operations`        | `feature/grok-super-lab-a`                 | ouverte, non fusionnée                                            | E                     |
 | nº 23 | `docs/asset-value-assurance` (`3e142bc`) | `main`                                     | brouillon, contrôles `qualite`, `postgres` et `parcours` en échec | E, D                  |
 | nº 18 | `cursor/benex-interface-claire-3ed8`     | `cursor/benex-architecture-futuriste-3ed8` | ouverte, non fusionnée                                            | B, E                  |
 | nº 19 | `cursor/benex-moteur-entrainement-3ed8`  | `cursor/benex-interface-claire-3ed8`       | ouverte, non fusionnée                                            | A, B, E               |

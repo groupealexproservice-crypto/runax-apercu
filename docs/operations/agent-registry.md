@@ -2,13 +2,13 @@
 
 Mémoire commune de BENEX ATHLETIC. Lecteurs prévus : Grok, Claude, ChatGPT et tout agent qui reprend le travail. Ce fichier nomme les pôles, les missions et les branches. Il ne déclare actif que ce qui a été observé.
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Dépôt : `groupealexproservice-crypto/runax-apercu`.
+Relevé initial : 26 décembre 2026, 15 h 42 HNE. Relecture des branches : 15 h 44 HNE. Dépôt : `groupealexproservice-crypto/runax-apercu`.
 
 ## Règle de lecture
 
 - Un pôle est une mission. Un agent n’est inscrit comme observé que si un identifiant de session a été lu.
 - `RUNNING` signifie qu’une session était en cours au relevé. Cela ne prouve pas qu’une branche, un commit ou une pull request existe déjà.
-- Les branches `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` étaient absentes du dépôt distant au relevé.
+- Les branches `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` étaient absentes du dépôt distant à 15 h 42 HNE et encore non poussées à 15 h 44 HNE.
 - Aucune session Claude ni ChatGPT n’a été observée dans la liste des agents cloud de cet environnement. Des branches historiques `claude/*` et `codex/*` existent ; elles ne sont pas des agents actifs.
 - Quinze agents théoriquement disponibles ne sont pas quinze agents opérationnels. Ce registre ne compte que les sessions lues.
 
@@ -20,7 +20,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Dépôt : `groupealexproservice-crypto
 | B — Construction du produit               | Plateforme web, applications mobiles, expérience utilisateur, espaces professionnels             | `feature/benex-pole-b-produit`    | à créer depuis `ded0c00` sauf consigne contraire | `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab`, `RUNNING`, nom « BENEX ATHLETIC — pôle B produit »                    | absente du distant                                        |
 | C — Infrastructure et commercialisation   | Hébergement, intégrations externes, abonnements et paiements, préproduction et production        | `feature/benex-pole-c-infra`      | à créer depuis `ded0c00` sauf consigne contraire | `bc-8c6ac24d-717d-5be7-ba0c-002979dace58`, `RUNNING`, nom « BENEX ATHLETIC — pôle C infrastructure et commerce » | absente du distant                                        |
 | D — Qualité et sécurité                   | Tests automatisés, cybersécurité, performances, correction des anomalies                         | `feature/benex-pole-d-qualite`    | à créer depuis `ded0c00` sauf consigne contraire | `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0`, `RUNNING`, nom « BENEX ATHLETIC — pôle D qualité et sécurité »        | absente du distant                                        |
-| E — Coordination et patrimoine            | Mémoire collective, coordination GitHub, propriété intellectuelle, documentation et valorisation | `feature/benex-pole-e-operations` | `ded0c00ff3594e1d9d6c2e5c20da86247cd4f338`       | `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`, `RUNNING`, nom « BENEX ATHLETIC — pôle E coordination et patrimoine » | créée par ce lot                                          |
+| E — Coordination et patrimoine            | Mémoire collective, coordination GitHub, propriété intellectuelle, documentation et valorisation | `feature/benex-pole-e-operations` | `ded0c00ff3594e1d9d6c2e5c20da86247cd4f338`       | `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`, `RUNNING`, nom « BENEX ATHLETIC — pôle E coordination et patrimoine » | poussée, tête `de461f14`, PR nº 25 ouverte                |
 
 Le pôle A porte les huit moteurs. Sur `ded0c00`, `docs/intelligence-moteurs.md` les décrit tous avec `termine: false`.
 
@@ -46,4 +46,4 @@ Aucun pôle ne pousse sur `feature/grok-super-lab-a`, `feature/challenges-and-re
 
 ## Transmission
 
-Chaque pôle écrit son résultat dans `handover-log.md`, met à jour `task-ownership.md` et `master-backlog.md`, puis ouvre une pull request depuis sa branche. Le détail du mécanisme est dans `handover-log.md`.
+Chaque pôle écrit son résultat dans `handover-log.md`, met à jour `task-ownership.md` et `master-backlog.md`, puis ouvre une pull request depuis sa branche. Le détail du mécanisme est dans `handover-log.md`. L’ordre d’intégration, les conflits et les contrôles obligatoires sont dans `integration-rules.md`. Le pôle E n’intègre pas.

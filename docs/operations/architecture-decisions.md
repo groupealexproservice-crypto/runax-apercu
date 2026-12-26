@@ -2,7 +2,7 @@
 
 Ce registre consigne les décisions de travail. Il ne remplace pas `docs/decisions.md` ni `docs/architecture-benex.md`. Une décision ici n’est pas une fusion Git.
 
-Relevé : 26 décembre 2026, 15 h 42 HNE.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE.
 
 ## AD-001 — Mémoire commune dans `docs/operations/`
 
@@ -33,7 +33,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE.
 - Date : 26 décembre 2026.
 - Décision : la PR nº 24, fusionnée à 15 h 39 HNE dans `feature/challenges-and-recap` (tête `e40afc7`), est un travail livré sur cette branche. Le pôle E ne la réécrit pas et ne la fusionne pas dans `feature/grok-super-lab-a`.
 - `ded0c00` et `e40afc7` ne sont ancêtres l’un de l’autre. Leur base commune lue est `d5ea6a093707781f6c8e656d857feb7519f32a85`.
-- La PR nº 22 reste ouverte et, après la fusion de la nº 24, GitHub la donne en conflit.
+- La PR nº 22 reste ouverte. Relecture du 26 décembre 2026 vers 15 h 44 HNE : `mergeable: false`, `mergeable_state: dirty`, tête `ded0c00`, base `feature/challenges-and-recap` (`e40afc7`). `feature/grok-super-lab-a` est encore `ded0c00`.
 
 ## AD-005 — Pas de production avec un contrôle obligatoire en échec
 
@@ -52,3 +52,9 @@ Relevé : 26 décembre 2026, 15 h 42 HNE.
 - Sur `ded0c00`, `docs/valuation/intellectual-property.md` indique un propriétaire juridique non établi.
 - Sur `e40afc7`, le registre des actifs indique « BENEX ATHLETIC, titulaire déclaré », sans avis juridique indépendant.
 - Décision de coordination : ne pas fusionner ces deux lectures. L’établissement juridique reste une décision du fondateur (`decisions-fondateur.md`).
+
+## AD-008 — Règle d’intégration, sans intégration
+
+- Date : 26 décembre 2026, 15 h 45 HNE.
+- Décision : l’ordre, les conflits, les contrôles obligatoires, l’interdiction de fusion dans `main` et l’interdiction d’écrasement sont écrits dans `integration-rules.md`.
+- Le pôle E n’intègre aucune contribution. Il ne fusionne pas la PR nº 25.

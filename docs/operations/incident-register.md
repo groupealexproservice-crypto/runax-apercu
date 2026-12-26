@@ -1,13 +1,13 @@
 # Registre des incidents et des blocages
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Un blocage externe est écrit ici. Les missions indépendantes continuent.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Un blocage externe est écrit ici. Les missions indépendantes continuent.
 
 ## Ouverts
 
 ### INC-001 — Divergence des branches A et challenges après la PR nº 24
 
 - Gravité : bloquant pour une intégration unique.
-- Fait : la PR nº 24 a été fusionnée à 15 h 39 HNE dans `feature/challenges-and-recap` (`e40afc7`). La PR nº 22, tête `ded0c00`, est ensuite en conflit (`mergeable_state: dirty`).
+- Fait : la PR nº 24 a été fusionnée à 15 h 39 HNE dans `feature/challenges-and-recap` (`e40afc7`). Relecture à 15 h 44 HNE : PR nº 22 toujours ouverte, `mergeable: false`, `mergeable_state: dirty`, tête `ded0c00`. `feature/grok-super-lab-a` est encore `ded0c00`.
 - Les deux têtes ne sont pas ancêtres l’une de l’autre.
 - Action interdite ici : fusionner, réécrire `feature/challenges-and-recap` ou `feature/grok-super-lab-a`.
 - Suite : le pôle A et le fondateur décident de la réconciliation. Le pôle E conserve les deux historiques.
@@ -41,7 +41,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Un blocage externe est écrit ici. Les
 ### INC-006 — Branches des pôles B, C et D absentes au lancement
 
 - Gravité : suivi, pas un échec de mission.
-- Fait : sessions B, C et D `RUNNING` au relevé ; branches `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` absentes du distant.
+- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées.
 - Suite : chaque pôle pousse sa propre branche. Le pôle E ne les crée pas à leur place.
 
 ## Clos dans ce lot

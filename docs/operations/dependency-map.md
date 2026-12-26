@@ -1,6 +1,6 @@
 # Carte des dépendances
 
-Relevé : 26 décembre 2026, 15 h 42 HNE.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture Git : 15 h 44 HNE.
 
 ## Dépendances entre pôles
 
@@ -16,19 +16,21 @@ Les pôles B, C, D et E peuvent avancer en parallèle sur des fichiers distincts
 
 ## Dépendances Git vérifiées
 
-| Fait                                                                        | Preuve                                                                                                                                                      |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `feature/grok-super-lab-a` = `ded0c00ff3594e1d9d6c2e5c20da86247cd4f338`     | `git rev-parse` local et distant                                                                                                                            |
-| `feature/challenges-and-recap` = `e40afc761d842e08488c746cfd5a69bbeefda728` | fetch du 26 décembre 2026 ; message « Intelligence, second facteur chiffré et valorisation interne (#24) » ; date 15 h 39 HNE                               |
-| `ded0c00` n’est pas ancêtre de `e40afc7`                                    | `git merge-base --is-ancestor`                                                                                                                              |
-| `e40afc7` n’est pas ancêtre de `ded0c00`                                    | `git merge-base --is-ancestor`                                                                                                                              |
-| Base commune                                                                | `d5ea6a093707781f6c8e656d857feb7519f32a85`                                                                                                                  |
-| PR nº 22                                                                    | ouverte, tête `ded0c00`, base `feature/challenges-and-recap`, `mergeable: false`, `mergeable_state: dirty`                                                  |
-| PR nº 24                                                                    | fusionnée, `merged_at` 2026-12-26T20:39:08Z, commit de fusion `e40afc7`                                                                                     |
-| PR nº 23                                                                    | brouillon vers `main`, tête `3e142bcf61e50312287ab9bb116bb7ceecbcfdd4`, contrôles en échec                                                                  |
-| PR nº 18 et nº 19                                                           | ouvertes, non fusionnées                                                                                                                                    |
-| `docs/operations/`                                                          | absent sur `ded0c00`, `e40afc7`, `main`, `gh-pages`, `docs/asset-value-assurance`, `claude/benex-direction-technique`, `cursor/benex-ecosysteme-p0-p1-20f1` |
-| Branches B, C, D                                                            | absentes du distant au relevé                                                                                                                               |
+| Fait                                                                        | Preuve                                                                                                                                                       |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `feature/grok-super-lab-a` = `ded0c00ff3594e1d9d6c2e5c20da86247cd4f338`     | `git rev-parse` local et distant ; encore `ded0c00` à 15 h 44 HNE                                                                                            |
+| `feature/challenges-and-recap` = `e40afc761d842e08488c746cfd5a69bbeefda728` | fetch du 26 décembre 2026 ; message « Intelligence, second facteur chiffré et valorisation interne (#24) » ; date 15 h 39 HNE                                |
+| `ded0c00` n’est pas ancêtre de `e40afc7`                                    | `git merge-base --is-ancestor`                                                                                                                               |
+| `e40afc7` n’est pas ancêtre de `ded0c00`                                    | `git merge-base --is-ancestor`                                                                                                                               |
+| Base commune                                                                | `d5ea6a093707781f6c8e656d857feb7519f32a85`                                                                                                                   |
+| PR nº 22                                                                    | ouverte, tête `ded0c00`, base `feature/challenges-and-recap` ; relecture 15 h 44 HNE : `mergeable: false`, `mergeable_state: dirty` après la fusion de nº 24 |
+| PR nº 24                                                                    | fusionnée, `merged_at` 2026-12-26T20:39:08Z, commit de fusion `e40afc7`                                                                                      |
+| PR nº 23                                                                    | brouillon vers `main`, tête `3e142bcf61e50312287ab9bb116bb7ceecbcfdd4`, contrôles en échec                                                                   |
+| PR nº 18 et nº 19                                                           | ouvertes, non fusionnées                                                                                                                                     |
+| `docs/operations/`                                                          | absent sur `ded0c00`, `e40afc7`, `main`, `gh-pages`, `docs/asset-value-assurance`, `claude/benex-direction-technique`, `cursor/benex-ecosysteme-p0-p1-20f1`  |
+| Branches B, C, D                                                            | non poussées à 15 h 42 HNE et encore absentes du distant à 15 h 44 HNE                                                                                       |
+| PR nº 25                                                                    | ouverte, non fusionnée, tête `de461f14` vers `feature/grok-super-lab-a`                                                                                      |
+| Règle d’intégration                                                         | `integration-rules.md` ; aucune intégration exécutée par le pôle E                                                                                           |
 
 ## Dépendances de production
 
