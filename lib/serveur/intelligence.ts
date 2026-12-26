@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { accordActif } from '@/lib/domain/consentements';
 import { dateDuJour } from '@/lib/domain/validation';
 import { QUESTION_MAX, fournisseurCoach, repondreCoach, type ReponseCoach } from '@/lib/intelligence/coach';
+import { compterSeancesManquees } from '@/lib/intelligence/adaptatif';
 import { assemblerIntelligence, type InstantaneIntelligence } from '@/lib/intelligence/moteur';
 import type { Locale } from '@/lib/i18n/locales';
 import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
@@ -35,6 +36,8 @@ export async function lireIntelligenceDe(usagerId: string, options?: OptionsStoc
     const profil = await d.labProfils.trouver({ usagerId });
     const tests = await d.labTests.liste({ usagerId });
     const course = await d.labCourses.trouver({ usagerId });
+    const prevus = await d.labPrevus.liste({ usagerId });
+    const datesJournal = sorties.filter((s) => s.doublonDe === null && s.sport === 'course').map((s) => s.date);
     return assemblerIntelligence({
       aujourdhui,
       sorties: sorties.map((s) => ({
@@ -45,6 +48,7 @@ export async function lireIntelligenceDe(usagerId: string, options?: OptionsStoc
         doublonDe: s.doublonDe,
         sport: s.sport,
         origine: s.origine,
+        deniveleM: s.deniveleM,
       })),
       accordRecuperation: accord,
       bilans,
@@ -59,7 +63,7 @@ export async function lireIntelligenceDe(usagerId: string, options?: OptionsStoc
         dureeS: t.dureeS,
         valideHumain: t.valideHumain,
       })),
-      seancesManquees: 0,
+      seancesManquees: compterSeancesManquees(prevus, datesJournal, aujourdhui),
     });
   });
 }

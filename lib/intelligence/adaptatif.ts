@@ -85,6 +85,16 @@ export function proposerAdaptation(entree: {
   };
 }
 
+/** Une séance prévue avant aujourd’hui, sans sortie autorisée le même jour, compte comme manquée. */
+export function compterSeancesManquees(
+  prevus: readonly { date: string }[],
+  datesJournal: readonly string[],
+  aujourdhui: string,
+): number {
+  const faites = new Set(datesJournal);
+  return prevus.filter((prevu) => prevu.date < aujourdhui && !faites.has(prevu.date)).length;
+}
+
 export function entrainementAdaptatif(entree: {
   chargeRecente: number | null;
   chargePrecedente: number | null;

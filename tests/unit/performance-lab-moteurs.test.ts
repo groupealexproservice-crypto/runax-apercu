@@ -31,6 +31,10 @@ describe('méthodes, prédiction, signaux, athlète et hub', () => {
     expect(margePrediction(5_000, 42_195)).toBe(0.06);
     expect(predireCourse(null, 10_000, '2026-12-25').confiance).toBe('insuffisante');
     expect(predireCourse(effort, 10_000, '2026-12-25').estimeS).not.toBeNull();
+    const avecDenivele = predireCourse({ ...effort, deniveleM: 120 }, 10_000, '2026-12-25');
+    expect(avecDenivele.estimeS).toBe(prediction.estimeS);
+    expect(avecDenivele.confiance).toBe('moyenne');
+    expect(avecDenivele.hypotheses).toMatch(/120 m/);
   });
 
   it('signale une hausse de charge sans poser de diagnostic', () => {

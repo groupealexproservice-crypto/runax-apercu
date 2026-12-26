@@ -12,6 +12,7 @@ export interface EffortSource {
   distanceM: number;
   dureeS: number;
   date: string;
+  deniveleM?: number | null;
 }
 
 export interface PredictionCourse {
@@ -60,8 +61,11 @@ export function predireCourse(
   const marge = margePrediction(effort.distanceM, distanceCibleM);
   const age = joursEntre(effort.date, aujourdhui);
   const rapport = distanceCibleM / effort.distanceM;
-  const confiance: ConfiancePrediction =
+  const deniveleConnu = effort.deniveleM !== null && effort.deniveleM !== undefined && effort.deniveleM > 0;
+  const confianceBrute: ConfiancePrediction =
     age !== null && age >= 0 && age <= 90 && rapport >= 0.7 && rapport <= 1.5 ? 'elevee' : 'moyenne';
+  // Le dénivelé enregistré n’entre pas dans Riegel. Une confiance élevée serait trompeuse.
+  const confiance: ConfiancePrediction = deniveleConnu && confianceBrute === 'elevee' ? 'moyenne' : confianceBrute;
   return {
     methodeId: 'riegel-1981',
     distanceCibleM,
@@ -69,7 +73,9 @@ export function predireCourse(
     basS: Math.round(estimeS * (1 - marge)),
     hautS: Math.round(estimeS * (1 + marge)),
     confiance,
-    hypotheses,
+    hypotheses: deniveleConnu
+      ? `${hypotheses} Dénivelé enregistré : ${effort.deniveleM} m. Il n’est pas intégré au calcul.`
+      : hypotheses,
     nature: 'estimation',
   };
 }

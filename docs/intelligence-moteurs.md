@@ -4,16 +4,16 @@ Date : 26 décembre 2026. Page : `/mon-espace/intelligence`, lecture `lireIntell
 
 Aucun de ces moteurs n’est terminé (`termine: false`). Le journal reste la source des séances. Les sorties Strava sont écartées du calcul. `LabV1` n’est pas modifié. Aucune montre n’est branchée.
 
-| Id                  | État      | Algorithme réel                                                                                                                                    | Limite                                                                         |
-| ------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `intelligence`      | incomplet | Agrège les lectures et reprend une proposition d’adaptation, sans l’appliquer                                                                      | Pas de décision autonome                                                       |
-| `performance-score` | incomplet | Pondération documentée : régularité 25 %, progression 20 %, performance 20 %, endurance 15 %, qualité 10 %, tolérance 10 %. Nul sous trois courses | Pas une validation scientifique. Tests et discipline absents de la pondération |
-| `recovery-index`    | incomplet | Indice 0–100 sur bilans déclarés, référence personnelle, seulement avec l’accord récupération                                                      | Pas de fréquence cardiaque ni de variabilité. Pas un avis médical              |
-| `adaptive-training` | incomplet | Propose reprendre, récupérer ou alléger. `appliquee: false`                                                                                        | Ne modifie ni séance ni semaine                                                |
-| `digital-athlete`   | incomplet | Séances dédoublonnées, mètres, profil, dernier test validé                                                                                         | Habitudes, contraintes et préférences absentes                                 |
-| `race-predictor`    | incomplet | Riegel, fourchette, confiance, passages à allure constante                                                                                         | Conditions, dénivelé, physiologie absents. Aucun chrono promis                 |
-| `risk-monitor`      | incomplet | Signaux prudents, `diagnostic: false`                                                                                                              | Pas de diagnostic. Une absence de signal n’est pas une assurance               |
-| `data-hub`          | incomplet | Mètres, secondes, America/Montreal, sources, doublons                                                                                              | Pas de synchronisation montre                                                  |
+| Id                  | État      | Algorithme réel                                                                               | Limite                                                                         |
+| ------------------- | --------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `intelligence`      | incomplet | Agrège les lectures et reprend une proposition d’adaptation, sans l’appliquer                 | Pas de décision autonome                                                       |
+| `performance-score` | incomplet | Pondération documentée. La page montre les six composantes. Nul sous trois courses            | Pas une validation scientifique. Tests et discipline absents de la pondération |
+| `recovery-index`    | incomplet | Indice 0–100 sur bilans déclarés. La page montre les facteurs lus                             | Pas de fréquence cardiaque ni de variabilité. Pas un avis médical              |
+| `adaptive-training` | incomplet | Compte les séances Lab prévues, passées, sans sortie le même jour. Propose sans appliquer     | Ne modifie ni séance ni semaine                                                |
+| `digital-athlete`   | incomplet | La page montre discipline, objectif et dernier test validé s’ils existent                     | Habitudes, contraintes et préférences absentes                                 |
+| `race-predictor`    | incomplet | Préfère un test validé. Un dénivelé enregistré baisse la confiance et n’entre pas dans Riegel | Conditions et physiologie absents. Aucun chrono promis                         |
+| `risk-monitor`      | incomplet | Signaux prudents, dont une allure médiane ralentie d’au moins 8 %. `diagnostic: false`        | Pas de diagnostic. Une absence de signal n’est pas une assurance               |
+| `data-hub`          | incomplet | La page montre les sources saisie, fichier et autre                                           | Pas de synchronisation montre                                                  |
 
 ## Méthode du score
 

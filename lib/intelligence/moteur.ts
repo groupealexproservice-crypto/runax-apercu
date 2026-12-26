@@ -6,7 +6,7 @@
 import { assemblerAthleteNumerique, type AthleteNumerique } from '@/lib/performance-lab/athlete-numerique';
 import { lireHub, type LectureHub } from '@/lib/performance-lab/hub';
 import { predireCourse, type PredictionCourse } from '@/lib/performance-lab/prediction';
-import { signauxPrudents, type SignalPrudent } from '@/lib/performance-lab/signaux';
+import { allureRalentie, signauxPrudents, type SignalPrudent } from '@/lib/performance-lab/signaux';
 import { usageIaAutorise, type OrigineSortie } from '@/lib/domain/sorties';
 import { proposerAdaptation, type PropositionAdaptation } from './adaptatif';
 import { scorePerformance, type ScorePerformance } from './performance-score';
@@ -21,6 +21,7 @@ export interface SortieIntelligence {
   doublonDe: string | null;
   sport: string;
   origine: OrigineSortie;
+  deniveleM?: number | null;
 }
 
 export interface InstantaneIntelligence {
@@ -36,6 +37,7 @@ export interface InstantaneIntelligence {
   hub: LectureHub;
   adaptation: PropositionAdaptation;
   stravaExclues: number;
+  sourcePrediction: 'test-valide' | 'journal' | 'aucune';
 }
 
 function joursAvant(aujourdhui: string, jours: number): string {
@@ -82,6 +84,19 @@ export function assemblerIntelligence(entree: {
   const fatigue = entree.accordRecuperation
     ? ([...entree.bilans].sort((a, b) => b.date.localeCompare(a.date))[0]?.fatigue ?? null)
     : null;
+  const testValide = [...entree.tests]
+    .filter((t) => t.valideHumain && t.distanceM > 0 && t.dureeS > 0)
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const effort = testValide
+    ? { distanceM: testValide.distanceM, dureeS: testValide.dureeS, date: testValide.date, deniveleM: null }
+    : derniere
+      ? {
+          distanceM: derniere.distanceM,
+          dureeS: derniere.dureeS,
+          date: derniere.date,
+          deniveleM: derniere.deniveleM,
+        }
+      : null;
 
   return {
     versions: VERSIONS_MOTEURS,
@@ -96,17 +111,14 @@ export function assemblerIntelligence(entree: {
       chargeRecente: charge(recentes),
       chargePrecedente: charge(precedentes),
     }),
-    prediction: predireCourse(
-      derniere ? { distanceM: derniere.distanceM, dureeS: derniere.dureeS, date: derniere.date } : null,
-      entree.distanceCibleM,
-      entree.aujourdhui,
-    ),
+    prediction: predireCourse(effort, entree.distanceCibleM, entree.aujourdhui),
     signaux: signauxPrudents({
       chargeRecente: charge(recentes),
       chargePrecedente: charge(precedentes),
       seancesRpeEleve: recentes.filter((s) => s.rpe !== null && s.rpe >= 8).length,
       fatigueDeclaree: fatigue,
       joursJournal,
+      allureRalentie: allureRalentie(retenues, entree.aujourdhui),
     }),
     athlete: assemblerAthleteNumerique({
       discipline: entree.discipline,
@@ -124,5 +136,6 @@ export function assemblerIntelligence(entree: {
       joursSansSeance,
     }),
     stravaExclues,
+    sourcePrediction: testValide ? 'test-valide' : effort ? 'journal' : 'aucune',
   };
 }

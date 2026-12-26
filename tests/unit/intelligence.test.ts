@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { proposerAdaptation } from '@/lib/intelligence/adaptatif';
+import { compterSeancesManquees, proposerAdaptation } from '@/lib/intelligence/adaptatif';
+import { allureRalentie } from '@/lib/performance-lab/signaux';
 import { fournisseurCoach, intentionDe, repondreCoach } from '@/lib/intelligence/coach';
 import { assemblerIntelligence } from '@/lib/intelligence/moteur';
 import { PONDERATION_SCORE, scorePerformance } from '@/lib/intelligence/performance-score';
@@ -103,8 +104,48 @@ describe('adaptation et coach', () => {
     expect(sante.intention).toBe('sante');
     expect(sante.diagnostic).toBe(false);
     expect(sante.texte).toMatch(/professionnel de la santé/);
+    expect(instantane.sourcePrediction).toBe('journal');
     expect(intentionDe('Quel est mon volume cette semaine ?')).toBe('volume');
     expect(fournisseurCoach({ RUNAX_IA_FOURNISSEUR: 'externe' }).id).toBe('regles');
     expect(fournisseurCoach({ RUNAX_IA_FOURNISSEUR: 'externe' }).externePret).toBe(false);
+  });
+
+  it('préfère un test validé et compte une séance prévue sans sortie', () => {
+    expect(compterSeancesManquees([{ date: '2026-12-20' }, { date: '2026-12-27' }], ['2026-12-24'], JOUR)).toBe(1);
+    const instantane = assemblerIntelligence({
+      aujourdhui: JOUR,
+      sorties: [seance('2026-12-24', 5_000)],
+      accordRecuperation: false,
+      bilans: [],
+      distanceCibleM: 10_000,
+      discipline: 'route',
+      objectif: '10 km',
+      versionProfil: 1,
+      tests: [
+        {
+          protocole: '10 km',
+          date: '2026-12-21',
+          distanceM: 10_000,
+          dureeS: 2400,
+          valideHumain: true,
+        },
+      ],
+      seancesManquees: 2,
+    });
+    expect(instantane.sourcePrediction).toBe('test-valide');
+    expect(instantane.prediction.estimeS).toBe(2400);
+    expect(instantane.adaptation.code).toBe('alleger');
+    expect(instantane.adaptation.appliquee).toBe(false);
+  });
+
+  it('signale une allure ralentie seulement avec assez de sorties comparables', () => {
+    const lente = [
+      { date: '2026-12-10', distanceM: 10_000, dureeS: 3000 },
+      { date: '2026-12-12', distanceM: 10_000, dureeS: 3000 },
+      { date: '2026-12-22', distanceM: 10_000, dureeS: 3400 },
+      { date: '2026-12-24', distanceM: 10_000, dureeS: 3400 },
+    ];
+    expect(allureRalentie(lente, JOUR)).toBe(true);
+    expect(allureRalentie(lente.slice(0, 2), JOUR)).toBe(false);
   });
 });

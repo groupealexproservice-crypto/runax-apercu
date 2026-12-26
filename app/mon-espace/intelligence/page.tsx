@@ -50,6 +50,18 @@ export default async function Page() {
                 ? t.scoreVide
                 : remplir(t.scoreValeur, { n: score.valeur, confiance: score.confiance })}
             </p>
+            {score.valeur === null ? null : (
+              <p className="small">
+                {remplir(t.scoreComposantes, {
+                  regularite: Math.round((score.composantes.regularite ?? 0) * 100),
+                  progression: Math.round((score.composantes.progression ?? 0) * 100),
+                  performance: Math.round((score.composantes.performance ?? 0) * 100),
+                  endurance: Math.round((score.composantes.endurance ?? 0) * 100),
+                  qualite: Math.round((score.composantes.qualite ?? 0) * 100),
+                  tolerance: Math.round((score.composantes.tolerance ?? 0) * 100),
+                })}
+              </p>
+            )}
           </article>
 
           <article className="seance-jour pile">
@@ -59,6 +71,9 @@ export default async function Page() {
                 ? t.recuperationVide
                 : remplir(t.recuperationValeur, { n: recuperation.valeur, confiance: recuperation.confiance })}
             </p>
+            {recuperation.facteurs.length === 0 ? null : (
+              <p className="small">{remplir(t.recuperationFacteurs, { facteurs: recuperation.facteurs.join(', ') })}</p>
+            )}
           </article>
 
           <article className="seance-jour pile">
@@ -73,6 +88,12 @@ export default async function Page() {
                     confiance: prediction.confiance,
                   })}
             </p>
+            {prediction.estimeS === null ? null : (
+              <p className="small">
+                {instantane.sourcePrediction === 'test-valide' ? t.predictionSourceTest : t.predictionSourceJournal}
+              </p>
+            )}
+            {prediction.estimeS === null ? null : <p className="small">{prediction.hypotheses}</p>}
           </article>
 
           <article className="seance-jour pile">
@@ -101,11 +122,32 @@ export default async function Page() {
                 km: formaterKm(instantane.athlete.metresConnus, langue),
               })}
             </p>
+            <p className="small">
+              {remplir(t.athleteProfil, {
+                discipline: instantane.athlete.discipline ?? '—',
+                objectif: instantane.athlete.objectif ?? '—',
+              })}
+            </p>
+            <p className="small">
+              {instantane.athlete.dernierTestValide
+                ? remplir(t.athleteTest, {
+                    protocole: instantane.athlete.dernierTestValide.protocole,
+                    date: instantane.athlete.dernierTestValide.date,
+                  })
+                : t.athleteSansTest}
+            </p>
           </article>
 
           <article className="seance-jour pile">
             <h2>{t.hubTitre}</h2>
             <p>{remplir(t.hubTexte, { n: instantane.hub.seances, doublons: instantane.hub.doublons })}</p>
+            <p className="small">
+              {remplir(t.hubSources, {
+                saisie: instantane.hub.sources.saisie,
+                fichier: instantane.hub.sources.fichier,
+                autre: instantane.hub.sources.autre,
+              })}
+            </p>
           </article>
 
           <article className="seance-jour pile">
