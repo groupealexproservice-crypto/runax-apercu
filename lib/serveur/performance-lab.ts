@@ -1,0 +1,275 @@
+/**
+ * Services du Performance Lab. Le journal reste la seule source des séances.
+ * Chaque écriture revérifie le compte, le coach et l'affectation active.
+ */
+
+import { randomUUID } from 'node:crypto';
+import { assemblerLab, type SortieLab } from '@/lib/performance-lab/assemblage';
+import { planApplicable, validerTexteAvis } from '@/lib/performance-lab/coaching';
+import type { LabV1 } from '@/lib/performance-lab/contrat';
+import { validerResultatTest } from '@/lib/performance-lab/essais';
+import { passagesObjectif } from '@/lib/performance-lab/race';
+import { dateDuJour, estDateIso } from '@/lib/domain/validation';
+import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
+import { ErreurMetier } from './erreurs';
+import { versJournal } from './journal';
+import type {
+  LabAvisStocke,
+  LabCourseStockee,
+  LabMesureStockee,
+  LabPrevuStocke,
+  LabProfilStocke,
+  LabTestStocke,
+} from './modele-decrit';
+
+const REFUS = 'Accès refusé.';
+
+function sortiesLab(sorties: ReturnType<typeof versJournal>): SortieLab[] {
+  return sorties.map((s) => ({
+    id: s.id,
+    date: s.date,
+    sport: s.sport,
+    terrain: s.terrain,
+    type: s.type,
+    distanceM: s.distanceM,
+    dureeS: s.dureeS,
+    doublonDe: s.doublonDe,
+    origine: s.origine,
+  }));
+}
+
+async function avisPublieDe(d: Depots, athleteId: string): Promise<LabAvisStocke | null> {
+  const avis = await d.labAvis.liste({ athleteId, statut: 'publie' });
+  return (
+    [...avis].sort(
+      (a, b) => b.date.localeCompare(a.date) || b.creeLe.localeCompare(a.creeLe) || a.id.localeCompare(b.id),
+    )[0] ?? null
+  );
+}
+
+/** Contrat v1 pour un athlète déjà identifié. Les tests passent le stockage et la date. */
+export async function lireLabDe(usagerId: string, options?: OptionsStockage): Promise<LabV1> {
+  const aujourdhui = dateDuJour(maintenantDe(options));
+  return stockageDe(options).lire(async (d) => {
+    const usager = await d.usagers.parId(usagerId);
+    if (!usager) throw new ErreurMetier(REFUS);
+    const sorties = versJournal(await d.sorties.deAuteur(usagerId));
+    const prevus = await d.labPrevus.liste({ usagerId });
+    const course = await d.labCourses.trouver({ usagerId });
+    const avis = await avisPublieDe(d, usagerId);
+    return assemblerLab({
+      aujourdhui,
+      sorties: sortiesLab(sorties),
+      prevus: prevus.map((p) => ({ date: p.date, dureeS: p.dureeS, distanceM: p.distanceM })),
+      course: course ? { date: course.date, distanceM: course.distanceM, objectifS: course.objectifS } : null,
+      avis: avis ? { texte: avis.texte, date: avis.date, statut: avis.statut } : null,
+    });
+  });
+}
+
+export async function enregistrerProfilLab(
+  usagerId: string,
+  champs: { discipline: string | null; objectif: string | null },
+  options?: OptionsStockage,
+): Promise<LabProfilStocke> {
+  const instant = maintenantDe(options).toISOString();
+  return stockageDe(options).transaction(async (d) => {
+    await d.usagers.verrouiller(usagerId);
+    const actuel = await d.labProfils.trouver({ usagerId });
+    const ligne: LabProfilStocke = {
+      usagerId,
+      version: (actuel?.version ?? 0) + 1,
+      discipline: champs.discipline,
+      objectif: champs.objectif,
+      enregistreLe: instant,
+    };
+    await d.labProfils.enregistrer(ligne);
+    return ligne;
+  });
+}
+
+export async function enregistrerMesureLab(
+  usagerId: string,
+  champs: Omit<LabMesureStockee, 'id' | 'usagerId' | 'corrigeeLe' | 'supprimeeLe'>,
+  options?: OptionsStockage,
+): Promise<LabMesureStockee> {
+  const ligne: LabMesureStockee = {
+    id: randomUUID(),
+    usagerId,
+    ...champs,
+    corrigeeLe: null,
+    supprimeeLe: null,
+  };
+  await stockageDe(options).transaction(async (d) => {
+    await d.usagers.verrouiller(usagerId);
+    await d.labMesures.inserer(ligne);
+  });
+  return ligne;
+}
+
+export async function corrigerMesureLab(
+  usagerId: string,
+  mesureId: string,
+  valeur: number,
+  options?: OptionsStockage,
+): Promise<void> {
+  const instant = maintenantDe(options).toISOString();
+  await stockageDe(options).transaction(async (d) => {
+    const mesure = await d.labMesures.trouver({ id: mesureId }, { verrouiller: true });
+    if (!mesure || mesure.usagerId !== usagerId || mesure.supprimeeLe !== null) throw new ErreurMetier(REFUS);
+    await d.labMesures.modifier({ id: mesureId }, { valeur, corrigeeLe: instant });
+  });
+}
+
+export async function supprimerMesureLab(usagerId: string, mesureId: string, options?: OptionsStockage): Promise<void> {
+  const instant = maintenantDe(options).toISOString();
+  await stockageDe(options).transaction(async (d) => {
+    const mesure = await d.labMesures.trouver({ id: mesureId }, { verrouiller: true });
+    if (!mesure || mesure.usagerId !== usagerId || mesure.supprimeeLe !== null) throw new ErreurMetier(REFUS);
+    await d.labMesures.modifier({ id: mesureId }, { supprimeeLe: instant });
+  });
+}
+
+export async function enregistrerPrevuLab(
+  usagerId: string,
+  champs: { date: string; dureeS: number; distanceM: number | null },
+  options?: OptionsStockage,
+): Promise<LabPrevuStocke> {
+  if (!estDateIso(champs.date) || champs.dureeS <= 0) throw new ErreurMetier('Séance prévue invalide.');
+  const ligne: LabPrevuStocke = { id: randomUUID(), usagerId, ...champs };
+  await stockageDe(options).transaction((d) => d.labPrevus.inserer(ligne));
+  return ligne;
+}
+
+export async function enregistrerCourseLab(
+  usagerId: string,
+  champs: { date: string; distanceM: number; objectifS: number | null; resultatS: number | null },
+  options?: OptionsStockage,
+): Promise<LabCourseStockee> {
+  if (!estDateIso(champs.date) || champs.distanceM <= 0) throw new ErreurMetier('Course invalide.');
+  const passages = passagesObjectif(champs.distanceM, champs.objectifS);
+  const ligne: LabCourseStockee = {
+    usagerId,
+    date: champs.date,
+    distanceM: champs.distanceM,
+    objectifS: champs.objectifS,
+    resultatS: champs.resultatS,
+    passages: passages ? { v: 1, nature: 'estimation', items: passages } : null,
+  };
+  await stockageDe(options).transaction((d) => d.labCourses.enregistrer(ligne));
+  return ligne;
+}
+
+export async function enregistrerTestLab(
+  usagerId: string,
+  brut: { protocole: string; contexte: string; date: string; distanceM: number; dureeS: number; valideHumain: boolean },
+  options?: OptionsStockage,
+): Promise<LabTestStocke> {
+  const valide = validerResultatTest(brut);
+  if (!valide) throw new ErreurMetier('Résultat de test invalide.');
+  const ligne: LabTestStocke = {
+    id: randomUUID(),
+    usagerId,
+    ...valide,
+    saisiLe: maintenantDe(options).toISOString(),
+  };
+  await stockageDe(options).transaction((d) => d.labTests.inserer(ligne));
+  return ligne;
+}
+
+export async function definirSelectionLab(
+  usagerId: string,
+  sortieIds: readonly string[],
+  options?: OptionsStockage,
+): Promise<void> {
+  await stockageDe(options).transaction(async (d) => {
+    await d.usagers.verrouiller(usagerId);
+    const siennes = new Set((await d.sorties.deAuteur(usagerId)).map((s) => s.id));
+    if (sortieIds.some((id) => !siennes.has(id))) throw new ErreurMetier(REFUS);
+    await d.labSelection.supprimer({ usagerId });
+    for (const sortieId of sortieIds) await d.labSelection.inserer({ usagerId, sortieId });
+  });
+}
+
+async function coachActif(d: Depots, coachId: string, athleteId: string): Promise<boolean> {
+  const coach = await d.coachs.parUsager(coachId);
+  if (!coach) return false;
+  return (await d.affectations.deAthlete(athleteId)).some((a) => a.coachId === coachId && a.statut === 'active');
+}
+
+export async function selectionPourCoach(
+  coachId: string,
+  athleteId: string,
+  options?: OptionsStockage,
+): Promise<Array<{ id: string; date: string; metres: number; dureeS: number }> | null> {
+  return stockageDe(options).lire(async (d) => {
+    if (!(await coachActif(d, coachId, athleteId))) return null;
+    const ids = new Set((await d.labSelection.liste({ usagerId: athleteId })).map((s) => s.sortieId));
+    return versJournal(await d.sorties.deAuteur(athleteId))
+      .filter((s) => ids.has(s.id) && s.origine !== 'strava' && s.doublonDe === null)
+      .map((s) => ({ id: s.id, date: s.date, metres: s.distanceM, dureeS: s.dureeS }));
+  });
+}
+
+export async function proposerAvisLab(
+  coachId: string,
+  athleteId: string,
+  texte: string,
+  date: string,
+  options?: OptionsStockage,
+): Promise<LabAvisStocke> {
+  const propre = validerTexteAvis(texte);
+  if (!propre || !estDateIso(date) || coachId === athleteId) throw new ErreurMetier(REFUS);
+  const instant = maintenantDe(options).toISOString();
+  return stockageDe(options).transaction(async (d) => {
+    if (!(await coachActif(d, coachId, athleteId))) throw new ErreurMetier(REFUS);
+    const ligne: LabAvisStocke = {
+      id: randomUUID(),
+      athleteId,
+      coachId,
+      texte: propre,
+      date,
+      statut: 'brouillon',
+      creeLe: instant,
+      publieLe: null,
+    };
+    await d.labAvis.inserer(ligne);
+    return ligne;
+  });
+}
+
+export async function publierAvisLab(
+  coachId: string,
+  avisId: string,
+  options?: OptionsStockage,
+): Promise<LabAvisStocke> {
+  const instant = maintenantDe(options).toISOString();
+  return stockageDe(options).transaction(async (d) => {
+    const avis = await d.labAvis.trouver({ id: avisId }, { verrouiller: true });
+    if (!avis || avis.coachId !== coachId) throw new ErreurMetier(REFUS);
+    if (!(await coachActif(d, coachId, avis.athleteId))) throw new ErreurMetier(REFUS);
+    if (avis.statut === 'publie') return avis;
+    const publie: LabAvisStocke = { ...avis, statut: 'publie', publieLe: instant };
+    await d.labAvis.enregistrer(publie);
+    return publie;
+  });
+}
+
+/** Un écart de plan proposé par le coach ne s'applique qu'après acceptation explicite. */
+export function appliquerSiValide(decision: 'acceptee' | 'refusee' | null): boolean {
+  return planApplicable(decision);
+}
+
+export async function performanceLabPourExport(d: Depots, usagerId: string): Promise<Record<string, unknown>> {
+  const mesures = (await d.labMesures.liste({ usagerId })).filter((m) => m.supprimeeLe === null);
+  return {
+    profil: await d.labProfils.trouver({ usagerId }),
+    mesures,
+    prevus: await d.labPrevus.liste({ usagerId }),
+    course: await d.labCourses.trouver({ usagerId }),
+    tests: await d.labTests.liste({ usagerId }),
+    selection: await d.labSelection.liste({ usagerId }),
+    avisRecus: (await d.labAvis.liste({ athleteId: usagerId })).filter((a) => a.statut === 'publie'),
+    avisEcrits: await d.labAvis.liste({ coachId: usagerId }),
+  };
+}
