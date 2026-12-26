@@ -5,6 +5,9 @@
 
 import { randomUUID } from 'node:crypto';
 import { assemblerLab, type SortieLab } from '@/lib/performance-lab/assemblage';
+import { assemblerMoteurs, type MoteursLab } from '@/lib/performance-lab/moteurs';
+import { chargeSeance, RPE_ELEVE } from '@/lib/domain/charge';
+import { ajouterJoursIso } from '@/lib/domain/validation';
 import { planApplicable, validerTexteAvis } from '@/lib/performance-lab/coaching';
 import type { LabV1 } from '@/lib/performance-lab/contrat';
 import { validerResultatTest } from '@/lib/performance-lab/essais';
@@ -45,6 +48,58 @@ async function avisPublieDe(d: Depots, athleteId: string): Promise<LabAvisStocke
       (a, b) => b.date.localeCompare(a.date) || b.creeLe.localeCompare(a.creeLe) || a.id.localeCompare(b.id),
     )[0] ?? null
   );
+}
+
+function joursEntre(debut: string, fin: string): number {
+  const a = Date.parse(`${debut}T00:00:00.000Z`);
+  const b = Date.parse(`${fin}T00:00:00.000Z`);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return 0;
+  return Math.round((b - a) / 86_400_000) + 1;
+}
+
+/** Lectures P1 pour un athlète déjà identifié. Aucune donnée de santé n'entre ici. */
+export async function lireMoteursDe(usagerId: string, options?: OptionsStockage): Promise<MoteursLab> {
+  const aujourdhui = dateDuJour(maintenantDe(options));
+  return stockageDe(options).lire(async (d) => {
+    const usager = await d.usagers.parId(usagerId);
+    if (!usager) throw new ErreurMetier(REFUS);
+    const sorties = versJournal(await d.sorties.deAuteur(usagerId));
+    const retenues = sorties.filter((s) => s.doublonDe === null && s.sport === 'course');
+    const effort = retenues[0]
+      ? { distanceM: retenues[0].distanceM, dureeS: retenues[0].dureeS, date: retenues[0].date }
+      : null;
+    const course = await d.labCourses.trouver({ usagerId });
+    const profil = await d.labProfils.trouver({ usagerId });
+    const tests = await d.labTests.liste({ usagerId });
+    const veille = ajouterJoursIso(aujourdhui, -7);
+    const quinzaine = ajouterJoursIso(aujourdhui, -14);
+    const recentes = retenues.filter((s) => s.date > veille && s.date <= aujourdhui);
+    const precedentes = retenues.filter((s) => s.date > quinzaine && s.date <= veille);
+    const somme = (liste: typeof retenues) =>
+      liste.reduce((total, s) => total + (chargeSeance(s.rpe, s.dureeS) ?? 0), 0);
+    const dates = sorties.map((s) => s.date).sort();
+    return assemblerMoteurs({
+      aujourdhui,
+      effort,
+      distanceCibleM: course?.distanceM ?? 10_000,
+      chargeRecente: recentes.some((s) => s.rpe !== null) ? somme(recentes) : null,
+      chargePrecedente: precedentes.some((s) => s.rpe !== null) ? somme(precedentes) : null,
+      seancesRpeEleve: recentes.filter((s) => s.rpe !== null && s.rpe >= RPE_ELEVE).length,
+      fatigueDeclaree: null,
+      joursJournal: dates[0] ? joursEntre(dates[0], aujourdhui) : 0,
+      discipline: profil?.discipline ?? null,
+      objectif: profil?.objectif ?? null,
+      versionProfil: profil?.version ?? null,
+      sorties: sorties.map((s) => ({ distanceM: s.distanceM, origine: s.origine, doublonDe: s.doublonDe })),
+      tests: tests.map((t) => ({
+        protocole: t.protocole,
+        date: t.date,
+        distanceM: t.distanceM,
+        dureeS: t.dureeS,
+        valideHumain: t.valideHumain,
+      })),
+    });
+  });
 }
 
 /** Contrat v1 pour un athlète déjà identifié. Les tests passent le stockage et la date. */

@@ -15,6 +15,7 @@ import {
   enregistrerProfilLab,
   enregistrerTestLab,
   lireLabDe,
+  lireMoteursDe,
   proposerAvisLab,
   publierAvisLab,
   selectionPourCoach,
@@ -85,6 +86,11 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
     expect(lab.seances).toHaveLength(2);
     expect(lab.seances.find((s) => s.metres === 10_000)?.prevuS).toBe(2460);
     expect(lab.avisCoach).toBeNull();
+    const moteurs = await lireMoteursDe('ana', le('2026-12-25'));
+    expect(moteurs.hub.doublons).toBe(1);
+    expect(moteurs.athlete.seancesJournal).toBe(3);
+    expect(moteurs.prediction.nature).toBe('estimation');
+    expect(moteurs.signaux.every((s) => s.diagnostic === false)).toBe(true);
   });
 
   it('retire le volume après suppression, sans doubler au réimport logique', async () => {

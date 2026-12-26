@@ -19,6 +19,8 @@ BENEX ATHLETIC est un seul produit : un compte, une base, huit espaces.
 
 Le nom public est `lib/ecosysteme/marque.ts`. Les variables d’environnement gardent le préfixe `RUNAX_` : ce sont des identifiants techniques, pas le nom affiché.
 
+La cible à dix espaces (Science, Health, Nutrition, Market, Events, Enterprise, autour d’un cœur) ne remplace pas ces huit espaces. L’inventaire et les écarts sont dans `docs/feature-inventory.md`. Les lectures serveur du Performance Lab (`lireLab`, `lireMoteursLab`) sont lues par `/mon-espace/performance`, faute de livraison de l’équipe B.
+
 ## Offre
 
 Le coaching humain coûte 35 $ CA par mois, avant taxes (TPS et TVQ au Québec, `lib/domain/taxes.ts`). Sans `STRIPE_PAYMENTS_ENABLED=true` et les trois clés `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID_MONTHLY`, aucune carte n’est demandée et le serveur refuse de démarrer si le drapeau est vrai alors qu’une clé manque. Quand le paiement est ouvert, Checkout, le webhook idempotent et le portail de facturation sont branchés (`lib/serveur/abonnement.ts`, `app/api/stripe/webhook/route.ts`). Les autres prix (formations, stages, options) ne sont pas en vente.

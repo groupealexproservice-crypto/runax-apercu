@@ -2,6 +2,8 @@
 
 STATUT=PRET
 
+Inventaire de phase 0 : `docs/feature-inventory.md`. Lectures P1 : `lireMoteursLab()` (méthodes, prédiction, signaux, athlète numérique, hub). `LabV1` inchangé.
+
 Branche : `feature/grok-super-lab-a`  
 Base : `b25d52c5cd7bbeb0569ca0716711b0bd4d48b32c` (`feature/challenges-and-recap`)  
 Date : 26 décembre 2026
@@ -81,10 +83,14 @@ Matrice : `lib/performance-lab/connecteurs-matrice.ts`. Garmin, COROS, Polar, Su
 
 ## Limites
 
-- Pages, i18n, thème et styles non modifiés
-- `lireLab()` n’est pas encore appelé par une page
+- Thème et styles non modifiés. L’équipe B est absente : la page `/mon-espace/performance` lit `lireLab()` et `lireMoteursLab()`, avec les textes français et anglais déjà exigés par cette page.
+- `lireLab()` est appelé par `/mon-espace/performance`
 - Pas de montre réelle
 - Pas de fusion dans `main`
+
+## Mise en ligne
+
+Rien de cette branche n’est publié. `gh-pages` sert encore l’aperçu RUNAX du 12 décembre 2026, qui n’est pas cette plateforme : il n’a pas été écrasé. `runax.ca` et le DNS n’ont pas été touchés. Aucun hébergement dédié n’a pu être confirmé sans compte Hostinger. La liste de `docs/mise-en-ligne.md` reste ouverte : domaine, relectures, hébergement, sans dépense de notre côté.
 
 ## Reprise intégration
 
