@@ -7,21 +7,44 @@ import { config } from '@/lib/config';
 import { paiementPret } from '@/lib/domain/paiement';
 import { ErreurMetier } from './erreurs';
 
+/**
+ * Délai maximal d'un appel à Stripe. Sans lui, un Stripe qui ne répond pas garderait la requête ouverte
+ * jusqu'à la limite de l'hébergeur. Repris de feature/challenges-and-recap (PR nº 24).
+ */
+export const DELAI_STRIPE_MS = 10_000;
+
+export class ErreurAppelStripe extends Error {}
+
+export async function appelStripe(url: string, init: RequestInit, delaiMs = DELAI_STRIPE_MS): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(delaiMs) });
+  } catch (erreur) {
+    const nom = erreur instanceof Error ? erreur.name : '';
+    throw new ErreurAppelStripe(nom === 'TimeoutError' ? 'délai dépassé' : 'appel impossible');
+  }
+}
+
 async function postStripe(chemin: string, corps: URLSearchParams): Promise<string> {
   const cle = config.stripe.secretKey;
   if (!paiementPret(process.env) || cle === undefined) {
     throw new ErreurMetier('Le paiement n’est pas ouvert.');
   }
-  const reponse = await fetch(`https://api.stripe.com/v1/${chemin}`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${cle}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: corps,
-  });
-  const json = (await reponse.json()) as { url?: unknown; error?: { message?: unknown } };
-  if (!reponse.ok || typeof json.url !== 'string') {
+  let reponse: Response;
+  try {
+    reponse = await appelStripe(`https://api.stripe.com/v1/${chemin}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${cle}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: corps,
+    });
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurAppelStripe)) throw erreur;
+    throw new ErreurMetier('Le service de paiement n’a pas ouvert la page. Réessayez plus tard.');
+  }
+  const json = (await lireCorps(reponse)) as { url?: unknown; error?: { message?: unknown } } | null;
+  if (!reponse.ok || typeof json?.url !== 'string') {
     throw new ErreurMetier('Le service de paiement n’a pas ouvert la page. Réessayez plus tard.');
   }
   return json.url;
@@ -83,14 +106,26 @@ export async function annulerAbonnementStripe(abonnementStripe: string): Promise
   if (cle === undefined) return;
   const entetes = { Authorization: `Bearer ${cle}` };
   const url = `https://api.stripe.com/v1/subscriptions/${encodeURIComponent(abonnementStripe)}`;
-  const lecture = await fetch(url, { headers: entetes });
+  let lecture: Response;
+  try {
+    lecture = await appelStripe(url, { headers: entetes });
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurAppelStripe)) throw erreur;
+    throw new ErreurMetier(MESSAGE_ANNULATION);
+  }
   const lu = await lireCorps(lecture);
   if (!lecture.ok) {
     if (reponseStripeDejaAnnulee(lecture.status, lu)) return;
     throw new ErreurMetier(MESSAGE_ANNULATION);
   }
   if (reponseStripeDejaAnnulee(lecture.status, lu)) return;
-  const suppression = await fetch(url, { method: 'DELETE', headers: entetes });
+  let suppression: Response;
+  try {
+    suppression = await appelStripe(url, { method: 'DELETE', headers: entetes });
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurAppelStripe)) throw erreur;
+    throw new ErreurMetier(MESSAGE_ANNULATION);
+  }
   if (suppression.ok) return;
   const erreur = await lireCorps(suppression);
   if (reponseStripeDejaAnnulee(suppression.status, erreur)) return;

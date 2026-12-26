@@ -1,0 +1,49 @@
+# Préproduction locale reproductible. Ne pas pointer ce fichier vers le domaine public.
+# Copier env.example vers un fichier hors dépôt, puis : docker compose -f infra/preproduction/compose.yml up --build
+name: benex-preproduction
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: runax
+      POSTGRES_PASSWORD: ${RUNAX_PREPROD_PG_PASSWORD:-preprod-local-seulement}
+      POSTGRES_DB: runax_preprod
+    volumes:
+      - preprod-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U runax -d runax_preprod']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ../..
+      dockerfile: infra/preproduction/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - '3101:3000'
+    environment:
+      RUNAX_ENVIRONNEMENT: essai
+      RUNAX_PREPRODUCTION: 'true'
+      NEXT_PUBLIC_INDEXABLE: 'false'
+      NEXT_PUBLIC_SITE_URL: http://localhost:3101
+      STRIPE_PAYMENTS_ENABLED: 'false'
+      SHOPIFY_CHECKOUT_ENABLED: 'false'
+      SHOPIFY_PRODUIT_PUBLIE: 'false'
+      SHOPIFY_PLAN_MENSUEL_VERIFIE: 'false'
+      RUNAX_STOCKAGE: postgres
+      RUNAX_DATABASE_URL: postgresql://runax:${RUNAX_PREPROD_PG_PASSWORD:-preprod-local-seulement}@postgres:5432/runax_preprod
+      RUNAX_DATA_DIR: /donnees
+      RUNAX_SAUVEGARDE_DOSSIER: /sauvegardes
+    volumes:
+      - preprod-donnees:/donnees
+      - preprod-sauvegardes:/sauvegardes
+
+volumes:
+  preprod-pg:
+  preprod-donnees:
+  preprod-sauvegardes:

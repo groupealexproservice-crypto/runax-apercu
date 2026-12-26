@@ -124,7 +124,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           {pret ? null : <p>{t.paiement.ferme}</p>}
           <section aria-labelledby="shopify-titre">
             <h2 id="shopify-titre">{t.paiement.shopifyTitre}</h2>
-            <p>{shopify.ouvert ? t.paiement.shopifyPret : t.paiement.shopifyBrouillon}</p>
+            <p>
+              {shopify.ouvert
+                ? t.paiement.shopifyPret
+                : shopify.raison === 'plan-mensuel-manquant'
+                  ? t.paiement.shopifyPlanManquant
+                  : t.paiement.shopifyBrouillon}
+            </p>
             {shopify.ouvert && shopify.url ? (
               <p>
                 <a className="btn btn--primary" href={shopify.url} rel="noopener noreferrer">

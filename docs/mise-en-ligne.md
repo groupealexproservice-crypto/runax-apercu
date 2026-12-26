@@ -255,5 +255,5 @@ Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit êt
 | Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte) | à décider : cas rare, l'avis part dès le changement |
 | Page Athlète et coach en anglais                                                                                                                              | la validation du palmarès (points 1.7 et 1.8)       |
 | Secret du second facteur gardé tel quel dans la base : le chiffrer avec une clé gardée hors de la base (`lib/serveur/second-facteur.ts`)                      | l'ouverture des comptes                             |
-| Appels à Stripe sans délai maximal (`lib/serveur/stripe-http.ts`) ; taxes calculées par le site pour le Québec seulement, à confier ou non à Stripe Checkout  | l'activation du paiement                            |
+| Taxes calculées par le site pour le Québec seulement, à confier ou non à Stripe Checkout. Le délai d’appel Stripe est de 10 s ; le paiement reste coupé.      | l'activation du paiement                            |
 | Durée de conservation des messages et programmes d'un suivi terminé                                                                                           | la décision du point 1.5                            |
