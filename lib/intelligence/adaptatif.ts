@@ -1,7 +1,12 @@
 /**
  * BENEX Adaptive Training Engine — propositions, jamais d'application automatique.
  * Une hausse de charge injustifiée est refusée. L'athlète (ou le coach) décide.
+ *
+ * L’interface nommée de l’équipe A reste distincte : le plan affiché est un exemple,
+ * aucune séance n’est modifiée toute seule.
  */
+
+import type { FicheMoteur } from './contrat';
 
 export interface PropositionAdaptation {
   version: 1;
@@ -67,5 +72,26 @@ export function proposerAdaptation(entree: {
     texte: 'Aucune adaptation n’est proposée à partir des données actuelles.',
     appliquee: false,
     reversible: true,
+  };
+}
+
+export interface EntrainementAdaptatif extends FicheMoteur {
+  id: 'adaptive-training';
+  planExemple: true;
+  seanceModifiee: false;
+  semaineReplanifiee: false;
+  raison: string;
+}
+
+export function entrainementAdaptatif(): EntrainementAdaptatif {
+  return {
+    id: 'adaptive-training',
+    version: 1,
+    etat: 'non_construit',
+    termine: false,
+    planExemple: true,
+    seanceModifiee: false,
+    semaineReplanifiee: false,
+    raison: 'Le plan affiché reste un exemple. Aucune replanification automatique n’est construite.',
   };
 }

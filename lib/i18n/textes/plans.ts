@@ -38,6 +38,14 @@ const fr = {
     validation: 'Je valide cette modification du plan. Le nouveau contenu remplace l’ancien.',
     voirPlans: 'Voir mes plans',
   },
+  journal: {
+    titre: 'Votre journal',
+    avecCourses: '{minutes} min de course et {km} km sur les 7 derniers jours, lus dans votre journal.',
+    sansCourse: 'Aucune course sur les 7 derniers jours. La durée de départ reste celle du formulaire.',
+    depuisProfil:
+      'Aucun volume récent au journal : la durée de départ reprend les {minutes} min déclarées dans votre profil.',
+    exemple: 'Ces chiffres préremplissent un plan d’exemple. Ils ne remplacent pas un entraîneur.',
+  },
   affichage: {
     badge: 'Exemple : à valider par un entraîneur avant usage',
     intro:
@@ -82,6 +90,13 @@ const en: TextesPlans = {
     enregistrerModifications: 'Save changes',
     validation: 'I confirm this change to the plan. The new content replaces the old one.',
     voirPlans: 'View my plans',
+  },
+  journal: {
+    titre: 'Your log',
+    avecCourses: '{minutes} min of running and {km} km over the last 7 days, read from your log.',
+    sansCourse: 'No run over the last 7 days. The starting duration stays the one in the form.',
+    depuisProfil: 'No recent volume in the log: the starting duration uses the {minutes} min declared in your profile.',
+    exemple: 'These figures prefill a sample plan. They do not replace a coach.',
   },
   affichage: {
     badge: 'Sample: to be approved by a coach before use',
