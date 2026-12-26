@@ -196,7 +196,7 @@ describe('score de progression version 2', () => {
   });
 });
 
-describe('indice de récupération version 2', () => {
+describe('indice de récupération version 3', () => {
   it('reste vide sans accord ou sans bilan, et ignore un bilan futur', () => {
     expect(
       indiceRecuperation({
@@ -264,7 +264,7 @@ describe('indice de récupération version 2', () => {
       chargeRecente: null,
       chargePrecedente: null,
     });
-    expect(partiel.valeur).toBe(50);
+    expect(partiel.valeur).toBeNull();
     expect(partiel.facteurs).toContain('donnees-recuperation-partielles');
     expect(partiel.confiance).toBe('insuffisante');
 
@@ -591,9 +591,9 @@ describe('branches restantes des moteurs', () => {
       ]).map((s) => s.distanceM),
     ).toEqual([5000, 9000, 8000]);
     const hub = lireHub([{ origine: 'saisie', doublonDe: null }]);
-    expect(hub.metres).toBe(0);
-    expect(hub.dureeS).toBe(0);
-    expect(versionsDepuisIndex.intelligence).toBe(2);
+    expect(hub.metres).toBeNull();
+    expect(hub.dureeS).toBeNull();
+    expect(versionsDepuisIndex.intelligence).toBe(3);
     expect(assemblerDepuisIndex).toBe(assemblerIntelligence);
   });
 
@@ -726,5 +726,63 @@ describe('branches restantes des moteurs', () => {
 
     const memeJour = instantaneDe([seance(JOUR, 5000), seance(JOUR, 12_000)]);
     expect(memeJour.derniere?.distanceM).toBe(12_000);
+  });
+});
+
+describe('revue : données manquantes, bilans futurs et monotonie', () => {
+  it('laisse l’indice vide si le dernier bilan n’a aucun champ utilisable', () => {
+    const indice = indiceRecuperation({
+      accord: true,
+      bilans: [{ date: JOUR, fatigue: null, sommeilMin: null, qualiteSommeil: null }],
+      aujourdhui: JOUR,
+      chargeRecente: null,
+      chargePrecedente: null,
+    });
+    expect(indice.valeur).toBeNull();
+    expect(indice.version).toBe(3);
+    expect(indice.facteurs).toEqual(['donnees-recuperation-partielles']);
+  });
+
+  it('n’utilise pas un bilan futur pour l’adaptation ni les signaux', () => {
+    const instantane = instantaneDe([seance('2026-12-24', 8000)], {
+      accordRecuperation: true,
+      bilans: [
+        { date: JOUR, fatigue: 2, sommeilMin: 450, qualiteSommeil: 4 },
+        { date: '2026-12-27', fatigue: 5, sommeilMin: 200, qualiteSommeil: 1 },
+      ],
+    });
+    expect(instantane.recuperation.valeur).toBe(72);
+    expect(instantane.adaptation.code).toBe('aucune');
+    expect(instantane.signaux.map((s) => s.code)).not.toContain('fatigue-declaree');
+  });
+
+  it('refuse la monotonie si un jour d’entraînement n’a pas de charge calculable', () => {
+    const avecManquant = instantaneDe([
+      seance('2026-12-20', 8000, { rpe: 5, dureeS: 2400 }),
+      seance('2026-12-21', 8000, { rpe: null, dureeS: 2400 }),
+      seance('2026-12-22', 8000, { rpe: 5, dureeS: 2400 }),
+      seance('2026-12-23', 8000, { rpe: 5, dureeS: 2400 }),
+      seance('2026-12-24', 8000, { rpe: 5, dureeS: 2400 }),
+    ]);
+    expect(avecManquant.charge7).toBe(800);
+    expect(avecManquant.signaux.map((s) => s.code)).not.toContain('monotonie-elevee');
+
+    const tousNotes = instantaneDe([
+      seance('2026-12-20', 8000, { rpe: 8, dureeS: 2400 }),
+      seance('2026-12-21', 8000, { rpe: 8, dureeS: 2460 }),
+      seance('2026-12-22', 8000, { rpe: 8, dureeS: 2400 }),
+      seance('2026-12-23', 8000, { rpe: 8, dureeS: 2460 }),
+      seance('2026-12-24', 8000, { rpe: 8, dureeS: 2400 }),
+      seance('2026-12-25', 8000, { rpe: 8, dureeS: 2460 }),
+      seance(JOUR, 8000, { rpe: 8, dureeS: 2400 }),
+    ]);
+    expect(tousNotes.signaux.map((s) => s.code)).toContain('monotonie-elevee');
+  });
+
+  it('laisse les totaux du hub inconnus si une distance ou une durée manque', () => {
+    const hub = lireHub([{ origine: 'saisie', doublonDe: null, distanceM: 5000 }]);
+    expect(hub.metres).toBe(5000);
+    expect(hub.dureeS).toBeNull();
+    expect(hub.version).toBe(3);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * BENEX Recovery Index — estimation de récupération, version 2.
+ * BENEX Recovery Index — estimation de récupération, version 3.
  *
  * Références personnelles : la moyenne des bilans déjà saisis, pas un seuil universel.
  * Sans accord « recuperation », aucune donnée de santé n'entre ici et l'indice reste vide.
@@ -17,7 +17,7 @@ export interface BilanIndex {
 }
 
 export interface IndiceRecuperation {
-  version: 2;
+  version: 3;
   valeur: number | null;
   confiance: 'insuffisante' | 'moyenne' | 'elevee';
   reference: 'personnelle' | 'aucune';
@@ -41,7 +41,7 @@ function qualiteValide(valeur: number | null): valeur is number {
 
 function vide(facteurs: string[]): IndiceRecuperation {
   return {
-    version: 2,
+    version: 3,
     valeur: null,
     confiance: 'insuffisante',
     reference: 'aucune',
@@ -84,8 +84,9 @@ export function indiceRecuperation(entree: {
   const qualite = qualiteValide(dernier.qualiteSommeil) ? dernier.qualiteSommeil : null;
 
   if (fatigue === null && sommeil === null && qualite === null) {
-    facteurs.push('donnees-recuperation-partielles');
-  } else if (fatigue === null || sommeil === null || qualite === null) {
+    return vide(['donnees-recuperation-partielles']);
+  }
+  if (fatigue === null || sommeil === null || qualite === null) {
     facteurs.push('donnees-recuperation-partielles');
   }
 
@@ -131,7 +132,7 @@ export function indiceRecuperation(entree: {
 
   const valeur = Math.max(0, Math.min(100, Math.round(points)));
   return {
-    version: 2,
+    version: 3,
     valeur,
     confiance: historiques.length >= 5 ? 'elevee' : historiques.length >= 2 ? 'moyenne' : 'insuffisante',
     reference: historiques.length > 0 ? 'personnelle' : 'aucune',

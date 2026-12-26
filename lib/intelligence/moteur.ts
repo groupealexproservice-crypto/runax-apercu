@@ -8,7 +8,7 @@ import { usageIaAutorise, type OrigineSortie } from '@/lib/domain/sorties';
 import { proposerAdaptation, type PropositionAdaptation } from './adaptatif';
 import { assemblerAthleteNumerique, type AthleteNumerique } from './athlete-numerique';
 import { chargeFenetre, monotonieFoster, rapportChargeAigueChronique } from './charge-interne';
-import { dansFenetre, joursAvant, joursEntre } from './dates';
+import { dansFenetre, estDateIso, joursAvant, joursEntre } from './dates';
 import { AVERTISSEMENT_NON_MEDICAL, expliquerFacteurs, type FacteurExplique } from './facteurs';
 import { seancesAutorisees } from './filtres';
 import { lireHub, type LectureHub } from './hub';
@@ -48,11 +48,24 @@ export interface InstantaneIntelligence {
   avertissement: typeof AVERTISSEMENT_NON_MEDICAL;
 }
 
-function chargesQuotidiennes7(seances: readonly SortieIntelligence[], aujourdhui: string): number[] {
-  return Array.from({ length: 7 }, (_, index) => {
+function chargesQuotidiennes7(seances: readonly SortieIntelligence[], aujourdhui: string): number[] | null {
+  const charges: number[] = [];
+  for (let index = 0; index < 7; index += 1) {
     const jour = joursAvant(aujourdhui, 6 - index);
-    return chargeFenetre(seances.filter((s) => s.date === jour)) ?? 0;
-  });
+    const duJour = seances.filter((s) => s.date === jour);
+    if (duJour.length === 0) {
+      charges.push(0);
+      continue;
+    }
+    const charge = chargeFenetre(duJour);
+    if (charge === null) return null;
+    charges.push(charge);
+  }
+  return charges;
+}
+
+function bilansUtiles(bilans: readonly BilanIndex[], aujourdhui: string): BilanIndex[] {
+  return bilans.filter((bilan) => estDateIso(bilan.date) && bilan.date <= aujourdhui);
 }
 
 export function assemblerIntelligence(entree: {
@@ -84,11 +97,13 @@ export function assemblerIntelligence(entree: {
   const joursJournal = dates[0] === undefined ? 0 : (joursEntre(dates[0], entree.aujourdhui) ?? 0) + 1;
   const dernierJour = dates.at(-1);
   const joursSansSeance = dernierJour === undefined ? 0 : (joursEntre(dernierJour, entree.aujourdhui) ?? 0);
+  const bilans = entree.accordRecuperation ? bilansUtiles(entree.bilans, entree.aujourdhui) : [];
   const fatigue = entree.accordRecuperation
-    ? ([...entree.bilans].sort((a, b) => b.date.localeCompare(a.date))[0]?.fatigue ?? null)
+    ? ([...bilans].sort((a, b) => b.date.localeCompare(a.date))[0]?.fatigue ?? null)
     : null;
   const acwr = rapportChargeAigueChronique(charge7, charge28, joursJournal);
-  const monotonie = monotonieFoster(chargesQuotidiennes7(retenues, entree.aujourdhui));
+  const charges7 = chargesQuotidiennes7(retenues, entree.aujourdhui);
+  const monotonie = charges7 === null ? null : monotonieFoster(charges7);
   const score = scorePerformance(autorisees, entree.aujourdhui);
   const choix = choisirEffortPrediction(retenues, entree.tests, entree.aujourdhui);
   const prediction = predireCourseIntelligence(choix?.effort ?? null, entree.distanceCibleM, entree.aujourdhui, {
@@ -109,7 +124,7 @@ export function assemblerIntelligence(entree: {
     score,
     recuperation: indiceRecuperation({
       accord: entree.accordRecuperation,
-      bilans: entree.accordRecuperation ? entree.bilans : [],
+      bilans,
       aujourdhui: entree.aujourdhui,
       chargeRecente: charge7,
       chargePrecedente,
