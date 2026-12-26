@@ -435,6 +435,16 @@ export interface LabSelectionStockee {
   sortieId: string;
 }
 
+/** Échange du coach déterministe. Consultable et suppressible par la personne. */
+export interface CoachEchangeStocke {
+  id: string;
+  usagerId: string;
+  question: string;
+  reponse: string;
+  intention: string;
+  creeLe: string;
+}
+
 /** Avis daté du coach. L'athlète ne lit que le statut publié. */
 export interface LabAvisStocke {
   id: string;
@@ -482,6 +492,7 @@ export interface LignesDecrites {
   labTests: LabTestStocke;
   labSelection: LabSelectionStockee;
   labAvis: LabAvisStocke;
+  coachEchanges: CoachEchangeStocke;
 }
 
 export type NomDecrit = keyof LignesDecrites;

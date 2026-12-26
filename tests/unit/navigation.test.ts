@@ -26,6 +26,7 @@ const ROUTES_DEDIEES = new Set([
   '/espaces/communaute',
   '/espaces/camps',
   '/espaces/performance',
+  '/mon-espace/intelligence',
 ]);
 
 describe('carte du site', () => {

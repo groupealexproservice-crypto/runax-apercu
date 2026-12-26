@@ -70,6 +70,7 @@ const TABLES = [
   'lab_tests',
   'lab_selection',
   'lab_avis',
+  'coach_echanges',
 ];
 
 /**

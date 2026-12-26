@@ -59,6 +59,7 @@ const AUTRES = [
   { href: '/mon-espace/sorties/direct', cle: 'direct' },
   { href: '/mon-espace/recap', cle: 'recap' },
   { href: '/mon-espace/pilotage', cle: 'pilotage' },
+  { href: '/mon-espace/intelligence', cle: 'intelligence' },
   { href: '/mon-espace/plans', cle: 'plans' },
   { href: '/mon-espace/academie', cle: 'academie' },
   { href: '/clubs', cle: 'clubs' },

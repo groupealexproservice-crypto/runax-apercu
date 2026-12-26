@@ -932,5 +932,6 @@ export function donneesVides(): Donnees {
     labTests: [],
     labSelection: [],
     labAvis: [],
+    coachEchanges: [],
   };
 }

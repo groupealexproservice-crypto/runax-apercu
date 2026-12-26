@@ -55,6 +55,8 @@ Hypothèse prudente, volontairement basse : 50 lignes utiles de `lib`+`db` par h
 
 Le chiffre retenu reste **125 000 $**, plus bas que ce contrôle. Ce n’est toujours pas une valeur de marché.
 
+La PR #24, fusionnée ensuite dans `feature/challenges-and-recap`, porte une autre estimation interne : 213 750 $ CA, à 125 $ de l’heure. Elle n’est ni additionnée ni substituée à 125 000 $.
+
 ## Écart avec la cible
 
 495 000 − 125 000 = 370 000 $ de profondeur d’enveloppe non construite ou non retenue. La réserve de 5 000 $ reste intacte. La cible de 500 000 $ n’est pas atteinte, et même 125 000 $ n’est pas une valeur acquise.

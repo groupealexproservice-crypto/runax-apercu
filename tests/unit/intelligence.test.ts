@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { proposerAdaptation } from '@/lib/intelligence/adaptatif';
+import { fournisseurCoach, intentionDe, repondreCoach } from '@/lib/intelligence/coach';
+import { assemblerIntelligence } from '@/lib/intelligence/moteur';
+import { PONDERATION_SCORE, scorePerformance } from '@/lib/intelligence/performance-score';
+import { indiceRecuperation } from '@/lib/intelligence/recovery-index';
+
+const JOUR = '2026-12-26';
+
+function seance(
+  date: string,
+  distanceM: number,
+  extra: Partial<{ rpe: number | null; origine: 'saisie' | 'strava'; doublonDe: string | null }> = {},
+) {
+  return {
+    date,
+    distanceM,
+    dureeS: Math.round(distanceM / 3),
+    rpe: extra.rpe ?? 5,
+    doublonDe: extra.doublonDe ?? null,
+    sport: 'course',
+    origine: extra.origine ?? ('saisie' as const),
+  };
+}
+
+describe('score de progression', () => {
+  it('documente une pondération qui totalise 1 et refuse un journal trop court', () => {
+    const somme = Object.values(PONDERATION_SCORE).reduce((t, n) => t + n, 0);
+    expect(somme).toBeCloseTo(1);
+    expect(scorePerformance([seance('2026-12-20', 5000)], JOUR).valeur).toBeNull();
+  });
+
+  it('calcule un score borné quand le journal suffit', () => {
+    const seances = Array.from({ length: 8 }, (_, i) => seance(`2026-12-${String(10 + i).padStart(2, '0')}`, 8000));
+    const score = scorePerformance(seances, JOUR);
+    expect(score.valeur).toBeGreaterThan(0);
+    expect(score.valeur).toBeLessThanOrEqual(100);
+    expect(score.nature).toBe('estimation');
+  });
+});
+
+describe('indice de récupération', () => {
+  it('reste vide sans accord, même si des bilans existent', () => {
+    const indice = indiceRecuperation({
+      accord: false,
+      bilans: [{ date: JOUR, fatigue: 2, sommeilMin: 450, qualiteSommeil: 4 }],
+      aujourdhui: JOUR,
+      chargeRecente: null,
+      chargePrecedente: null,
+    });
+    expect(indice.valeur).toBeNull();
+    expect(indice.diagnostic).toBe(false);
+  });
+
+  it('compare à la référence personnelle', () => {
+    const indice = indiceRecuperation({
+      accord: true,
+      bilans: [
+        { date: '2026-12-20', fatigue: 2, sommeilMin: 450, qualiteSommeil: 4 },
+        { date: '2026-12-21', fatigue: 2, sommeilMin: 440, qualiteSommeil: 4 },
+        { date: JOUR, fatigue: 5, sommeilMin: 300, qualiteSommeil: 2 },
+      ],
+      aujourdhui: JOUR,
+      chargeRecente: 40,
+      chargePrecedente: 20,
+    });
+    expect(indice.valeur).not.toBeNull();
+    expect(indice.reference).toBe('personnelle');
+    expect(indice.facteurs).toContain('fatigue-au-dessus-de-la-reference');
+  });
+});
+
+describe('adaptation et coach', () => {
+  it('propose un allègement sans jamais l’appliquer', () => {
+    const proposition = proposerAdaptation({
+      seancesManquees: 0,
+      chargeRecente: 40,
+      chargePrecedente: 20,
+      fatigueDeclaree: null,
+      joursSansSeance: 1,
+    });
+    expect(proposition.code).toBe('alleger');
+    expect(proposition.appliquee).toBe(false);
+  });
+
+  it('exclut Strava et refuse un diagnostic', () => {
+    const instantane = assemblerIntelligence({
+      aujourdhui: JOUR,
+      sorties: [seance('2026-12-24', 10_000), seance('2026-12-25', 21_000, { origine: 'strava' })],
+      accordRecuperation: false,
+      bilans: [],
+      distanceCibleM: 10_000,
+      discipline: 'route',
+      objectif: '10 km',
+      versionProfil: 1,
+      tests: [],
+      seancesManquees: 0,
+    });
+    expect(instantane.stravaExclues).toBe(1);
+    expect(instantane.metres7).toBe(10_000);
+    expect(instantane.hub.seances).toBe(1);
+    const sante = repondreCoach('J’ai une douleur au genou', instantane, 'fr');
+    expect(sante.intention).toBe('sante');
+    expect(sante.diagnostic).toBe(false);
+    expect(sante.texte).toMatch(/professionnel de la santé/);
+    expect(intentionDe('Quel est mon volume cette semaine ?')).toBe('volume');
+    expect(fournisseurCoach({ RUNAX_IA_FOURNISSEUR: 'externe' }).id).toBe('regles');
+    expect(fournisseurCoach({ RUNAX_IA_FOURNISSEUR: 'externe' }).externePret).toBe(false);
+  });
+});

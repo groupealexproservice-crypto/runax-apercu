@@ -73,7 +73,7 @@ const fr: TextesEspaces = {
   aide: {
     titre: 'Ce que l’aide fait',
     texte:
-      'Elle additionne les séances dont vous avez noté l’effort. Avec moins de deux efforts notés, elle dit que les données ne suffisent pas. Un coach décide de chaque alerte, et aucun plan n’est réécrit. Les calculs suivent des règles écrites : aucune intelligence artificielle n’est appelée.',
+      'Elle additionne les séances dont vous avez noté l’effort. Avec moins de deux efforts notés, elle dit que les données ne suffisent pas. Un coach décide de chaque alerte, et aucun plan n’est réécrit. Les calculs suivent des règles écrites. Le coach déterministe de Mon espace lit le journal autorisé ; aucun modèle externe n’est appelé.',
   },
   parcours: {
     titre: 'Parcours déjà ouverts dans la plateforme',
@@ -116,7 +116,7 @@ const en: TextesEspaces = {
   aide: {
     titre: 'What the aid does',
     texte:
-      'It adds up the sessions whose effort you noted. With fewer than two noted efforts, it says that the data is not enough. A coach decides on every alert, and no plan is rewritten. The calculations follow written rules: no artificial intelligence is called.',
+      'It adds up the sessions whose effort you noted. With fewer than two noted efforts, it says that the data is not enough. A coach decides on every alert, and no plan is rewritten. The calculations follow written rules. The deterministic coach in My space reads the authorized log; no external model is called.',
   },
   parcours: {
     titre: 'Paths already open in the platform',

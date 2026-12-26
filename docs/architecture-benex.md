@@ -19,7 +19,7 @@ BENEX ATHLETIC est un seul produit : un compte, une base, huit espaces.
 
 Le nom public est `lib/ecosysteme/marque.ts`. Les variables d’environnement gardent le préfixe `RUNAX_` : ce sont des identifiants techniques, pas le nom affiché.
 
-La cible à dix espaces (Science, Health, Nutrition, Market, Events, Enterprise, autour d’un cœur) ne remplace pas ces huit espaces. L’inventaire et les écarts sont dans `docs/feature-inventory.md`. Les lectures serveur du Performance Lab (`lireLab`, `lireMoteursLab`) sont lues par `/mon-espace/performance`, faute de livraison de l’équipe B.
+La cible à dix espaces (Science, Health, Nutrition, Market, Events, Enterprise, autour d’un cœur) ne remplace pas ces huit espaces. L’inventaire et les écarts sont dans `docs/feature-inventory.md`. Les lectures serveur du Performance Lab (`lireLab`, `lireMoteursLab`) sont lues par `/mon-espace/performance`. Les moteurs nommés et le coach déterministe sont lus par `/mon-espace/intelligence`.
 
 ## Offre
 
@@ -27,7 +27,7 @@ Le coaching humain coûte 35 $ CA par mois, avant taxes (TPS et TVQ au Québec, 
 
 ## Compte
 
-Le second facteur est facultatif (`lib/domain/second-facteur.ts`). Une application d’authentification (code à 6 chiffres, 30 secondes) et huit codes de secours. Tant qu’il n’est pas confirmé, la connexion reste sur le mot de passe. Une fois actif, le mot de passe juste ouvre un défi de cinq minutes, pas une session. Un code déjà accepté ne sert plus. Dix essais par compte et par quart d’heure, même si l’on ouvre un nouveau défi. L’activation ferme les sessions déjà ouvertes. Un changement de mot de passe retire les défis ouverts, et un défi n’est posé que si le mot de passe n’a pas changé entre-temps. Le secret et les codes ne sortent pas dans l’export du compte.
+Le second facteur est facultatif (`lib/domain/second-facteur.ts`). Une application d’authentification (code à 6 chiffres, 30 secondes) et huit codes de secours. Tant qu’il n’est pas confirmé, la connexion reste sur le mot de passe. Une fois actif, le mot de passe juste ouvre un défi de cinq minutes, pas une session. Un code déjà accepté ne sert plus. Dix essais par compte et par quart d’heure, même si l’on ouvre un nouveau défi. L’activation ferme les sessions déjà ouvertes. Un changement de mot de passe retire les défis ouverts, et un défi n’est posé que si le mot de passe n’a pas changé entre-temps. Le secret et les codes ne sortent pas dans l’export du compte. Dès qu’une clé `RUNAX_CLE_SECOND_FACTEUR` est réglée, le secret est chiffré (AES-256-GCM) avant d’être écrit. En production, cette clé est obligatoire.
 
 ## Ce qui n’est pas réécrit
 
