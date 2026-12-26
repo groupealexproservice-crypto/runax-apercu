@@ -9,6 +9,8 @@ import type { NatureTirage, RaisonEcart, StatutGagnant, ValidationConcours } fro
 import type { RaisonExclusion, StatutContribution } from '@/lib/domain/contributions';
 import type { AccesAvantage, StatutMarque, StatutPartenariat } from '@/lib/domain/partenaires';
 import type { Locale } from '@/lib/i18n/locales';
+import type { SourceLab } from '@/lib/performance-lab/contrat';
+import type { StatutAvisLab } from '@/lib/performance-lab/coaching';
 
 /** Challenge collectif de l'équipe. Textes dans les deux langues ; dates civiles dans son fuseau. */
 export interface CampagneStockee {
@@ -373,6 +375,78 @@ export interface GagnantStocke {
   modifieLe: string;
 }
 
+/** Instantané du profil de performance. Une ligne par compte ; la version augmente à chaque enregistrement. */
+export interface LabProfilStocke {
+  usagerId: string;
+  version: number;
+  discipline: string | null;
+  objectif: string | null;
+  enregistreLe: string;
+}
+
+/** Mesure horodatée. Une suppression pose `supprimeeLe` ; la ligne reste pour l'historique du compte. */
+export interface LabMesureStockee {
+  id: string;
+  usagerId: string;
+  type: string;
+  valeur: number;
+  unite: string;
+  provenance: SourceLab;
+  mesureLe: string;
+  corrigeeLe: string | null;
+  supprimeeLe: string | null;
+}
+
+/** Séance prévue, distincte du journal réalisé. */
+export interface LabPrevuStocke {
+  id: string;
+  usagerId: string;
+  date: string;
+  dureeS: number;
+  distanceM: number | null;
+}
+
+/** Objectif de course du Race Lab. Les temps de passage calculés restent une estimation. */
+export interface LabCourseStockee {
+  usagerId: string;
+  date: string;
+  distanceM: number;
+  objectifS: number | null;
+  resultatS: number | null;
+  passages: object | null;
+}
+
+/** Résultat de test. Inutilisable tant que `valideHumain` est faux. */
+export interface LabTestStocke {
+  id: string;
+  usagerId: string;
+  protocole: string;
+  contexte: string;
+  date: string;
+  distanceM: number;
+  dureeS: number;
+  valideHumain: boolean;
+  saisiLe: string;
+}
+
+/** Sortie que l'athlète partage avec son coach pour le Lab. */
+export interface LabSelectionStockee {
+  usagerId: string;
+  sortieId: string;
+}
+
+/** Avis daté du coach. L'athlète ne lit que le statut publié. */
+export interface LabAvisStocke {
+  id: string;
+  athleteId: string;
+  coachId: string;
+  texte: string;
+  date: string;
+  statut: StatutAvisLab;
+  creeLe: string;
+  publieLe: string | null;
+}
+
 /** Toutes les tables décrites, dans l'ordre d'import : une table ne désigne que des tables d'avant elle. */
 export interface LignesDecrites {
   campagnes: CampagneStockee;
@@ -401,6 +475,13 @@ export interface LignesDecrites {
   concoursValidations: ValidationConcoursStockee;
   tirages: TirageStocke;
   gagnants: GagnantStocke;
+  labProfils: LabProfilStocke;
+  labMesures: LabMesureStockee;
+  labPrevus: LabPrevuStocke;
+  labCourses: LabCourseStockee;
+  labTests: LabTestStocke;
+  labSelection: LabSelectionStockee;
+  labAvis: LabAvisStocke;
 }
 
 export type NomDecrit = keyof LignesDecrites;
