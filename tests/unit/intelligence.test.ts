@@ -53,6 +53,13 @@ describe('score de progression', () => {
     expect(scoreZero.composantes.tolerance).toBe(0.7);
     expect(scoreSans.composantes.tolerance).not.toBe(scoreZero.composantes.tolerance);
   });
+
+  it('laisse la progression indisponible sans volume sur les 14 jours d’avant', () => {
+    const seances = ['2026-12-20', '2026-12-22', '2026-12-24'].map((date) => seance(date, 8000));
+    const score = scorePerformance(seances, JOUR);
+    expect(score.valeur).not.toBeNull();
+    expect(score.composantes.progression).toBeNull();
+  });
 });
 
 describe('indice de récupération', () => {
@@ -197,6 +204,6 @@ describe('adaptation et coach', () => {
       { date: '2026-12-24', distanceM: 10_000, dureeS: 3400 },
     ];
     expect(allureRalentie(lente, JOUR)).toBe(true);
-    expect(allureRalentie(lente.slice(0, 2), JOUR)).toBe(false);
+    expect(allureRalentie(lente.slice(0, 2), JOUR)).toBeNull();
   });
 });

@@ -100,6 +100,7 @@ export default async function Page() {
               </p>
             )}
             {prediction.estimeS === null ? null : <p className="small">{prediction.hypotheses}</p>}
+            <p className="small">{t.predictionAbsents}</p>
           </article>
 
           <article className="seance-jour pile">
@@ -113,6 +114,7 @@ export default async function Page() {
                 ))}
               </ul>
             )}
+            {instantane.allureComparable === null ? <p className="small">{t.allureIndisponible}</p> : null}
           </article>
 
           <article className="seance-jour pile">
@@ -155,6 +157,7 @@ export default async function Page() {
                 autre: instantane.hub.sources.autre,
               })}
             </p>
+            <p className="small">{t.hubAbsents}</p>
           </article>
 
           <article className="seance-jour pile">

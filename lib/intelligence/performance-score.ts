@@ -81,8 +81,8 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
   const regularite = borner(recentes.length / 12);
   const metresRecents = quinzaine.reduce((t, s) => t + s.distanceM, 0);
   const metresAvant = precedente.reduce((t, s) => t + s.distanceM, 0);
-  const progression =
-    metresAvant <= 0 ? (metresRecents > 0 ? 0.6 : 0) : borner(0.5 + (metresRecents - metresAvant) / (2 * metresAvant));
+  // Sans volume sur les 14 jours d’avant, la progression n’a pas de base de comparaison.
+  const progression = metresAvant <= 0 ? null : borner(0.5 + (metresRecents - metresAvant) / (2 * metresAvant));
   const performance = recentes.some((s) => s.distanceM >= 3000) ? 1 : 0.3;
   const endurance = recentes.some((s) => s.distanceM >= 15_000) ? 1 : 0.4;
   const avecRpe = recentes.filter((s) => s.rpe !== null).length;
@@ -108,12 +108,14 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
           : 1;
 
   const composantes = { regularite, progression, performance, endurance, qualite, tolerance };
+  const poidsProgression = progression === null ? 0 : PONDERATION_SCORE.progression;
   const poidsTolerance = tolerance === null ? 0 : PONDERATION_SCORE.tolerance;
-  const poidsConnus = 1 - (PONDERATION_SCORE.tolerance - poidsTolerance);
+  const poidsConnus =
+    1 - (PONDERATION_SCORE.progression - poidsProgression) - (PONDERATION_SCORE.tolerance - poidsTolerance);
   const valeur = Math.round(
     (100 *
       (regularite * PONDERATION_SCORE.regularite +
-        progression * PONDERATION_SCORE.progression +
+        (progression ?? 0) * poidsProgression +
         performance * PONDERATION_SCORE.performance +
         endurance * PONDERATION_SCORE.endurance +
         qualite * PONDERATION_SCORE.qualite +

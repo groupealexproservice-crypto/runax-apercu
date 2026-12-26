@@ -38,6 +38,7 @@ export interface InstantaneIntelligence {
   adaptation: PropositionAdaptation;
   stravaExclues: number;
   sourcePrediction: 'test-valide' | 'journal' | 'aucune';
+  allureComparable: boolean | null;
 }
 
 function joursAvant(aujourdhui: string, jours: number): string {
@@ -144,5 +145,6 @@ export function assemblerIntelligence(entree: {
     }),
     stravaExclues,
     sourcePrediction: testValide ? 'test-valide' : effort ? 'journal' : 'aucune',
+    allureComparable: allureRalentie(retenues, entree.aujourdhui),
   };
 }

@@ -17,7 +17,7 @@ export interface EntreeSignaux {
   seancesRpeEleve: number;
   fatigueDeclaree: number | null;
   joursJournal: number | null;
-  allureRalentie?: boolean;
+  allureRalentie?: boolean | null;
 }
 
 const HAUSSE = 1.3;
@@ -85,7 +85,7 @@ function mediane(valeurs: readonly number[]): number | null {
 export function allureRalentie(
   seances: readonly { date: string; distanceM: number; dureeS: number }[],
   aujourdhui: string,
-): boolean {
+): boolean | null {
   const jour = (recul: number) => {
     const instant = Date.parse(`${aujourdhui}T00:00:00.000Z`) - recul * 86_400_000;
     return new Date(instant).toISOString().slice(0, 10);
@@ -102,6 +102,6 @@ export function allureRalentie(
     .filter((v): v is number => v !== null);
   const recente = mediane(recentes);
   const avant = mediane(reference);
-  if (recente === null || avant === null || recentes.length < 2 || reference.length < 2 || avant <= 0) return false;
+  if (recente === null || avant === null || recentes.length < 2 || reference.length < 2 || avant <= 0) return null;
   return recente > avant * 1.08;
 }

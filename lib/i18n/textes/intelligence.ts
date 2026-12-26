@@ -27,6 +27,9 @@ interface TextesIntelligence {
   predictionSourceJournal: string;
   signauxTitre: string;
   aucunSignal: string;
+  allureIndisponible: string;
+  predictionAbsents: string;
+  hubAbsents: string;
   adaptationTitre: string;
   athleteTitre: string;
   athleteTexte: string;
@@ -77,6 +80,9 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     predictionSourceJournal: 'Source : dernière sortie autorisée du journal.',
     signauxTitre: 'Signaux prudents',
     aucunSignal: 'Aucun signal inhabituel. L’absence de signal n’est pas une assurance.',
+    allureIndisponible: 'Comparaison d’allure indisponible : pas assez de sorties récentes et de référence.',
+    predictionAbsents: 'Conditions de compétition, dénivelé intégré et physiologie : indisponibles.',
+    hubAbsents: 'Synchronisation montre, permissions fournisseur et historisation des corrections : indisponibles.',
     adaptationTitre: 'Adaptation proposée',
     athleteTitre: 'Athlète numérique',
     athleteTexte: '{n} séances autorisées, {km} km connus. Représentation statistique, pas un double biologique.',
@@ -126,6 +132,9 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     predictionSourceJournal: 'Source: latest authorized run in the log.',
     signauxTitre: 'Cautious signals',
     aucunSignal: 'No unusual signal. The absence of a signal is not an assurance.',
+    allureIndisponible: 'Pace comparison unavailable: not enough recent and reference runs.',
+    predictionAbsents: 'Race conditions, integrated elevation, and physiology: unavailable.',
+    hubAbsents: 'Watch sync, provider permissions, and correction history: unavailable.',
     adaptationTitre: 'Proposed adaptation',
     athleteTitre: 'Digital athlete',
     athleteTexte: '{n} authorized sessions, {km} km known. A statistical picture, not a biological twin.',
