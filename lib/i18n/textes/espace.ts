@@ -39,6 +39,7 @@ interface TextesEspace {
     confidentialite: string;
     moderation: string;
     securite: string;
+    intelligence: string;
   };
   fil: { espace: string; journal: string };
   tableau: {
@@ -202,6 +203,7 @@ const fr: TextesEspace = {
     confidentialite: 'Confidentialité',
     moderation: 'Modération',
     securite: 'Sécurité',
+    intelligence: 'Intelligence',
   },
   fil: { espace: 'Mon espace', journal: 'Mon journal' },
   tableau: {
@@ -400,6 +402,7 @@ const en: TextesEspace = {
     confidentialite: 'Privacy',
     moderation: 'Moderation',
     securite: 'Security',
+    intelligence: 'Intelligence',
   },
   fil: { espace: 'My space', journal: 'My log' },
   tableau: {

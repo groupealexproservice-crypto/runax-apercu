@@ -34,6 +34,7 @@ const TABLES = [
   'club_membres',
   'club_publications',
   'clubs',
+  'coach_echanges',
   'coachs',
   'codes_remis',
   'commentaires',
@@ -107,6 +108,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0024_partenaires.sql',
   '0025_avis_challenges.sql',
   '0026_performance_lab.sql',
+  '0027_coach_intelligence.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

@@ -24,6 +24,7 @@ const PRODUCTION_VALIDE: Record<string, string | undefined> = {
   RUNAX_SMTP_MOT_DE_PASSE: 'valeur-fictive',
   NEXT_PUBLIC_SITE_URL: 'https://www.runax.example',
   RUNAX_COURRIEL_EXPEDITEUR: 'BENEX ATHLETIC <ne-pas-repondre@courriel.runax.example>',
+  RUNAX_CLE_SECOND_FACTEUR: Buffer.alloc(32, 1).toString('base64'),
 };
 
 const MESSAGE = { a: 'personne@example.test', sujet: 'Essai', texte: 'Bonjour' };

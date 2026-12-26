@@ -161,6 +161,9 @@ export default async function Page() {
               <Lien className="btn btn--ghost" href="/mon-espace/coaching">
                 {t.coaching}
               </Lien>
+              <Lien className="btn btn--ghost" href="/mon-espace/intelligence">
+                {textesEspace[langue].menu.intelligence}
+              </Lien>
               {coach ? (
                 <Lien className="btn btn--ghost" href="/mon-espace/coach">
                   {t.coach}
