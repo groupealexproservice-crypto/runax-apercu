@@ -1,6 +1,7 @@
 import { paiementPret } from '@/lib/domain/paiement';
 import { appliquerEvenementPaiement } from '@/lib/serveur/abonnement';
 import { config } from '@/lib/config';
+import { lireCorpsBorne } from '@/lib/serveur/corps-requete';
 import { signatureValide } from '@/lib/serveur/signature';
 
 export const runtime = 'nodejs';
@@ -9,7 +10,8 @@ export const runtime = 'nodejs';
 export async function POST(requete: Request): Promise<Response> {
   if (!paiementPret(process.env)) return new Response('Paiement non ouvert', { status: 404 });
   const secret = config.stripe.webhookSecret;
-  const corps = await requete.text();
+  const corps = await lireCorpsBorne(requete);
+  if (corps === null) return new Response('Corps trop long', { status: 413 });
   const entete = requete.headers.get('stripe-signature') ?? '';
   if (secret === undefined || !signatureValide(secret, entete, corps, Date.now())) {
     return new Response('Signature refusée', { status: 400 });
