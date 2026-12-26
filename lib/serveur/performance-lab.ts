@@ -93,6 +93,8 @@ export async function enregistrerMesureLab(
   champs: Omit<LabMesureStockee, 'id' | 'usagerId' | 'corrigeeLe' | 'supprimeeLe'>,
   options?: OptionsStockage,
 ): Promise<LabMesureStockee> {
+  const maintenant = maintenantDe(options).toISOString();
+  if (champs.mesureLe > maintenant) throw new ErreurMetier('Mesure datée dans le futur.');
   const ligne: LabMesureStockee = {
     id: randomUUID(),
     usagerId,
@@ -117,7 +119,8 @@ export async function corrigerMesureLab(
   await stockageDe(options).transaction(async (d) => {
     const mesure = await d.labMesures.trouver({ id: mesureId }, { verrouiller: true });
     if (!mesure || mesure.usagerId !== usagerId || mesure.supprimeeLe !== null) throw new ErreurMetier(REFUS);
-    await d.labMesures.modifier({ id: mesureId }, { valeur, corrigeeLe: instant });
+    const corrigeeLe = instant < mesure.mesureLe ? mesure.mesureLe : instant;
+    await d.labMesures.modifier({ id: mesureId }, { valeur, corrigeeLe });
   });
 }
 
@@ -205,8 +208,10 @@ export async function selectionPourCoach(
   return stockageDe(options).lire(async (d) => {
     if (!(await coachActif(d, coachId, athleteId))) return null;
     const ids = new Set((await d.labSelection.liste({ usagerId: athleteId })).map((s) => s.sortieId));
-    return versJournal(await d.sorties.deAuteur(athleteId))
-      .filter((s) => ids.has(s.id) && s.origine !== 'strava' && s.doublonDe === null)
+    // Même règle que journalPourCoach : Strava d'abord écarté, puis dédoublonnage sur le reste.
+    const visibles = (await d.sorties.deAuteur(athleteId)).filter((s) => s.origine !== 'strava');
+    return versJournal(visibles)
+      .filter((s) => ids.has(s.id) && s.doublonDe === null)
       .map((s) => ({ id: s.id, date: s.date, metres: s.distanceM, dureeS: s.dureeS }));
   });
 }

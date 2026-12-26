@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import type { SortieValidee } from '@/lib/domain/sorties';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import type { Stockage } from '@/lib/serveur/depots';
+import { retirerRoleCoach } from '@/lib/serveur/coaching';
 import { creerSortie, supprimerSortie } from '@/lib/serveur/journal';
 import {
   definirSelectionLab,
@@ -94,6 +95,52 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
     expect((await lireLabDe('ana', le('2026-12-25'))).etat).toBe('vide');
   });
 
+  it('un réimport du même fichier ne double ni le volume ni les séances', async () => {
+    const empreinte = 'a'.repeat(64);
+    const details = { cadenceMoyenne: null, empreinteFichier: empreinte, tours: null };
+    await creerSortie(
+      'ana',
+      COURSE,
+      'fichier',
+      { ...le('2026-12-21'), refuserDoublon: true },
+      undefined,
+      undefined,
+      details,
+    );
+    await expect(
+      creerSortie(
+        'ana',
+        COURSE,
+        'fichier',
+        { ...le('2026-12-21'), refuserDoublon: true },
+        undefined,
+        undefined,
+        details,
+      ),
+    ).rejects.toBeInstanceOf(ErreurMetier);
+    await creerSortie('ana', COURSE, 'saisie', { ...le('2026-12-21'), refuserDoublon: false });
+    const lab = await lireLabDe('ana', le('2026-12-25'));
+    expect(lab.semaine.metres).toBe(10_000);
+    expect(lab.seances).toHaveLength(1);
+  });
+
+  it('range dimanche et lundi selon le jour civil déjà gardé, y compris après un passage de fuseau', async () => {
+    await creerSortie('ana', { ...COURSE, date: '2026-12-20', distanceM: 8000 }, 'saisie', le('2026-12-20'));
+    await creerSortie(
+      'ana',
+      { ...COURSE, date: '2026-12-21', distanceM: 5000, dureeS: 1500 },
+      'saisie',
+      le('2026-12-21'),
+    );
+    const lundi = await lireLabDe('ana', le('2026-12-21'));
+    expect(lundi.semaine.debut).toBe('2026-12-21');
+    expect(lundi.semaine.metres).toBe(5000);
+    expect(lundi.semaine.precedentMetres).toBe(0);
+    const dimanche = await lireLabDe('ana', le('2026-12-27'));
+    expect(dimanche.semaine.metres).toBe(5000);
+    expect(dimanche.semaine.precedentMetres).toBe(8000);
+  });
+
   it('refuse un autre compte, la fin du lien, et ne montre que l’avis publié', async () => {
     const brouillon = await proposerAvisLab('coach', 'ana', 'Tenir l’allure prévue.', '2026-12-22', le('2026-12-22'));
     expect((await lireLabDe('ana', le('2026-12-25'))).avisCoach).toBeNull();
@@ -114,6 +161,35 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
       ErreurMetier,
     );
     expect(await selectionPourCoach('coach', 'ana', le('2026-12-25'))).toBeNull();
+  });
+
+  it('la révocation du rôle coach coupe la sélection et les avis, dès la lecture suivante', async () => {
+    const id = await creerSortie('ana', COURSE, 'saisie', le('2026-12-21'));
+    await definirSelectionLab('ana', [id], le('2026-12-21'));
+    expect(await selectionPourCoach('coach', 'ana', le('2026-12-22'))).toHaveLength(1);
+    await retirerRoleCoach({ usagerId: 'tiers', estAdmin: true }, 'coach', le('2026-12-22'));
+    expect(await selectionPourCoach('coach', 'ana', le('2026-12-22'))).toBeNull();
+    await expect(
+      proposerAvisLab('coach', 'ana', 'Après retrait.', '2026-12-22', le('2026-12-22')),
+    ).rejects.toBeInstanceOf(ErreurMetier);
+    const encore = await publierAvisLab('coach', 'avis-absent', le('2026-12-22')).catch((erreur: unknown) => erreur);
+    expect(encore).toBeInstanceOf(ErreurMetier);
+  });
+
+  it('refuse une mesure datée dans le futur, pour qu’une correction reste possible', async () => {
+    await expect(
+      enregistrerMesureLab(
+        'ana',
+        {
+          type: 'allure',
+          valeur: 240,
+          unite: 's/km',
+          provenance: 'mesuree',
+          mesureLe: '2026-12-30T12:00:00.000Z',
+        },
+        le('2026-12-21'),
+      ),
+    ).rejects.toBeInstanceOf(ErreurMetier);
   });
 
   it('partage seulement la sélection, et suit correction, export et suppression du compte', async () => {

@@ -84,11 +84,45 @@ describe('semaine, fuseaux et unités', () => {
     expect(jourDans('2026-12-20T15:30:00.000Z', 'Asia/Tokyo')).toBe('2026-12-21');
   });
 
+  it('compte dimanche dans la semaine d’avant et lundi dans la semaine en cours', () => {
+    const dimanche = sortie({ id: 'dim', date: '2026-12-20', distanceM: 8000, dureeS: 2400 });
+    const lundi = sortie({ id: 'lun', date: '2026-12-21', distanceM: 5000, dureeS: 1500 });
+    const vendredi = assemblerLab({
+      aujourdhui: '2026-12-25',
+      sorties: [dimanche, lundi],
+      prevus: [],
+      course: null,
+      avis: null,
+    });
+    // Semaine incomplète lundi-vendredi : le dimanche 20 n’entre ni dans la semaine ni dans la période d’avant arrêtée au vendredi.
+    expect(vendredi.semaine).toEqual({
+      debut: '2026-12-21',
+      fin: '2026-12-25',
+      metres: 5000,
+      precedentMetres: 0,
+    });
+    const dimancheSuivant = assemblerLab({
+      aujourdhui: '2026-12-27',
+      sorties: [dimanche, lundi],
+      prevus: [],
+      course: null,
+      avis: null,
+    });
+    expect(dimancheSuivant.semaine).toEqual({
+      debut: '2026-12-21',
+      fin: '2026-12-27',
+      metres: 5000,
+      precedentMetres: 8000,
+    });
+    expect(dimancheSuivant.seances.map((s) => s.id)).toEqual(['lun']);
+  });
+
   it('convertit km et miles sans inventer de séance', () => {
     expect(metresDepuis(15, 'km')).toBe(15_000);
     expect(depuisMetres(15_000, 'km')).toBe(15);
     expect(depuisMetres(1609.344, 'mi')).toBe(1);
     expect(metresDepuis(1, 'mi')).toBe(1609.344);
+    expect(depuisMetres(15_000, 'mi')).toBeCloseTo(9.320568, 5);
   });
 
   it('distingue vide, prévu inconnu et valeur nulle', () => {

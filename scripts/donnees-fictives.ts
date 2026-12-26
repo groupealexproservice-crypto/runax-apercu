@@ -1457,14 +1457,16 @@ export function genererDonneesFictives(graine = 1): Donnees {
     avis: [...club.avis, ...avisDeChallengeFictifs(u(3), challenges)],
     ...connecteursFictifs(u(3), u(4)),
     ...partenairesFictifs('campagne-fictive-1', u(0), [u(2), u(3), u(4)]),
-    ...performanceLabFictif(u(3), u(1), sorties),
+    ...performanceLabFictif(u(1), u(2), sorties),
   };
 }
 
 /** Performance Lab fictif : profil, mesure, prévu, course, test, sélection et avis. Aucune personne réelle. */
-function performanceLabFictif(athleteId: string, coachId: string, sorties: SortieStockee[]) {
-  const sortie = sorties.find((s) => s.auteurId === athleteId && s.origine !== 'strava') ?? sorties[0];
+function performanceLabFictif(coachPrefere: string, coachSecours: string, sorties: SortieStockee[]) {
+  const sortie = sorties.find((s) => s.origine !== 'strava');
   if (!sortie) throw new Error('Sortie fictive manquante pour le Performance Lab.');
+  const athleteId = sortie.auteurId;
+  const coachId = athleteId === coachPrefere ? coachSecours : coachPrefere;
   const quand = '2026-12-20T15:00:00.000Z';
   return {
     labProfils: [
