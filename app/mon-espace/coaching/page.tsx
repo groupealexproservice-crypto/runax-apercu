@@ -11,6 +11,7 @@ import { HealthNote } from '@/components/ui/HealthNote';
 import { PageHero } from '@/components/ui/PageHero';
 import { repondreProposition, terminerMonSuivi } from '@/lib/actions/coaching';
 import { avisCoaching } from '@/lib/domain/coaching';
+import { droitsCoaching } from '@/lib/domain/droits-coaching';
 import { paiementPret } from '@/lib/domain/paiement';
 import { LIMITES_PLAN } from '@/lib/domain/plan';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
@@ -22,6 +23,7 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesCoaching } from '@/lib/i18n/textes/coaching';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
+import { abonnementDe } from '@/lib/serveur/abonnement';
 import { coachingDeAthlete, estCoach, programmesPubliesPour } from '@/lib/serveur/coaching';
 import { plansDe } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
@@ -39,12 +41,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   const tm = textesMesPlans[langue].liste;
   const { avis } = await searchParams;
   const avisTexte = avisCoaching(avis, langue);
-  const [{ propositions, actifs }, programmes, coach, plans] = await Promise.all([
+  const [{ propositions, actifs }, programmes, coach, plans, abonnement] = await Promise.all([
     coachingDeAthlete(usager.id),
     programmesPubliesPour(usager.id),
     estCoach(usager.id),
     plansDe(usager.id),
+    abonnementDe(usager.id),
   ]);
+  const droits = droitsCoaching({
+    env: process.env,
+    statutAbonnement: abonnement?.statut ?? 'aucun',
+    affectation: actifs[0] ? { statut: 'active' } : propositions[0] ? { statut: 'proposee' } : null,
+  });
 
   return (
     <>
@@ -66,6 +74,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             {remplir(t.prix, { prix: formaterMontant(PRIX_ABONNEMENT_HT_CENTS, langue) })}{' '}
             {paiementPret(process.env) ? null : `${t.paiementFerme} `}
             <Lien href="/abonnement">{t.detailPrix}</Lien>
+          </p>
+          <p className="small">
+            {remplir(t.cycleAbonnement, { cycle: droits.cycle })} {droits.suiviAutorise ? t.suiviApercu : null}
           </p>
           {coach ? (
             <p className="small">

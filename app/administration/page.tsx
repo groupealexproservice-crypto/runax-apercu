@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { PageHero } from '@/components/ui/PageHero';
+import { config } from '@/lib/config';
 import { MARQUE } from '@/lib/ecosysteme/marque';
+import { MATRICE_CONNECTEURS } from '@/lib/performance-lab/connecteurs-matrice';
 import { usagerCourant } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -14,6 +16,7 @@ const LIENS = [
   { href: '/administration/indicateurs', label: 'Indicateurs' },
   { href: '/administration/valorisation', label: 'Valorisation interne' },
   { href: '/administration/abonnements', label: 'Abonnements' },
+  { href: '/administration/clients', label: 'Clients du coaching' },
   { href: '/administration/messages', label: 'Messages Athlète ↔ Coach' },
   { href: '/administration/coachs', label: 'Coachs et affectations' },
   { href: '/administration/challenges', label: 'Challenges collectifs' },
@@ -39,6 +42,25 @@ export default async function Page() {
       />
       <section className="sec">
         <div className="wrap pile">
+          <article className="card pile">
+            <h2>État réel des services</h2>
+            <p>
+              {config.paymentsEnabled
+                ? 'Le paiement Stripe du coaching est ouvert. Les montants restent ceux déjà enregistrés.'
+                : 'Le paiement Stripe du coaching est coupé. Le checkout Shopify reste fermé tant que le produit de coaching est en brouillon. Aucune carte n’est demandée, et aucun revenu n’est inventé.'}
+            </p>
+            <p>
+              Connecteurs de montres encore non connectés :{' '}
+              {MATRICE_CONNECTEURS.filter((ligne) => ligne.etatProduit === 'non_connecte')
+                .map((ligne) => ligne.id)
+                .join(', ')}
+              . L’import de fichier reste la voie disponible.
+            </p>
+            <p className="small">
+              Les indicateurs comptent des faits déjà mesurés. L’administration commerciale complète attend le paiement
+              réel.
+            </p>
+          </article>
           <ul className="bande-espaces">
             {LIENS.map((lien) => (
               <li key={lien.href}>

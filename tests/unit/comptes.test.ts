@@ -208,6 +208,7 @@ describe('suite après connexion', () => {
     expect(suiteSure('https://exemple.test/')).toBe('/mon-espace');
     expect(suiteSure('//exemple.test')).toBe('/mon-espace');
     expect(suiteSure('/\\exemple.test')).toBe('/mon-espace');
+    expect(suiteSure('/%2f%2fexemple.test')).toBe('/mon-espace');
     expect(suiteSure('')).toBe('/mon-espace');
   });
 

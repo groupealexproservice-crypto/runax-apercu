@@ -5,8 +5,9 @@ service, crée un compte chez un fournisseur, touche au DNS, migre des données 
 dans `main` demande l'accord écrit de RUNAX : elle est marquée **(accord écrit)**._
 
 La liste suit l'ordre dans lequel les choses dépendent les unes des autres. Elle renvoie aux documents qui donnent le
-détail au lieu de le répéter. Le domaine `runax.ca` et la boutique Shopify actuelle ne sont pas concernés et ne doivent
-pas être modifiés sans accord écrit.
+détail au lieu de le répéter. Le fondateur a demandé que `runax.ca` serve cette plateforme, sans laisser la boutique
+Shopify sur ce domaine. Ce changement n’est pas fait : voir `docs/mise-en-ligne-runax-ca.md`. Le DNS et la boutique
+ne se modifient pas sans la personne autorisée.
 
 ## En bref
 
@@ -254,5 +255,5 @@ Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit êt
 | Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte) | à décider : cas rare, l'avis part dès le changement |
 | Page Athlète et coach en anglais                                                                                                                              | la validation du palmarès (points 1.7 et 1.8)       |
 | Secret du second facteur gardé tel quel dans la base : le chiffrer avec une clé gardée hors de la base (`lib/serveur/second-facteur.ts`)                      | l'ouverture des comptes                             |
-| Appels à Stripe sans délai maximal (`lib/serveur/stripe-http.ts`) ; taxes calculées par le site pour le Québec seulement, à confier ou non à Stripe Checkout  | l'activation du paiement                            |
+| Taxes calculées par le site pour le Québec seulement, à confier ou non à Stripe Checkout. Le délai d’appel Stripe est de 10 s ; le paiement reste coupé.      | l'activation du paiement                            |
 | Durée de conservation des messages et programmes d'un suivi terminé                                                                                           | la décision du point 1.5                            |
