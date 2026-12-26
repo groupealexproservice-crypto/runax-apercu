@@ -43,6 +43,8 @@ npm run preprod:retour -- --commit <empreinte>
 
 La commande n’exécute aucun déploiement. Elle rappelle l’ordre : arrêter l’application, restaurer la copie d’avant migration si le schéma a changé, redéployer l’ancien commit **sur la préproduction seulement**, vérifier `/api/sante`.
 
+Le job GitHub `docker-preprod` lance ce rappel à blanc, puis relit `/api/sante`. Aucun hébergeur n’est visé.
+
 Si le schéma n’a pas changé, redéployer l’ancien commit suffit. Une migration ne se défait pas.
 
 ## Ce qui n’existe pas

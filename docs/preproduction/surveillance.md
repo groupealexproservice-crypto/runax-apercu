@@ -16,4 +16,5 @@ Rien n’est planifié chez un hébergeur : aucun hébergeur de préproduction n
 
 - `/api/sante` existe déjà.
 - Le healthcheck compose est écrit, non exécuté ici : Docker absent.
+- Le job GitHub `docker-preprod` prévoit `sauvegarde:controler` après la copie. Cette étape n’a pas encore été lue comme terminée.
 - Aucune alerte réelle n’est envoyée : les courriels restent en mode console hors production.

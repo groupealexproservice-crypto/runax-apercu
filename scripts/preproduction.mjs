@@ -98,6 +98,12 @@ function verifier() {
   if (!workflow.includes('preprod:sauvegarder') || !workflow.includes('runax_preprod_restore')) {
     erreurs.push('Le workflow de préproduction doit sauvegarder puis restaurer vers une base vierge.');
   }
+  if (!workflow.includes('sauvegarde:controler')) {
+    erreurs.push('Le workflow de préproduction doit contrôler la fraîcheur de la sauvegarde.');
+  }
+  if (!workflow.includes('preprod:retour')) {
+    erreurs.push('Le workflow de préproduction doit rappeler le retour arrière, sans déploiement.');
+  }
   const image = readFileSync(join(racine, 'infra/preproduction/Dockerfile'), 'utf8');
   if (!image.includes('postgresql-client-16')) {
     erreurs.push('L’image de préproduction doit installer postgresql-client-16 pour les sauvegardes.');
