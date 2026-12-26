@@ -73,12 +73,12 @@ export function assemblerIntelligence(entree: {
   sorties: readonly SortieIntelligence[];
   accordRecuperation: boolean;
   bilans: readonly BilanIndex[];
-  distanceCibleM: number;
+  distanceCibleM: number | null;
   discipline: string | null;
   objectif: string | null;
   versionProfil: number | null;
   tests: readonly { protocole: string; date: string; distanceM: number; dureeS: number; valideHumain: boolean }[];
-  seancesManquees: number;
+  seancesManquees: number | null;
 }): InstantaneIntelligence {
   const stravaExclues = entree.sorties.filter((s) => !usageIaAutorise(s.origine)).length;
   const autorisees = entree.sorties.filter((s) => usageIaAutorise(s.origine));
@@ -96,7 +96,7 @@ export function assemblerIntelligence(entree: {
   const derniere = [...retenues].sort((a, b) => b.date.localeCompare(a.date) || b.distanceM - a.distanceM)[0] ?? null;
   const joursJournal = dates[0] === undefined ? 0 : (joursEntre(dates[0], entree.aujourdhui) ?? 0) + 1;
   const dernierJour = dates.at(-1);
-  const joursSansSeance = dernierJour === undefined ? 0 : (joursEntre(dernierJour, entree.aujourdhui) ?? 0);
+  const joursSansSeance = dernierJour === undefined ? null : joursEntre(dernierJour, entree.aujourdhui);
   const bilans = entree.accordRecuperation ? bilansUtiles(entree.bilans, entree.aujourdhui) : [];
   const fatigue = entree.accordRecuperation
     ? ([...bilans].sort((a, b) => b.date.localeCompare(a.date))[0]?.fatigue ?? null)

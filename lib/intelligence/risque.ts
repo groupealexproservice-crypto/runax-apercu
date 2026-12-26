@@ -30,7 +30,7 @@ export interface EntreeSignaux {
   fatigueDeclaree: number | null;
   joursJournal: number;
   acwr: number | null;
-  joursSansSeance: number;
+  joursSansSeance: number | null;
   monotonie: number | null;
 }
 
@@ -57,7 +57,9 @@ export function signauxPrudents(entree: EntreeSignaux): SignalPrudent[] {
   if (entree.seancesRpeEleve >= 2) signaux.push(signal('rpe-eleve'));
   if (entree.fatigueDeclaree !== null && entree.fatigueDeclaree >= 4) signaux.push(signal('fatigue-declaree'));
   if (entree.acwr !== null && entree.acwr > ACWR_ELEVE) signaux.push(signal('acwr-eleve'));
-  if (entree.joursSansSeance >= 10) signaux.push(signal('reprise-apres-interruption'));
+  if (entree.joursSansSeance !== null && entree.joursSansSeance >= 10) {
+    signaux.push(signal('reprise-apres-interruption'));
+  }
   if (entree.monotonie !== null && entree.monotonie >= MONOTONIE_ELEVEE) signaux.push(signal('monotonie-elevee'));
   return signaux;
 }

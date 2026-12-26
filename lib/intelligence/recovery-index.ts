@@ -17,7 +17,7 @@ export interface BilanIndex {
 }
 
 export interface IndiceRecuperation {
-  version: 3;
+  version: 4;
   valeur: number | null;
   confiance: 'insuffisante' | 'moyenne' | 'elevee';
   reference: 'personnelle' | 'aucune';
@@ -41,7 +41,7 @@ function qualiteValide(valeur: number | null): valeur is number {
 
 function vide(facteurs: string[]): IndiceRecuperation {
   return {
-    version: 3,
+    version: 4,
     valeur: null,
     confiance: 'insuffisante',
     reference: 'aucune',
@@ -83,11 +83,8 @@ export function indiceRecuperation(entree: {
   const sommeil = sommeilValide(dernier.sommeilMin) ? dernier.sommeilMin : null;
   const qualite = qualiteValide(dernier.qualiteSommeil) ? dernier.qualiteSommeil : null;
 
-  if (fatigue === null && sommeil === null && qualite === null) {
-    return vide(['donnees-recuperation-partielles']);
-  }
   if (fatigue === null || sommeil === null || qualite === null) {
-    facteurs.push('donnees-recuperation-partielles');
+    return vide(['donnees-recuperation-partielles']);
   }
 
   if (fatigue !== null) {
@@ -132,7 +129,7 @@ export function indiceRecuperation(entree: {
 
   const valeur = Math.max(0, Math.min(100, Math.round(points)));
   return {
-    version: 3,
+    version: 4,
     valeur,
     confiance: historiques.length >= 5 ? 'elevee' : historiques.length >= 2 ? 'moyenne' : 'insuffisante',
     reference: historiques.length > 0 ? 'personnelle' : 'aucune',

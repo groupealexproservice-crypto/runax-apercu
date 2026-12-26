@@ -14,6 +14,14 @@ export const CATALOGUE_FACTEURS = {
     fr: 'Moins de trois séances de course autorisées sur 28 jours. Le score reste vide.',
     en: 'Fewer than three authorized runs over 28 days. The score stays empty.',
   },
+  'donnees-score-partielles': {
+    fr: 'Une composante du score manque (RPE, volume d’avant ou charge d’avant). Le score reste vide.',
+    en: 'A score component is missing (RPE, previous volume or previous load). The score stays empty.',
+  },
+  'cible-absente': {
+    fr: 'Aucune distance cible n’est enregistrée. L’estimation reste vide.',
+    en: 'No target distance is recorded. The estimate stays empty.',
+  },
   'regularite-partielle': {
     fr: 'La régularité compte les séances de course des 28 derniers jours, avec un plafond de 12.',
     en: 'Consistency counts runs over the last 28 days, capped at 12.',

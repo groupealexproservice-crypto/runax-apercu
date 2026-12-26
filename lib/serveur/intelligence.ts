@@ -48,7 +48,7 @@ export async function lireIntelligenceDe(usagerId: string, options?: OptionsStoc
       })),
       accordRecuperation: accord,
       bilans,
-      distanceCibleM: course?.distanceM ?? 10_000,
+      distanceCibleM: course?.distanceM ?? null,
       discipline: profil?.discipline ?? null,
       objectif: profil?.objectif ?? null,
       versionProfil: profil?.version ?? null,
@@ -59,7 +59,7 @@ export async function lireIntelligenceDe(usagerId: string, options?: OptionsStoc
         dureeS: t.dureeS,
         valideHumain: t.valideHumain,
       })),
-      seancesManquees: 0,
+      seancesManquees: null,
     });
   });
 }

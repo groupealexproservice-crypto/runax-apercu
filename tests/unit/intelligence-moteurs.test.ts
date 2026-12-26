@@ -129,7 +129,7 @@ describe('score de progression version 2', () => {
     expect(Object.values(PONDERATION_SCORE).reduce((t, n) => t + n, 0)).toBeCloseTo(1);
     const vide = scorePerformance([seance('2026-12-20', 5000)], JOUR);
     expect(vide.valeur).toBeNull();
-    expect(vide.version).toBe(2);
+    expect(vide.version).toBe(3);
     expect(vide.diagnostic).toBe(false);
     expect(vide.facteurs).toContain('journal-insuffisant');
   });
@@ -348,7 +348,7 @@ describe('adaptation, prédiction, risque, athlète et hub', () => {
       fatigueDeclaree: null,
       joursSansSeance: Number.NaN,
     });
-    expect(aucune.code).toBe('aucune');
+    expect(aucune.code).toBe('indisponible');
     expect(aucune.appliquee).toBe(false);
     expect(aucune.texteEn.length).toBeGreaterThan(10);
   });
@@ -520,7 +520,7 @@ describe('moteur d’intelligence et coach', () => {
     expect(vide.prediction.estimeS).toBeNull();
     expect(vide.derniere).toBeNull();
     expect(vide.recuperation.valeur).toBeNull();
-    expect(vide.adaptation.code).toBe('aucune');
+    expect(vide.adaptation.code).toBe('indisponible');
   });
 
   it('répond en français et en anglais, refuse un diagnostic et ignore un fournisseur externe', () => {
@@ -538,7 +538,7 @@ describe('moteur d’intelligence et coach', () => {
     expect(repondreCoach('volume', instantane, 'en').texte).toMatch(/Strava/);
     expect(repondreCoach('dernière sortie', instantaneDe([]), 'fr').texte).toMatch(/Aucune sortie/);
     expect(repondreCoach('last run', instantane, 'en').texte).toMatch(/Last authorized/);
-    expect(repondreCoach('prediction', instantaneDe([]), 'en').texte).toMatch(/Not enough/);
+    expect(repondreCoach('prediction', instantaneDe([]), 'en').texte).toMatch(/unavailable/);
     expect(repondreCoach('chrono 10 km', instantane, 'fr').texte).toMatch(/Estimation/);
     expect(repondreCoach('récupération', instantane, 'fr').texte).toMatch(/n’est pas calculé/);
     const avecRecup = instantaneDe([seance('2026-12-24', 10_000)], {
@@ -546,14 +546,14 @@ describe('moteur d’intelligence et coach', () => {
       bilans: [{ date: JOUR, fatigue: 2, sommeilMin: 450, qualiteSommeil: 4 }],
     });
     expect(repondreCoach('recovery', avecRecup, 'en').texte).toMatch(/recovery index/i);
-    expect(repondreCoach('score', instantaneDe([]), 'fr').texte).toMatch(/trois séances/);
+    expect(repondreCoach('score', instantaneDe([]), 'fr').texte).toMatch(/indisponible/);
     expect(
       repondreCoach(
         'score',
         instantaneDe([seance('2026-12-20', 8000), seance('2026-12-22', 8000), seance('2026-12-24', 8000)]),
         'en',
       ).texte,
-    ).toMatch(/progress score/i);
+    ).toMatch(/unavailable|progress score/i);
     expect(repondreCoach('risque', instantaneDe([]), 'fr').texte.length).toBeGreaterThan(10);
     const calme = instantaneDe(
       Array.from({ length: 8 }, (_, i) => seance(`2026-11-${String(20 + (i % 8)).padStart(2, '0')}`, 8000)),
@@ -565,7 +565,7 @@ describe('moteur d’intelligence et coach', () => {
     expect(fournisseurCoach({}).externeDemande).toBe(false);
     expect(repondreCoach('volume', instantaneDe([seance('2026-12-24', 5000)]), 'en').texte).toMatch(/1 session/);
     expect(repondreCoach('last run', instantaneDe([]), 'en').texte).toMatch(/No authorized run/);
-    expect(repondreCoach('score', instantane, 'fr').texte).toMatch(/trois séances|Score de progression/);
+    expect(repondreCoach('score', instantane, 'fr').texte).toMatch(/indisponible|Score de progression/);
     expect(repondreCoach('risque', { ...instantane, signaux: [] }, 'fr').texte).toMatch(/Aucun signal/);
     expect(repondreCoach('plan', instantane, 'fr').texte).toBe(instantane.adaptation.texte);
     expect(repondreCoach('bonjour', instantane, 'fr').texte).toMatch(/Je peux parler/);
@@ -593,7 +593,7 @@ describe('branches restantes des moteurs', () => {
     const hub = lireHub([{ origine: 'saisie', doublonDe: null }]);
     expect(hub.metres).toBeNull();
     expect(hub.dureeS).toBeNull();
-    expect(versionsDepuisIndex.intelligence).toBe(3);
+    expect(versionsDepuisIndex.intelligence).toBe(4);
     expect(assemblerDepuisIndex).toBe(assemblerIntelligence);
   });
 
@@ -617,8 +617,9 @@ describe('branches restantes des moteurs', () => {
     ];
     const scoreCourt = scorePerformance(courtes, JOUR);
     expect(scoreCourt.composantes.performance).toBe(0.3);
-    expect(scoreCourt.composantes.qualite).toBeCloseTo(1 / 3);
-    expect(scoreCourt.composantes.progression).toBe(0.6);
+    expect(scoreCourt.composantes.qualite).toBeNull();
+    expect(scoreCourt.composantes.progression).toBeNull();
+    expect(scoreCourt.valeur).toBeNull();
 
     const sansDuree = [
       { date: '2026-12-20', distanceM: 5000, rpe: 5, doublonDe: null, sport: 'course' },
@@ -653,8 +654,8 @@ describe('branches restantes des moteurs', () => {
       chargeRecente: null,
       chargePrecedente: null,
     });
+    expect(mixte.valeur).toBeNull();
     expect(mixte.facteurs).toContain('donnees-recuperation-partielles');
-    expect(mixte.facteurs).toContain('fatigue-dans-la-reference');
 
     expect(allureSKm(0, 100)).toBeNull();
     expect(effortPredictionValide({ distanceM: 5000, dureeS: 1500, date: JOUR, sport: 'marche' }, JOUR)).toBe(false);
@@ -681,7 +682,7 @@ describe('branches restantes des moteurs', () => {
       discipline: null,
       objectif: null,
       versionProfil: null,
-      seances: [{ date: JOUR, distanceM: 5000, doublonDe: null }],
+      seances: [{ date: JOUR, distanceM: 5000, doublonDe: null, sport: 'course' }],
       tests: [
         { protocole: '5km', date: JOUR, distanceM: 0, dureeS: 1200, valideHumain: true },
         { protocole: 'b', date: '2026-12-20', distanceM: 5000, dureeS: 1500, valideHumain: true },
@@ -739,7 +740,7 @@ describe('revue : données manquantes, bilans futurs et monotonie', () => {
       chargePrecedente: null,
     });
     expect(indice.valeur).toBeNull();
-    expect(indice.version).toBe(3);
+    expect(indice.version).toBe(4);
     expect(indice.facteurs).toEqual(['donnees-recuperation-partielles']);
   });
 
@@ -784,5 +785,101 @@ describe('revue : données manquantes, bilans futurs et monotonie', () => {
     expect(hub.metres).toBe(5000);
     expect(hub.dureeS).toBeNull();
     expect(hub.version).toBe(3);
+  });
+});
+
+describe('données absentes jamais remplacées par un nombre inventé', () => {
+  it('laisse l’indice vide si le bilan est partiel', () => {
+    const sommeilSeul = indiceRecuperation({
+      accord: true,
+      bilans: [{ date: JOUR, fatigue: null, sommeilMin: 450, qualiteSommeil: null }],
+      aujourdhui: JOUR,
+      chargeRecente: null,
+      chargePrecedente: null,
+    });
+    const fatigueSeule = indiceRecuperation({
+      accord: true,
+      bilans: [{ date: JOUR, fatigue: 2, sommeilMin: null, qualiteSommeil: null }],
+      aujourdhui: JOUR,
+      chargeRecente: null,
+      chargePrecedente: null,
+    });
+    const sommeilCourt = indiceRecuperation({
+      accord: true,
+      bilans: [{ date: JOUR, fatigue: null, sommeilMin: 300, qualiteSommeil: null }],
+      aujourdhui: JOUR,
+      chargeRecente: null,
+      chargePrecedente: null,
+    });
+    expect(sommeilSeul.valeur).toBeNull();
+    expect(fatigueSeule.valeur).toBeNull();
+    expect(sommeilCourt.valeur).toBeNull();
+  });
+
+  it('laisse qualité, progression et tolérance vides si RPE ou charge d’avant manquent', () => {
+    const sansRpe = scorePerformance(
+      [
+        seance('2026-12-20', 5000, { rpe: null }),
+        seance('2026-12-22', 5000, { rpe: null }),
+        seance('2026-12-24', 5000, { rpe: null }),
+      ],
+      JOUR,
+    );
+    expect(sansRpe.composantes.qualite).toBeNull();
+    expect(sansRpe.composantes.tolerance).toBeNull();
+    expect(sansRpe.composantes.progression).toBeNull();
+    expect(sansRpe.valeur).toBeNull();
+  });
+
+  it('ne traite pas un NaN de séances manquées ou de jours sans séance comme zéro', () => {
+    expect(
+      proposerAdaptation({
+        seancesManquees: Number.NaN,
+        chargeRecente: 10,
+        chargePrecedente: 10,
+        fatigueDeclaree: null,
+        joursSansSeance: 1,
+      }).code,
+    ).toBe('indisponible');
+    expect(
+      proposerAdaptation({
+        seancesManquees: 0,
+        chargeRecente: 10,
+        chargePrecedente: 10,
+        fatigueDeclaree: null,
+        joursSansSeance: Number.NaN,
+      }).code,
+    ).toBe('indisponible');
+    expect(
+      proposerAdaptation({
+        seancesManquees: null,
+        chargeRecente: 10,
+        chargePrecedente: 10,
+        fatigueDeclaree: null,
+        joursSansSeance: 1,
+      }).code,
+    ).toBe('indisponible');
+  });
+
+  it('refuse une confiance élevée si les jours sans séance sont inconnus', () => {
+    const prediction = predireCourseIntelligence({ distanceM: 10_000, dureeS: 2400, date: '2026-12-21' }, 10_000, JOUR);
+    expect(prediction.estimeS).toBe(2400);
+    expect(prediction.confiance).not.toBe('elevee');
+    expect(
+      predireCourseIntelligence({ distanceM: 10_000, dureeS: 2400, date: '2026-12-21' }, null, JOUR).estimeS,
+    ).toBeNull();
+  });
+
+  it('n’assimile pas un sport absent à une course dans l’athlète numérique', () => {
+    const athlete = assemblerAthleteNumerique({
+      aujourdhui: JOUR,
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      seances: [{ date: JOUR, distanceM: 5000, dureeS: 1500, doublonDe: null }],
+      tests: [],
+    });
+    expect(athlete.seancesJournal).toBe(0);
+    expect(athlete.metresConnus).toBe(0);
   });
 });
