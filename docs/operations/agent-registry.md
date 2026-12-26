@@ -44,15 +44,15 @@ Contrôle de 16 h 13 HNE. Le pôle E ne fait pas leur travail et n’écrit pas 
 | ------------------------------------------ | ------------------------------------------ | ----------- |
 | `cursor/pole-a-moteurs-science`            | `cc5dd6979db66492897195e48b6967f41feb634e` | 15 h 54 HNE |
 | `cursor/pole-d-qualite-securite-perf-d2c6` | `64e756e87f1815d4510973617da0638247a07c86` | 15 h 54 HNE |
-| `cursor/benex-pole-c-infra-ce58`           | `fcbb8ee34e08`                             | 16 h 16 HNE |
+| `cursor/benex-pole-c-infra-ce58`           | `d3524263567f`                             | 16 h 23 HNE |
 | `cursor/benex-pole-b-produit-c4ab`         | `8254904fb318`                             | 16 h 16 HNE |
-| `feature/benex-revue-moteurs`              | `bdbe6eacf0bf`                             | 16 h 13 HNE |
+| `feature/benex-revue-moteurs`              | `decd190fb259`                             | 16 h 23 HNE |
 | `feature/benex-revue-securite`             | `6c447b274076`                             | 16 h 13 HNE |
 | `feature/grok-super-lab-a`                 | `150133d054b0`                             | 16 h 16 HNE |
-| `codex/benex-coaching-35`                  | `9b26b75ecc21`                             | 16 h 16 HNE |
-| `codex/benex-donnees-absentes`             | `d7f1c46b9cec`                             | 16 h 16 HNE |
-| `codex/benex-parcours-espaces`             | `27f6b0de0003`                             | 16 h 16 HNE |
-| `codex/benex-specifications-scientifiques` | `3bed0316f198`                             | 16 h 16 HNE |
+| `codex/benex-coaching-35`                  | `9b26b75ecc21`                             | 16 h 23 HNE |
+| `codex/benex-donnees-absentes`             | `f7bc620ce219`                             | 16 h 23 HNE |
+| `codex/benex-parcours-espaces`             | `27f6b0de0003`                             | 16 h 23 HNE |
+| `codex/benex-specifications-scientifiques` | `3bed0316f198`                             | 16 h 23 HNE |
 
 ## Sessions inactives observées
 

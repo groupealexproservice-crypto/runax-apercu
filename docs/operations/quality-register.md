@@ -55,6 +55,13 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE
 | PR nº 29, tête `fcbb8ee3` | `postgres`, `parcours`, `qualite`            | queued                        | 16 h 16 HNE ; aucun échec lu        |
 | PR nº 29, tête `fcbb8ee3` | Cursor Approval, Cursor Security             | in_progress                   | 16 h 16 HNE                         |
 | PR nº 34, tête `8254904f` | fusionnabilité                               | `mergeable: false`, `dirty`   | 16 h 18 HNE                         |
+| PR nº 25, tête `e86a7b77` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 20 HNE ; aucun échec lu        |
+| PR nº 25, tête `e86a7b77` | Cursor Approval, Cursor Security             | neutral                       | 16 h 20 HNE ; démarrage refusé      |
+| PR nº 36, tête `f7bc620c` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 23 HNE ; aucun succès lu       |
+| PR nº 33, tête `27f6b0de` | `qualite`, `postgres`                        | queued                        | 16 h 23 HNE                         |
+| PR nº 33, tête `27f6b0de` | `parcours`                                   | in_progress                   | 16 h 23 HNE                         |
+| PR nº 32, tête `9b26b75e` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 23 HNE ; aucun succès lu       |
+| PR nº 35, tête `3bed0316` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 23 HNE ; aucun succès lu       |
 
 Les succès de CI de la PR nº 22 lus sur `ded0c00` portent sur cette tête antérieure. Ils ne sont pas reportés sur `8dfd4228`. La fusionnabilité `true` n’est pas un succès de CI.
 

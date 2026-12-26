@@ -13,6 +13,21 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-26 16 h 23 HNE — Pôle E — relecture de la passation Codex
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`, tête de départ `e86a7b77af07b4eff16ddeef9ddb2d3c2d4d7ac5`
+- Commentaire lu sur la PR nº 25 : passation Codex « ordre 04 / exécution vérifiée », 16 h 22 HNE. Les chiffres de tests locaux cités dans ce commentaire n’ont pas été rejoués par le pôle E. Ils ne sont pas inscrits comme contrôles réussis.
+- Têtes relues, non fusionnées, non écrites :
+  - M1 `codex/benex-donnees-absentes` : `f7bc620ce219`, 16 h 21 HNE, « M1 : formatage, assertion coach explicite et preuve de 2009 tests ». Parent `d7f1c46b`. `bdbe6ea` est ancêtre. PR brouillon nº 36. CI de `f7bc620c` : `qualite`, `postgres` et `parcours` queued. Aucun succès lu.
+  - M2 `codex/benex-parcours-espaces` : encore `27f6b0de0003`. PR brouillon nº 33. CI : `qualite` et `postgres` queued ; `parcours` in_progress. Le commentaire Codex dit que les six tests locaux ont échoué avant assertions, Chromium absent. Non rejoué ici.
+  - M3 `codex/benex-coaching-35` : encore `9b26b75ecc21`. PR brouillon nº 32, base lue `ff5cd74a`. La tête actuelle du pôle C, `d3524263`, n’est pas ancêtre de M3. CI de `9b26b75e` : `qualite`, `postgres` et `parcours` queued.
+  - M4 `codex/benex-specifications-scientifiques` : encore `3bed0316f198`. PR brouillon nº 35, base API `bdbe6ea`. `bdbe6ea` n’est pas ancêtre de M4 ; la base commune lue est `3c615cda`. CI de `3bed0316` : `qualite`, `postgres` et `parcours` queued.
+- Autres têtes lues au même passage, hors écriture du pôle E : `feature/benex-revue-moteurs` à `decd190fb259`, « Inventaire BENEX SCIENTIFIC CORE : deux piles de calcul encore divergentes ». `cursor/benex-pole-c-infra-ce58` à `d3524263567f`, « Contrôle GitHub de la pile compose de préproduction ».
+- CI de la PR nº 25 sur `e86a7b77` à 16 h 20 HNE : `qualite`, `postgres` et `parcours` queued ; Cursor Approval et Cursor Security `neutral`, démarrage refusé. Aucun échec lu. CI non déclarée réussie.
+- Non fait : aucune réconciliation, aucune fusion, aucune écriture sur une branche Codex ou d’un autre pôle. La proposition d’intégration du commentaire n’est pas exécutée.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible. Titulaire toujours non établi.
+
 ### 2026-12-26 16 h 16 HNE — Pôle E — contrôle programmé et reprise
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
