@@ -276,6 +276,18 @@ export async function enregistrerTestLab(
   return ligne;
 }
 
+/** Course visée de l’athlète, lisible par le coach d’un suivi actif. */
+export async function coursePourCoach(
+  coachId: string,
+  athleteId: string,
+  options?: OptionsStockage,
+): Promise<LabCourseStockee | null> {
+  return stockageDe(options).lire(async (d) => {
+    if (!(await coachActif(d, coachId, athleteId))) return null;
+    return (await d.labCourses.trouver({ usagerId: athleteId })) ?? null;
+  });
+}
+
 /** Tests saisis par l’athlète, visibles du coach d’un suivi actif. */
 export async function testsPourCoach(
   coachId: string,

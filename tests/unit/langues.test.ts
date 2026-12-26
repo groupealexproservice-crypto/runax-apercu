@@ -3021,6 +3021,9 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
         'En attente de validation',
         'Validé',
         'Valider ce test',
+        'Course visée par l’athlète',
+        'Aucune course visée enregistrée.',
+        'Les passages affichés sont une estimation à allure constante, pas un chrono promis.',
       ]),
     );
     expect(Object.values(formulaire)).toEqual(

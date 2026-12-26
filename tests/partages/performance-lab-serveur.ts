@@ -21,6 +21,7 @@ import {
   selectionPourCoach,
   supprimerMesureLab,
   corrigerMesureLab,
+  coursePourCoach,
   testsPourCoach,
   validerTestLab,
 } from '@/lib/serveur/performance-lab';
@@ -223,6 +224,19 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
     expect(valide.valideHumain).toBe(true);
     expect(await validerTestLab('coach', 'ana', test.id, le('2026-12-16'))).toMatchObject({ valideHumain: true });
     expect((await testsPourCoach('coach', 'ana', le('2026-12-16')))[0]?.valideHumain).toBe(true);
+  });
+
+  it('le coach d’un suivi actif lit la course visée ; un autre compte ne la voit pas', async () => {
+    await enregistrerCourseLab(
+      'ana',
+      { date: '2026-12-28', distanceM: 10_000, objectifS: 3000, resultatS: null },
+      le('2026-12-20'),
+    );
+    const course = await coursePourCoach('coach', 'ana', le('2026-12-21'));
+    expect(course).toMatchObject({ usagerId: 'ana', distanceM: 10_000, objectifS: 3000 });
+    expect(course?.passages).toMatchObject({ nature: 'estimation' });
+    expect(await coursePourCoach('tiers', 'ana', le('2026-12-21'))).toBeNull();
+    expect(await coursePourCoach('ana', 'ana', le('2026-12-21'))).toBeNull();
   });
 
   it('partage seulement la sélection, et suit correction, export et suppression du compte', async () => {

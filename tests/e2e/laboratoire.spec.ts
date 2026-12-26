@@ -23,6 +23,10 @@ test('le laboratoire enregistre une séance prévue et une course visée, sans i
     await page.getByRole('button', { name: 'Enregistrer la course visée' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Objectif de course enregistré' })).toBeVisible();
     await expect(page.getByText('Objectif : 50:00')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Passages estimés' })).toBeVisible();
+    await expect(page.getByText('Ce sont des estimations, pas un chrono promis.')).toBeVisible();
+    const passages = page.getByRole('region', { name: 'Passages estimés' });
+    await expect(passages.getByRole('row', { name: '10 50:00' })).toBeVisible();
 
     const essai = page.getByRole('region', { name: 'Résultat de test' });
     await essai.getByLabel('Distance du test (km)').fill('10');

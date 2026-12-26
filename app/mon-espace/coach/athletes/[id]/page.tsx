@@ -19,7 +19,7 @@ import { alerteOuverte, libelleAlerte } from '@/lib/domain/pilotage';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
 import { formaterKm } from '@/lib/domain/formats';
 import { formaterTemps } from '@/lib/domain/temps';
-import { dateDuJour, formaterJour } from '@/lib/domain/validation';
+import { dateDuJour, formaterDateLongue, formaterJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -28,7 +28,8 @@ import { espaceCoachPour } from '@/lib/serveur/coaching';
 import { posteDe } from '@/lib/serveur/pilotage';
 import { AvisLabCoach } from '@/components/performance/AvisLabCoach';
 import { TestsLabCoach } from '@/components/performance/TestsLabCoach';
-import { avisLabPourCoach, selectionPourCoach, testsPourCoach } from '@/lib/serveur/performance-lab';
+import { avisLabPourCoach, coursePourCoach, selectionPourCoach, testsPourCoach } from '@/lib/serveur/performance-lab';
+import { lirePassagesStockes } from '@/lib/performance-lab/race';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -63,6 +64,8 @@ export default async function Page({
   const seancesLab = (await selectionPourCoach(usager.id, suivi.athleteId)) ?? [];
   const avisLab = await avisLabPourCoach(usager.id, suivi.athleteId);
   const testsLab = await testsPourCoach(usager.id, suivi.athleteId);
+  const courseLab = await coursePourCoach(usager.id, suivi.athleteId);
+  const passagesCourse = courseLab ? lirePassagesStockes(courseLab.passages) : [];
   const aujourdhui = dateDuJour(new Date());
 
   return (
@@ -124,6 +127,28 @@ export default async function Page({
                 </li>
               ))}
             </ul>
+          )}
+
+          <h2>{t.courseLab}</h2>
+          <p>{t.courseLabLead}</p>
+          {courseLab ? (
+            <>
+              <p>
+                {formaterDateLongue(courseLab.date, langue)} · {formaterKm(courseLab.distanceM, langue)} km
+                {courseLab.objectifS === null ? null : ` · ${formaterTemps(courseLab.objectifS)}`}
+              </p>
+              {passagesCourse.length === 0 ? null : (
+                <ul>
+                  {passagesCourse.map((passage) => (
+                    <li key={passage.km}>
+                      {formaterKm(passage.km * 1000, langue)} km · {formaterTemps(passage.tempsCumule)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : (
+            <p>{t.aucuneCourseLab}</p>
           )}
 
           <TestsLabCoach

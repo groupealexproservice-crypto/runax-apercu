@@ -13,9 +13,11 @@ import { formaterKm } from '@/lib/domain/formats';
 import { DISTANCES_COURSE_LAB } from '@/lib/domain/saisie-lab';
 import { formaterTemps } from '@/lib/domain/temps';
 import { formaterDateLongue } from '@/lib/domain/validation';
+import type { Locale } from '@/lib/i18n/locales';
 import { remplir } from '@/lib/i18n/remplir';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
 import { PROTOCOLES_TEST } from '@/lib/performance-lab/essais';
+import { comparerResultat, lirePassagesStockes } from '@/lib/performance-lab/race';
 
 export interface SortiePartageable {
   id: string;
@@ -35,7 +37,13 @@ export function AtelierLab({
 }: {
   aujourdhui: string;
   prevus: { id: string; date: string; dureeS: number; distanceM: number | null }[];
-  course: { date: string; distanceM: number; objectifS: number | null; resultatS: number | null } | null;
+  course: {
+    date: string;
+    distanceM: number;
+    objectifS: number | null;
+    resultatS: number | null;
+    passages: object | null;
+  } | null;
   tests: {
     id: string;
     date: string;
@@ -187,6 +195,7 @@ export function AtelierLab({
           </button>
           <MessageForm etat={etatCourse} id={`${id}-course-message`} />
         </form>
+        {course ? <PassagesCourse course={course} t={t} langue={langue} /> : null}
       </section>
 
       <section className="panel pile" aria-labelledby={`${id}-test`}>
@@ -293,6 +302,64 @@ export function AtelierLab({
           </form>
         )}
       </section>
+    </div>
+  );
+}
+
+function PassagesCourse({
+  course,
+  t,
+  langue,
+}: {
+  course: {
+    date: string;
+    distanceM: number;
+    objectifS: number | null;
+    resultatS: number | null;
+    passages: object | null;
+  };
+  t: (typeof textesPerformance)['fr']['atelier'];
+  langue: Locale;
+}) {
+  const passages = lirePassagesStockes(course.passages);
+  const comparaison = comparerResultat(course);
+  const legende = useId();
+  return (
+    <div className="pile">
+      <h4 id={legende}>{t.passagesTitre}</h4>
+      <p>{t.passagesLead}</p>
+      {comparaison.deltaS === null ? null : (
+        <p>
+          {comparaison.deltaS === 0
+            ? t.resultatEgal
+            : comparaison.deltaS > 0
+              ? remplir(t.resultatPlusLent, { delta: formaterTemps(comparaison.deltaS) })
+              : remplir(t.resultatPlusRapide, { delta: formaterTemps(-comparaison.deltaS) })}
+        </p>
+      )}
+      {passages.length === 0 ? (
+        <p>{t.sansPassages}</p>
+      ) : (
+        <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={legende}>
+          <table className="table table--dates">
+            <caption className="visually-hidden">{t.passagesTitre}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t.passagesKm}</th>
+                <th scope="col">{t.passagesTemps}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {passages.map((passage) => (
+                <tr key={passage.km}>
+                  <th scope="row">{formaterKm(passage.km * 1000, langue)}</th>
+                  <td>{formaterTemps(passage.tempsCumule)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

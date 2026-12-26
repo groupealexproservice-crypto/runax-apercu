@@ -78,6 +78,7 @@ vi.mock('@/lib/serveur/performance-lab', () => ({
     { id: 'sortie-lab', date: '2026-06-10', metres: 10_000, dureeS: 2400 },
   ]),
   avisLabPourCoach: serveur('avisLab', () => []),
+  coursePourCoach: serveur('courseLab', () => null),
   testsPourCoach: serveur('testsLab', () => [
     {
       id: 'test-lab',
@@ -1003,6 +1004,7 @@ describe('espace coach, dans chaque langue', () => {
           'Alertes à examiner',
           'Proposer un écart d’allure',
           'Séances partagées pour le laboratoire',
+          'Course visée par l’athlète',
           'Tests saisis par l’athlète',
           'Avis du laboratoire',
           'Nouveau programme',
@@ -1025,6 +1027,7 @@ describe('espace coach, dans chaque langue', () => {
           'Alerts to review',
           'Suggest a pace change',
           'Sessions shared for the lab',
+          'Race targeted by the athlete',
           'Tests entered by the athlete',
           'Lab note',
           'New program',
@@ -1065,14 +1068,17 @@ describe('espace coach, dans chaque langue', () => {
     expect(textes(await rendre('en', ouvrir()))).toContain('No alerts to review');
     expect(textes(await rendre('fr', ouvrir()))).toContain('Valider ce test');
     expect(textes(await rendre('en', ouvrir()))).toContain('Validate this test');
+    expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune course visée enregistrée.');
+    expect(textes(await rendre('en', ouvrir()))).toContain('No target race saved.');
     // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
-    expect(etat.appels.slice(-6)).toEqual([
+    expect(etat.appels.slice(-7)).toEqual([
       ['espace', 'compte-test', 'affectation-test'],
       ['poste', 'compte-athlete'],
       ['plans', 'compte-test', 'affectation-test'],
       ['selectionLab', 'compte-test', 'compte-athlete'],
       ['avisLab', 'compte-test', 'compte-athlete'],
       ['testsLab', 'compte-test', 'compte-athlete'],
+      ['courseLab', 'compte-test', 'compte-athlete'],
     ]);
   });
 

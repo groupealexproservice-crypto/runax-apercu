@@ -55,6 +55,23 @@ export interface ComparaisonCourse {
   natureResultat: NatureTemps | null;
 }
 
+/** Relit les passages stockés. Une forme inattendue est ignorée : rien n’est inventé. */
+export function lirePassagesStockes(brut: object | null): PassageCalcule[] {
+  if (!brut || typeof brut !== 'object') return [];
+  const items = (brut as { items?: unknown }).items;
+  if (!Array.isArray(items)) return [];
+  const lus: PassageCalcule[] = [];
+  for (const item of items) {
+    if (!item || typeof item !== 'object') continue;
+    const km = (item as { km?: unknown }).km;
+    const tempsCumule = (item as { tempsCumule?: unknown }).tempsCumule;
+    if (typeof km !== 'number' || typeof tempsCumule !== 'number') continue;
+    if (!Number.isFinite(km) || !Number.isFinite(tempsCumule) || km <= 0 || tempsCumule <= 0) continue;
+    lus.push({ km, tempsCumule: arrondirSecondes(tempsCumule), nature: 'estimation' });
+  }
+  return lus;
+}
+
 export function comparerResultat(course: CourseLab): ComparaisonCourse {
   const resultatS = course.resultatS;
   const objectifS = course.objectifS;

@@ -156,6 +156,15 @@ interface TextesPerformance {
     /** Marque « {temps} ». */
     courseObjectif: string;
     courseResultat: string;
+    passagesTitre: string;
+    passagesLead: string;
+    passagesKm: string;
+    passagesTemps: string;
+    sansPassages: string;
+    /** Marque « {delta} ». */
+    resultatPlusLent: string;
+    resultatPlusRapide: string;
+    resultatEgal: string;
     testTitre: string;
     protocole: string;
     dureeTest: string;
@@ -330,6 +339,14 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       ligneCourse: '{date} · {km} km',
       courseObjectif: 'Objectif : {temps}',
       courseResultat: 'Résultat saisi : {temps}',
+      passagesTitre: 'Passages estimés',
+      passagesLead: 'Passages à allure constante pour l’objectif. Ce sont des estimations, pas un chrono promis.',
+      passagesKm: 'Kilomètre',
+      passagesTemps: 'Temps cumulé',
+      sansPassages: 'Ajoutez un objectif de temps pour voir les passages estimés.',
+      resultatPlusLent: 'Le résultat saisi est {delta} plus lent que l’objectif.',
+      resultatPlusRapide: 'Le résultat saisi est {delta} plus rapide que l’objectif.',
+      resultatEgal: 'Le résultat saisi est égal à l’objectif.',
       testTitre: 'Résultat de test',
       protocole: 'Protocole',
       dureeTest: 'Durée du test',
@@ -506,6 +523,14 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       ligneCourse: '{date} · {km} km',
       courseObjectif: 'Goal: {temps}',
       courseResultat: 'Logged result: {temps}',
+      passagesTitre: 'Estimated splits',
+      passagesLead: 'Constant-pace splits for the goal. These are estimates, not a promised time.',
+      passagesKm: 'Kilometre',
+      passagesTemps: 'Cumulative time',
+      sansPassages: 'Add a goal time to see estimated splits.',
+      resultatPlusLent: 'The logged result is {delta} slower than the goal.',
+      resultatPlusRapide: 'The logged result is {delta} faster than the goal.',
+      resultatEgal: 'The logged result matches the goal.',
       testTitre: 'Test result',
       protocole: 'Protocol',
       dureeTest: 'Test duration',

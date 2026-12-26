@@ -78,6 +78,9 @@ interface TextesEspaceCoach {
     testEnAttente: string;
     testValide: string;
     validerTest: string;
+    courseLab: string;
+    aucuneCourseLab: string;
+    courseLabLead: string;
   };
   avisLab: {
     titre: string;
@@ -152,6 +155,9 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       testEnAttente: 'En attente de validation',
       testValide: 'Validé',
       validerTest: 'Valider ce test',
+      courseLab: 'Course visée par l’athlète',
+      aucuneCourseLab: 'Aucune course visée enregistrée.',
+      courseLabLead: 'Les passages affichés sont une estimation à allure constante, pas un chrono promis.',
     },
     avisLab: {
       titre: 'Avis du laboratoire',
@@ -230,6 +236,9 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       testEnAttente: 'Waiting for validation',
       testValide: 'Validated',
       validerTest: 'Validate this test',
+      courseLab: 'Race targeted by the athlete',
+      aucuneCourseLab: 'No target race saved.',
+      courseLabLead: 'The splits shown are a constant-pace estimate, not a promised time.',
     },
     avisLab: {
       titre: 'Lab note',
