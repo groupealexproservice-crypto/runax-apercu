@@ -14,7 +14,7 @@
 | Stripe  | `STRIPE_PAYMENTS_ENABLED` faux ; clés absentes                                                                    | Aucune carte. Délai d’appel 10 s si le paiement ouvrait un jour.                        |
 | Shopify | Produit `benex-coaching-humain-personnalise` en `DRAFT`, variante « Mensuelle » à 35.00, `sellingPlanGroups` vide | Checkout fermé. Même publié, sans plan de vente, ce serait un achat, pas un abonnement. |
 
-Le checkout (`lib/domain/checkout-shopify.ts`) n’ouvre le panier que si le drapeau, la publication, **et** `SHOPIFY_PLAN_MENSUEL_VERIFIE` sont vrais. Ce dernier drapeau reste faux : aucun plan mensuel n’a été vérifié.
+Le checkout (`lib/domain/checkout-shopify.ts`) reste fermé, même quand tous les réglages préparatoires sont renseignés. Les drapeaux ne démontrent pas l’existence d’un abonnement récurrent : le lien de panier de variante sans plan a été retiré. Aucun plan mensuel n’a été vérifié. Une implémentation séparée et autorisée est nécessaire pour ouvrir le canal.
 
 ## Clients et facturation
 
@@ -24,7 +24,7 @@ Le brouillon de facture est décrit dans `docs/preproduction/facturation.md`. Il
 - Administration `/administration/abonnements` : pseudo, statut, offre, canaux fermés ; aucun numéro de carte
 - Portail Stripe : branché dans le code, injoignable tant que le paiement est coupé
 - Webhook Stripe : 404 tant que le paiement est coupé
-- Webhook Shopify : 404 tant que le checkout est fermé ; même ouvert, il n’active pas le coaching
+- Webhook Shopify : 404 dans cette version, même pour un avis signé ; il n’active pas le coaching
 
 ## Ce qui n’est pas fait
 

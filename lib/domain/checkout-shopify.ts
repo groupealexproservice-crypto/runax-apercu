@@ -1,7 +1,7 @@
 /**
  * Checkout Shopify du coaching humain. Aucun appel réseau.
- * Tant que le produit reste en brouillon, que le plan mensuel n’est pas vérifié, ou que le drapeau est faux,
- * aucun lien de paiement n’est rendu. Le prix reste celui de lib/domain/taxes.ts.
+ * Cette version n’autorise aucun achat, même avec tous les réglages présents.
+ * Le prix reste celui de lib/domain/taxes.ts. La future ouverture exige une implémentation distincte.
  */
 
 import { PRIX_ABONNEMENT_HT_CENTS } from './taxes';
@@ -15,9 +15,15 @@ export const VARIANTE_COACHING_SHOPIFY = '48496758489177';
 export const DOMAINE_TECHNIQUE_SHOPIFY = 'ukgst1-rr.myshopify.com';
 
 export interface CheckoutShopify {
-  ouvert: boolean;
-  url: string | null;
-  raison: 'coupe' | 'domaine-manquant' | 'variante-manquante' | 'produit-brouillon' | 'plan-mensuel-manquant' | 'pret';
+  ouvert: false;
+  url: null;
+  raison:
+    | 'coupe'
+    | 'domaine-manquant'
+    | 'variante-manquante'
+    | 'produit-brouillon'
+    | 'plan-mensuel-manquant'
+    | 'activation-interdite';
 }
 
 function texte(env: Env, nom: string): string {
@@ -38,9 +44,10 @@ export function varianteShopifyValide(variante: string): boolean {
 }
 
 /**
- * Adresse du panier Shopify. Null si le checkout ne doit pas s’ouvrir.
- * Le produit lu le 26 décembre 2026 est en brouillon, sans plan de vente : SHOPIFY_PRODUIT_PUBLIE et
- * SHOPIFY_PLAN_MENSUEL_VERIFIE doivent rester faux. Un panier au prix du coaching, sans plan mensuel, n’est pas un abonnement.
+ * Diagnostic des réglages préparatoires, sans créer d’adresse de paiement.
+ * Un booléen de vérification ne transporte pas de plan de vente, et un panier de variante
+ * sans plan ne constitue pas un abonnement récurrent. Même complet, le réglage n'autorise
+ * ni achat ni droit d’accès : une évolution distincte, autorisée et testée, est nécessaire.
  */
 export function checkoutShopify(env: Env): CheckoutShopify {
   if (!drapeau(env, 'SHOPIFY_CHECKOUT_ENABLED')) {
@@ -61,13 +68,13 @@ export function checkoutShopify(env: Env): CheckoutShopify {
     return { ouvert: false, url: null, raison: 'variante-manquante' };
   }
   return {
-    ouvert: true,
-    url: `https://${domaine}/cart/${variante}:1`,
-    raison: 'pret',
+    ouvert: false,
+    url: null,
+    raison: 'activation-interdite',
   };
 }
 
-/** Noms des réglages qui empêchent d’ouvrir le checkout alors que le drapeau est vrai. */
+/** Noms des réglages préparatoires manquants. Une liste vide ne signifie pas que le checkout est ouvert. */
 export function reglagesCheckoutShopifyManquants(env: Env): string[] {
   if (!drapeau(env, 'SHOPIFY_CHECKOUT_ENABLED')) return [];
   const manquants: string[] = [];
