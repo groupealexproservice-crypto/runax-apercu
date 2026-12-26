@@ -14,6 +14,7 @@ interface TextesIntelligence {
   scoreVide: string;
   scoreValeur: string;
   scoreComposantes: string;
+  scoreComposanteAbsente: string;
   recuperationTitre: string;
   recuperationVide: string;
   recuperationValeur: string;
@@ -61,6 +62,7 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     scoreValeur: 'Score estimé : {n}/100. Confiance : {confiance}.',
     scoreComposantes:
       'Composantes : régularité {regularite}, progression {progression}, performance {performance}, endurance {endurance}, qualité {qualite}, tolérance {tolerance}.',
+    scoreComposanteAbsente: 'indisponible',
     recuperationTitre: 'Indice de récupération',
     recuperationVide: 'Indice indisponible : accord de récupération ou bilan manquant.',
     recuperationValeur: 'Indice estimé : {n}/100. Confiance : {confiance}.',
@@ -107,6 +109,7 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     scoreValeur: 'Estimated score: {n}/100. Confidence: {confiance}.',
     scoreComposantes:
       'Components: regularity {regularite}, progression {progression}, performance {performance}, endurance {endurance}, quality {qualite}, tolerance {tolerance}.',
+    scoreComposanteAbsente: 'unavailable',
     recuperationTitre: 'Recovery index',
     recuperationVide: 'Index unavailable: recovery consent or check-in missing.',
     recuperationValeur: 'Estimated index: {n}/100. Confidence: {confiance}.',

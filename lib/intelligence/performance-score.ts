@@ -87,20 +87,38 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
   const endurance = recentes.some((s) => s.distanceM >= 15_000) ? 1 : 0.4;
   const avecRpe = recentes.filter((s) => s.rpe !== null).length;
   const qualite = borner(avecRpe / recentes.length);
-  const charge = (liste: typeof recentes) => liste.reduce((t, s) => t + (s.rpe ?? 0) * 1, 0);
-  const chargeRecente = charge(quinzaine);
-  const chargeAvant = charge(precedente);
-  const tolerance = chargeAvant <= 0 ? 0.7 : chargeRecente > chargeAvant * 1.3 ? 0.3 : 1;
+  // Un RPE absent n’est pas une charge nulle : la tolérance reste inconnue.
+  const chargeConnue = (liste: typeof recentes): number | null => {
+    let total = 0;
+    for (const seance of liste) {
+      if (seance.rpe === null) return null;
+      total += seance.rpe;
+    }
+    return total;
+  };
+  const chargeRecente = chargeConnue(quinzaine);
+  const chargeAvant = chargeConnue(precedente);
+  const tolerance =
+    chargeRecente === null || chargeAvant === null
+      ? null
+      : chargeAvant <= 0
+        ? 0.7
+        : chargeRecente > chargeAvant * 1.3
+          ? 0.3
+          : 1;
 
   const composantes = { regularite, progression, performance, endurance, qualite, tolerance };
+  const poidsTolerance = tolerance === null ? 0 : PONDERATION_SCORE.tolerance;
+  const poidsConnus = 1 - (PONDERATION_SCORE.tolerance - poidsTolerance);
   const valeur = Math.round(
-    100 *
+    (100 *
       (regularite * PONDERATION_SCORE.regularite +
         progression * PONDERATION_SCORE.progression +
         performance * PONDERATION_SCORE.performance +
         endurance * PONDERATION_SCORE.endurance +
         qualite * PONDERATION_SCORE.qualite +
-        tolerance * PONDERATION_SCORE.tolerance),
+        (tolerance ?? 0) * poidsTolerance)) /
+      poidsConnus,
   );
   return {
     version: 1,

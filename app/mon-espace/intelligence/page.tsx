@@ -15,6 +15,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: textesIntelligence[await langueDeLaRequete()].metaTitre, robots: { index: false, follow: false } };
 }
 
+function lectureComposante(valeur: number | null, absente: string): string | number {
+  return valeur === null ? absente : Math.round(valeur * 100);
+}
+
 export default async function Page() {
   const usager = await exigerUsager('/mon-espace/intelligence');
   const langue = await langueDeLaRequete();
@@ -53,12 +57,12 @@ export default async function Page() {
             {score.valeur === null ? null : (
               <p className="small">
                 {remplir(t.scoreComposantes, {
-                  regularite: Math.round((score.composantes.regularite ?? 0) * 100),
-                  progression: Math.round((score.composantes.progression ?? 0) * 100),
-                  performance: Math.round((score.composantes.performance ?? 0) * 100),
-                  endurance: Math.round((score.composantes.endurance ?? 0) * 100),
-                  qualite: Math.round((score.composantes.qualite ?? 0) * 100),
-                  tolerance: Math.round((score.composantes.tolerance ?? 0) * 100),
+                  regularite: lectureComposante(score.composantes.regularite, t.scoreComposanteAbsente),
+                  progression: lectureComposante(score.composantes.progression, t.scoreComposanteAbsente),
+                  performance: lectureComposante(score.composantes.performance, t.scoreComposanteAbsente),
+                  endurance: lectureComposante(score.composantes.endurance, t.scoreComposanteAbsente),
+                  qualite: lectureComposante(score.composantes.qualite, t.scoreComposanteAbsente),
+                  tolerance: lectureComposante(score.composantes.tolerance, t.scoreComposanteAbsente),
                 })}
               </p>
             )}

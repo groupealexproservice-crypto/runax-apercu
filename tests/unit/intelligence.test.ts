@@ -17,7 +17,7 @@ function seance(
     date,
     distanceM,
     dureeS: Math.round(distanceM / 3),
-    rpe: extra.rpe ?? 5,
+    rpe: extra.rpe === undefined ? 5 : extra.rpe,
     doublonDe: extra.doublonDe ?? null,
     sport: 'course',
     origine: extra.origine ?? ('saisie' as const),
@@ -37,6 +37,21 @@ describe('score de progression', () => {
     expect(score.valeur).toBeGreaterThan(0);
     expect(score.valeur).toBeLessThanOrEqual(100);
     expect(score.nature).toBe('estimation');
+    expect(Object.values(score.composantes).every((valeur) => valeur !== null)).toBe(true);
+  });
+
+  it('ne traite pas un RPE absent comme une charge nulle', () => {
+    const dates = ['2026-12-10', '2026-12-12', '2026-12-14', '2026-12-20', '2026-12-22', '2026-12-24'];
+    const avecRpe = dates.map((date) => seance(date, 8000, { rpe: 6 }));
+    const sansRpe = dates.map((date) => seance(date, 8000, { rpe: null }));
+    const rpeZero = dates.map((date) => seance(date, 8000, { rpe: 0 }));
+    const scoreSans = scorePerformance(sansRpe, JOUR);
+    const scoreZero = scorePerformance(rpeZero, JOUR);
+    expect(scorePerformance(avecRpe, JOUR).composantes.tolerance).not.toBeNull();
+    expect(scoreSans.valeur).not.toBeNull();
+    expect(scoreSans.composantes.tolerance).toBeNull();
+    expect(scoreZero.composantes.tolerance).toBe(0.7);
+    expect(scoreSans.composantes.tolerance).not.toBe(scoreZero.composantes.tolerance);
   });
 });
 
