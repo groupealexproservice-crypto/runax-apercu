@@ -116,8 +116,10 @@ test('journal, mémoire du coach déterministe et refus d’accès restent propr
     const cheminSortie = new URL(a.page.url()).pathname;
 
     await intelligenceDepuisTableau(a.page);
-    await expect(carte(a.page, 'Athlète numérique')).toContainText(/1 séance[s]? autorisée[s]?, 5,5\s+km connus/);
-    await expect(carte(a.page, 'Hub de données')).toContainText(/1 séance[s]? lue[s]?/);
+    await expect(carte(a.page, 'Athlète numérique')).toContainText(
+      /(?:^|\D)1\s+séances?\s+autorisées?,\s+5,5\s+km connus/,
+    );
+    await expect(carte(a.page, 'Hub de données')).toContainText(/(?:^|\D)1\s+séances?\s+lues?\b/);
     // Une sortie sans consentement de récupération ni bilan ne devient pas un indice récupéré.
     await expect(carte(a.page, 'Indice de récupération')).toContainText(/Indice indisponible/);
     await expect(carte(a.page, 'Score de progression')).toContainText(/Pas encore assez de séances/);
@@ -127,12 +129,12 @@ test('journal, mémoire du coach déterministe et refus d’accès restent propr
     await expect(a.page.getByRole('status').filter({ hasText: 'Réponse enregistrée' })).toBeVisible();
     const memoire = carte(a.page, 'Mémoire du coach');
     await expect(memoire).toContainText(question);
-    await expect(memoire).toContainText(/Dernière sortie autorisée\s*: .*5,5\s+km/);
+    await expect(memoire).toContainText(/Dernière sortie autorisée\s*:\s+.*,\s+5,5\s+km\b/);
 
     // Second navigateur indépendant : aucun résultat calculé ni historique importé du premier.
     await intelligenceDepuisTableau(b.page);
     await verifierIndisponibles(b.page);
-    await expect(carte(b.page, 'Hub de données')).toContainText(/0 séance[s]? lue[s]?/);
+    await expect(carte(b.page, 'Hub de données')).toContainText(/(?:^|\D)0\s+séances?\s+lues?\b/);
     await expect(b.page.getByText(question, { exact: true })).toHaveCount(0);
     await expect(b.page.getByText(titre, { exact: true })).toHaveCount(0);
 
@@ -148,7 +150,7 @@ test('journal, mémoire du coach déterministe et refus d’accès restent propr
     await expect(memoire).toContainText('Aucune question enregistrée.');
     await a.page.reload();
     await expect(memoire).toContainText('Aucune question enregistrée.');
-    await expect(carte(a.page, 'Hub de données')).toContainText(/1 séance[s]? lue[s]?/);
+    await expect(carte(a.page, 'Hub de données')).toContainText(/(?:^|\D)1\s+séances?\s+lues?\b/);
   } finally {
     await Promise.all([a.contexte.close(), b.contexte.close()]);
   }
