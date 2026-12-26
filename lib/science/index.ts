@@ -32,4 +32,5 @@ export {
   type LabAdapte,
   type LecturesCanoniques,
 } from './adaptateurs';
+export { couvertureScore, envelopperScore, scoreComparable, METHODE_SCORE, type CouvertureScore } from './score';
 export type { SeanceScientifique } from './seances';

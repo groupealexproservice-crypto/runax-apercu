@@ -8,6 +8,7 @@ import { creerStockageJson } from '@/lib/serveur/depots/json';
 import { lireIntelligenceDe } from '@/lib/serveur/intelligence';
 import { creerSortie, versJournal } from '@/lib/serveur/journal';
 import { lireMoteursDe } from '@/lib/serveur/performance-lab';
+import { lireContratDomaineDe, lireContratIntelligenceDe, lireContratLabDe } from '@/lib/serveur/science';
 import { creerMagasin } from '@/lib/serveur/stockage';
 import { adapterDepuisIntelligence, adapterDepuisLab, adapterPerformanceLab } from '@/lib/science';
 import { QUEBEC } from '../partages/stockages';
@@ -105,5 +106,16 @@ describe('contrat CORE côté serveur, stockage JSON', () => {
     expect(viaIntel.volume7.valeur).toBe(28_000);
     expect(enveloppe.moteurs.athlete.metresConnus).toBe(53_000);
     expect(enveloppe.charge7.valeur).toBe(520);
+
+    const contratIntel = await lireContratIntelligenceDe(cree.usagerId, options());
+    const contratLab = await lireContratLabDe(cree.usagerId, options());
+    const contratDomaine = await lireContratDomaineDe(cree.usagerId, options());
+    expect(contratIntel.instantane.charge7).toBe(520);
+    expect(contratIntel.canonique.charge7).toMatchObject({ valeur: 520, etat: 'partielle' });
+    expect(contratLab.lab.moteurs.athlete.metresConnus).toBe(53_000);
+    expect(contratLab.lab.charge7.valeur).toBe(contratIntel.canonique.charge7.valeur);
+    expect(contratDomaine.semaine?.charge).toBe(1103);
+    expect(contratDomaine.canonique.charge7.valeur).toBe(520);
+    expect(contratDomaine.canonique.volume7.valeur).toBe(28_000);
   });
 });

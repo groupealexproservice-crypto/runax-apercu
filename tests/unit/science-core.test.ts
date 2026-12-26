@@ -7,15 +7,19 @@ import {
   adapterDepuisIntelligence,
   adapterDepuisLab,
   adapterPerformanceLab,
+  couvertureScore,
   envelopperChargeIntelligence,
+  envelopperScore,
   envelopperSemaineDomaine,
   fenetreGlissante,
   lireChargeFoster,
   lireChargeQuotidienne,
   lireVolumeCourse,
   optionsCanoniques,
+  scoreComparable,
   valeurComparable,
 } from '@/lib/science';
+import { scorePerformance } from '@/lib/intelligence/performance-score';
 import type { SeanceScientifique } from '@/lib/science';
 
 const JOUR = '2026-12-26';
@@ -208,5 +212,95 @@ describe('contrat BENEX SCIENTIFIC CORE', () => {
   it('ne convertit pas un volume vide en zéro', () => {
     const volume = lireVolumeCourse([], optionsCanoniques(FENETRE));
     expect(volume).toMatchObject({ valeur: null, etat: 'vide', unite: 'm' });
+  });
+});
+
+describe('comparabilité du score', () => {
+  const avant = [
+    {
+      date: '2026-12-01',
+      distanceM: 5000,
+      dureeS: 1800,
+      rpe: 4,
+      doublonDe: null,
+      sport: 'course',
+      origine: 'saisie',
+    },
+    {
+      date: '2026-12-04',
+      distanceM: 5000,
+      dureeS: 1800,
+      rpe: 4,
+      doublonDe: null,
+      sport: 'course',
+      origine: 'saisie',
+    },
+    {
+      date: '2026-12-08',
+      distanceM: 5000,
+      dureeS: 1800,
+      rpe: 4,
+      doublonDe: null,
+      sport: 'course',
+      origine: 'saisie',
+    },
+  ];
+  const hausse = [
+    ...avant,
+    {
+      date: '2026-12-16',
+      distanceM: 12_000,
+      dureeS: 3600,
+      rpe: 8,
+      doublonDe: null,
+      sport: 'course',
+      origine: 'saisie',
+    },
+    {
+      date: '2026-12-20',
+      distanceM: 12_000,
+      dureeS: 3600,
+      rpe: 8,
+      doublonDe: null,
+      sport: 'course',
+      origine: 'saisie',
+    },
+    {
+      date: '2026-12-24',
+      distanceM: 12_000,
+      dureeS: 3600,
+      rpe: 8,
+      doublonDe: null,
+      sport: 'course',
+      origine: 'saisie',
+    },
+  ];
+
+  it('refuse de comparer un score dont une composante manque, sans renormaliser', () => {
+    const connu = scorePerformance(hausse, JOUR);
+    expect(connu.composantes.tolerance).toBe(0.3);
+    expect(connu.valeur).toBe(72);
+    expect(scoreComparable(connu)).toBe(true);
+    expect(envelopperScore(connu, JOUR)).toMatchObject({ valeur: 72, etat: 'complete', unite: 'score' });
+
+    const poidsConnus =
+      connu.composantes.regularite! * 0.25 +
+      connu.composantes.progression! * 0.2 +
+      connu.composantes.performance! * 0.2 +
+      connu.composantes.endurance! * 0.15 +
+      connu.composantes.qualite! * 0.1;
+    const renormalise = Math.round((100 * poidsConnus) / 0.9);
+    expect(renormalise).toBe(76);
+    expect(renormalise).toBeGreaterThan(connu.valeur!);
+
+    const sansRpe = scorePerformance(
+      hausse.map((s, i) => (i === hausse.length - 1 ? { ...s, rpe: null } : s)),
+      JOUR,
+    );
+    expect(sansRpe.valeur).toBeNull();
+    expect(couvertureScore(sansRpe.composantes).manquantes).toContain('qualite');
+    expect(scoreComparable(sansRpe)).toBe(false);
+    expect(envelopperScore(sansRpe, JOUR)).toMatchObject({ valeur: null, etat: 'indisponible' });
+    expect(valeurComparable(envelopperScore(sansRpe, JOUR))).toBeNull();
   });
 });

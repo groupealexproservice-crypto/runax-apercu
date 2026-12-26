@@ -44,7 +44,9 @@ Filtres canoniques : Strava exclu, doublon compté une fois, sport `course` exig
 | `envelopperChargeIntelligence` | Enveloppe la valeur native actuelle, sans la recalculer         |
 | `envelopperSemaineDomaine`     | Enveloppe `semainesDe` actuel, sans changer la page Performance |
 
-Les pages continuent d’appeler leurs fonctions actuelles. Les adaptateurs ne sont pas encore branchés sur `/mon-espace/performance` ni `/mon-espace/intelligence`.
+Les lectures serveur `lireContratIntelligenceDe`, `lireContratLabDe` et `lireContratDomaineDe` exposent le contrat. Les pages `/mon-espace/performance` et `/mon-espace/intelligence` appellent encore leurs fonctions historiques.
+
+Le score suit `docs/science/score-comparabilite.md`. Une composante absente rend le score contrat incomparable. Aucune renormalisation.
 
 ## 3. Sondes rejouées
 
@@ -114,7 +116,7 @@ Indépendantes du score, laissé au pôle A :
 Sans reconstruire les huit moteurs, sans brancher encore les pages :
 
 1. Contrat et adaptateurs : ce livrable.
-2. Faire lire la charge de fenêtre canonique par les adaptateurs serveur, en conservant les champs historiques.
+2. Adaptateurs serveur branchés : `lib/serveur/science.ts`. Les pages historiques restent inchangées.
 3. Retirer Strava et le `?? 0` des sommes Lab / domaine, derrière ces adaptateurs.
 4. Unifier le choix d’effort de prédiction : autorisé, non doublon, course.
 5. Corriger `chargeFenetre` : durée manquante → indisponible, plus de somme de RPE.
@@ -126,5 +128,5 @@ Sans reconstruire les huit moteurs, sans brancher encore les pages :
 
 - Aucun parcours navigateur.
 - Sondes et tests serveur sur JSON temporaire, pas PostgreSQL.
-- Les pages Performance et Intelligence n’appellent pas encore le contrat.
+- Les pages Performance et Intelligence n’appellent pas encore le contrat. Les lectures serveur dédiées l’exposent.
 - PR 36 n’a pas été fusionnée ni modifiée.
