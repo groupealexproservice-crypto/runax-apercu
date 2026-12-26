@@ -3,7 +3,7 @@
  * Un signal absent n'est pas une assurance.
  */
 
-export type CodeSignal = 'charge-hausse' | 'rpe-eleve' | 'fatigue-declaree' | 'historique-court';
+export type CodeSignal = 'charge-hausse' | 'rpe-eleve' | 'fatigue-declaree' | 'historique-court' | 'allure-ralentie';
 
 export interface SignalPrudent {
   code: CodeSignal;
@@ -16,14 +16,15 @@ export interface EntreeSignaux {
   chargePrecedente: number | null;
   seancesRpeEleve: number;
   fatigueDeclaree: number | null;
-  joursJournal: number;
+  joursJournal: number | null;
+  allureRalentie?: boolean | null;
 }
 
 const HAUSSE = 1.3;
 
 export function signauxPrudents(entree: EntreeSignaux): SignalPrudent[] {
   const signaux: SignalPrudent[] = [];
-  if (entree.joursJournal < 28) {
+  if (entree.joursJournal === null || entree.joursJournal < 28) {
     signaux.push({
       code: 'historique-court',
       texte: 'Moins de 28 jours de journal. Les comparaisons de charge restent incomplètes.',
@@ -56,5 +57,51 @@ export function signauxPrudents(entree: EntreeSignaux): SignalPrudent[] {
       diagnostic: false,
     });
   }
+  if (entree.allureRalentie) {
+    signaux.push({
+      code: 'allure-ralentie',
+      texte:
+        'L’allure médiane des 7 derniers jours est plus lente d’au moins 8 % que celle des 21 jours d’avant. Ce n’est pas un avis médical.',
+      diagnostic: false,
+    });
+  }
   return signaux;
+}
+
+function mediane(valeurs: readonly number[]): number | null {
+  if (valeurs.length === 0) return null;
+  const tri = [...valeurs].sort((a, b) => a - b);
+  const milieu = Math.floor(tri.length / 2);
+  if (tri.length % 2 === 0) {
+    const gauche = tri[milieu - 1];
+    const droite = tri[milieu];
+    if (gauche === undefined || droite === undefined) return null;
+    return (gauche + droite) / 2;
+  }
+  return tri[milieu] ?? null;
+}
+
+/** Compare l’allure récente à la référence personnelle. Sans assez de sorties, aucun signal n’est inventé. */
+export function allureRalentie(
+  seances: readonly { date: string; distanceM: number; dureeS: number }[],
+  aujourdhui: string,
+): boolean | null {
+  const jour = (recul: number) => {
+    const instant = Date.parse(`${aujourdhui}T00:00:00.000Z`) - recul * 86_400_000;
+    return new Date(instant).toISOString().slice(0, 10);
+  };
+  const allure = (s: { distanceM: number; dureeS: number }) =>
+    s.distanceM > 0 && s.dureeS > 0 ? s.dureeS / s.distanceM : null;
+  const recentes = seances
+    .filter((s) => s.date > jour(7) && s.date <= aujourdhui)
+    .map(allure)
+    .filter((v): v is number => v !== null);
+  const reference = seances
+    .filter((s) => s.date > jour(28) && s.date <= jour(7))
+    .map(allure)
+    .filter((v): v is number => v !== null);
+  const recente = mediane(recentes);
+  const avant = mediane(reference);
+  if (recente === null || avant === null || recentes.length < 2 || reference.length < 2 || avant <= 0) return null;
+  return recente > avant * 1.08;
 }

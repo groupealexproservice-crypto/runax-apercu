@@ -121,7 +121,8 @@ export function libelleSommeil(
   const n = saisis.length;
   if (n === 0) return t('recovery.sleep.none');
   if (n < 3) return t('recovery.sleep.partial', { n });
-  const moyenne = Math.round(saisis.reduce((somme, bilan) => somme + (bilan.sommeilMin ?? 0), 0) / n);
+  const minutes = saisis.map((bilan) => bilan.sommeilMin).filter((valeur): valeur is number => valeur !== null);
+  const moyenne = Math.round(minutes.reduce((somme, valeur) => somme + valeur, 0) / minutes.length);
   return t('recovery.sleep.average', { duration: formaterDureeSommeil(moyenne, langue), n });
 }
 
@@ -146,9 +147,14 @@ export function signauxRecuperation(
   const sommeils = sept.filter((bilan) => bilan.sommeilMin !== null);
   const signaux: SignalRecuperation[] = [];
 
-  const joursFatigue = trois.filter((bilan) => (bilan.fatigue ?? 0) >= 4).length;
+  const joursFatigue = trois.filter((bilan) => bilan.fatigue !== null && bilan.fatigue >= 4).length;
   const moyenneFatigue =
-    fatigues.length >= 4 ? fatigues.reduce((somme, bilan) => somme + (bilan.fatigue ?? 0), 0) / fatigues.length : null;
+    fatigues.length >= 4
+      ? fatigues
+          .map((bilan) => bilan.fatigue)
+          .filter((valeur): valeur is number => valeur !== null)
+          .reduce((somme, valeur) => somme + valeur, 0) / fatigues.length
+      : null;
   const fatigueElevee = joursFatigue >= 2 || (moyenneFatigue !== null && moyenneFatigue >= 3.8);
   if (fatigueElevee) {
     signaux.push({
@@ -160,7 +166,10 @@ export function signauxRecuperation(
 
   const moyenneSommeil =
     sommeils.length >= 4
-      ? sommeils.reduce((somme, bilan) => somme + (bilan.sommeilMin ?? 0), 0) / sommeils.length
+      ? sommeils
+          .map((bilan) => bilan.sommeilMin)
+          .filter((valeur): valeur is number => valeur !== null)
+          .reduce((somme, valeur) => somme + valeur, 0) / sommeils.length
       : null;
   const nuits = [...trois].filter((bilan) => bilan.sommeilMin !== null).sort((a, b) => a.date.localeCompare(b.date));
   let consecutives = false;
@@ -170,8 +179,10 @@ export function signauxRecuperation(
     if (!avant || !courant) continue;
     if (
       ajouterJoursIso(avant.date, 1) === courant.date &&
-      (avant.sommeilMin ?? 999) < 360 &&
-      (courant.sommeilMin ?? 999) < 360
+      avant.sommeilMin !== null &&
+      courant.sommeilMin !== null &&
+      avant.sommeilMin < 360 &&
+      courant.sommeilMin < 360
     ) {
       consecutives = true;
     }
@@ -203,10 +214,15 @@ export function signauxRecuperation(
     if (suiteCinq >= 3) persistante = true;
     if (
       consecutif &&
-      (avant?.fatigue ?? 0) >= 4 &&
-      (courant.fatigue ?? 0) >= 4 &&
-      (avant?.sommeilMin ?? 999) < 360 &&
-      (courant.sommeilMin ?? 999) < 360
+      avant?.fatigue !== null &&
+      avant?.fatigue !== undefined &&
+      avant.fatigue >= 4 &&
+      courant.fatigue !== null &&
+      courant.fatigue >= 4 &&
+      avant.sommeilMin !== null &&
+      courant.sommeilMin !== null &&
+      avant.sommeilMin < 360 &&
+      courant.sommeilMin < 360
     ) {
       persistante = true;
     }

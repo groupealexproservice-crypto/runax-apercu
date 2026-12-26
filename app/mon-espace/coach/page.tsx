@@ -209,7 +209,9 @@ function Resume({
       </div>
       <ul className="resume-grille">
         <li>
-          <strong>{formaterEntier(semaine?.charge ?? 0, langue)}</strong>
+          <strong>
+            {semaine?.charge === null || semaine?.charge === undefined ? '—' : formaterEntier(semaine.charge, langue)}
+          </strong>
           <span>{t.charge}</span>
         </li>
         <li>

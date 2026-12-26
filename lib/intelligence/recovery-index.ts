@@ -45,6 +45,9 @@ export function indiceRecuperation(entree: {
   const tries = [...entree.bilans].sort((a, b) => b.date.localeCompare(a.date));
   const dernier = tries.find((b) => b.date <= entree.aujourdhui) ?? null;
   if (!dernier) return { ...vide, facteurs: ['aucun-bilan'] };
+  if (dernier.fatigue === null && dernier.sommeilMin === null && dernier.qualiteSommeil === null) {
+    return { ...vide, facteurs: ['bilan-sans-mesure'] };
+  }
 
   const historiques = tries.filter((b) => b.date < dernier.date);
   const moyenne = (lire: (b: BilanIndex) => number | null) => {
