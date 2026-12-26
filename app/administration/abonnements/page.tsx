@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { PageHero } from '@/components/ui/PageHero';
 import { abonnementsPourSuivi } from '@/lib/serveur/abonnement';
+import { offreCoaching } from '@/lib/domain/offre-coaching';
+import { formaterMontant } from '@/lib/domain/taxes';
 import { formaterJour } from '@/lib/domain/validation';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import { usagerCourant } from '@/lib/serveur/vue';
@@ -25,6 +27,7 @@ export default async function Page() {
   if (!usager) redirect('/compte/connexion?suite=/administration/abonnements');
   if (!usager.estAdmin) notFound();
   const abonnements = await abonnementsPourSuivi();
+  const offre = offreCoaching(process.env);
   return (
     <>
       <PageHero
@@ -42,6 +45,17 @@ export default async function Page() {
           <p>
             <Link href="/administration">Retour au pilotage</Link>
           </p>
+          <div className="callout">
+            <p>
+              Offre : coaching humain, {formaterMontant(offre.prixHtCents, 'fr')} CA par mois avant taxes,{' '}
+              {formaterMontant(offre.taxesQuebec.ttcCents, 'fr')} taxes du Québec incluses.
+            </p>
+            <p>
+              Stripe : {offre.stripeOuvert ? 'ouvert' : 'coupé'}. Checkout Shopify :{' '}
+              {offre.shopify.ouvert ? 'ouvert' : `fermé (${offre.shopify.raison})`}. Aucun encaissement n’est possible
+              tant que ces deux canaux restent fermés.
+            </p>
+          </div>
           {abonnements.length === 0 ? (
             <p className="callout">Aucun abonnement enregistré.</p>
           ) : (

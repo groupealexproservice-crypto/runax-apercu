@@ -9,7 +9,7 @@ import { ErreurMetier } from './erreurs';
 
 /**
  * Délai maximal d'un appel à Stripe. Sans lui, un Stripe qui ne répond pas garderait la requête ouverte
- * jusqu'à la limite de l'hébergeur.
+ * jusqu'à la limite de l'hébergeur. Conservé depuis la PR nº 24.
  */
 export const DELAI_STRIPE_MS = 10_000;
 

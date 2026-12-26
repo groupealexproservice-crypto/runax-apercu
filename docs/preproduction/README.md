@@ -1,0 +1,27 @@
+# Préproduction et commercialisation
+
+_26 décembre 2026. Pôle C. Aucune mise en production._
+
+Ce dossier prépare une préproduction reproductible et l’infrastructure commerciale du coaching humain à 35 $ CA par mois, avant taxes. Il ne met rien en ligne.
+
+## État
+
+| Élément                                  | Commencé | Construit                                    | Testé                                                           | Validé                                              | Déployé                           |
+| ---------------------------------------- | -------- | -------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------- | --------------------------------- |
+| Image et compose de préproduction        | oui      | oui, dans `infra/preproduction/`             | fichiers contrôlés par `npm run preprod:verifier`               | non : aucun hébergeur de préproduction n’est ouvert | non                               |
+| Sauvegarde, restauration, retour arrière | oui      | commandes existantes + enveloppe `preprod:*` | sauvegarde et restauration fichier rejouées ici ; Docker absent | non sur une plateforme hébergée                     | non                               |
+| Offre 35 $ CA HT                         | oui      | `lib/domain/offre-coaching.ts`               | tests unitaires                                                 | prix déjà décidé le 22 décembre 2026                | non                               |
+| Checkout Shopify                         | oui      | fermé, plan mensuel exigé                    | tests unitaires ; produit relu en brouillon                     | non                                                 | non                               |
+| Stripe                                   | oui      | délai 10 s repris de la PR nº 24             | test du délai                                                   | paiement toujours coupé                             | non                               |
+| Webhook Shopify                          | oui      | route fermée, HMAC préparé                   | test HMAC                                                       | n’ouvre pas le coaching                             | non                               |
+| `runax.ca`                               | —        | inchangé                                     | en-têtes publics : boutique Shopify                             | —                                                   | la plateforme Next.js n’y est pas |
+
+## Lire ensuite
+
+- [Hébergement, sauvegarde, restauration, retour arrière](hebergement.md)
+- [Abonnements, facturation, clients](commercialisation.md)
+- [Registre des décisions et des accès manquants](registre-decisions.md)
+
+## Interdit dans ce lot
+
+Modifier `runax.ca`, publier un thème Shopify, changer le DNS, déployer en production, ouvrir un paiement réel, dépenser, écrire un secret dans le dépôt, supprimer des données.
