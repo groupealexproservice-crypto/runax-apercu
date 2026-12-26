@@ -256,13 +256,13 @@
 
 ### T21 — Second facteur
 
-| Rubrique      | Contenu                                                                                                                                                                                                                          |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Finalité      | Protéger la connexion par un code à usage unique, si la personne l'active                                                                                                                                                        |
-| Données       | Secret de l'application d'authentification, gardé tel quel dans la base `[À RÉGLER : le chiffrer avec une clé gardée hors de la base]` ; codes de secours sous forme d'empreinte, chacun ne sert qu'une fois ; date d'activation |
-| Destinataires | Personne : ces données ne sont jamais affichées à l'équipe ; l'export dit seulement si le second facteur est actif                                                                                                               |
-| Durée         | Jusqu'à la désactivation ou la suppression du compte                                                                                                                                                                             |
-| Code          | `lib/serveur/comptes.ts`                                                                                                                                                                                                         |
+| Rubrique      | Contenu                                                                                                                                                                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Protéger la connexion par un code à usage unique, si la personne l'active                                                                                                                                                                          |
+| Données       | Secret de l'application d'authentification, chiffré (AES-256-GCM) avec une clé gardée hors de la base (`RUNAX_CLE_SECOND_FACTEUR`, exigée en production) ; codes de secours sous forme d'empreinte, chacun ne sert qu'une fois ; date d'activation |
+| Destinataires | Personne : ces données ne sont jamais affichées à l'équipe ; l'export dit seulement si le second facteur est actif                                                                                                                                 |
+| Durée         | Jusqu'à la désactivation ou la suppression du compte                                                                                                                                                                                               |
+| Code          | `lib/serveur/second-facteur.ts`, `lib/serveur/chiffrement-secret.ts`                                                                                                                                                                               |
 
 ### T22 — Profil de coureur et Académie
 
@@ -307,7 +307,7 @@ Aucun contrat n'est signé et aucun compte n'est créé à ce jour.
 - Procédure d'incident de confidentialité et registre des incidents (Loi 25, art. 3.5 à 3.8 ; RGPD, art. 33 et 34).
 - Comptes inactifs : aucune purge aujourd'hui ; décider s'il en faut une, avec quel délai et quel préavis.
 - Coaching : durée des affectations terminées, des programmes archivés et des messages d'un suivi terminé.
-- Second facteur : chiffrer le secret de l'application d'authentification avec une clé gardée hors de la base.
+- Second facteur : décider qui garde la clé `RUNAX_CLE_SECOND_FACTEUR` et comment la changer sans couper les codes des membres.
 - EFVP : un brouillon existe (`efvp.fr.md`, `pia.en.md`) ; à compléter et faire relire avant l'ouverture.
 - Textes des accords : à relire ; tout changement crée une nouvelle version et redemande l'accord. Le texte de
   l'avertissement du coaching dit « Je reste seul juge de mon effort » : à rendre épicène (« Je reste juge de mon

@@ -256,13 +256,13 @@
 
 ### T21 — Second factor
 
-| Heading    | Content                                                                                                                                                                                |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose    | Protect sign-in with a one-time code, if the person turns it on                                                                                                                        |
-| Data       | Authenticator app secret, kept as is in the database `[TO BE SETTLED: encrypt it with a key kept outside the database]`; backup codes as a hash, each works only once; activation date |
-| Recipients | Nobody: this data is never shown to the team; the export only says whether the second factor is on                                                                                     |
-| Retention  | Until it is turned off or the account is deleted                                                                                                                                       |
-| Code       | `lib/serveur/comptes.ts`                                                                                                                                                               |
+| Heading    | Content                                                                                                                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Protect sign-in with a one-time code, if the person turns it on                                                                                                                                            |
+| Data       | Authenticator app secret, encrypted (AES-256-GCM) with a key kept outside the database (`RUNAX_CLE_SECOND_FACTEUR`, required in production); backup codes as a hash, each works only once; activation date |
+| Recipients | Nobody: this data is never shown to the team; the export only says whether the second factor is on                                                                                                         |
+| Retention  | Until it is turned off or the account is deleted                                                                                                                                                           |
+| Code       | `lib/serveur/second-facteur.ts`, `lib/serveur/chiffrement-secret.ts`                                                                                                                                       |
 
 ### T22 — Runner profile and Academy
 
@@ -307,7 +307,7 @@ No contract is signed and no account has been created to date.
 - Confidentiality incident procedure and incident register (Law 25, ss. 3.5 to 3.8; GDPR, Arts. 33 and 34).
 - Inactive accounts: no purge today; decide whether one is needed, with what delay and notice.
 - Coaching: retention of ended assignments, archived programmes and messages from ended coaching.
-- Second factor: encrypt the authenticator app secret with a key kept outside the database.
+- Second factor: decide who keeps the `RUNAX_CLE_SECOND_FACTEUR` key and how to change it without breaking members' codes.
 - PIA: a draft exists (`pia.en.md`, `efvp.fr.md`); to be completed and reviewed before opening.
 - Consent texts: to be reviewed; any change creates a new version and asks for consent again. The coaching notice
   says "Je reste seul juge de mon effort" (grammatically masculine in French): to be made gender-neutral ("Je reste

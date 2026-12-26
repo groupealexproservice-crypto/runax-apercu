@@ -9,7 +9,9 @@
  * - des âges minimaux invalides (hors de 13 à 16 ans, pays inconnu) l'arrêtent aussi : l'inscription ne doit jamais
  *   appliquer un âge non permis (lib/domain/age.ts) ;
  * - une langue inconnue dans RUNAX_LANGUES l'arrête aussi (lib/i18n/locales.ts) : une faute de frappe ne doit pas
- *   laisser croire qu'une langue est publiée.
+ *   laisser croire qu'une langue est publiée ;
+ * - la clé du secret du second facteur (RUNAX_CLE_SECOND_FACTEUR) : mal formée, elle l'arrête partout ; absente, elle
+ *   l'arrête en production, où le secret ne doit jamais être gardé tel quel dans la base.
  *
  * Aucune variable ne permet de sauter ces contrôles. Next.js 16.5.1 n'appelle pas register() pendant `next build`
  * (vérifié le 12 décembre 2026) : la compilation n'est donc pas concernée.
@@ -22,6 +24,7 @@ import { clesPaiementManquantes } from '@/lib/domain/paiement';
 import { ErreurConfigurationLangues, lireConfigurationLangues } from '@/lib/i18n/locales';
 import { ErreurConfigurationPlateforme, lireIdentitePlateforme } from '@/lib/plateforme';
 import { ErreurConfigurationCourriel, lireConfigurationCourriel, lireEnvironnement } from './courriel/configuration';
+import { ErreurCleSecondFacteur, lireCleSecondFacteur } from './chiffrement-secret';
 import { ErreurConfigurationStockage, lireConfigurationStockage } from './depots/configuration';
 import { VERSION_SCHEMA } from './depots/postgres';
 import { choixMigrationApercu } from '../../scripts/choix-base-apercu.mjs';
@@ -79,6 +82,16 @@ export function verifierDemarrage(
   } catch (erreur) {
     if (!(erreur instanceof ErreurConfigurationLangues)) throw erreur;
     journal.error(`[démarrage] Langues refusées : ${erreur.message}`);
+    refuse = true;
+  }
+  try {
+    if (lireCleSecondFacteur(env) === null && production) {
+      journal.error('[démarrage] Second facteur refusé : RUNAX_CLE_SECOND_FACTEUR manque en production.');
+      refuse = true;
+    }
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurCleSecondFacteur)) throw erreur;
+    journal.error(`[démarrage] Second facteur refusé : ${erreur.message}`);
     refuse = true;
   }
   const clesPaiement = clesPaiementManquantes(env);

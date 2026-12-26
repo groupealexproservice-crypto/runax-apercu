@@ -32,7 +32,7 @@ need the most care:
 | A coach sees more than needed               | Closed list of what the coach sees, told to the athlete before accepting; no email or profile | Have the list reviewed                                    |
 | A health alert is taken as medical advice   | The alert is a signal for the coach; nothing is presented as a diagnosis                      | Review the alert texts                                    |
 | A team member reads messages without reason | Log of reads and writes (`fil.lire`, `fil.ecrire`), kept 2 years                              | Write the team's access rule                              |
-| Account theft                               | Hashed passwords, optional second factor, attempt limits                                      | Encrypt the second factor secret                          |
+| Account theft                               | Hashed passwords, optional second factor with an encrypted secret, attempt limits             | Decide who keeps the second factor key                    |
 | Community abuse (harassment, fake clubs)    | Single report flow, reasoned decision, appeal; rate limits; confirmed address to create       | —                                                         |
 | Keeping data too long                       | Retention periods in appendix A of the record, automatic purge                                | Decide retention for ended coaching and inactive accounts |
 | Communication outside Quebec                | None today                                                                                    | Assess the host and email provider before choosing        |
@@ -40,5 +40,5 @@ need the most care:
 ## 4. Provisional conclusion
 
 The technical measures cover the main known risks. Public opening waits for: choosing and assessing providers,
-encrypting the second factor secret, the retention periods still open, review of the consent texts and the policy,
+deciding who keeps the second factor key, the retention periods still open, review of the consent texts and the policy,
 and the signature of this assessment.

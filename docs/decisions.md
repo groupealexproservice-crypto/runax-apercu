@@ -3023,3 +3023,20 @@ restées à la version du 13 décembre, ne disaient plus ce que fait le site.
 
 - `tests/unit/juridique.test.ts` : la liste du coach dans les conditions, et les six contenus nommés dans les brouillons
   comme sur la page publiée.
+
+## Direction technique : premières tâches (26 décembre 2026)
+
+Branche `claude/benex-direction-technique`, ouverte à partir de `e1f8cf9` pour ne pas écrire sur la branche d'une
+autre session.
+
+- **Secret du second facteur chiffré** : AES-256-GCM avec une clé de 32 octets lue dans `RUNAX_CLE_SECOND_FACTEUR`
+  (`lib/serveur/chiffrement-secret.ts`). Le texte chiffré est lié à son usage (données associées) et change à chaque
+  écriture. Un secret écrit avant reste lisible et est rechiffré au premier code accepté ; il n'y a pas de migration en
+  bloc, puisque aucune base réelle n'existe. Sans la bonne clé, aucun code de l'application n'est accepté, jamais par
+  défaut ; un code de secours ouvre encore la session. Le démarrage refuse une clé mal formée partout, et une clé
+  absente en production.
+- **Délai maximal des appels à Stripe** : 10 secondes (`DELAI_STRIPE_MS`, `lib/serveur/stripe-http.ts`). Un délai
+  dépassé ou une coupure réseau donne la même réponse prudente qu'une erreur de Stripe ; pour l'annulation d'un
+  abonnement, la suppression du compte s'arrête, pour ne pas laisser un abonnement facturé sans compte.
+- **Politique publiée** : elle dit déjà « gardé sur le serveur » pour le secret ; elle reste vraie et sa version ne
+  change pas. Les brouillons (registre, EFVP) disent maintenant que le secret est chiffré.
