@@ -95,6 +95,13 @@ function verifier() {
   if (!workflow.includes('playwright.preprod.config.ts')) {
     erreurs.push('Le workflow de préproduction doit lancer les parcours navigateur contre la pile compose.');
   }
+  if (!workflow.includes('preprod:sauvegarder') || !workflow.includes('runax_preprod_restore')) {
+    erreurs.push('Le workflow de préproduction doit sauvegarder puis restaurer vers une base vierge.');
+  }
+  const image = readFileSync(join(racine, 'infra/preproduction/Dockerfile'), 'utf8');
+  if (!image.includes('postgresql-client-16')) {
+    erreurs.push('L’image de préproduction doit installer postgresql-client-16 pour les sauvegardes.');
+  }
   if (erreurs.length > 0) {
     for (const erreur of erreurs) console.error(erreur);
     process.exit(1);
