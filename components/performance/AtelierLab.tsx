@@ -197,12 +197,13 @@ export function AtelierLab({
           <ul>
             {tests.map((test) => (
               <li key={test.id}>
-                {remplir(t.ligneTest, {
-                  date: formaterDateLongue(test.date, langue),
-                  protocole: t.protocoles[test.protocole as keyof typeof t.protocoles] ?? test.protocole,
-                  km: formaterKm(test.distanceM, langue),
-                  temps: formaterTemps(test.dureeS),
-                })}{' '}
+                {ligneTestAffichee(
+                  t,
+                  formaterDateLongue(test.date, langue),
+                  t.protocoles[test.protocole as keyof typeof t.protocoles] ?? test.protocole,
+                  formaterKm(test.distanceM, langue),
+                  formaterTemps(test.dureeS),
+                )}{' '}
                 {test.valideHumain ? t.testValide : t.testNonValide}
               </li>
             ))}
@@ -294,4 +295,16 @@ export function AtelierLab({
       </section>
     </div>
   );
+}
+
+/** Évite « 10 km · 10 km » quand le protocole dit déjà la distance. */
+function ligneTestAffichee(
+  t: (typeof textesPerformance)['fr']['atelier'],
+  date: string,
+  protocole: string,
+  km: string,
+  temps: string,
+): string {
+  const distance = protocole.replaceAll('\u00a0', ' ') === `${km} km` ? '' : ` · ${km} km`;
+  return `${date} · ${protocole}${distance} · ${temps}`;
 }

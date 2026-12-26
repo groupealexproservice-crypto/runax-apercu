@@ -707,6 +707,7 @@
     "testSaved": "Test enregistré. Il n’entre dans les lectures qu’après une validation humaine.",
     "shareSaved": "Séances partagées avec le coach mises à jour.",
     "noteDrafted": "Avis enregistré en brouillon. L’athlète ne le voit pas encore.",
-    "notePublished": "Avis publié. L’athlète le voit sur sa page Performance."
+    "notePublished": "Avis publié. L’athlète le voit sur sa page Performance.",
+    "testValidated": "Test validé. Il peut maintenant entrer dans les lectures."
   }
 }

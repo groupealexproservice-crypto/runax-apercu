@@ -336,7 +336,8 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       contexte: 'Contexte',
       enregistrerTest: 'Enregistrer le test',
       aucunTest: 'Aucun test enregistré.',
-      testNonValide: 'En attente de validation humaine : ce test n’entre pas dans les lectures.',
+      testNonValide:
+        'En attente de validation humaine : ce test n’entre pas dans les lectures. Un coach d’un suivi actif peut le valider.',
       testValide: 'Validé par une personne.',
       ligneTest: '{date} · {protocole} · {km} km · {temps}',
       protocoles: {
@@ -511,7 +512,8 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       contexte: 'Context',
       enregistrerTest: 'Save the test',
       aucunTest: 'No test saved.',
-      testNonValide: 'Waiting for a person to validate it: this test does not enter the readings.',
+      testNonValide:
+        'Waiting for a person to validate it: this test does not enter the readings. A coach on an active follow-up can validate it.',
       testValide: 'Validated by a person.',
       ligneTest: '{date} · {protocole} · {km} km · {temps}',
       protocoles: {

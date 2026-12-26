@@ -70,6 +70,14 @@ interface TextesEspaceCoach {
     aucuneSeanceLab: string;
     /** Marques « {date} », « {km} » et « {temps} ». */
     ligneSeanceLab: string;
+    testsLab: string;
+    testsLabLead: string;
+    aucunTestLab: string;
+    /** Marques « {date} », « {protocole} », « {km} » et « {temps} ». */
+    ligneTestLab: string;
+    testEnAttente: string;
+    testValide: string;
+    validerTest: string;
   };
   avisLab: {
     titre: string;
@@ -136,6 +144,14 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       seancesLab: 'Séances partagées pour le laboratoire',
       aucuneSeanceLab: 'Aucune séance partagée pour l’instant.',
       ligneSeanceLab: '{date} · {km} km · {temps}',
+      testsLab: 'Tests saisis par l’athlète',
+      testsLabLead:
+        'Un test n’entre dans les lectures qu’après votre validation. Ce n’est pas un avis médical, et l’athlète ne peut pas se valider lui-même.',
+      aucunTestLab: 'Aucun test saisi pour l’instant.',
+      ligneTestLab: '{date} · {protocole} · {km} km · {temps}',
+      testEnAttente: 'En attente de validation',
+      testValide: 'Validé',
+      validerTest: 'Valider ce test',
     },
     avisLab: {
       titre: 'Avis du laboratoire',
@@ -206,6 +222,14 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       seancesLab: 'Sessions shared for the lab',
       aucuneSeanceLab: 'No shared session yet.',
       ligneSeanceLab: '{date} · {km} km · {temps}',
+      testsLab: 'Tests entered by the athlete',
+      testsLabLead:
+        'A test enters the readings only after you validate it. This is not medical advice, and the athlete cannot validate their own test.',
+      aucunTestLab: 'No test entered yet.',
+      ligneTestLab: '{date} · {protocole} · {km} km · {temps}',
+      testEnAttente: 'Waiting for validation',
+      testValide: 'Validated',
+      validerTest: 'Validate this test',
     },
     avisLab: {
       titre: 'Lab note',

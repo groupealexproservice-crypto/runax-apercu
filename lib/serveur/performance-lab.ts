@@ -276,6 +276,41 @@ export async function enregistrerTestLab(
   return ligne;
 }
 
+/** Tests saisis par l’athlète, visibles du coach d’un suivi actif. */
+export async function testsPourCoach(
+  coachId: string,
+  athleteId: string,
+  options?: OptionsStockage,
+): Promise<LabTestStocke[]> {
+  return stockageDe(options).lire(async (d) => {
+    if (!(await coachActif(d, coachId, athleteId))) return [];
+    return [...(await d.labTests.liste({ usagerId: athleteId }))].sort(
+      (a, b) => b.date.localeCompare(a.date) || b.saisiLe.localeCompare(a.saisiLe) || a.id.localeCompare(b.id),
+    );
+  });
+}
+
+/**
+ * Validation humaine d’un test. Seul le coach d’un suivi actif peut le faire.
+ * Un test déjà validé reste validé. L’athlète ne se valide pas lui-même.
+ */
+export async function validerTestLab(
+  coachId: string,
+  athleteId: string,
+  testId: string,
+  options?: OptionsStockage,
+): Promise<LabTestStocke> {
+  if (coachId === athleteId) throw new ErreurMetier(REFUS);
+  return stockageDe(options).transaction(async (d) => {
+    if (!(await coachActif(d, coachId, athleteId))) throw new ErreurMetier(REFUS);
+    const test = await d.labTests.trouver({ id: testId }, { verrouiller: true });
+    if (!test || test.usagerId !== athleteId) throw new ErreurMetier(REFUS);
+    if (test.valideHumain) return test;
+    await d.labTests.modifier({ id: testId }, { valideHumain: true });
+    return { ...test, valideHumain: true };
+  });
+}
+
 export async function definirSelectionLab(
   usagerId: string,
   sortieIds: readonly string[],

@@ -3014,6 +3014,13 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
         'Séances partagées pour le laboratoire',
         'Aucune séance partagée pour l’instant.',
         '{date} · {km} km · {temps}',
+        'Tests saisis par l’athlète',
+        'Un test n’entre dans les lectures qu’après votre validation. Ce n’est pas un avis médical, et l’athlète ne peut pas se valider lui-même.',
+        'Aucun test saisi pour l’instant.',
+        '{date} · {protocole} · {km} km · {temps}',
+        'En attente de validation',
+        'Validé',
+        'Valider ce test',
       ]),
     );
     expect(Object.values(formulaire)).toEqual(

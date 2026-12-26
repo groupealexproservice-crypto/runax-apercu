@@ -27,7 +27,8 @@ import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 import { espaceCoachPour } from '@/lib/serveur/coaching';
 import { posteDe } from '@/lib/serveur/pilotage';
 import { AvisLabCoach } from '@/components/performance/AvisLabCoach';
-import { avisLabPourCoach, selectionPourCoach } from '@/lib/serveur/performance-lab';
+import { TestsLabCoach } from '@/components/performance/TestsLabCoach';
+import { avisLabPourCoach, selectionPourCoach, testsPourCoach } from '@/lib/serveur/performance-lab';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -61,6 +62,7 @@ export default async function Page({
   const plans = await plansPourCoach(usager.id, id);
   const seancesLab = (await selectionPourCoach(usager.id, suivi.athleteId)) ?? [];
   const avisLab = await avisLabPourCoach(usager.id, suivi.athleteId);
+  const testsLab = await testsPourCoach(usager.id, suivi.athleteId);
   const aujourdhui = dateDuJour(new Date());
 
   return (
@@ -123,6 +125,18 @@ export default async function Page({
               ))}
             </ul>
           )}
+
+          <TestsLabCoach
+            affectationId={id}
+            tests={testsLab.map((test) => ({
+              id: test.id,
+              date: test.date,
+              protocole: test.protocole,
+              distanceM: test.distanceM,
+              dureeS: test.dureeS,
+              valideHumain: test.valideHumain,
+            }))}
+          />
 
           <AvisLabCoach
             affectationId={id}

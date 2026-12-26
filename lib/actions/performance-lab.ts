@@ -13,6 +13,7 @@ import {
   enregistrerTestLab,
   proposerAvisLab,
   publierAvisLab,
+  validerTestLab,
 } from '@/lib/serveur/performance-lab';
 import { espaceCoachPour } from '@/lib/serveur/coaching';
 import { exigerUsager } from '@/lib/serveur/vue';
@@ -148,6 +149,20 @@ export async function proposerAvisCoachLab(_etat: EtatForm, formData: FormData):
     rafraichirCoach(suivi.affectationId);
     return { reussi: true, message: getT(langue)('lab.noteDrafted') };
   }, valeurs);
+}
+
+export async function validerTestCoachLab(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const usager = await exigerUsager('/mon-espace/coach');
+  const affectationId = texteDe(formData, 'affectationId');
+  return executer(async () => {
+    const suivi = await espaceCoachPour(usager.id, affectationId);
+    if (!suivi) throw ErreurMetier.traduite('lab.followUpMissing');
+    await validerTestLab(usager.id, suivi.athleteId, texteDe(formData, 'testId'));
+    rafraichirCoach(suivi.affectationId);
+    revalidatePath('/mon-espace/intelligence');
+    return { reussi: true, message: getT(langue)('lab.testValidated') };
+  });
 }
 
 export async function publierAvisCoachLab(_etat: EtatForm, formData: FormData): Promise<EtatForm> {

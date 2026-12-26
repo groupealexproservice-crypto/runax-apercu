@@ -707,6 +707,7 @@
     "testSaved": "Test saved. It enters the readings only after a person validates it.",
     "shareSaved": "Sessions shared with the coach have been updated.",
     "noteDrafted": "Note saved as a draft. The athlete cannot see it yet.",
-    "notePublished": "Note published. The athlete sees it on the Performance page."
+    "notePublished": "Note published. The athlete sees it on the Performance page.",
+    "testValidated": "Test validated. It can now enter the readings."
   }
 }
