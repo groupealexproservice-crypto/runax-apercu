@@ -13,6 +13,23 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-26 16 h 41 HNE — Pôle E — contrôle programmé et reprise
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`, tête de départ `cff99eb513837704710beb9a01eaf6adbc2c0f47`
+- Contrôle programmé lu à 16 h 41 HNE. Faits consignés tels que lus, sans activité inventée.
+- Pôle A `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84` : `RUNNING` ; `feature/grok-super-lab-a` encore à `d12fa476fec7` ; PR nº 22 ouverte. Doublon non lancé.
+- Pôle B `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab` : `RUNNING` ; `cursor/benex-pole-b-produit-c4ab` encore à `36f61d54a12b` ; PR nº 34 ouverte. Doublon non lancé.
+- Pôle C `bc-8c6ac24d-717d-5be7-ba0c-002979dace58` : `RUNNING` ; `cursor/benex-pole-c-infra-ce58` encore à `6202fad5da8a` ; PR nº 29 ouverte. Doublon non lancé.
+- Pôle D `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0` : `RUNNING` ; aucune branche lue. Doublon non lancé.
+- Pôle E : terminé à 16 h 36 HNE après `cff99eb513837704710beb9a01eaf6adbc2c0f47`. Cette entrée est la reprise.
+- Hors pôles, terminés : revue scientifique `bc-9720076c-04f2-5d23-9b76-f9970e111a9b` sur `feature/benex-revue-moteurs` à `9d4168668a72`, « CORE : brancher le contrat dans l’assembleur Intelligence » ; revue sécurité `bc-c16a22a7-60b0-53ec-a910-9e0a2dce2516`, dernière activité 16 h 38 HNE, `feature/benex-revue-securite` encore à `6c447b274076` ; tests d’intégration `bc-f8d5415a-a309-5727-b0c7-6efd43a9d0c4` sur `feature/benex-tests-integration`. Réconciliation `bc-3b53f31b-960f-5b0a-9615-3328cf33e98d` toujours `RUNNING`. Le pôle E ne fait pas leur travail et n’écrit pas sur leurs branches.
+- Codex relu au distant, non écrit, non fusionné : M1 `codex/benex-donnees-absentes` à `f7bc620ce219` ; M2 `codex/benex-parcours-espaces` à `27f6b0de0003` ; M3 `codex/benex-coaching-35` à `9b26b75ecc21` ; M4 `codex/benex-specifications-scientifiques` à `3bed0316f198`. Réconciliation Codex non lancée.
+- CI de la PR nº 25 sur `cff99eb5` à ce passage : `qualite`, `postgres` et `parcours` queued ; Cursor Approval et Cursor Security `neutral`, démarrage refusé. Aucun échec lu. CI non déclarée réussie. Aucune correction de fichier.
+- Relecture de cet agent vers 16 h 41 HNE : têtes A, B, C, revue moteurs, revue sécurité, tests d’intégration et Codex confirmées. `feature/benex-tests-integration` à `5d9c517f2df7`, « Garder l’indice de récupération indisponible sans mesure physiologique » ; PR nº 37 ouverte, `mergeable: true`, `unstable`. PR nº 22 ouverte, tête `d12fa476`, `mergeable: true`, `unstable`. PR nº 29 ouverte, tête `6202fad5`, `mergeable: true`, `unstable`. PR nº 34 ouverte, tête `36f61d54`, `mergeable: true`, `unstable`. PR nº 30 ouverte, tête `9d416866`, `mergeable: true`, `unstable`. PR nº 25 ouverte, `mergeable: true`, `unstable`. Liste cloud : pôles A, B, C, D `RUNNING` ; revue scientifique, revue sécurité et tests d’intégration `IDLE` ; réconciliation `RUNNING`. Contrôle de 16 h 33 HNE, consolidation et inventaire non refaits.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible, pas une valeur acquise. Titulaire toujours non établi.
+- Non fait : aucune fusion, aucune écriture sur une autre branche, aucune modification de `runax.ca`.
+
 ### 2026-12-26 16 h 33 HNE — Pôle E — contrôle programmé et reprise
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
