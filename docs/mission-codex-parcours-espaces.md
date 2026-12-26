@@ -11,14 +11,12 @@ Base vérifiée : `feature/grok-super-lab-a`, `8dfd4228618b55f03e8f6a59e4a50d4bf
 
 Sur un clone isolé de la base demandée :
 
-| Commande | Résultat réel |
-| --- | --- |
-| `npm ci --cache <cache-local> --no-audit --no-fund` | 417 paquets installés, code retour 0. Le cache par défaut n'était pas accessible lors du premier essai. |
-| `prettier --write tests/e2e/intelligence-espaces.spec.ts tests/e2e/coaching.spec.ts` | les deux fichiers ont été formatés ; aucun test d'exécution associé. |
-| `npm run build` (JSON local, variables DB retirées, Stripe désactivé) | Next.js a compilé avec succès en 27,5 secondes ; phase TypeScript encore en cours à la perte du serveur. **Build complet non confirmé.** |
-| `playwright test --config=playwright.local.config.ts --list tests/e2e/intelligence-espaces.spec.ts tests/e2e/coaching.spec.ts` | six cas découverts (3 bureau + 3 mobile), code retour 0. La configuration locale temporaire ne modifiait que le chemin de Chromium ; elle n'est pas livrée. |
-| `playwright install chromium` | téléchargement CDN refusé HTTP 403 (« Site Unavailable ») ; le binaire système associé au wrapper /usr/bin/chromium manquait également. |
-| `npm run e2e` | **aucun parcours réussi n'est attesté** : l'exécuteur a perdu sa connexion avant le lancement des navigateurs. |
+- `npm ci --cache <cache-local> --no-audit --no-fund` : 417 paquets installés, code retour 0. Le cache par défaut n'était pas accessible lors du premier essai.
+- `prettier --write tests/e2e/intelligence-espaces.spec.ts tests/e2e/coaching.spec.ts` : les deux fichiers ont été formatés ; aucun test d'exécution associé.
+- `npm run build` (JSON local, variables DB retirées, Stripe désactivé) : Next.js a compilé avec succès en 27,5 secondes ; phase TypeScript encore en cours à la perte du serveur. **Build complet non confirmé.**
+- `playwright test --config=playwright.local.config.ts --list tests/e2e/intelligence-espaces.spec.ts tests/e2e/coaching.spec.ts` : six cas découverts (3 bureau + 3 mobile), code retour 0. La configuration locale temporaire ne modifiait que le chemin de Chromium ; elle n'est pas livrée.
+- `playwright install chromium` : téléchargement CDN refusé HTTP 403 (« Site Unavailable ») ; le binaire système associé au wrapper /usr/bin/chromium manquait également.
+- `npm run e2e` : **aucun parcours réussi n'est attesté** : l'exécuteur a perdu sa connexion avant le lancement des navigateurs.
 
 Le rattachement suivant a présenté un workspace vide en lecture seule ; les changements ont été reconstruits sur **la branche neuve** via le connecteur GitHub. Les résultats listés concernent le clone avant reconstruction ; ils ne sont pas des résultats de CI pour le nouveau commit. Il reste à exercer les six cas reconstruits, puis la suite complète. Une simple découverte Playwright n'est pas un succès de navigateur.
 
