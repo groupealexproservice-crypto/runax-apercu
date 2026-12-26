@@ -1,6 +1,6 @@
 # Registre des incidents et des blocages
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE. Contrôle : 16 h 04 HNE. Contrôle : 16 h 13 HNE. Contrôle : 16 h 31 HNE. Contrôle : 16 h 33 HNE. Contrôle : 16 h 41 HNE. Un blocage externe est écrit ici. Les missions indépendantes continuent.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE. Contrôle : 16 h 04 HNE. Contrôle : 16 h 13 HNE. Contrôle : 16 h 31 HNE. Contrôle : 16 h 33 HNE. Contrôle : 16 h 41 HNE. Contrôle : 16 h 44 HNE. Un blocage externe est écrit ici. Les missions indépendantes continuent.
 
 ## Ouverts
 
@@ -38,6 +38,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 - Septième passage consigné : contrôle du 26 décembre 2026 à 16 h 31 HNE. Pôle A terminé à 16 h 30 HNE, tête `d12fa476`. Pôle B `RUNNING`, tête encore `36f61d54`. Pôle C `RUNNING`, tête `715852af`. Pôle D `RUNNING`, aucune branche lue. Pôle E terminé à 16 h 30 HNE après `4afcbb22`. Codex inchangé depuis 16 h 23 HNE. Doublons non lancés. Réconciliation Codex non lancée.
 - Huitième passage consigné : contrôle du 26 décembre 2026 à 16 h 33 HNE. Pôle A `RUNNING`, tête encore `d12fa476`. Pôle B `RUNNING`, tête encore `36f61d54`. Pôle C `RUNNING`, tête `6202fad5`. Pôle D `RUNNING`, aucune branche lue. Pôle E terminé à 16 h 34 HNE après `5752a2d1`. Codex inchangé depuis 16 h 23 HNE. Doublons non lancés. Réconciliation Codex non lancée.
 - Neuvième passage consigné : contrôle du 26 décembre 2026 à 16 h 41 HNE. Pôle A `RUNNING`, tête encore `d12fa476`. Pôle B `RUNNING`, tête encore `36f61d54`. Pôle C `RUNNING`, tête encore `6202fad5`. Pôle D `RUNNING`, aucune branche lue. Pôle E terminé à 16 h 36 HNE après `cff99eb5`. Revue scientifique terminée à `9d416866`. Revue sécurité terminée, tête encore `6c447b27`. Tests d’intégration terminés sur `feature/benex-tests-integration`. Réconciliation toujours `RUNNING`. Codex inchangé depuis 16 h 23 HNE. Doublons non lancés. Réconciliation Codex non lancée.
+- Dixième passage consigné : contrôle du 26 décembre 2026 à 16 h 44 HNE. Pôle A terminé à 16 h 42 HNE, tête `73b9c7f`. Pôle B `RUNNING`, tête encore `36f61d54`. Pôle C terminé à 16 h 43 HNE, tête encore `6202fad5`. Pôle D `RUNNING`, aucune branche lue. Pôle E terminé à 16 h 43 HNE après `c5b3ca44`. Réconciliation `RUNNING` sur `feature/benex-reconciliation` à `ce184f05`. Codex inchangé depuis 16 h 23 HNE. Doublons non lancés. Réconciliation Codex non lancée.
 - Relecture antérieure de cet agent : `get-automation` pour `6e85dbc8-4385-5e46-a1b2-7f7f606fd1c0` avait répondu « Automation not found (or not accessible to this run's principal) ».
 - Pôle A : `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84`, `RUNNING`, `feature/grok-super-lab-a` à `ded0c00` à 15 h 54 HNE, PR nº 22 ouverte. Doublon non lancé.
 - Pôle B : `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab`, `RUNNING` ; `feature/benex-pole-b-produit` absente du distant. Doublon non lancé.
@@ -57,7 +58,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 ### INC-006 — Branches des pôles B, C et D absentes au lancement
 
 - Gravité : suivi, pas un échec de mission.
-- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE, puis aux contrôles de 15 h 54 HNE, 16 h 04 HNE, 16 h 13 HNE, 16 h 16 HNE, 16 h 27 HNE, 16 h 31 HNE, 16 h 33 HNE et 16 h 41 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées. À 16 h 04 HNE, le pôle C était lu sur `cursor/benex-pole-c-infra-ce58`. À 16 h 13 HNE, le pôle B était lu sur `cursor/benex-pole-b-produit-c4ab`. À 16 h 41 HNE, le pôle B était encore à `36f61d54` et le pôle C encore à `6202fad5` sur ces mêmes branches.
+- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE, puis aux contrôles de 15 h 54 HNE, 16 h 04 HNE, 16 h 13 HNE, 16 h 16 HNE, 16 h 27 HNE, 16 h 31 HNE, 16 h 33 HNE, 16 h 41 HNE et 16 h 44 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées. À 16 h 04 HNE, le pôle C était lu sur `cursor/benex-pole-c-infra-ce58`. À 16 h 13 HNE, le pôle B était lu sur `cursor/benex-pole-b-produit-c4ab`. À 16 h 44 HNE, le pôle B était encore à `36f61d54` et le pôle C encore à `6202fad5` sur ces mêmes branches.
 - Suite : chaque pôle pousse sa propre branche. Le pôle E ne les crée pas à leur place.
 
 ## Clos dans ce lot

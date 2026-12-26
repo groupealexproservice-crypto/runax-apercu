@@ -1,26 +1,27 @@
 # Propriété des tâches
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 16 h 41 HNE. Un seul pôle écrit une branche donnée. Les autres lisent, commentent dans leur passation, et n’écrasent pas. L’intégration suit `integration-rules.md` et n’est pas exécutée par le pôle E.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 16 h 44 HNE. Un seul pôle écrit une branche donnée. Les autres lisent, commentent dans leur passation, et n’écrasent pas. L’intégration suit `integration-rules.md` et n’est pas exécutée par le pôle E.
 
 ## Branches réservées
 
 | Branche                                    | Propriétaire            | Droit d’écriture | Interdit                                                              |
 | ------------------------------------------ | ----------------------- | ---------------- | --------------------------------------------------------------------- |
-| `feature/grok-super-lab-a`                 | Pôle A                  | pôle A seulement | tête `d12fa476fec7` à 16 h 41 HNE ; les autres pôles n’y poussent pas |
+| `feature/grok-super-lab-a`                 | Pôle A                  | pôle A seulement | tête `73b9c7f56a0b` à 16 h 44 HNE ; les autres pôles n’y poussent pas |
 | `cursor/pole-a-moteurs-science`            | hors écriture du pôle E | lecture          | tête `cc5dd6979db66492897195e48b6967f41feb634e` ; PR nº 26            |
-| `feature/benex-revue-moteurs`              | hors écriture du pôle E | lecture          | tête `9d4168668a72` à 16 h 41 HNE ; PR nº 30                          |
-| `feature/benex-revue-securite`             | hors écriture du pôle E | lecture          | tête `6c447b274076` à 16 h 41 HNE                                     |
-| `feature/benex-tests-integration`          | hors écriture du pôle E | lecture          | tête `5d9c517f2df7` à 16 h 41 HNE ; PR nº 37                          |
-| `feature/benex-pole-b-produit`             | Pôle B                  | pôle B seulement | encore absente du distant à 16 h 41 HNE                               |
-| `cursor/benex-pole-b-produit-c4ab`         | hors écriture du pôle E | lecture          | branche lue du pôle B à 16 h 41 HNE, tête `36f61d54a12b` ; PR nº 34   |
-| `feature/benex-pole-c-infra`               | Pôle C                  | pôle C seulement | encore absente du distant à 16 h 41 HNE                               |
+| `feature/benex-revue-moteurs`              | hors écriture du pôle E | lecture          | tête `9d4168668a72` à 16 h 44 HNE ; PR nº 30                          |
+| `feature/benex-revue-securite`             | hors écriture du pôle E | lecture          | tête `6c447b274076` à 16 h 44 HNE                                     |
+| `feature/benex-tests-integration`          | hors écriture du pôle E | lecture          | tête `5d9c517f2df7` à 16 h 44 HNE ; PR nº 37                          |
+| `feature/benex-reconciliation`             | hors écriture du pôle E | lecture          | tête `ce184f055d34` à 16 h 44 HNE ; PR nº 38                          |
+| `feature/benex-pole-b-produit`             | Pôle B                  | pôle B seulement | encore absente du distant à 16 h 44 HNE                               |
+| `cursor/benex-pole-b-produit-c4ab`         | hors écriture du pôle E | lecture          | branche lue du pôle B à 16 h 44 HNE, tête `36f61d54a12b` ; PR nº 34   |
+| `feature/benex-pole-c-infra`               | Pôle C                  | pôle C seulement | encore absente du distant à 16 h 44 HNE                               |
 | `cursor/pole-c-infra-mobile-preprod`       | hors écriture du pôle E | lecture          | tête `6a2ae98fe415dade19f4ed71accb6050b38ec0d2` ; PR nº 28            |
-| `cursor/benex-pole-c-infra-ce58`           | hors écriture du pôle E | lecture          | tête `6202fad5da8a` à 16 h 41 HNE ; PR nº 29                          |
-| `codex/benex-coaching-35`                  | hors écriture du pôle E | lecture          | tête `9b26b75ecc21` à 16 h 41 HNE ; PR brouillon nº 32                |
-| `codex/benex-donnees-absentes`             | hors écriture du pôle E | lecture          | tête `f7bc620ce219` à 16 h 41 HNE ; PR brouillon nº 36                |
-| `codex/benex-parcours-espaces`             | hors écriture du pôle E | lecture          | tête `27f6b0de0003` à 16 h 41 HNE ; PR brouillon nº 33                |
-| `codex/benex-specifications-scientifiques` | hors écriture du pôle E | lecture          | tête `3bed0316f198` à 16 h 41 HNE ; PR brouillon nº 35                |
-| `feature/benex-pole-d-qualite`             | Pôle D                  | pôle D seulement | encore absente du distant à 16 h 41 HNE                               |
+| `cursor/benex-pole-c-infra-ce58`           | hors écriture du pôle E | lecture          | tête `6202fad5da8a` à 16 h 44 HNE ; PR nº 29                          |
+| `codex/benex-coaching-35`                  | hors écriture du pôle E | lecture          | tête `9b26b75ecc21` à 16 h 44 HNE ; PR brouillon nº 32                |
+| `codex/benex-donnees-absentes`             | hors écriture du pôle E | lecture          | tête `f7bc620ce219` à 16 h 44 HNE ; PR brouillon nº 36                |
+| `codex/benex-parcours-espaces`             | hors écriture du pôle E | lecture          | tête `27f6b0de0003` à 16 h 44 HNE ; PR brouillon nº 33                |
+| `codex/benex-specifications-scientifiques` | hors écriture du pôle E | lecture          | tête `3bed0316f198` à 16 h 44 HNE ; PR brouillon nº 35                |
+| `feature/benex-pole-d-qualite`             | Pôle D                  | pôle D seulement | encore absente du distant à 16 h 44 HNE                               |
 | `cursor/pole-d-qualite-securite-perf-d2c6` | hors écriture du pôle E | lecture          | tête `64e756e87f1815d4510973617da0638247a07c86` ; PR nº 27            |
 | `feature/benex-pole-e-operations`          | Pôle E                  | pôle E seulement | ne pas fusionner la pull request de ce lot                            |
 | `feature/challenges-and-recap`             | hors écriture des pôles | lecture          | tête `e40afc761d842e08488c746cfd5a69bbeefda728` après la PR nº 24     |
@@ -44,17 +45,18 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE
 
 | PR    | Tête                                                    | Base                                       | État lu                                                                    | Propriétaire de suivi |
 | ----- | ------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------- | --------------------- |
-| nº 22 | `feature/grok-super-lab-a` (`d12fa476`)                 | `feature/challenges-and-recap`             | ouverte, non fusionnée, `mergeable: true`, `unstable` ; CI non terminée    | A, E                  |
-| nº 25 | `feature/benex-pole-e-operations` (`cff99eb5`)          | `feature/grok-super-lab-a`                 | ouverte, non fusionnée, `mergeable: true`, `unstable` ; CI non terminée    | E                     |
+| nº 22 | `feature/grok-super-lab-a` (`73b9c7f5`)                 | `feature/challenges-and-recap`             | ouverte, non fusionnée, `mergeable: true`, `unstable` ; CI non terminée    | A, E                  |
+| nº 25 | `feature/benex-pole-e-operations` (`c5b3ca44`)          | `feature/grok-super-lab-a`                 | ouverte, non fusionnée, `mergeable: true`, `unstable` ; CI non terminée    | E                     |
 | nº 26 | `cursor/pole-a-moteurs-science` (`cc5dd697`)            | `feature/challenges-and-recap`             | ouverte ; `qualite` succès ; autres contrôles pas tous terminés            | A, E                  |
 | nº 27 | `cursor/pole-d-qualite-securite-perf-d2c6` (`64e756e8`) | `feature/challenges-and-recap`             | ouverte ; contrôles pas terminés                                           | D, E                  |
 | nº 28 | `cursor/pole-c-infra-mobile-preprod` (`6a2ae98f`)       | `feature/challenges-and-recap`             | ouverte ; préproduction Docker, santé, PWA ; contrôles en file ou en cours | C, E                  |
-| nº 29 | `cursor/benex-pole-c-infra-ce58` (`6202fad5`)           | `feature/grok-super-lab-a`                 | ouverte, `mergeable: true`, `unstable` ; tête relue à 16 h 41 HNE          | C, E                  |
-| nº 30 | `feature/benex-revue-moteurs` (`9d416866`)              | `cursor/pole-a-moteurs-science`            | ouverte, non fusionnée ; tête relue `9d416866` à 16 h 41 HNE               | A, E                  |
+| nº 29 | `cursor/benex-pole-c-infra-ce58` (`6202fad5`)           | `feature/grok-super-lab-a`                 | ouverte, `mergeable: true`, `unstable` ; tête relue à 16 h 44 HNE          | C, E                  |
+| nº 30 | `feature/benex-revue-moteurs` (`9d416866`)              | `cursor/pole-a-moteurs-science`            | ouverte, non fusionnée ; tête relue `9d416866` à 16 h 44 HNE               | A, E                  |
 | nº 37 | `feature/benex-tests-integration` (`5d9c517f`)          | `feature/grok-super-lab-a`                 | ouverte, `mergeable: true`, `unstable` ; tête relue à 16 h 41 HNE          | lecture E             |
+| nº 38 | `feature/benex-reconciliation` (`ce184f05`)             | `feature/challenges-and-recap`             | ouverte, `mergeable: true`, `unstable` ; tête relue à 16 h 44 HNE          | lecture E             |
 | nº 32 | `codex/benex-coaching-35` (`9b26b75e`)                  | `cursor/benex-pole-c-infra-ce58`           | brouillon, ouverte, non fusionnée ; non inscrite comme livrée              | lecture E             |
 | nº 33 | `codex/benex-parcours-espaces` (`27f6b0de`)             | `feature/grok-super-lab-a`                 | brouillon, ouverte, non fusionnée ; non inscrite comme livrée              | lecture E             |
-| nº 34 | `cursor/benex-pole-b-produit-c4ab` (`36f61d54`)         | `feature/grok-super-lab-a`                 | ouverte ; relecture 16 h 41 HNE : `mergeable: true`, `unstable`            | B, E                  |
+| nº 34 | `cursor/benex-pole-b-produit-c4ab` (`36f61d54`)         | `feature/grok-super-lab-a`                 | ouverte ; relecture 16 h 44 HNE : fusionnabilité `unknown`                 | B, E                  |
 | nº 35 | `codex/benex-specifications-scientifiques` (`3bed0316`) | `feature/benex-revue-moteurs`              | brouillon, ouverte, non fusionnée ; non inscrite comme livrée              | lecture E             |
 | nº 36 | `codex/benex-donnees-absentes` (`f7bc620c`)             | `feature/benex-revue-moteurs`              | brouillon, ouverte, non fusionnée ; CI queued ; non inscrite comme livrée  | lecture E             |
 | nº 23 | `docs/asset-value-assurance` (`3e142bc`)                | `main`                                     | brouillon, contrôles `qualite`, `postgres` et `parcours` en échec          | E, D                  |
