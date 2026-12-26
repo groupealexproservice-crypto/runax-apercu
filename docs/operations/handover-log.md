@@ -13,6 +13,23 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-26 16 h 13 HNE — Pôle E — contrôle programmé et reprise
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`, tête de départ `0abfe7899086fb60f027268c0baad08429a23a88`
+- Contrôle programmé lu à 16 h 13 HNE. Faits consignés tels que lus, sans activité inventée.
+- Pôle A `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84` : terminé à 16 h 13 HNE ; `feature/grok-super-lab-a` à `150133d054b0b528ff00fb15f0666a65973a980d` ; commit « Afficher la page introuvable quand un membre ouvre l’administration ». PR nº 22 ouverte, non fusionnée. CI de `150133d` : `qualite`, `postgres` et `parcours` queued ; Cursor Approval et Cursor Security in_progress. Aucun échec lu.
+- Pôle B `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab` : `RUNNING` ; branche `cursor/benex-pole-b-produit-c4ab` à `8254904fb318` ; PR nº 34 ouverte. `feature/benex-pole-b-produit` absente. Doublon non lancé.
+- Pôle C `bc-8c6ac24d-717d-5be7-ba0c-002979dace58` : terminé à 16 h 05 HNE ; `cursor/benex-pole-c-infra-ce58` à `ff5cd74ac295` ; PR nº 29 ouverte. CI de `ff5cd74a` : `postgres` et `qualite` queued, `parcours` in_progress, Cursor Approval et Cursor Security neutral.
+- Pôle D `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0` : `RUNNING` ; aucune branche lue sur l’agent ; `feature/benex-pole-d-qualite` absente. Doublon non lancé.
+- Pôle E : terminé à 16 h 08 HNE, tête `0abfe789`. Cette entrée est la reprise.
+- Revues hors pôles : revue sécurité `bc-c16a22a7-60b0-53ec-a910-9e0a2dce2516` terminée sur `feature/benex-revue-securite` à `6c447b274076` ; revue scientifique `bc-9720076c-04f2-5d23-9b76-f9970e111a9b` terminée sur `feature/benex-revue-moteurs` à `bdbe6eacf0bf`. Toujours `RUNNING` : tests d’intégration `bc-f8d5415a-a309-5727-b0c7-6efd43a9d0c4`, réconciliation `bc-3b53f31b-960f-5b0a-9615-3328cf33e98d`. Le pôle E ne fait pas leur travail.
+- CI de la PR nº 25 sur `0abfe789` à ce passage : `qualite`, `postgres` et `parcours` queued ; Cursor Approval et Cursor Security neutral. Aucun échec lu. CI non déclarée réussie. Aucune correction de fichier.
+- Missions ChatGPT/Codex : non réinscrites comme démarrées. À la relecture de cet agent vers 16 h 14 HNE, `codex/benex-donnees-absentes` restait absente du distant.
+- Relecture de cet agent vers 16 h 14 HNE : têtes A, B, C et revues confirmées. PR nº 22 `mergeable: true`, `unstable`. PR nº 34 `mergeable: false`, `dirty`. PR nº 25 encore ouverte, `mergeable: true`, `unstable`. Sessions A et C alors relues `RUNNING` après l’état terminé du contrôle. Consolidation, inventaire et contrôle de 16 h 04 HNE non refaits.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible, pas une valeur acquise. Titulaire toujours non établi.
+- Non fait : aucune fusion, aucune écriture sur une autre branche, aucune modification de `runax.ca`.
+
 ### 2026-12-26 16 h 04 HNE — Pôle E — contrôle programmé et reprise
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
