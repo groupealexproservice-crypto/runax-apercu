@@ -8,13 +8,15 @@ Ce dossier prépare une préproduction reproductible et l’infrastructure comme
 
 | Élément                                  | Commencé | Construit                                    | Testé                                                           | Validé                                              | Déployé                           |
 | ---------------------------------------- | -------- | -------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------- | --------------------------------- |
-| Image et compose de préproduction        | oui      | oui, dans `infra/preproduction/`             | fichiers contrôlés par `npm run preprod:verifier`               | non : aucun hébergeur de préproduction n’est ouvert | non                               |
+| Image et compose de préproduction        | oui      | compose avec service `migrate`               | fichiers contrôlés ; job GitHub à lire après exécution          | non : aucun hébergeur de préproduction n’est ouvert | non                               |
 | Sauvegarde, restauration, retour arrière | oui      | commandes existantes + enveloppe `preprod:*` | sauvegarde et restauration fichier rejouées ici ; Docker absent | non sur une plateforme hébergée                     | non                               |
 | Offre 35 $ CA HT                         | oui      | `lib/domain/offre-coaching.ts`               | tests unitaires                                                 | prix déjà décidé le 22 décembre 2026                | non                               |
 | Checkout Shopify                         | oui      | fermé, plan mensuel exigé                    | tests unitaires ; produit relu en brouillon                     | non                                                 | non                               |
 | Stripe                                   | oui      | délai 10 s repris de la PR nº 24             | test du délai                                                   | paiement toujours coupé                             | non                               |
 | Webhook Shopify                          | oui      | route fermée, HMAC préparé                   | test HMAC                                                       | n’ouvre pas le coaching                             | non                               |
 | Santé de préproduction                   | oui      | `preprod:sante` et healthcheck compose       | `/api/sante` local 200 ; Docker absent                          | non                                                 | non                               |
+| Facturation fermée                       | oui      | brouillon non émis, 40,24 $ TTC Québec       | tests unitaires                                                 | non                                                 | non                               |
+| Surveillance                             | oui      | plan `preprod:surveillance`                  | commande locale, aucune cron installée                          | non                                                 | non                               |
 | `runax.ca`                               | —        | inchangé                                     | en-têtes publics : boutique Shopify                             | —                                                   | la plateforme Next.js n’y est pas |
 
 ## Lire ensuite
@@ -22,6 +24,8 @@ Ce dossier prépare une préproduction reproductible et l’infrastructure comme
 - [Hébergement, sauvegarde, restauration, retour arrière](hebergement.md)
 - [Santé de préproduction](sante.md)
 - [Intégrations externes](integrations.md)
+- [Facturation fermée](facturation.md)
+- [Surveillance de préproduction](surveillance.md)
 - [Abonnements, facturation, clients](commercialisation.md)
 - [Registre des décisions et des accès manquants](registre-decisions.md)
 

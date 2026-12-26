@@ -26,6 +26,7 @@
     "preprod:restaurer": "node scripts/preproduction.mjs restaurer",
     "preprod:retour": "node scripts/preproduction.mjs retour",
     "preprod:sante": "node --import ./scripts/chargeur-ts.mjs scripts/sante-preproduction.ts",
+    "preprod:surveillance": "node scripts/preproduction.mjs surveillance",
     "db:migrer": "node scripts/db-migrer.mjs",
     "donnees:migrer": "node --import ./scripts/chargeur-ts.mjs scripts/migrer-donnees.ts",
     "donnees:repetition": "node scripts/repeter-migration.mjs",

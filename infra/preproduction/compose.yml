@@ -17,6 +17,25 @@ services:
       timeout: 5s
       retries: 10
 
+  migrate:
+    build:
+      context: ../..
+      dockerfile: infra/preproduction/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      RUNAX_ENVIRONNEMENT: essai
+      RUNAX_PREPRODUCTION: 'true'
+      RUNAX_STOCKAGE: postgres
+      RUNAX_DATABASE_URL: postgresql://runax:${RUNAX_PREPROD_PG_PASSWORD:-preprod-local-seulement}@postgres:5432/runax_preprod
+      STRIPE_PAYMENTS_ENABLED: 'false'
+      SHOPIFY_CHECKOUT_ENABLED: 'false'
+      SHOPIFY_PRODUIT_PUBLIE: 'false'
+      SHOPIFY_PLAN_MENSUEL_VERIFIE: 'false'
+    command: ['npm', 'run', 'db:migrer', '--', '--sans-sauvegarde']
+    restart: 'no'
+
   app:
     build:
       context: ../..
@@ -24,6 +43,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
       - '3101:3000'
     environment:
@@ -53,6 +74,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+      start_period: 40s
 
 volumes:
   preprod-pg:
