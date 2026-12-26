@@ -110,9 +110,14 @@ describe('injection SQL et secrets', () => {
     expect(adresseDepuisEntete('203.0.113.10')).toBe('203.0.113.10');
     expect(adresseDepuisEntete('198.51.100.1, 203.0.113.10')).toBe('203.0.113.10');
     expect(adresseDepuisEntete('2001:db8::1')).toBe('2001:db8::1');
+    expect(adresseDepuisEntete('::1')).toBe('::1');
+    expect(adresseDepuisEntete('::ffff:192.0.2.1')).toBe('::ffff:192.0.2.1');
     expect(adresseDepuisEntete('pas-une-ip')).toBe('inconnue');
     expect(adresseDepuisEntete('999.1.1.1')).toBe('inconnue');
     expect(adresseDepuisEntete('<script>')).toBe('inconnue');
+    expect(adresseDepuisEntete('aa:bb')).toBe('inconnue');
+    expect(adresseDepuisEntete('dead:beef')).toBe('inconnue');
+    expect(adresseDepuisEntete('1:2:3')).toBe('inconnue');
     expect(adresseDepuisEntete(null)).toBe('inconnue');
   });
 });
