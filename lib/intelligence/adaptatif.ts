@@ -5,8 +5,8 @@
  */
 
 export interface PropositionAdaptation {
-  version: 2;
-  code: 'aucune' | 'alleger' | 'recuperer' | 'reprendre';
+  version: 3;
+  code: 'aucune' | 'alleger' | 'recuperer' | 'reprendre' | 'indisponible';
   texte: string;
   texteEn: string;
   appliquee: false;
@@ -15,23 +15,29 @@ export interface PropositionAdaptation {
 }
 
 function proposition(code: PropositionAdaptation['code'], texte: string, texteEn: string): PropositionAdaptation {
-  return { version: 2, code, texte, texteEn, appliquee: false, reversible: true, diagnostic: false };
+  return { version: 3, code, texte, texteEn, appliquee: false, reversible: true, diagnostic: false };
 }
 
 export function proposerAdaptation(entree: {
-  seancesManquees: number;
+  seancesManquees: number | null;
   chargeRecente: number | null;
   chargePrecedente: number | null;
   fatigueDeclaree: number | null;
-  joursSansSeance: number;
+  joursSansSeance: number | null;
   niveau?: 'indetermine' | 'debutant' | 'regulier' | 'avance';
 }): PropositionAdaptation {
-  const manquees = Number.isFinite(entree.seancesManquees) ? Math.max(0, entree.seancesManquees) : 0;
-  const jours = Number.isFinite(entree.joursSansSeance) ? Math.max(0, entree.joursSansSeance) : 0;
+  const manquees =
+    entree.seancesManquees !== null && Number.isFinite(entree.seancesManquees)
+      ? Math.max(0, entree.seancesManquees)
+      : null;
+  const jours =
+    entree.joursSansSeance !== null && Number.isFinite(entree.joursSansSeance)
+      ? Math.max(0, entree.joursSansSeance)
+      : null;
   const fatigue =
     entree.fatigueDeclaree !== null && Number.isFinite(entree.fatigueDeclaree) ? entree.fatigueDeclaree : null;
 
-  if (jours >= 10) {
+  if (jours !== null && jours >= 10) {
     return proposition(
       'reprendre',
       'Plus de dix jours sans séance enregistrée. Une reprise progressive est proposée ; rien n’est modifié sans votre accord. Ce n’est pas un avis médical ni une promesse de retour à la charge d’avant.',
@@ -62,11 +68,18 @@ export function proposerAdaptation(entree: {
         : 'Recent load is more than 30% above the previous period. An easier block is proposed, with no automatic increase.',
     );
   }
-  if (manquees >= 2) {
+  if (manquees !== null && manquees >= 2) {
     return proposition(
       'alleger',
       'Plusieurs séances prévues n’ont pas de sortie correspondante. Le volume suivant n’est pas augmenté.',
       'Several planned sessions have no matching run. The next volume is not increased.',
+    );
+  }
+  if (jours === null || manquees === null) {
+    return proposition(
+      'indisponible',
+      'Adaptation indisponible : le nombre de jours sans séance ou de séances manquées n’est pas connu.',
+      'Adaptation unavailable: days without a session or missed sessions are unknown.',
     );
   }
   return proposition(

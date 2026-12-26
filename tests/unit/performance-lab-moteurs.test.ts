@@ -31,6 +31,8 @@ describe('méthodes, prédiction, signaux, athlète et hub', () => {
     expect(margePrediction(5_000, 42_195)).toBe(0.06);
     expect(predireCourse(null, 10_000, '2026-12-25').confiance).toBe('insuffisante');
     expect(predireCourse(effort, 10_000, '2026-12-25').estimeS).not.toBeNull();
+    expect(predireCourse(effort, null, '2026-12-25').estimeS).toBeNull();
+    expect(predireCourse(effort, null, '2026-12-25').distanceCibleM).toBeNull();
   });
 
   it('signale une hausse de charge sans poser de diagnostic', () => {

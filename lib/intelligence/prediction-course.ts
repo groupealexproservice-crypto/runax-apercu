@@ -30,9 +30,9 @@ export interface TestCourse {
 }
 
 export interface PredictionCourse {
-  version: 2;
+  version: 3;
   methodeId: 'riegel-1981';
-  distanceCibleM: number;
+  distanceCibleM: number | null;
   estimeS: number | null;
   basS: number | null;
   hautS: number | null;
@@ -108,9 +108,9 @@ export function choisirEffortPrediction(
   return meilleur ? { effort: meilleur, source: 'effort-journal' } : null;
 }
 
-function vide(distanceCibleM: number, facteurs: string[]): PredictionCourse {
+function vide(distanceCibleM: number | null, facteurs: string[]): PredictionCourse {
   return {
-    version: 2,
+    version: 3,
     methodeId: 'riegel-1981',
     distanceCibleM,
     estimeS: null,
@@ -129,12 +129,12 @@ function vide(distanceCibleM: number, facteurs: string[]): PredictionCourse {
 
 export function predireCourseIntelligence(
   effort: EffortSource | null,
-  distanceCibleM: number,
+  distanceCibleM: number | null,
   aujourdhui: string,
-  options: { source?: 'test-valide' | 'effort-journal'; joursSansSeance?: number } = {},
+  options: { source?: 'test-valide' | 'effort-journal'; joursSansSeance?: number | null } = {},
 ): PredictionCourse {
-  if (!Number.isFinite(distanceCibleM) || distanceCibleM <= 0) {
-    return vide(distanceCibleM, ['effort-trop-court']);
+  if (distanceCibleM === null || !Number.isFinite(distanceCibleM) || distanceCibleM <= 0) {
+    return vide(distanceCibleM, ['cible-absente']);
   }
   if (!effort) return vide(distanceCibleM, ['prediction-riegel']);
   if (estOrigineStrava(effort.origine)) return vide(distanceCibleM, ['strava-exclu']);
@@ -150,13 +150,18 @@ export function predireCourseIntelligence(
   const age = joursEntre(effort.date, aujourdhui);
   const marge = margePrediction(effort.distanceM, distanceCibleM, age);
   const rapport = distanceCibleM / effort.distanceM;
-  const reprise = (options.joursSansSeance ?? 0) >= 10;
+  const joursConnus =
+    options.joursSansSeance !== undefined &&
+    options.joursSansSeance !== null &&
+    Number.isFinite(options.joursSansSeance);
+  const reprise = joursConnus && (options.joursSansSeance ?? 0) >= 10;
   let confiance: ConfiancePrediction =
-    age !== null && age >= 0 && age <= 90 && rapport >= 0.7 && rapport <= 1.5 && effort.distanceM >= 3000
+    joursConnus && age !== null && age >= 0 && age <= 90 && rapport >= 0.7 && rapport <= 1.5 && effort.distanceM >= 3000
       ? 'elevee'
       : 'moyenne';
   if (age !== null && age > 90) confiance = 'moyenne';
   if (reprise && confiance === 'elevee') confiance = 'moyenne';
+  if (!joursConnus) confiance = 'moyenne';
 
   const facteurs = [
     'prediction-riegel',
@@ -166,7 +171,7 @@ export function predireCourseIntelligence(
   ];
 
   return {
-    version: 2,
+    version: 3,
     methodeId: 'riegel-1981',
     distanceCibleM,
     estimeS,

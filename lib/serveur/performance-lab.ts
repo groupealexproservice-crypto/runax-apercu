@@ -81,7 +81,7 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
     return assemblerMoteurs({
       aujourdhui,
       effort,
-      distanceCibleM: course?.distanceM ?? 10_000,
+      distanceCibleM: course?.distanceM ?? null,
       chargeRecente: recentes.some((s) => s.rpe !== null) ? somme(recentes) : null,
       chargePrecedente: precedentes.some((s) => s.rpe !== null) ? somme(precedentes) : null,
       seancesRpeEleve: recentes.filter((s) => s.rpe !== null && s.rpe >= RPE_ELEVE).length,

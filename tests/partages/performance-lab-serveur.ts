@@ -93,6 +93,15 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
     expect(moteurs.signaux.every((s) => s.diagnostic === false)).toBe(true);
   });
 
+  it('laisse la cible indisponible si aucune course Lab n’est enregistrée', async () => {
+    await creerSortie('ana', COURSE, 'saisie', le('2026-12-21'));
+    const moteurs = await lireMoteursDe('ana', le('2026-12-25'));
+    expect(moteurs.prediction.distanceCibleM).toBeNull();
+    expect(moteurs.prediction.estimeS).toBeNull();
+    expect(moteurs.prediction.basS).toBeNull();
+    expect(moteurs.prediction.hautS).toBeNull();
+  });
+
   it('retire le volume après suppression, sans doubler au réimport logique', async () => {
     const id = await creerSortie('ana', COURSE, 'saisie', le('2026-12-21'));
     expect((await lireLabDe('ana', le('2026-12-25'))).semaine.metres).toBe(10_000);

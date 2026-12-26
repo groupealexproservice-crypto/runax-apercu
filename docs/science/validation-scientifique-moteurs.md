@@ -45,9 +45,9 @@ Les pondérations du Performance Score (régularité 25 %, progression 20 %, per
 
 ## Les huit moteurs
 
-### 1. BENEX Intelligence Engine (`lib/intelligence/moteur.ts`, version 2)
+### 1. BENEX Intelligence Engine (`lib/intelligence/moteur.ts`, version 3)
 
-Agrège les sept autres moteurs. Exclut Strava avant tout calcul. Produit un instantané déterministe, les versions, les charges, l’ACWR lorsqu’il est calculable, et l’avertissement non médical.
+Agrège les sept autres moteurs. Exclut Strava avant tout calcul. Produit un instantané déterministe, les versions, les charges, l’ACWR lorsqu’il est calculable, et l’avertissement non médical. Un bilan futur n’entre ni dans l’indice, ni dans l’adaptation, ni dans les signaux. Un jour d’entraînement sans charge calculable empêche la monotonie : ce jour n’est pas traité comme un zéro.
 
 ### 2. BENEX Performance Score (`lib/intelligence/performance-score.ts`, version 2)
 
@@ -55,9 +55,9 @@ Sans trois courses autorisées sur 28 jours, le score reste vide. Le score est b
 
 Cas limites : journal trop court ; Strava et doublons ignorés ; débutant sans sortie de 15 km (l’endurance reste partielle, sans en faire un défaut) ; hausse de charge de plus de 30 % (tolérance 0,3).
 
-### 3. BENEX Recovery Index (`lib/intelligence/recovery-index.ts`, version 2)
+### 3. BENEX Recovery Index (`lib/intelligence/recovery-index.ts`, version 3)
 
-Sans accord, l’indice reste vide, même si des bilans existent. Avec accord, le dernier bilan est comparé à la moyenne personnelle. Sans historique, la confiance est insuffisante. L’indice est borné entre 0 et 100.
+Sans accord, l’indice reste vide, même si des bilans existent. Avec accord, le dernier bilan est comparé à la moyenne personnelle. Sans historique, la confiance est insuffisante. L’indice est borné entre 0 et 100. Si le dernier bilan n’a aucun champ utilisable, l’indice reste vide : aucune valeur n’est inventée.
 
 Cas limites : bilan futur ignoré ; champs manquants signalés ; fatigue au-dessus de la référence ; sommeil sous la référence ; charge en hausse.
 
@@ -83,9 +83,9 @@ Invariant : sur la même distance, Riegel rend le temps source.
 
 Signaux prudents : historique court, hausse de charge, RPE élevé, fatigue déclarée, ACWR > 1,5, reprise après interruption, monotonie ≥ 2. Chaque signal porte `diagnostic: false`. L’absence de signal n’est pas une assurance.
 
-### 8. BENEX Data Hub (`lib/intelligence/hub.ts`, version 2)
+### 8. BENEX Data Hub (`lib/intelligence/hub.ts`, version 3)
 
-Lit le journal en mètres, secondes, jour civil `America/Montreal`. Compte les sources, les doublons et les séances retenues. Exclut Strava même si l’appelant l’a laissé passer.
+Lit le journal en mètres, secondes, jour civil `America/Montreal`. Compte les sources, les doublons et les séances retenues. Exclut Strava même si l’appelant l’a laissé passer. Une distance ou une durée absente laisse le total correspondant vide, jamais à zéro.
 
 ## Cas de test vérifiés
 
@@ -95,6 +95,10 @@ Lit le journal en mètres, secondes, jour civil `America/Montreal`. Compte les s
 | Sortie Strava mêlée au journal                        | Volume, hub, score et prédiction inchangés ; `stravaExclues` incrémenté |
 | Même entrée, deux assemblages                         | Instantanés égaux                                                       |
 | Accord récupération absent                            | Indice vide, facteur `accord-recuperation-absent`                       |
+| Dernier bilan sans fatigue, sommeil ni qualité        | Indice `null`, facteur `donnees-recuperation-partielles`                |
+| Bilan futur avec fatigue forte                        | Adaptation et signaux suivent le dernier bilan du jour ou d’avant       |
+| Jour d’entraînement sans RPE                          | Monotonie non calculée ; le jour n’est pas une charge nulle             |
+| Hub sans distance                                     | `metres` reste `null`                                                   |
 | Fatigue au-dessus de la moyenne personnelle           | Facteur `fatigue-au-dessus-de-la-reference`                             |
 | 10 km en 40:00 vers 10 km                             | Estimation 2 400 s, fourchette 3 %                                      |
 | Effort de 800 m                                       | Prédiction refusée                                                      |

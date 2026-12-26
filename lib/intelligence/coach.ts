@@ -100,13 +100,13 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
   if (intention === 'prediction') {
     sources.push('race');
     const p = instantane.prediction;
-    if (p.estimeS === null) {
+    if (p.estimeS === null || p.distanceCibleM === null || p.basS === null || p.hautS === null) {
       return {
         version: 1,
         intention,
         texte: fr
-          ? 'Pas assez d’effort autorisé pour estimer un chrono. Une estimation n’est pas une promesse de résultat.'
-          : 'Not enough authorized effort to estimate a time. An estimate is not a promised result.',
+          ? 'Estimation indisponible : effort autorisé, distance cible ou fourchette manquante. Une estimation n’est pas une promesse de résultat.'
+          : 'Estimate unavailable: authorized effort, target distance or range missing. An estimate is not a promised result.',
         sources,
         fournisseur: 'regles',
         diagnostic: false,
@@ -157,8 +157,8 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
         version: 1,
         intention,
         texte: fr
-          ? 'Le score de progression demande au moins trois séances de course autorisées sur 28 jours.'
-          : 'The progress score needs at least three authorized runs over 28 days.',
+          ? 'Le score de progression est indisponible : journal trop court ou donnée manquante.'
+          : 'The progress score is unavailable: log too short or missing data.',
         sources,
         fournisseur: 'regles',
         diagnostic: false,

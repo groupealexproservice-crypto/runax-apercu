@@ -18,7 +18,7 @@ export interface SeanceAthlete {
 }
 
 export interface AthleteNumerique {
-  version: 2;
+  version: 3;
   nature: 'statistique';
   discipline: string | null;
   objectif: string | null;
@@ -60,7 +60,7 @@ export function assemblerAthleteNumerique(entree: {
 }): AthleteNumerique {
   const stravaExclues = compterStrava(entree.seances);
   const retenues = seancesAutorisees(
-    entree.seances.map((s) => ({ ...s, sport: s.sport ?? 'course' })),
+    entree.seances.filter((s) => s.sport === 'course'),
     entree.aujourdhui,
   );
   const depuis7 = joursAvant(entree.aujourdhui, 7);
@@ -81,7 +81,7 @@ export function assemblerAthleteNumerique(entree: {
   ];
 
   return {
-    version: 2,
+    version: 3,
     nature: 'statistique',
     discipline: entree.discipline,
     objectif: entree.objectif,

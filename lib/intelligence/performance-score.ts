@@ -40,7 +40,7 @@ export interface SeanceScore {
 }
 
 export interface ScorePerformance {
-  version: 2;
+  version: 3;
   valeur: number | null;
   confiance: 'insuffisante' | 'moyenne' | 'elevee';
   composantes: {
@@ -91,7 +91,7 @@ function allureMediane(seances: readonly SeanceScore[]): number | null {
 
 function scoreVide(facteurs: string[], niveau: NiveauPratique = 'indetermine'): ScorePerformance {
   return {
-    version: 2,
+    version: 3,
     valeur: null,
     confiance: 'insuffisante',
     composantes: { ...COMPOSANTES_VIDES },
@@ -121,45 +121,47 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
   const regularite = borner(recentes.length / 12);
   const metresRecents = quinzaine.reduce((t, s) => t + s.distanceM, 0);
   const metresAvant = precedente.reduce((t, s) => t + s.distanceM, 0);
-  const progression =
-    metresAvant <= 0 ? (metresRecents > 0 ? 0.6 : 0) : borner(0.5 + (metresRecents - metresAvant) / (2 * metresAvant));
+  const progression = metresAvant <= 0 ? null : borner(0.5 + (metresRecents - metresAvant) / (2 * metresAvant));
   const performance = recentes.some((s) => s.distanceM >= 3000) ? 1 : 0.3;
   const endurance = recentes.some((s) => s.distanceM >= 15_000) ? 1 : 0.4;
   const avecRpe = recentes.filter((s) => s.rpe !== null && s.rpe >= 1 && s.rpe <= 10).length;
-  const qualite = borner(avecRpe / recentes.length);
+  const qualite = avecRpe === recentes.length ? 1 : null;
   const chargeRecente = chargeFenetre(quinzaine);
   const chargeAvant = chargeFenetre(precedente);
   const tolerance =
-    chargeAvant === null || chargeAvant <= 0
-      ? 0.7
-      : chargeRecente !== null && chargeRecente > chargeAvant * 1.3
+    chargeAvant === null || chargeRecente === null || chargeAvant <= 0
+      ? null
+      : chargeRecente > chargeAvant * 1.3
         ? 0.3
         : 1;
 
   const facteurs = [
     'regularite-partielle',
-    'progression-volume',
+    progression === null ? 'donnees-score-partielles' : 'progression-volume',
     recentes.some((s) => s.distanceM >= 3000) ? 'effort-recent' : 'regularite-partielle',
     endurance === 1 ? 'endurance-longue' : 'endurance-absente',
-    'qualite-rpe',
-    tolerance === 0.3 ? 'tolerance-hausse' : 'tolerance-stable',
+    qualite === null ? 'donnees-score-partielles' : 'qualite-rpe',
+    tolerance === null ? 'donnees-score-partielles' : tolerance === 0.3 ? 'tolerance-hausse' : 'tolerance-stable',
     `niveau-${niveau}`,
   ];
 
   const composantes = { regularite, progression, performance, endurance, qualite, tolerance };
-  const valeur = Math.round(
-    100 *
-      (regularite * PONDERATION_SCORE.regularite +
-        progression * PONDERATION_SCORE.progression +
-        performance * PONDERATION_SCORE.performance +
-        endurance * PONDERATION_SCORE.endurance +
-        qualite * PONDERATION_SCORE.qualite +
-        tolerance * PONDERATION_SCORE.tolerance),
-  );
+  const valeur =
+    progression === null || qualite === null || tolerance === null
+      ? null
+      : Math.round(
+          100 *
+            (regularite * PONDERATION_SCORE.regularite +
+              progression * PONDERATION_SCORE.progression +
+              performance * PONDERATION_SCORE.performance +
+              endurance * PONDERATION_SCORE.endurance +
+              qualite * PONDERATION_SCORE.qualite +
+              tolerance * PONDERATION_SCORE.tolerance),
+        );
   return {
-    version: 2,
-    valeur: Math.max(0, Math.min(100, valeur)),
-    confiance: recentes.length >= 8 ? 'elevee' : 'moyenne',
+    version: 3,
+    valeur: valeur === null ? null : Math.max(0, Math.min(100, valeur)),
+    confiance: valeur === null ? 'insuffisante' : recentes.length >= 8 ? 'elevee' : 'moyenne',
     composantes,
     ponderation: PONDERATION_SCORE,
     niveau,

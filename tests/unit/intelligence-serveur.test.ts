@@ -82,6 +82,9 @@ describe('intelligence côté serveur', () => {
     const instantane = await lireIntelligenceDe(cree.usagerId, options());
     expect(instantane.stravaExclues).toBe(1);
     expect(instantane.metres7).toBe(10_000);
+    expect(instantane.prediction.distanceCibleM).toBeNull();
+    expect(instantane.prediction.estimeS).toBeNull();
+    expect(instantane.adaptation.code).toBe('indisponible');
 
     const reponse = await poserQuestionCoach(cree.usagerId, 'Quel est mon volume cette semaine ?', 'fr', options());
     expect(reponse.texte).toMatch(/10,0 km/);
