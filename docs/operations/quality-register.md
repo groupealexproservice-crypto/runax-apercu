@@ -1,6 +1,6 @@
 # Registre qualité
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 16 h 16 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 16 h 27 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
 
 ## Contrôles lus sur GitHub
 
@@ -62,6 +62,11 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE
 | PR nº 33, tête `27f6b0de` | `parcours`                                   | in_progress                   | 16 h 23 HNE                         |
 | PR nº 32, tête `9b26b75e` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 23 HNE ; aucun succès lu       |
 | PR nº 35, tête `3bed0316` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 23 HNE ; aucun succès lu       |
+| PR nº 25, tête `bb6f25a9` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 27 HNE ; aucun échec lu        |
+| PR nº 25, tête `bb6f25a9` | Cursor Approval, Cursor Security             | neutral                       | 16 h 27 HNE ; démarrage refusé      |
+| PR nº 22, tête `3fe8e66d` | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 28 HNE                         |
+| PR nº 34, tête `36f61d54` | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 28 HNE                         |
+| PR nº 29, tête `d3524263` | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 28 HNE                         |
 
 Les succès de CI de la PR nº 22 lus sur `ded0c00` portent sur cette tête antérieure. Ils ne sont pas reportés sur `8dfd4228`. La fusionnabilité `true` n’est pas un succès de CI.
 
@@ -69,13 +74,13 @@ Les succès de CI de la PR nº 22 lus sur `ded0c00` portent sur cette tête ant�
 
 Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm run test:postgres`, `npm run e2e` ni `npm run build`. `node_modules` était absent de l’environnement au début du lot.
 
-| Contrôle                                     | État                                                                                            |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Présence des dix fichiers `docs/operations/` | confirmée dans le commit `0d38ac20`                                                             |
-| `docs/valuation/` d’origine conservé         | les fichiers de `ded0c00` restent ; ajout de `consolidation-sources.md`                         |
-| Aucun secret ajouté                          | confirmé                                                                                        |
-| CI de la PR nº 25, tête `f7cfcb3e`           | GitHub encore queued à 16 h 16 HNE ; Cursor in_progress ; aucun échec lu ; non déclarée réussie |
-| Règle d’intégration                          | écrite dans `integration-rules.md` ; aucune fusion                                              |
+| Contrôle                                     | État                                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Présence des dix fichiers `docs/operations/` | confirmée dans le commit `0d38ac20`                                                         |
+| `docs/valuation/` d’origine conservé         | les fichiers de `ded0c00` restent ; ajout de `consolidation-sources.md`                     |
+| Aucun secret ajouté                          | confirmé                                                                                    |
+| CI de la PR nº 25, tête `bb6f25a9`           | GitHub encore queued à 16 h 27 HNE ; Cursor neutral ; aucun échec lu ; non déclarée réussie |
+| Règle d’intégration                          | écrite dans `integration-rules.md` ; aucune fusion                                          |
 
 ## Produit — anomalies bloquantes déjà connues
 
@@ -83,13 +88,13 @@ Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm 
 | ---- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
 | Q-01 | `runax.ca` sert Shopify, pas l’application Next.js                                                                | oui                                                                            | `curl -sI https://runax.ca`, 200 et CDN Shopify, 26 décembre 2026 15 h 59 HNE |
 | Q-02 | Huit moteurs `termine: false`                                                                                     | oui pour l’objectif « moteurs fonctionnels »                                   | `docs/intelligence-moteurs.md` sur `8dfd4228`                                 |
-| Q-03 | PR nº 22 tête `150133d0` `mergeable: true`, `unstable` ; contrôles GitHub pas tous terminés                       | oui pour une intégration unique tant que la CI n’est pas réussie               | API GitHub, 16 h 13 HNE                                                       |
+| Q-03 | PR nº 22 tête `3fe8e66d` `mergeable: true`, `unstable` ; contrôles GitHub pas tous relus à ce passage             | oui pour une intégration unique tant que la CI n’est pas réussie               | API GitHub, 16 h 28 HNE                                                       |
 | Q-04 | PR nº 23, trois contrôles en échec                                                                                | oui pour toute fusion vers `main`                                              | check-runs GitHub                                                             |
 | Q-05 | Paiement réel fermé ; checkout Shopify fermé                                                                      | oui pour l’infrastructure commerciale exploitable                              | `docs/mise-en-ligne-runax-ca.md` sur `8dfd4228`                               |
 | Q-06 | Applications natives absentes                                                                                     | oui pour « applications web et mobiles opérationnelles »                       | `docs/valuation/asset-register.md` BA-011                                     |
 | Q-07 | Titulaire juridique non établi sur `ded0c00`                                                                      | oui pour une valorisation opposable                                            | `docs/valuation/intellectual-property.md`                                     |
-| Q-08 | Contrôle cinq minutes : passages lus jusqu’à 16 h 16 HNE ; surveillance non déclarée vérifiée au-delà             | oui pour « surveillance automatisée » déclarée active au-delà des passages lus | `incident-register.md`                                                        |
-| Q-09 | PR nº 29 tête `fcbb8ee3` `mergeable: true`, `unstable` ; CI non terminée à 16 h 16 HNE                            | oui pour intégrer cette contribution tant que la CI n’est pas réussie          | API GitHub, 16 h 16 HNE                                                       |
+| Q-08 | Contrôle cinq minutes : passages lus jusqu’à 16 h 27 HNE ; surveillance non déclarée vérifiée au-delà             | oui pour « surveillance automatisée » déclarée active au-delà des passages lus | `incident-register.md`                                                        |
+| Q-09 | PR nº 29 tête `d3524263` `mergeable: true`, `unstable` ; CI de cette tête non relue à 16 h 27 HNE                 | oui pour intégrer cette contribution tant que la CI n’est pas réussie          | API GitHub, 16 h 28 HNE                                                       |
 | Q-10 | 404 et page blanche signalés ; commit `150133d0` poussé par le pôle A ; CI non terminée ; page non revérifiée ici | oui tant que le refus d’accès n’est pas revérifié                              | commit lu à 16 h 13 HNE ; pôle E n’a pas reproduit la page                    |
 
 ## Règle

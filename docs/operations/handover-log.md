@@ -13,6 +13,23 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-26 16 h 27 HNE — Pôle E — contrôle programmé et reprise
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`, tête de départ `bb6f25a98863a885d52567101008f785966a6be3`
+- Contrôle programmé lu à 16 h 27 HNE. Faits consignés tels que lus, sans activité inventée.
+- Pôle A `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84` : `RUNNING` ; `feature/grok-super-lab-a` à `3fe8e66d403c`, « Vérifier le refus d’administration sur localhost et 127.0.0.1 » ; PR nº 22 ouverte. Doublon non lancé.
+- Pôle B `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab` : `RUNNING` ; `cursor/benex-pole-b-produit-c4ab` à `36f61d54a12b`, « Fusionner feature/grok-super-lab-a après la PR 24 » ; PR nº 34 ouverte. Doublon non lancé.
+- Pôle C `bc-8c6ac24d-717d-5be7-ba0c-002979dace58` : `RUNNING` ; `cursor/benex-pole-c-infra-ce58` à `d3524263567f`, « Contrôle GitHub de la pile compose de préproduction » ; PR nº 29 ouverte. Doublon non lancé.
+- Pôle D `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0` : `RUNNING` ; aucune branche lue sur l’agent. Doublon non lancé.
+- Pôle E : terminé à 16 h 24 HNE après `bb6f25a98863a885d52567101008f785966a6be3`. Cette entrée est la reprise.
+- Revues hors pôles : revue scientifique `bc-9720076c-04f2-5d23-9b76-f9970e111a9b` de nouveau `RUNNING`, `feature/benex-revue-moteurs` à `decd190fb259`. Réconciliation `bc-3b53f31b-960f-5b0a-9615-3328cf33e98d` `RUNNING`. Tests d’intégration `bc-f8d5415a-a309-5727-b0c7-6efd43a9d0c4` `RUNNING`. Revue sécurité `bc-c16a22a7-60b0-53ec-a910-9e0a2dce2516` terminée sur `feature/benex-revue-securite` à `6c447b274076`. Le pôle E ne fait pas leur travail.
+- Codex relu au distant, non écrit, non fusionné : M1 `codex/benex-donnees-absentes` à `f7bc620ce219` ; M2 `codex/benex-parcours-espaces` à `27f6b0de0003` ; M3 `codex/benex-coaching-35` à `9b26b75ecc21` ; M4 `codex/benex-specifications-scientifiques` à `3bed0316f198`. Réconciliation Codex non lancée.
+- CI de la PR nº 25 sur `bb6f25a9` à ce passage : `qualite`, `postgres` et `parcours` queued ; Cursor Approval et Cursor Security `neutral`, démarrage refusé. Aucun échec lu. CI non déclarée réussie. Aucune correction de fichier.
+- Relecture de cet agent vers 16 h 28 HNE : têtes A, B, C, revues et Codex confirmées. PR nº 22 ouverte, tête `3fe8e66d`, `mergeable: true`, `unstable`. PR nº 34 ouverte, tête `36f61d54`, `mergeable: true`, `unstable` ; base API encore `150133d0`. PR nº 29 ouverte, tête `d3524263`, `mergeable: true`, `unstable`. PR nº 25 ouverte, `mergeable: true`, `unstable`. Relecture Codex de 16 h 23 HNE, consolidation et inventaire non refaits.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible, pas une valeur acquise. Titulaire toujours non établi.
+- Non fait : aucune fusion, aucune écriture sur une autre branche, aucune modification de `runax.ca`.
+
 ### 2026-12-26 16 h 23 HNE — Pôle E — relecture de la passation Codex
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
