@@ -73,6 +73,11 @@ vi.mock('@/lib/serveur/pilotage', () => ({
   })),
 }));
 vi.mock('@/lib/serveur/journal', () => ({ journalPourCoach: serveur('journal', () => etat.sorties) }));
+vi.mock('@/lib/serveur/performance-lab', () => ({
+  selectionPourCoach: serveur('selectionLab', () => [
+    { id: 'sortie-lab', date: '2026-06-10', metres: 10_000, dureeS: 2400 },
+  ]),
+}));
 vi.mock('@/lib/serveur/recuperation', () => ({
   bilansDe: serveur('bilans', () => etat.bilans),
   bilansPourCoach: serveur('bilans', () => etat.bilans),
@@ -876,7 +881,14 @@ describe('espace coach, dans chaque langue', () => {
       [
         'fr',
         ['Accueil', 'Espace coach', 'test-athlete'],
-        ['Suivi de test-athlete', 'Nouveau programme', 'Programmes', 'Créer le brouillon'],
+        [
+          'Suivi de test-athlete',
+          'Séances partagées pour le laboratoire',
+          '10 juin 2026 · 10 km · 40:00',
+          'Nouveau programme',
+          'Programmes',
+          'Créer le brouillon',
+        ],
         [
           ['Brouillon · modifié le 2 juin 2026', 'Publier', 'Archiver'],
           [
@@ -903,7 +915,14 @@ describe('espace coach, dans chaque langue', () => {
       [
         'en',
         ['Home', 'Coach area', 'test-athlete'],
-        ['Coaching for test-athlete', 'New program', 'Programs', 'Create the draft'],
+        [
+          'Coaching for test-athlete',
+          'Sessions shared for the lab',
+          'June 10, 2026 · 10 km · 40:00',
+          'New program',
+          'Programs',
+          'Create the draft',
+        ],
         [
           ['Draft · edited on June 2, 2026', 'Publish', 'Archive'],
           ['Published · edited on June 2, 2026 · last published on June 1, 2026', 'Move back to draft', 'Archive'],
@@ -964,7 +983,13 @@ describe('espace coach, dans chaque langue', () => {
     for (const [langue, titres, alertes, sansAlerte, ecart, sansSeance] of [
       [
         'fr',
-        ['Alertes à examiner', 'Proposer un écart d’allure', 'Nouveau programme', 'Programmes'],
+        [
+          'Alertes à examiner',
+          'Proposer un écart d’allure',
+          'Séances partagées pour le laboratoire',
+          'Nouveau programme',
+          'Programmes',
+        ],
         ['Aucune séance sur 7 jours alors qu’un programme est publié.', 'Valider', 'Ajuster', 'Ignorer'],
         'Aucune alerte à examiner',
         [
@@ -978,7 +1003,7 @@ describe('espace coach, dans chaque langue', () => {
       ],
       [
         'en',
-        ['Alerts to review', 'Suggest a pace change', 'New program', 'Programs'],
+        ['Alerts to review', 'Suggest a pace change', 'Sessions shared for the lab', 'New program', 'Programs'],
         ['No session in 7 days while a program is published.', 'Confirm', 'Adjust', 'Ignore'],
         'No alerts to review',
         [
@@ -1013,10 +1038,11 @@ describe('espace coach, dans chaque langue', () => {
     expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune alerte à examiner');
     expect(textes(await rendre('en', ouvrir()))).toContain('No alerts to review');
     // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
-    expect(etat.appels.slice(-3)).toEqual([
+    expect(etat.appels.slice(-4)).toEqual([
       ['espace', 'compte-test', 'affectation-test'],
       ['poste', 'compte-athlete'],
       ['plans', 'compte-test', 'affectation-test'],
+      ['selectionLab', 'compte-test', 'compte-athlete'],
     ]);
   });
 

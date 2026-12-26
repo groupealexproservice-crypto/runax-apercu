@@ -17,6 +17,8 @@ import {
 } from '@/lib/domain/coaching';
 import { alerteOuverte, libelleAlerte } from '@/lib/domain/pilotage';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
+import { formaterKm } from '@/lib/domain/formats';
+import { formaterTemps } from '@/lib/domain/temps';
 import { formaterJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
@@ -24,6 +26,7 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 import { espaceCoachPour } from '@/lib/serveur/coaching';
 import { posteDe } from '@/lib/serveur/pilotage';
+import { selectionPourCoach } from '@/lib/serveur/performance-lab';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -55,6 +58,7 @@ export default async function Page({
   const poste = await posteDe(suivi.athleteId);
   const ouvertes = poste.alertes.filter((alerte) => alerteOuverte(alerte.statut));
   const plans = await plansPourCoach(usager.id, id);
+  const seancesLab = (await selectionPourCoach(usager.id, suivi.athleteId)) ?? [];
 
   return (
     <>
@@ -99,6 +103,23 @@ export default async function Page({
               proposition: plan.plan.proposition?.statut === 'proposee',
             }))}
           />
+
+          <h2>{t.seancesLab}</h2>
+          {seancesLab.length === 0 ? (
+            <p>{t.aucuneSeanceLab}</p>
+          ) : (
+            <ul>
+              {seancesLab.map((seance) => (
+                <li key={seance.id}>
+                  {remplir(t.ligneSeanceLab, {
+                    date: date(seance.date),
+                    km: formaterKm(seance.metres, langue),
+                    temps: formaterTemps(seance.dureeS),
+                  })}
+                </li>
+              ))}
+            </ul>
+          )}
 
           <h2>{t.nouveau}</h2>
           <FormulaireProgramme affectationId={id} />

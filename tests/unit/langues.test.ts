@@ -2990,6 +2990,9 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
         'dernière publication le {date}',
         'Modifier ce programme',
         'Un programme publié se modifie en direct : l’athlète voit tout de suite la nouvelle version.',
+        'Séances partagées pour le laboratoire',
+        'Aucune séance partagée pour l’instant.',
+        '{date} · {km} km · {temps}',
       ]),
     );
     expect(Object.values(formulaire)).toEqual(
