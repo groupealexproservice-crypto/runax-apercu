@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Stockage } from '@/lib/serveur/depots';
-import { etatDuStockage } from '@/lib/serveur/sante';
+import { etatDuStockage, rapportSante } from '@/lib/serveur/sante';
 import { suiteSante } from '../partages/sante';
 import { stockageJsonDeTest } from '../partages/stockages';
 
@@ -90,5 +90,22 @@ describe('santé du serveur : échecs', () => {
     expect(await etatDuStockage({ ...options, maintenantMs: 4_000 })).toBe('indisponible');
     expect(stockage.appels).toBe(1);
     expect(options.journal.lignes).toHaveLength(1);
+  });
+});
+
+describe('santé du serveur : rapport public', () => {
+  it('un stockage joignable donne application et stockage « ok », sans secret', async () => {
+    const stockage = fauxStockage(() => Promise.resolve(null));
+    const rapport = await rapportSante({ stockage, journal: journal() });
+
+    expect(rapport).toEqual({ etat: 'ok', application: 'ok', stockage: 'ok' });
+    expect(JSON.stringify(rapport)).not.toMatch(/postgres:\/\/|password|secret|RUNAX_/i);
+  });
+
+  it('un stockage en panne laisse l’application « ok » et l’état global « indisponible »', async () => {
+    const stockage = fauxStockage(() => Promise.reject(new Error('panne')));
+    const rapport = await rapportSante({ stockage, journal: journal() });
+
+    expect(rapport).toEqual({ etat: 'indisponible', application: 'ok', stockage: 'indisponible' });
   });
 });

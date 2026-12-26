@@ -82,6 +82,10 @@ test.describe('Application installable', () => {
   }) => {
     await page.goto('/');
     await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
+    await expect(page.locator('meta[name="mobile-web-app-capable"]')).toHaveAttribute('content', 'yes');
+    await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute('content', 'yes');
+    await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'BENEX ATHLETIC');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', /.+/);
 
     const reponse = await request.get('/manifest.webmanifest');
     expect(reponse.status()).toBe(200);

@@ -16,9 +16,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Image Docker autonome seulement : `next start` reste le serveur hors Docker (CI, e2e).
+  ...(process.env.RUNAX_DOCKER_BUILD === '1' ? { output: 'standalone' as const } : {}),
   // Les fichiers SQL sont lus sur disque par le moteur de migrations, embarqué dans le serveur.
   outputFileTracingIncludes: {
-    '*': ['./db/migrations/**/*'],
+    '*': ['./db/migrations/**/*', './scripts/**/*.mjs'],
     // Police des images à partager, lue sur disque (lib/serveur/image-partage.tsx).
     '/challenges/[slug]/partage.png': ['./app/fonts/*.woff'],
   },

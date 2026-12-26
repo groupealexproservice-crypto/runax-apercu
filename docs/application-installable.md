@@ -13,10 +13,12 @@ en arrière-plan. Hors ligne, on ne peut donc rien consulter : seule la page hor
 | Fichier                                            | Rôle                                                                                                      |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `app/manifest.ts`                                  | Manifeste servi à `/manifest.webmanifest` : nom public, adresses relatives (aucun domaine figé), couleurs |
+| `app/layout.tsx`                                   | Métadonnées iOS (`appleWebApp`) et zone sûre (`viewport-fit=cover`)                                       |
 | `app/icon.svg`                                     | Icône du site, dans l'onglet du navigateur                                                                |
 | `public/icones/icone-192.png`, `icone-512.png`     | Icônes arrondies : initiales et trait orange sur fond graphite                                            |
 | `public/icones/icone-maskable-512.png`             | Icône adaptable (« maskable ») : fond plein, symbole dans la zone sûre, pour Android                      |
 | `app/apple-icon.png`                               | Icône de l'écran d'accueil sur iPhone et iPad (180 px)                                                    |
+| `docs/deploiement/guide-mobile-ios-android.md`     | Installation iOS / Android et enveloppe Capacitor préparée, non activée                                   |
 | `public/sw.js`                                     | Service worker : règles de cache ci-dessous                                                               |
 | `public/hors-ligne.html`, `public/hors-ligne.css`  | Page hors ligne statique, en français avec un paragraphe en anglais ; ni script, ni style en ligne        |
 | `components/layout/ServiceWorker.tsx`              | Enregistre le service worker en production, ou le retire si l'interrupteur de secours est activé          |

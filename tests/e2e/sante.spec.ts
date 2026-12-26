@@ -7,5 +7,5 @@ test('la route de santé répond « ok », sans donnée et sans mise en cache', 
   expect(reponse.status()).toBe(200);
   expect(reponse.headers()['cache-control']).toBe('no-store');
   expect(reponse.headers()['content-type']).toContain('application/json');
-  expect(await reponse.json()).toEqual({ etat: 'ok' });
+  expect(await reponse.json()).toEqual({ etat: 'ok', application: 'ok', stockage: 'ok' });
 });
