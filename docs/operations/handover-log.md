@@ -23,7 +23,7 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 - Conservé : dossier `docs/valuation/` de `ded0c00` intact ; lecture séparée de `docs/valuation/` sur `e40afc7`.
 - PR nº 24 : fusionnée dans `feature/challenges-and-recap` ; non fusionnée dans la branche A ni dans cette branche E.
 - Suite attendue : les pôles A, B, C et D lisent ce dossier, créent ou poursuivent leur branche, et ajoutent leur propre bloc ici.
-- Pull request de ce lot : vers `feature/grok-super-lab-a`, sans fusion. Le numéro sera ajouté après ouverture.
+- Pull request de ce lot : nº 25, `feature/benex-pole-e-operations` vers `feature/grok-super-lab-a`, ouverte, non fusionnée.
 
 ### Faits d’entrée conservés pour les pôles suivants
 

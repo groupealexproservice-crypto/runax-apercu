@@ -6,14 +6,14 @@ Légende : `P0` bloque la coordination ou la mise en ligne. `ouvert` n’est pas
 
 ## P0 — Coordination
 
-| Id        | Tâche                                                                                                           | Pôle      | État     | Preuve ou dépendance                                          |
-| --------- | --------------------------------------------------------------------------------------------------------------- | --------- | -------- | ------------------------------------------------------------- |
-| E-P0-01   | Créer `docs/operations/` et les dix registres                                                                   | E         | fait     | ce dossier, branche `feature/benex-pole-e-operations`         |
-| E-P0-02   | Nommer les cinq pôles, missions, branches et dépendances                                                        | E         | fait     | `agent-registry.md`, `task-ownership.md`, `dependency-map.md` |
-| E-P0-03   | Consigner PR nº 24 et les pull requests encore ouvertes, sans fusion                                            | E         | fait     | `handover-log.md`, `dependency-map.md`                        |
-| E-P0-04   | Garder 125 000 $ et 213 750 $ comme deux estimations internes distinctes                                        | E         | fait     | `architecture-decisions.md`                                   |
-| E-P0-05   | Ouvrir une pull request de `feature/benex-pole-e-operations` vers `feature/grok-super-lab-a`, sans la fusionner | E         | en_cours | la pull request est ouverte après le commit de ce lot         |
-| ALL-P0-01 | Lire `docs/operations/` avant d’écrire, puis déposer une passation                                              | A B C D E | ouvert   | `handover-log.md`                                             |
+| Id        | Tâche                                                                                                           | Pôle      | État   | Preuve ou dépendance                                          |
+| --------- | --------------------------------------------------------------------------------------------------------------- | --------- | ------ | ------------------------------------------------------------- |
+| E-P0-01   | Créer `docs/operations/` et les dix registres                                                                   | E         | fait   | ce dossier, branche `feature/benex-pole-e-operations`         |
+| E-P0-02   | Nommer les cinq pôles, missions, branches et dépendances                                                        | E         | fait   | `agent-registry.md`, `task-ownership.md`, `dependency-map.md` |
+| E-P0-03   | Consigner PR nº 24 et les pull requests encore ouvertes, sans fusion                                            | E         | fait   | `handover-log.md`, `dependency-map.md`                        |
+| E-P0-04   | Garder 125 000 $ et 213 750 $ comme deux estimations internes distinctes                                        | E         | fait   | `architecture-decisions.md`                                   |
+| E-P0-05   | Ouvrir une pull request de `feature/benex-pole-e-operations` vers `feature/grok-super-lab-a`, sans la fusionner | E         | fait   | PR nº 25 ouverte, non fusionnée                               |
+| ALL-P0-01 | Lire `docs/operations/` avant d’écrire, puis déposer une passation                                              | A B C D E | ouvert | `handover-log.md`                                             |
 
 ## Pôles — missions encore ouvertes
 

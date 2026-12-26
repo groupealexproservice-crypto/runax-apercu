@@ -19,12 +19,12 @@ Les succès de CI de la PR nº 22 portent sur `ded0c00` contre l’ancienne base
 
 Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm run test:postgres`, `npm run e2e` ni `npm run build`. `node_modules` était absent de l’environnement au début du lot.
 
-| Contrôle                                        | État                                                        |
-| ----------------------------------------------- | ----------------------------------------------------------- |
-| Présence des dix fichiers `docs/operations/`    | à confirmer après écriture, dans la pull request            |
-| `docs/valuation/` non modifié sur cette branche | exigé                                                       |
-| Aucun secret ajouté                             | exigé                                                       |
-| CI de la pull request du pôle E                 | à lire après l’ouverture ; ne pas la déclarer réussie avant |
+| Contrôle                                        | État                                                     |
+| ----------------------------------------------- | -------------------------------------------------------- |
+| Présence des dix fichiers `docs/operations/`    | confirmée dans le commit `0d38ac20`                      |
+| `docs/valuation/` non modifié sur cette branche | confirmé                                                 |
+| Aucun secret ajouté                             | confirmé                                                 |
+| CI de la PR nº 25                               | en file ou en cours à l’ouverture ; non déclarée réussie |
 
 ## Produit — anomalies bloquantes déjà connues
 
