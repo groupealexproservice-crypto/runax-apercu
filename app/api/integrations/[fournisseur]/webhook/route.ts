@@ -1,29 +1,10 @@
 import { estConnecteur, lireEvenement, secretsDuConnecteur } from '@/lib/domain/connecteurs';
+import { lireCorpsBorne } from '@/lib/serveur/corps-requete';
 import { natureDe } from '@/lib/serveur/erreurs';
 import { recevoirEvenement } from '@/lib/serveur/receptions';
 import { signatureValide } from '@/lib/serveur/signature';
 
 export const runtime = 'nodejs';
-
-const CORPS_MAX_OCTETS = 64 * 1024;
-
-/** Corps de la requête, ou null dès qu'il dépasse la limite : la taille annoncée ne suffit pas, elle peut mentir. */
-async function lireCorps(requete: Request): Promise<string | null> {
-  const morceaux: Uint8Array[] = [];
-  let taille = 0;
-  const lecteur = requete.body?.getReader();
-  while (lecteur) {
-    const { done, value } = await lecteur.read();
-    if (done) break;
-    taille += value.byteLength;
-    if (taille > CORPS_MAX_OCTETS) {
-      await lecteur.cancel();
-      return null;
-    }
-    morceaux.push(value);
-  }
-  return Buffer.concat(morceaux).toString('utf8');
-}
 
 function jsonDe(corps: string): unknown {
   try {
@@ -44,7 +25,7 @@ export async function POST(
   const { fournisseur } = await params;
   const secrets = estConnecteur(fournisseur) ? secretsDuConnecteur(fournisseur, process.env) : [];
   if (!estConnecteur(fournisseur) || secrets.length === 0) return new Response('Introuvable', { status: 404 });
-  const corps = await lireCorps(requete);
+  const corps = await lireCorpsBorne(requete);
   if (corps === null) return new Response('Corps trop long', { status: 413 });
   const entete = requete.headers.get('x-connecteur-signature') ?? '';
   const maintenant = new Date();

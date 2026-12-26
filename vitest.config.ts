@@ -11,7 +11,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['tests/unit/**/*.test.ts'],
+    include: ['tests/unit/**/*.test.ts', 'tests/securite/**/*.test.ts'],
     environment: 'node',
     // Un test qui oublierait de choisir son dossier n'écrit jamais dans les données locales (.donnees).
     env: { RUNAX_DATA_DIR: join(tmpdir(), `runax-tests-${process.pid}`) },
