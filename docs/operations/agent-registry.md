@@ -2,27 +2,28 @@
 
 Mémoire commune de BENEX ATHLETIC. Lecteurs prévus : Grok, Claude, ChatGPT et tout agent qui reprend le travail. Ce fichier nomme les pôles, les missions et les branches. Il ne déclare actif que ce qui a été observé.
 
-Relevé initial : 26 décembre 2026, 15 h 42 HNE. Relecture des branches : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE. Contrôle : 16 h 04 HNE. Relecture de cet agent : 16 h 05 HNE. Contrôle : 16 h 13 HNE. Dépôt : `groupealexproservice-crypto/runax-apercu`.
+Relevé initial : 26 décembre 2026, 15 h 42 HNE. Relecture des branches : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE. Contrôle : 16 h 04 HNE. Relecture de cet agent : 16 h 05 HNE. Contrôle : 16 h 13 HNE. Contrôle : 16 h 16 HNE. Dépôt : `groupealexproservice-crypto/runax-apercu`.
 
 ## Règle de lecture
 
 - Un pôle est une mission. Un agent n’est inscrit comme observé que si un identifiant de session a été lu.
 - `RUNNING` signifie qu’une session était en cours au relevé. Cela ne prouve pas qu’une branche, un commit ou une pull request existe déjà.
-- Les branches `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` étaient absentes du dépôt distant à 15 h 42 HNE, encore non poussées à 15 h 44 HNE, encore absentes aux contrôles de 15 h 54 HNE et 16 h 04 HNE, et encore absentes au contrôle de 16 h 13 HNE.
+- Les branches `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` étaient absentes du dépôt distant à 15 h 42 HNE, encore non poussées à 15 h 44 HNE, encore absentes aux contrôles de 15 h 54 HNE et 16 h 04 HNE, encore absentes au contrôle de 16 h 13 HNE, et encore absentes au contrôle de 16 h 16 HNE.
 - Au contrôle de 16 h 04 HNE, le pôle C travaillait sur `cursor/benex-pole-c-infra-ce58`, pas sur `feature/benex-pole-c-infra`.
 - Au contrôle de 16 h 13 HNE, le pôle B travaillait sur `cursor/benex-pole-b-produit-c4ab`, pas sur `feature/benex-pole-b-produit`.
 - Aucune session Claude ni ChatGPT n’a été observée dans la liste des agents cloud de cet environnement. Des branches historiques `claude/*` et `codex/*` existent ; elles ne sont pas des agents actifs.
+- Au contrôle de 16 h 16 HNE, quatre branches `codex/benex-*` étaient présentes sur le distant. Aucune session ChatGPT n’était lue dans la liste cloud. Ces branches ne sont pas déclarées livrées.
 - Quinze agents théoriquement disponibles ne sont pas quinze agents opérationnels. Ce registre ne compte que les sessions lues.
 
 ## Cinq pôles
 
-| Pôle                                      | Mission                                                                                          | Branche                           | Point de départ                                  | Session observée                                                                                                                     | État de la branche au relevé                                                                                |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| A — Architecture et intelligence sportive | Architecture centrale, huit moteurs, intelligence artificielle, validation scientifique          | `feature/grok-super-lab-a`        | déjà en cours                                    | `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84`, terminé à 16 h 13 HNE, nom « BENEX ATHLETIC — moteur Performance Lab, équipe A »          | tête `150133d054b0b528ff00fb15f0666a65973a980d` ; PR nº 22 ouverte, non fusionnée                           |
-| B — Construction du produit               | Plateforme web, applications mobiles, expérience utilisateur, espaces professionnels             | `feature/benex-pole-b-produit`    | à créer depuis `ded0c00` sauf consigne contraire | `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab`, `RUNNING` au contrôle de 16 h 13 HNE, nom « BENEX ATHLETIC — pôle B produit »             | branche lue `cursor/benex-pole-b-produit-c4ab` à `8254904fb318` ; PR nº 34 ouverte ; branche prévue absente |
-| C — Infrastructure et commercialisation   | Hébergement, intégrations externes, abonnements et paiements, préproduction et production        | `feature/benex-pole-c-infra`      | à créer depuis `ded0c00` sauf consigne contraire | `bc-8c6ac24d-717d-5be7-ba0c-002979dace58`, terminé à 16 h 05 HNE, nom « BENEX ATHLETIC — pôle C infrastructure et commerce »         | `cursor/benex-pole-c-infra-ce58` à `ff5cd74ac295` ; PR nº 29 ouverte ; branche prévue absente               |
-| D — Qualité et sécurité                   | Tests automatisés, cybersécurité, performances, correction des anomalies                         | `feature/benex-pole-d-qualite`    | à créer depuis `ded0c00` sauf consigne contraire | `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0`, `RUNNING` au contrôle de 16 h 13 HNE, nom « BENEX ATHLETIC — pôle D qualité et sécurité » | aucune branche lue sur l’agent ; branche prévue absente à 16 h 13 HNE                                       |
-| E — Coordination et patrimoine            | Mémoire collective, coordination GitHub, propriété intellectuelle, documentation et valorisation | `feature/benex-pole-e-operations` | `ded0c00ff3594e1d9d6c2e5c20da86247cd4f338`       | `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`, terminé à 16 h 08 HNE après `0abfe789` ; reprise pour ce contrôle                         | poussée, tête de départ `0abfe7899086fb60f027268c0baad08429a23a88`, PR nº 25 ouverte                        |
+| Pôle                                      | Mission                                                                                          | Branche                           | Point de départ                                  | Session observée                                                                                                                              | État de la branche au relevé                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| A — Architecture et intelligence sportive | Architecture centrale, huit moteurs, intelligence artificielle, validation scientifique          | `feature/grok-super-lab-a`        | déjà en cours                                    | `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84`, `RUNNING` au contrôle de 16 h 16 HNE, nom « BENEX ATHLETIC — moteur Performance Lab, équipe A »    | tête encore `150133d054b0b528ff00fb15f0666a65973a980d` ; PR nº 22 ouverte            |
+| B — Construction du produit               | Plateforme web, applications mobiles, expérience utilisateur, espaces professionnels             | `feature/benex-pole-b-produit`    | à créer depuis `ded0c00` sauf consigne contraire | `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab`, `RUNNING` au contrôle de 16 h 16 HNE, nom « BENEX ATHLETIC — pôle B produit »                      | `cursor/benex-pole-b-produit-c4ab` encore à `8254904fb318` ; PR nº 34 ouverte        |
+| C — Infrastructure et commercialisation   | Hébergement, intégrations externes, abonnements et paiements, préproduction et production        | `feature/benex-pole-c-infra`      | à créer depuis `ded0c00` sauf consigne contraire | `bc-8c6ac24d-717d-5be7-ba0c-002979dace58`, terminé à 16 h 17 HNE après `fcbb8ee3`, nom « BENEX ATHLETIC — pôle C infrastructure et commerce » | `cursor/benex-pole-c-infra-ce58` à `fcbb8ee34e08` ; PR nº 29 ouverte, non fusionnée  |
+| D — Qualité et sécurité                   | Tests automatisés, cybersécurité, performances, correction des anomalies                         | `feature/benex-pole-d-qualite`    | à créer depuis `ded0c00` sauf consigne contraire | `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0`, `RUNNING` au contrôle de 16 h 16 HNE, nom « BENEX ATHLETIC — pôle D qualité et sécurité »          | aucune branche lue                                                                   |
+| E — Coordination et patrimoine            | Mémoire collective, coordination GitHub, propriété intellectuelle, documentation et valorisation | `feature/benex-pole-e-operations` | `ded0c00ff3594e1d9d6c2e5c20da86247cd4f338`       | `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`, terminé à 16 h 15 HNE après `f7cfcb3e` ; reprise pour ce contrôle                                  | poussée, tête de départ `f7cfcb3e372d4354cdb96221bcf617a426014804`, PR nº 25 ouverte |
 
 Le pôle A porte les huit moteurs. Sur `ded0c00`, `docs/intelligence-moteurs.md` les décrit tous avec `termine: false`. Aucun moteur n’est déclaré terminé dans ce registre.
 
@@ -43,11 +44,15 @@ Contrôle de 16 h 13 HNE. Le pôle E ne fait pas leur travail et n’écrit pas 
 | ------------------------------------------ | ------------------------------------------ | ----------- |
 | `cursor/pole-a-moteurs-science`            | `cc5dd6979db66492897195e48b6967f41feb634e` | 15 h 54 HNE |
 | `cursor/pole-d-qualite-securite-perf-d2c6` | `64e756e87f1815d4510973617da0638247a07c86` | 15 h 54 HNE |
-| `cursor/benex-pole-c-infra-ce58`           | `ff5cd74ac295`                             | 16 h 13 HNE |
-| `cursor/benex-pole-b-produit-c4ab`         | `8254904fb318`                             | 16 h 13 HNE |
+| `cursor/benex-pole-c-infra-ce58`           | `fcbb8ee34e08`                             | 16 h 16 HNE |
+| `cursor/benex-pole-b-produit-c4ab`         | `8254904fb318`                             | 16 h 16 HNE |
 | `feature/benex-revue-moteurs`              | `bdbe6eacf0bf`                             | 16 h 13 HNE |
 | `feature/benex-revue-securite`             | `6c447b274076`                             | 16 h 13 HNE |
-| `feature/grok-super-lab-a`                 | `150133d054b0`                             | 16 h 13 HNE |
+| `feature/grok-super-lab-a`                 | `150133d054b0`                             | 16 h 16 HNE |
+| `codex/benex-coaching-35`                  | `9b26b75ecc21`                             | 16 h 16 HNE |
+| `codex/benex-donnees-absentes`             | `d7f1c46b9cec`                             | 16 h 16 HNE |
+| `codex/benex-parcours-espaces`             | `27f6b0de0003`                             | 16 h 16 HNE |
+| `codex/benex-specifications-scientifiques` | `3bed0316f198`                             | 16 h 16 HNE |
 
 ## Sessions inactives observées
 

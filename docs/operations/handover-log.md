@@ -13,6 +13,26 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-26 16 h 16 HNE — Pôle E — contrôle programmé et reprise
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`, tête de départ `f7cfcb3e372d4354cdb96221bcf617a426014804`
+- Contrôle programmé lu à 16 h 16 HNE. Faits consignés tels que lus, sans activité inventée.
+- Pôle A `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84` : `RUNNING` ; `feature/grok-super-lab-a` encore à `150133d054b0b528ff00fb15f0666a65973a980d` ; PR nº 22 ouverte. Doublon non lancé.
+- Pôle B `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab` : `RUNNING` ; `cursor/benex-pole-b-produit-c4ab` encore à `8254904fb318` ; PR nº 34 ouverte. Doublon non lancé.
+- Pôle C `bc-8c6ac24d-717d-5be7-ba0c-002979dace58` : terminé à 16 h 17 HNE après `fcbb8ee34e0880f4b1af7652b8d6b756d42716f7`, « Santé de préproduction et documentation des intégrations fermées ». PR nº 29 ouverte, non fusionnée. CI de `fcbb8ee3` : `postgres`, `parcours` et `qualite` queued ; Cursor Approval et Cursor Security in_progress. Aucun échec lu.
+- Pôle D `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0` : `RUNNING` ; aucune branche lue. Doublon non lancé.
+- Pôle E : terminé à 16 h 15 HNE après `f7cfcb3e`. Cette entrée est la reprise.
+- Quatre branches Codex, absentes à 16 h 08 HNE, présentes sur le distant à ce contrôle. Non fusionnées. Non inscrites comme livrées au-delà des faits lus :
+  - `codex/benex-coaching-35` à `9b26b75ecc21`, 16 h 16 HNE, « test(coaching): démontrer la simulation et les droits sans paiement ». Parent lu `ff5cd74a`. PR brouillon nº 32 vers `cursor/benex-pole-c-infra-ce58`.
+  - `codex/benex-donnees-absentes` à `d7f1c46b9cec`, 16 h 16 HNE, « Codex M1 : distinguer charges connues, partielles et indisponibles ». Parent lu `bdbe6eac`. PR brouillon nº 36 vers `feature/benex-revue-moteurs`.
+  - `codex/benex-parcours-espaces` à `27f6b0de0003`, 16 h 12 HNE, « docs: employer une liste simple pour la preuve des commandes ». Parent de pile lu `8dfd4228`. PR brouillon nº 33 vers `feature/grok-super-lab-a`.
+  - `codex/benex-specifications-scientifiques` à `3bed0316f198`, 16 h 15 HNE, « docs(science): formater les spécifications avec Prettier ». Parent de pile lu `3c615cda` ; `bdbe6eac` n’est pas ancêtre. PR brouillon nº 35 vers `feature/benex-revue-moteurs`.
+- CI de la PR nº 25 sur `f7cfcb3e` : `postgres`, `qualite` et `parcours` queued ; Cursor Approval et Cursor Security in_progress. Aucun échec lu. CI non déclarée réussie. Aucune correction de fichier.
+- Relecture de cet agent vers 16 h 18 HNE : têtes A, B, C et Codex confirmées. PR nº 22 ouverte, `mergeable: true`, `unstable`. PR nº 34 ouverte, `mergeable: false`, `dirty`. PR nº 29 ouverte, tête `fcbb8ee3`, `mergeable: true`, `unstable`. Session C alors relue `RUNNING` après l’état terminé du contrôle. Consolidation, inventaire et contrôle de 16 h 13 HNE non refaits.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible, pas une valeur acquise. Titulaire toujours non établi.
+- Non fait : aucune fusion, aucune écriture sur une autre branche, aucune modification de `runax.ca`.
+
 ### 2026-12-26 16 h 13 HNE — Pôle E — contrôle programmé et reprise
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
