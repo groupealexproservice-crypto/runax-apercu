@@ -2,18 +2,20 @@
  * BENEX Intelligence Engine — agrège les lectures autorisées et explique les décisions.
  * Le journal reste la source des séances. Strava est exclu avant tout calcul.
  * Les huit moteurs nommés sont assemblés ici, de façon déterministe.
+ * Les charges comparables suivent le contrat BENEX SCIENTIFIC CORE.
  */
 
 import { usageIaAutorise, type OrigineSortie } from '@/lib/domain/sorties';
 import {
   adapterDepuisIntelligence,
   envelopperScore,
+  type EtatLecture,
   type LectureScientifique,
   type LecturesCanoniques,
 } from '@/lib/science';
 import { proposerAdaptation, type PropositionAdaptation } from './adaptatif';
 import { assemblerAthleteNumerique, type AthleteNumerique } from './athlete-numerique';
-import { chargeFenetre, monotonieFoster, rapportChargeAigueChronique } from './charge-interne';
+import { lireChargeFenetre, monotonieFoster, rapportChargeAigueChronique } from './charge-interne';
 import { dansFenetre, estDateIso, joursAvant, joursEntre } from './dates';
 import { AVERTISSEMENT_NON_MEDICAL, expliquerFacteurs, type FacteurExplique } from './facteurs';
 import { seancesAutorisees } from './filtres';
@@ -49,6 +51,10 @@ export interface InstantaneIntelligence {
   stravaExclues: number;
   charge7: number | null;
   charge28: number | null;
+  charge7Etat: EtatLecture;
+  charge28Etat: EtatLecture;
+  charge7Connues: number;
+  charge7Inconnues: number;
   acwr: number | null;
   facteurs: FacteurExplique[];
   avertissement: typeof AVERTISSEMENT_NON_MEDICAL;
@@ -64,13 +70,13 @@ function chargesQuotidiennes7(seances: readonly SortieIntelligence[], aujourdhui
   for (let index = 0; index < 7; index += 1) {
     const jour = joursAvant(aujourdhui, 6 - index);
     const duJour = seances.filter((s) => s.date === jour);
-    if (duJour.length === 0) {
+    const lecture = lireChargeFenetre(duJour);
+    if (lecture.etat === 'vide') {
       charges.push(0);
       continue;
     }
-    const charge = chargeFenetre(duJour);
-    if (charge === null) return null;
-    charges.push(charge);
+    if (lecture.etat !== 'complete' || lecture.comparable === null) return null;
+    charges.push(lecture.comparable);
   }
   return charges;
 }
@@ -100,9 +106,14 @@ export function assemblerIntelligence(entree: {
   const recentes = retenues.filter((s) => dansFenetre(s.date, depuis7, entree.aujourdhui));
   const precedentes = retenues.filter((s) => dansFenetre(s.date, depuis14, depuis7));
   const mois = retenues.filter((s) => dansFenetre(s.date, depuis28, entree.aujourdhui));
-  const charge7 = chargeFenetre(recentes);
-  const chargePrecedente = chargeFenetre(precedentes);
-  const charge28 = chargeFenetre(mois);
+  const lecture7 = lireChargeFenetre(recentes);
+  const lecturePrecedente = lireChargeFenetre(precedentes);
+  const lecture28 = lireChargeFenetre(mois);
+  const charge7 = lecture7.valeur;
+  const charge28 = lecture28.valeur;
+  const charge7Comparable = lecture7.comparable;
+  const charge28Comparable = lecture28.comparable;
+  const chargePrecedente = lecturePrecedente.comparable;
   const dates = retenues.map((s) => s.date).sort();
   const derniere = [...retenues].sort((a, b) => b.date.localeCompare(a.date) || b.distanceM - a.distanceM)[0] ?? null;
   const joursJournal = dates[0] === undefined ? 0 : (joursEntre(dates[0], entree.aujourdhui) ?? 0) + 1;
@@ -112,14 +123,14 @@ export function assemblerIntelligence(entree: {
   const fatigue = entree.accordRecuperation
     ? ([...bilans].sort((a, b) => b.date.localeCompare(a.date))[0]?.fatigue ?? null)
     : null;
-  const acwr = rapportChargeAigueChronique(charge7, charge28, joursJournal);
+  const acwr = rapportChargeAigueChronique(charge7Comparable, charge28Comparable, joursJournal);
   const charges7 = chargesQuotidiennes7(retenues, entree.aujourdhui);
   const monotonie = charges7 === null ? null : monotonieFoster(charges7);
   const scoreNatif = scorePerformance(autorisees, entree.aujourdhui);
   const scoreLecture = envelopperScore(scoreNatif, entree.aujourdhui);
   const score =
     scoreLecture.etat !== 'complete' && scoreNatif.valeur !== null
-      ? { ...scoreNatif, valeur: null, confiance: 'insuffisante' as const }
+      ? { ...scoreNatif, valeur: null, etat: scoreLecture.etat, confiance: 'insuffisante' as const }
       : scoreNatif;
   const choix = choisirEffortPrediction(retenues, entree.tests, entree.aujourdhui);
   const prediction = predireCourseIntelligence(choix?.effort ?? null, entree.distanceCibleM, entree.aujourdhui, {
@@ -129,6 +140,7 @@ export function assemblerIntelligence(entree: {
   const facteursCodes = [
     ...(stravaExclues > 0 ? ['strava-exclu'] : []),
     ...score.facteurs,
+    ...(lecture7.inconnues > 0 || lecture28.inconnues > 0 ? ['charges-partielles'] : []),
     ...(prediction.facteurs ?? []),
   ];
 
@@ -142,12 +154,12 @@ export function assemblerIntelligence(entree: {
       accord: entree.accordRecuperation,
       bilans,
       aujourdhui: entree.aujourdhui,
-      chargeRecente: charge7,
+      chargeRecente: charge7Comparable,
       chargePrecedente,
     }),
     prediction,
     signaux: signauxPrudents({
-      chargeRecente: charge7,
+      chargeRecente: charge7Comparable,
       chargePrecedente,
       seancesRpeEleve: recentes.filter((s) => s.rpe !== null && s.rpe >= 8).length,
       fatigueDeclaree: fatigue,
@@ -161,7 +173,7 @@ export function assemblerIntelligence(entree: {
       discipline: entree.discipline,
       objectif: entree.objectif,
       versionProfil: entree.versionProfil,
-      seances: autorisees.map((s) => ({
+      seances: entree.sorties.map((s) => ({
         date: s.date,
         distanceM: s.distanceM,
         dureeS: s.dureeS,
@@ -172,11 +184,16 @@ export function assemblerIntelligence(entree: {
       tests: entree.tests,
     }),
     hub: lireHub(
-      autorisees.map((s) => ({ origine: s.origine, doublonDe: s.doublonDe, distanceM: s.distanceM, dureeS: s.dureeS })),
+      entree.sorties.map((s) => ({
+        origine: s.origine,
+        doublonDe: s.doublonDe,
+        distanceM: s.distanceM,
+        dureeS: s.dureeS,
+      })),
     ),
     adaptation: proposerAdaptation({
       seancesManquees: entree.seancesManquees,
-      chargeRecente: charge7,
+      chargeRecente: charge7Comparable,
       chargePrecedente,
       fatigueDeclaree: fatigue,
       joursSansSeance,
@@ -185,6 +202,10 @@ export function assemblerIntelligence(entree: {
     stravaExclues,
     charge7,
     charge28,
+    charge7Etat: lecture7.etat,
+    charge28Etat: lecture28.etat,
+    charge7Connues: lecture7.connues,
+    charge7Inconnues: lecture7.inconnues,
     acwr,
     facteurs: expliquerFacteurs([...new Set(facteursCodes)]),
     avertissement: AVERTISSEMENT_NON_MEDICAL,
@@ -193,7 +214,7 @@ export function assemblerIntelligence(entree: {
 
 /**
  * Assemble l’instantané historique et la lecture contrat.
- * `charge7` et `score` de l’instantané restent ceux des moteurs actuels, sauf score chiffré incomparable.
+ * `charge7` expose la somme connue ; les comparaisons n’utilisent que l’état `complete`.
  */
 export function assemblerIntelligenceEtContrat(
   entree: Parameters<typeof assemblerIntelligence>[0],

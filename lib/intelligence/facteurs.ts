@@ -15,8 +15,12 @@ export const CATALOGUE_FACTEURS = {
     en: 'Fewer than three authorized runs over 28 days. The score stays empty.',
   },
   'donnees-score-partielles': {
-    fr: 'Une composante du score manque (RPE, volume d’avant ou charge d’avant). Le score reste vide.',
-    en: 'A score component is missing (RPE, previous volume or previous load). The score stays empty.',
+    fr: 'Une composante du score manque (RPE, durée, volume d’avant ou charge d’avant). Le score reste vide.',
+    en: 'A score component is missing (RPE, duration, previous volume or previous load). The score stays empty.',
+  },
+  'charges-partielles': {
+    fr: 'Des charges de séance sont indisponibles. Les sommes connues ne servent pas aux comparaisons.',
+    en: 'Some session loads are unavailable. Known partial sums are not used in comparisons.',
   },
   'cible-absente': {
     fr: 'Aucune distance cible n’est enregistrée. L’estimation reste vide.',

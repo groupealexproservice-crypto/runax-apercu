@@ -5,7 +5,7 @@
  */
 
 export interface PropositionAdaptation {
-  version: 3;
+  version: 4;
   code: 'aucune' | 'alleger' | 'recuperer' | 'reprendre' | 'indisponible';
   texte: string;
   texteEn: string;
@@ -15,7 +15,7 @@ export interface PropositionAdaptation {
 }
 
 function proposition(code: PropositionAdaptation['code'], texte: string, texteEn: string): PropositionAdaptation {
-  return { version: 3, code, texte, texteEn, appliquee: false, reversible: true, diagnostic: false };
+  return { version: 4, code, texte, texteEn, appliquee: false, reversible: true, diagnostic: false };
 }
 
 export function proposerAdaptation(entree: {
@@ -80,6 +80,13 @@ export function proposerAdaptation(entree: {
       'indisponible',
       'Adaptation indisponible : le nombre de jours sans séance ou de séances manquées n’est pas connu.',
       'Adaptation unavailable: days without a session or missed sessions are unknown.',
+    );
+  }
+  if (entree.chargeRecente === null || entree.chargePrecedente === null) {
+    return proposition(
+      'indisponible',
+      'Adaptation indisponible : la charge comparable d’une des deux périodes n’est pas connue. Une charge partielle n’est pas traitée comme une charge stable.',
+      'Adaptation unavailable: comparable load for one of the two periods is unknown. A partial load is not treated as a stable load.',
     );
   }
   return proposition(

@@ -40,13 +40,19 @@ export function couvertureScore(composantes: ScorePerformance['composantes']): C
  * Une tolérance indisponible ne doit ni être omise, ni faire monter la confiance.
  */
 export function scoreComparable(score: ScorePerformance): boolean {
-  return score.valeur !== null && couvertureScore(score.composantes).ratio === COUVERTURE_SCORE_COMPLETE;
+  return (
+    score.valeur !== null &&
+    score.etat === 'complete' &&
+    score.confiance !== 'insuffisante' &&
+    couvertureScore(score.composantes).ratio === COUVERTURE_SCORE_COMPLETE
+  );
 }
 
 export function envelopperScore(score: ScorePerformance, aujourdhui: string): LectureScientifique {
   const couverture = couvertureScore(score.composantes);
-  const vide = couverture.connues === 0;
-  const etat = vide ? 'vide' : score.valeur === null || couverture.ratio < 1 ? 'indisponible' : 'complete';
+  const comparable =
+    score.etat === 'complete' && score.valeur !== null && couverture.ratio === COUVERTURE_SCORE_COMPLETE;
+  const etat = comparable ? 'complete' : score.etat === 'vide' ? 'vide' : 'indisponible';
   return {
     valeur: etat === 'complete' ? score.valeur : null,
     etat,

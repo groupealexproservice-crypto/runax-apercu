@@ -1,9 +1,9 @@
 # Score de performance — couverture, pondération, confiance, comparabilité
 
 Date : 26 décembre 2026.  
-Branche de ce document : `feature/benex-revue-moteurs`.  
-Référence lue seulement : `feature/grok-super-lab-a` à `d12fa476fec7cd757c44619747a29be0b6561d8e`.  
-Cette branche du pôle A n’a pas été modifiée. `lib/intelligence/performance-score.ts` de la branche courante n’a pas été reconstruit.
+Branche de ce document : `cursor/phase2-scientific-core-moteurs`, départ `feature/benex-revue-moteurs` à `9d41686`.  
+Références lues seulement : `codex/benex-specifications-scientifiques` à `3bed031`, `codex/benex-donnees-absentes` à `f7bc620`.  
+`lib/intelligence/performance-score.ts` applique désormais la règle de couverture complète. Aucun moteur n’est déclaré terminé.
 
 Les chiffres viennent d’exécutions du 26 décembre 2026. Aucun moteur n’est déclaré terminé.
 
@@ -56,7 +56,7 @@ Sonde rejouée le 26 décembre 2026 sur `d12fa47`, jour `2026-12-26`. Journal ex
 
 Un autre journal de 8 courses peut donner un autre score. Le chiffre `73` n’a pas été reproduit sur `d12fa47` avec le journal ci-dessus, ni avec les variantes 3 000 m, 5 000 m, 10 000 m et 12 000 m aux mêmes dates. Il n’est pas retenu.
 
-Sur la branche courante, un score `null` porte la confiance `insuffisante`.
+Sur la branche de revue à `9d41686`, un score `null` portait déjà la confiance `insuffisante`. Un RPE manquant rendait le score incomparable. Une **durée** manquante pouvait encore faire basculer `chargeFenetre` vers une somme de RPE : le journal de hausse passait alors de **72** à **78**, confiance `moyenne`. Cette hausse artificielle est le défaut corrigé ici.
 
 ## 4. Calcul exécuté de renormalisation
 
@@ -94,15 +94,27 @@ Si la tolérance connue vaut 1, le score complet serait 78. La renormalisation �
 
 La renormalisation de `d12fa47` est un défaut de comparabilité. Une donnée absente ne doit pas produire un score plus haut qu’une tolérance connue et basse, ni conserver une confiance moyenne ou élevée.
 
-## 6. Règle recommandée
+## 6. Règle appliquée
 
-Cette règle est exprimée dans `lib/science/score.ts`. Elle ne recalcule pas le score natif.
+Cette règle est exprimée dans `lib/science/score.ts` **et** dans le moteur natif `scorePerformance`.
 
 1. Couverture complète exigée : les six composantes connues.
-2. Si une composante manque, le score contrat est `indisponible` et `valeur = null`.
+2. Si une composante manque, le score est `indisponible` et `valeur = null`.
 3. Aucune division par `0,9` ni par un autre poids restant.
 4. `valeurComparable` n’accepte le score que si l’état est `complete`.
-5. La confiance ne peut pas être `elevee` tant que la couverture est incomplète. Tant que le moteur natif n’applique pas cette règle, le contrat refuse simplement la comparaison.
+5. La confiance est `insuffisante` dès que le score est incomparable. Elle ne peut pas rester `moyenne` ou `elevee`.
+6. La tolérance n’utilise que des charges Foster comparables (`complete`). Une durée absente ne produit ni 5, ni une somme de RPE.
+
+Sonde rejouée après correction, même journal de hausse, jour `2026-12-26` :
+
+| Lecture                      | Score  | Confiance    | État           |
+| ---------------------------- | ------ | ------------ | -------------- |
+| Journal complet              | 72     | moyenne      | `complete`     |
+| RPE absent le 24 déc.        | `null` | insuffisante | `indisponible` |
+| Durée absente le 24 déc.     | `null` | insuffisante | `indisponible` |
+| Même journal + sortie Strava | 72     | moyenne      | `complete`     |
+
+Ajouter une donnée manquante ne peut plus augmenter le score.
 
 ## 7. Intégration serveur
 
@@ -112,4 +124,4 @@ Cette règle est exprimée dans `lib/science/score.ts`. Elle ne recalcule pas le
 - `lireContratLabDe`
 - `lireContratDomaineDe`
 
-Les pages `/mon-espace/intelligence` et `/mon-espace/performance` appellent encore les lectures historiques. `lireIntelligenceDe` assemble désormais via `assemblerIntelligenceEtContrat` et ne rend que l’instantané historique. `lib/performance-lab/` reste en place. `chargeFenetre` et `syntheseHebdo` ne sont pas corrigés ici.
+Les pages `/mon-espace/intelligence` et `/mon-espace/performance` appellent encore les lectures historiques. `lireIntelligenceDe` assemble désormais via `assemblerIntelligenceEtContrat` et ne rend que l’instantané historique. `lib/performance-lab/` reste en place. `chargeFenetre` n’additionne plus les RPE seuls. `syntheseHebdo` et `semainesDe` du domaine restent hors de ce jalon : la PR Codex nº 36 les traite à part, sans fusion ici. Les tests d’invariant sont dans `tests/unit/score-comparabilite-invariant.test.ts`.

@@ -157,8 +157,8 @@ describe('contrat BENEX SCIENTIFIC CORE', () => {
     });
     const adapte = adapterPerformanceLab(moteurs, ATHLETE, JOUR);
     expect(adapte.moteurs).toBe(moteurs);
-    expect(adapte.moteurs.athlete.seancesJournal).toBe(5);
-    expect(adapte.moteurs.athlete.metresConnus).toBe(53_000);
+    expect(adapte.moteurs.athlete.seancesJournal).toBe(4);
+    expect(adapte.moteurs.athlete.metresConnus).toBe(32_000);
     expect(adapte.charge7).toMatchObject({ valeur: 520, etat: 'partielle' });
     expect(adapte.volume7.valeur).toBe(28_000);
   });
@@ -203,10 +203,12 @@ describe('contrat BENEX SCIENTIFIC CORE', () => {
     expect(semaine?.charge).toBe(1103);
     expect(semaine?.distanceM).toBe(49_000);
     expect(nativeIntel.valeur).toBe(520);
+    expect(nativeIntel.etat).toBe('partielle');
     expect(nativeDomaine.valeur).toBe(1103);
     expect(canonique.valeur).toBe(520);
     expect(canonique.etat).toBe('partielle');
     expect(nativeIntel.methode).not.toBe(canonique.methode);
+    expect(instantane.charge7Etat).toBe('partielle');
 
     const avecContrat = assemblerIntelligenceEtContrat({
       aujourdhui: JOUR,
@@ -229,6 +231,7 @@ describe('contrat BENEX SCIENTIFIC CORE', () => {
       seancesManquees: null,
     });
     expect(avecContrat.instantane.charge7).toBe(520);
+    expect(avecContrat.instantane.charge7Etat).toBe('partielle');
     expect(avecContrat.instantane.score.valeur).toBeNull();
     expect(avecContrat.contrat.charge7).toMatchObject({ valeur: 520, etat: 'partielle' });
     expect(avecContrat.contrat.score.etat).toBe('indisponible');

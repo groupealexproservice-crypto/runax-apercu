@@ -1,5 +1,5 @@
 /**
- * BENEX Performance Score — indice de progression, version 2.
+ * BENEX Performance Score — indice de progression, version 4.
  *
  * Pondération documentée (choix d'ingénierie, pas une vérité scientifique) :
  * - régularité 25 % : séances de course des 28 derniers jours, plafond 12 ;
@@ -9,10 +9,13 @@
  * - qualité 10 % : part des séances avec un effort ressenti ;
  * - tolérance 10 % : pas de hausse de charge de plus de 30 % d'une période à l'autre.
  *
- * Sans assez de journal, le score reste null. Ce n'est ni un diagnostic ni une prédiction de blessure.
+ * Les six composantes sont exigées. Aucune renormalisation. Une donnée absente
+ * (RPE, durée, charge d’avant) rend le score incomparable : `valeur = null`.
+ * Ce n'est ni un diagnostic ni une prédiction de blessure.
  * Strava, les doublons et les autres sports sont exclus.
  */
 
+import type { EtatLecture } from '@/lib/science/contrat';
 import { chargeFenetre } from './charge-interne';
 import { borner, dansFenetre, joursAvant } from './dates';
 import { expliquerFacteurs, type FacteurExplique } from './facteurs';
@@ -40,8 +43,9 @@ export interface SeanceScore {
 }
 
 export interface ScorePerformance {
-  version: 3;
+  version: 4;
   valeur: number | null;
+  etat: EtatLecture;
   confiance: 'insuffisante' | 'moyenne' | 'elevee';
   composantes: {
     regularite: number | null;
@@ -89,10 +93,15 @@ function allureMediane(seances: readonly SeanceScore[]): number | null {
   return basse === undefined ? haute : (basse + haute) / 2;
 }
 
-function scoreVide(facteurs: string[], niveau: NiveauPratique = 'indetermine'): ScorePerformance {
+function scoreVide(
+  facteurs: string[],
+  niveau: NiveauPratique = 'indetermine',
+  etat: EtatLecture = 'vide',
+): ScorePerformance {
   return {
-    version: 3,
+    version: 4,
     valeur: null,
+    etat,
     confiance: 'insuffisante',
     composantes: { ...COMPOSANTES_VIDES },
     ponderation: PONDERATION_SCORE,
@@ -102,6 +111,17 @@ function scoreVide(facteurs: string[], niveau: NiveauPratique = 'indetermine'): 
     nature: 'estimation',
     diagnostic: false,
   };
+}
+
+function composantesCompletes(composantes: ScorePerformance['composantes']): boolean {
+  return (
+    composantes.regularite !== null &&
+    composantes.progression !== null &&
+    composantes.performance !== null &&
+    composantes.endurance !== null &&
+    composantes.qualite !== null &&
+    composantes.tolerance !== null
+  );
 }
 
 export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: string): ScorePerformance {
@@ -114,8 +134,11 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
   const metres28 = recentes.reduce((t, s) => t + s.distanceM, 0);
   const niveau = niveauPratique(metres28, recentes.length, allureMediane(recentes));
 
+  if (recentes.length === 0) {
+    return scoreVide(['journal-insuffisant', `niveau-${niveau}`], niveau, 'vide');
+  }
   if (recentes.length < 3) {
-    return scoreVide(['journal-insuffisant', `niveau-${niveau}`], niveau);
+    return scoreVide(['journal-insuffisant', `niveau-${niveau}`], niveau, 'indisponible');
   }
 
   const regularite = borner(recentes.length / 12);
@@ -146,6 +169,7 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
   ];
 
   const composantes = { regularite, progression, performance, endurance, qualite, tolerance };
+  const couvertureComplete = composantesCompletes(composantes);
   const valeur =
     progression === null || qualite === null || tolerance === null
       ? null
@@ -158,10 +182,12 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
               qualite * PONDERATION_SCORE.qualite +
               tolerance * PONDERATION_SCORE.tolerance),
         );
+  const confiance = valeur === null ? 'insuffisante' : recentes.length >= 8 ? 'elevee' : 'moyenne';
   return {
-    version: 3,
+    version: 4,
     valeur: valeur === null ? null : Math.max(0, Math.min(100, valeur)),
-    confiance: valeur === null ? 'insuffisante' : recentes.length >= 8 ? 'elevee' : 'moyenne',
+    etat: couvertureComplete && valeur !== null ? 'complete' : 'indisponible',
+    confiance: valeur === null ? 'insuffisante' : confiance,
     composantes,
     ponderation: PONDERATION_SCORE,
     niveau,

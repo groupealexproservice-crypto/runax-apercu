@@ -102,7 +102,7 @@ describe('dates, filtres et charge interne', () => {
   it('calcule la charge de Foster, refuse le zéro implicite et borne l’ACWR', () => {
     expect(chargeFenetre([{ rpe: null, dureeS: 1800 }])).toBeNull();
     expect(chargeFenetre([{ rpe: 5, dureeS: 1800 }])).toBe(150);
-    expect(chargeFenetre([{ rpe: 4 }, { rpe: 6 }])).toBe(10);
+    expect(chargeFenetre([{ rpe: 4 }, { rpe: 6 }])).toBeNull();
     expect(chargeFenetre([{ rpe: 11, dureeS: 600 }])).toBeNull();
     expect(rapportChargeAigueChronique(40, 80, 20)).toBeNull();
     expect(rapportChargeAigueChronique(40, 80, 28)).toBe(2);
@@ -129,7 +129,8 @@ describe('score de progression version 2', () => {
     expect(Object.values(PONDERATION_SCORE).reduce((t, n) => t + n, 0)).toBeCloseTo(1);
     const vide = scorePerformance([seance('2026-12-20', 5000)], JOUR);
     expect(vide.valeur).toBeNull();
-    expect(vide.version).toBe(3);
+    expect(vide.version).toBe(4);
+    expect(vide.etat).toBe('indisponible');
     expect(vide.diagnostic).toBe(false);
     expect(vide.facteurs).toContain('journal-insuffisant');
   });
@@ -505,7 +506,8 @@ describe('moteur d’intelligence et coach', () => {
     expect(a.stravaExclues).toBe(1);
     expect(a.metres7).toBe(22_000);
     expect(a.hub.seances).toBe(5);
-    expect(a.hub.stravaExclues).toBe(0);
+    expect(a.hub.stravaExclues).toBe(1);
+    expect(a.athlete.stravaExclues).toBe(1);
     expect(a.versions).toEqual(VERSIONS_MOTEURS);
     expect(a.prediction.estimeS).not.toBeNull();
     expect(a.avertissement.fr).toMatch(/diagnostic/);
@@ -593,7 +595,7 @@ describe('branches restantes des moteurs', () => {
     const hub = lireHub([{ origine: 'saisie', doublonDe: null }]);
     expect(hub.metres).toBeNull();
     expect(hub.dureeS).toBeNull();
-    expect(versionsDepuisIndex.intelligence).toBe(4);
+    expect(versionsDepuisIndex.intelligence).toBe(5);
     expect(assemblerDepuisIndex).toBe(assemblerIntelligence);
   });
 
@@ -604,7 +606,7 @@ describe('branches restantes des moteurs', () => {
         { rpe: 4, dureeS: 600 },
       ]),
     ).toBe(160);
-    expect(chargeFenetre([{ rpe: 5, dureeS: Number.NaN }])).toBe(5);
+    expect(chargeFenetre([{ rpe: 5, dureeS: Number.NaN }])).toBeNull();
     expect(rapportChargeAigueChronique(10, 0, 40)).toBeNull();
     expect(monotonieFoster([8, 8, 8, 8, 8, 8, 8])).toBeNull();
     expect(niveauPratique(40_000, 6, null)).toBe('regulier');
@@ -740,7 +742,7 @@ describe('revue : données manquantes, bilans futurs et monotonie', () => {
       chargePrecedente: null,
     });
     expect(indice.valeur).toBeNull();
-    expect(indice.version).toBe(4);
+    expect(indice.version).toBe(5);
     expect(indice.facteurs).toEqual(['donnees-recuperation-partielles']);
   });
 
@@ -753,7 +755,7 @@ describe('revue : données manquantes, bilans futurs et monotonie', () => {
       ],
     });
     expect(instantane.recuperation.valeur).toBe(72);
-    expect(instantane.adaptation.code).toBe('aucune');
+    expect(instantane.adaptation.code).toBe('indisponible');
     expect(instantane.signaux.map((s) => s.code)).not.toContain('fatigue-declaree');
   });
 
@@ -766,6 +768,7 @@ describe('revue : données manquantes, bilans futurs et monotonie', () => {
       seance('2026-12-24', 8000, { rpe: 5, dureeS: 2400 }),
     ]);
     expect(avecManquant.charge7).toBe(800);
+    expect(avecManquant.charge7Etat).toBe('partielle');
     expect(avecManquant.signaux.map((s) => s.code)).not.toContain('monotonie-elevee');
 
     const tousNotes = instantaneDe([

@@ -58,10 +58,9 @@ export function envelopperChargeIntelligence(
   instantane: InstantaneIntelligence,
   fenetre: FenetreLecture,
 ): LectureScientifique {
-  const vide = instantane.seances7 === 0;
-  const etat = vide ? 'vide' : instantane.charge7 === null ? 'indisponible' : 'complete';
+  const etat = instantane.charge7Etat;
   return {
-    valeur: vide || instantane.charge7 === null ? null : instantane.charge7,
+    valeur: etat === 'vide' || etat === 'indisponible' ? null : instantane.charge7,
     etat,
     unite: 'points-foster',
     fenetre,
@@ -71,8 +70,8 @@ export function envelopperChargeIntelligence(
     },
     methode: 'intelligence-chargeFenetre',
     provenance: { pile: 'intelligence', fonction: 'assemblerIntelligence.charge7' },
-    connues: instantane.charge7 === null ? 0 : instantane.seances7,
-    inconnues: 0,
+    connues: instantane.charge7Connues,
+    inconnues: instantane.charge7Inconnues,
   };
 }
 

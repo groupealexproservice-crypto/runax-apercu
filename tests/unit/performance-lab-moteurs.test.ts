@@ -81,9 +81,9 @@ describe('méthodes, prédiction, signaux, athlète et hub', () => {
       uniteDistance: 'm',
       uniteDuree: 's',
       fuseau: 'America/Montreal',
-      seances: 3,
+      seances: 2,
       doublons: 1,
-      sources: { saisie: 1, fichier: 1, autre: 1 },
+      sources: { saisie: 1, fichier: 1, autre: 0 },
     });
   });
 

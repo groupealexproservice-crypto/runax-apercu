@@ -1,5 +1,6 @@
 /**
- * BENEX Risk Monitor — signaux prudents, version 2.
+ * BENEX Risk Monitor — signaux prudents, version 3.
+ * Une charge partielle n’entre pas dans les comparaisons. L’absence de signal n’est pas une assurance.
  * Aucun diagnostic de blessure ni de maladie. Un signal absent n'est pas une assurance.
  * L’ACWR n’est pas un prédicteur fiable de blessure.
  */

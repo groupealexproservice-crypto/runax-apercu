@@ -95,8 +95,8 @@ describe('contrat CORE côté serveur, stockage JSON', () => {
 
     expect(intel.metres7).toBe(28_000);
     expect(intel.charge7).toBe(520);
-    expect(lab.athlete.seancesJournal).toBe(5);
-    expect(lab.athlete.metresConnus).toBe(53_000);
+    expect(lab.athlete.seancesJournal).toBe(3);
+    expect(lab.athlete.metresConnus).toBe(28_000);
 
     const viaIntel = adapterDepuisIntelligence(seances, '2026-12-26');
     const viaLab = adapterDepuisLab(seances, '2026-12-26');
@@ -104,7 +104,7 @@ describe('contrat CORE côté serveur, stockage JSON', () => {
     expect(viaIntel.charge7.valeur).toBe(viaLab.charge7.valeur);
     expect(viaIntel.charge7.etat).toBe('partielle');
     expect(viaIntel.volume7.valeur).toBe(28_000);
-    expect(enveloppe.moteurs.athlete.metresConnus).toBe(53_000);
+    expect(enveloppe.moteurs.athlete.metresConnus).toBe(28_000);
     expect(enveloppe.charge7.valeur).toBe(520);
 
     const contratIntel = await lireContratIntelligenceDe(cree.usagerId, options());
@@ -112,7 +112,7 @@ describe('contrat CORE côté serveur, stockage JSON', () => {
     const contratDomaine = await lireContratDomaineDe(cree.usagerId, options());
     expect(contratIntel.instantane.charge7).toBe(520);
     expect(contratIntel.canonique.charge7).toMatchObject({ valeur: 520, etat: 'partielle' });
-    expect(contratLab.lab.moteurs.athlete.metresConnus).toBe(53_000);
+    expect(contratLab.lab.moteurs.athlete.metresConnus).toBe(28_000);
     expect(contratLab.lab.charge7.valeur).toBe(contratIntel.canonique.charge7.valeur);
     expect(contratDomaine.semaine?.charge).toBe(1103);
     expect(contratDomaine.canonique.charge7.valeur).toBe(520);

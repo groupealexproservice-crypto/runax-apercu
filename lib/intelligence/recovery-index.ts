@@ -17,7 +17,7 @@ export interface BilanIndex {
 }
 
 export interface IndiceRecuperation {
-  version: 4;
+  version: 5;
   valeur: number | null;
   confiance: 'insuffisante' | 'moyenne' | 'elevee';
   reference: 'personnelle' | 'aucune';
@@ -41,7 +41,7 @@ function qualiteValide(valeur: number | null): valeur is number {
 
 function vide(facteurs: string[]): IndiceRecuperation {
   return {
-    version: 4,
+    version: 5,
     valeur: null,
     confiance: 'insuffisante',
     reference: 'aucune',
@@ -128,10 +128,12 @@ export function indiceRecuperation(entree: {
   }
 
   const valeur = Math.max(0, Math.min(100, Math.round(points)));
+  const chargesCompletes = entree.chargeRecente !== null && entree.chargePrecedente !== null;
+  const confianceBrute = historiques.length >= 5 ? 'elevee' : historiques.length >= 2 ? 'moyenne' : 'insuffisante';
   return {
-    version: 4,
+    version: 5,
     valeur,
-    confiance: historiques.length >= 5 ? 'elevee' : historiques.length >= 2 ? 'moyenne' : 'insuffisante',
+    confiance: !chargesCompletes && confianceBrute === 'elevee' ? 'moyenne' : confianceBrute,
     reference: historiques.length > 0 ? 'personnelle' : 'aucune',
     facteurs,
     explications: expliquerFacteurs(facteurs),

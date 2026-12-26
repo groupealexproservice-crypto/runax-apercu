@@ -124,6 +124,10 @@ Sans reconstruire les huit moteurs, sans brancher encore les pages :
 7. Aligner les compteurs Strava du hub.
 8. Score : hors de cette branche, pôle A.
 
+## 8. Suite pôle A — convergence native
+
+Branche `cursor/phase2-scientific-core-moteurs`. `chargeFenetre` n’additionne plus les RPE. Une fenêtre incomplète n’est plus comparable. Le score natif exige les six composantes. `lireMoteursDe` exclut Strava, retient les courses, et n’utilise plus `chargeSeance(...) ?? 0`. Les adaptateurs restent en place. `semainesDe` du domaine n’est pas migré ici.
+
 ## 7. Ce qui n’est pas prouvé
 
 - Aucun parcours navigateur.
