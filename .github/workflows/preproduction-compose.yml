@@ -66,6 +66,17 @@ jobs:
           test "$code_stripe" = "404"
           test "$code_shopify" = "404"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Parcours navigateur contre la pile compose
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          RUNAX_PREPROD_URL=http://127.0.0.1:3101 npx playwright test -c playwright.preprod.config.ts
+
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose -f infra/preproduction/compose.yml logs --no-color

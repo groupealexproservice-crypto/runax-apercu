@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { PageHero } from '@/components/ui/PageHero';
 import { abonnementsPourSuivi } from '@/lib/serveur/abonnement';
+import { cycleDepuisStatut } from '@/lib/domain/droits-coaching';
 import { brouillonFactureCoaching } from '@/lib/domain/facturation-coaching';
 import { offreCoaching } from '@/lib/domain/offre-coaching';
 import { formaterMontant } from '@/lib/domain/taxes';
@@ -72,6 +73,7 @@ export default async function Page() {
                   <tr>
                     <th scope="col">Pseudo</th>
                     <th scope="col">Statut</th>
+                    <th scope="col">Cycle</th>
                     <th scope="col">Mis à jour</th>
                     <th scope="col">Client de facturation</th>
                   </tr>
@@ -81,6 +83,7 @@ export default async function Page() {
                     <tr key={a.usagerId}>
                       <td>{a.pseudo}</td>
                       <td>{LIBELLES[a.statut] ?? a.statut}</td>
+                      <td>{cycleDepuisStatut(a.statut)}</td>
                       <td>{formaterJour(a.misAJourLe, 'fr')}</td>
                       <td>{a.clientConnu ? 'Connu' : 'Pas encore'}</td>
                     </tr>

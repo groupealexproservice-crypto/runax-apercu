@@ -58,6 +58,7 @@ function fichiersAttendus() {
     'docs/preproduction/integrations.md',
     'docs/preproduction/facturation.md',
     'docs/preproduction/surveillance.md',
+    'docs/preproduction/coaching-droits.md',
     'docs/sauvegardes.md',
   ];
 }
@@ -90,6 +91,9 @@ function verifier() {
   const workflow = readFileSync(join(racine, '.github/workflows/preproduction-compose.yml'), 'utf8');
   if (!workflow.includes('infra/preproduction/compose.yml')) {
     erreurs.push('Le workflow de préproduction doit viser infra/preproduction/compose.yml.');
+  }
+  if (!workflow.includes('playwright.preprod.config.ts')) {
+    erreurs.push('Le workflow de préproduction doit lancer les parcours navigateur contre la pile compose.');
   }
   if (erreurs.length > 0) {
     for (const erreur of erreurs) console.error(erreur);
