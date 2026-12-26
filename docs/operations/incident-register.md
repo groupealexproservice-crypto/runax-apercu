@@ -1,6 +1,6 @@
 # Registre des incidents et des blocages
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE. Un blocage externe est écrit ici. Les missions indépendantes continuent.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE. Contrôle : 16 h 04 HNE. Un blocage externe est écrit ici. Les missions indépendantes continuent.
 
 ## Ouverts
 
@@ -31,6 +31,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 - Briefing initial : programmé, aucun passage à 15 h 41 HNE.
 - Premier passage consigné : automatisation « BENEX ATHLETIC — disponibilité toutes les 5 minutes », identifiant `6e85dbc8-4385-5e46-a1b2-7f7f606fd1c0`, déclenchée le 26 décembre 2026 à 15 h 47 min 15 s HNE (20:47:15 UTC).
 - Second passage consigné : contrôle du 26 décembre 2026 à 15 h 54 HNE. Les faits ci-dessous sont ceux lus à ce contrôle.
+- Troisième passage consigné : contrôle du 26 décembre 2026 à 16 h 04 HNE. Pôles A, B, C et D `RUNNING`. Pôle C lu sur `cursor/benex-pole-c-infra-ce58` à `9f9c20929b0d`, PR nº 29 ouverte. Branches prévues B, C et D encore absentes. Session nouvelle `bc-f8d5415a-a309-5727-b0c7-6efd43a9d0c4` `RUNNING`. Pôle E terminé à 16 h 01 HNE après `e72e7258`. Doublons non lancés.
 - Relecture antérieure de cet agent : `get-automation` pour `6e85dbc8-4385-5e46-a1b2-7f7f606fd1c0` avait répondu « Automation not found (or not accessible to this run's principal) ».
 - Pôle A : `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84`, `RUNNING`, `feature/grok-super-lab-a` à `ded0c00` à 15 h 54 HNE, PR nº 22 ouverte. Doublon non lancé.
 - Pôle B : `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab`, `RUNNING` ; `feature/benex-pole-b-produit` absente du distant. Doublon non lancé.
@@ -50,7 +51,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 ### INC-006 — Branches des pôles B, C et D absentes au lancement
 
 - Gravité : suivi, pas un échec de mission.
-- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE, puis au contrôle de 15 h 54 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées.
+- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE, puis aux contrôles de 15 h 54 HNE et 16 h 04 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées. À 16 h 04 HNE, le pôle C était lu sur `cursor/benex-pole-c-infra-ce58`.
 - Suite : chaque pôle pousse sa propre branche. Le pôle E ne les crée pas à leur place.
 
 ## Clos dans ce lot

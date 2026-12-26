@@ -13,6 +13,24 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-26 16 h 04 HNE — Pôle E — contrôle programmé et reprise
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`, tête de départ `e72e72582face45f2320ca5914027ddee7f6c60b`
+- Contrôle programmé lu à 16 h 04 HNE. Faits consignés tels que lus, sans activité inventée.
+- Pôle A `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84` : `RUNNING` ; `feature/grok-super-lab-a` à `8dfd4228618b55f03e8f6a59e4a50d4bf1746c89` ; PR nº 22 ouverte. Doublon non lancé.
+- Pôle B `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab` : `RUNNING` ; aucune branche lue sur l’agent ; `feature/benex-pole-b-produit` absente du distant. Doublon non lancé.
+- Pôle C `bc-8c6ac24d-717d-5be7-ba0c-002979dace58` : `RUNNING` ; branche lue `cursor/benex-pole-c-infra-ce58` à `9f9c20929b0d` ; PR nº 29 ouverte. `feature/benex-pole-c-infra` absente. Le pôle C travaille sur `cursor/benex-pole-c-infra-ce58`, pas sur la branche prévue. Doublon non lancé.
+- Pôle D `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0` : `RUNNING` ; aucune branche lue sur l’agent ; `feature/benex-pole-d-qualite` absente. Doublon non lancé.
+- Pôle E : terminé à 16 h 01 HNE après `e72e7258`. Cette entrée est la reprise.
+- Session hors pôles nouvelle : `bc-f8d5415a-a309-5727-b0c7-6efd43a9d0c4` « tests d’intégration et régression », `RUNNING`, sans branche lue.
+- Toujours `RUNNING` : réconciliation `bc-3b53f31b-960f-5b0a-9615-3328cf33e98d` ; revue scientifique `bc-9720076c-04f2-5d23-9b76-f9970e111a9b` sur `feature/benex-revue-moteurs` à `3c615cdac2d5` ; revue sécurité `bc-c16a22a7-60b0-53ec-a910-9e0a2dce2516`. Le pôle E ne fait pas leur travail.
+- Contrôles de `e72e7258` lus à ce passage : Cursor Security succès ; Cursor Approval in_progress ; `qualite`, `postgres` et `parcours` queued. Aucun échec lu. CI non déclarée réussie.
+- Relecture de cet agent vers 16 h 05 HNE : PR nº 25 encore ouverte, non fusionnée, `mergeable: true`, `unstable`, tête encore `e72e7258`. Cursor Security et Cursor Approval : succès. `qualite`, `postgres` et `parcours` encore queued. Aucun échec lu. CI non déclarée réussie. Aucune correction de fichier.
+- Relecture de cet agent vers 16 h 05 HNE : `cursor/benex-pole-c-infra-ce58` alors à `ff5cd74ac29575d2e80bdb52e6cc86a448302266` ; PR nº 29 `mergeable: true`, `unstable`. `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours absentes. Consolidation, inventaire et actualisation technique de 15 h 59 HNE non refaits.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible, pas une valeur acquise.
+- Non fait : aucune fusion, aucune écriture sur une autre branche, aucune création des branches B, C ou D, aucune modification de `runax.ca`.
+
 ### 2026-12-26 15 h 59 HNE — Pôle E — actualisation de la mémoire technique
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`

@@ -1,6 +1,6 @@
 # Carte des dépendances
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 16 h 04 HNE.
 
 ## Dépendances entre pôles
 
@@ -31,11 +31,12 @@ Les pôles B, C, D et E peuvent avancer en parallèle sur des fichiers distincts
 | PR nº 26                                                                    | ouverte, tête `cc5dd697`, base `feature/challenges-and-recap` ; `qualite` succès ; autres contrôles pas tous terminés         |
 | PR nº 27                                                                    | ouverte, tête `64e756e8`, base `feature/challenges-and-recap` ; contrôles pas terminés                                        |
 | PR nº 28                                                                    | ouverte, tête `6a2ae98f`, base `feature/challenges-and-recap` ; contrôles en file ou en cours                                 |
-| PR nº 29                                                                    | ouverte, tête `9f9c2092`, base `feature/grok-super-lab-a` ; `mergeable: false`, `dirty`                                       |
-| PR nº 30                                                                    | ouverte, non fusionnée, tête `7f8a6b14`, base `cursor/pole-a-moteurs-science`                                                 |
+| PR nº 29                                                                    | ouverte à 16 h 04 HNE, tête alors `9f9c2092` ; relecture 16 h 05 HNE : tête `ff5cd74a`, `mergeable: true`, `unstable`         |
+| PR nº 30                                                                    | ouverte, non fusionnée ; `feature/benex-revue-moteurs` à `3c615cdac2d5` à 16 h 04 HNE, base `cursor/pole-a-moteurs-science`   |
 | `docs/operations/`                                                          | présent sur `feature/benex-pole-e-operations` ; absent des autres têtes lues à l’ouverture de ce dossier                      |
-| Branches nommées B, C, D                                                    | `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` encore absentes à 15 h 59 HNE  |
-| PR nº 25                                                                    | ouverte, non fusionnée, tête `4aa7f291` vers `feature/grok-super-lab-a` ; `mergeable: true`, `unstable`                       |
+| Branches nommées B, C, D                                                    | `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` encore absentes à 16 h 04 HNE  |
+| Pôle C à 16 h 04 HNE                                                        | session lue sur `cursor/benex-pole-c-infra-ce58`, pas sur `feature/benex-pole-c-infra`                                        |
+| PR nº 25                                                                    | ouverte, non fusionnée, tête `e72e7258` vers `feature/grok-super-lab-a` ; `mergeable: true`, `unstable` ; CI non terminée     |
 | Règle d’intégration                                                         | `integration-rules.md` ; aucune intégration exécutée par le pôle E                                                            |
 
 ## Dépendances de production
@@ -45,7 +46,7 @@ A (moteurs incomplets ; PR nº 22, 26 et 30)
   -> B (pages et espaces)
     -> D (tests et sécurité ; PR nº 27)
 C (hébergement, paiement, DNS ; PR nº 28 et 29) -> D (préproduction)
-PR nº 29 attend une tête fusionnable vers `feature/grok-super-lab-a`
+PR nº 29 : fusionnabilité relue à 16 h 05 HNE ; CI encore à conclure avant toute intégration
 D + décisions fondateur -> production runax.ca
 E documente ; E ne déploie pas
 ```
