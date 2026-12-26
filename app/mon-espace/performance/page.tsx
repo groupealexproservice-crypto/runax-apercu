@@ -115,6 +115,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
       />
       <section className="sec">
         <div className="wrap pile">
+          <p>
+            <Lien href="/mon-espace/intelligence">{textesEspace[langue].menu.intelligence}</Lien>
+          </p>
           {sorties.length === 0 ? (
             <>
               <p>{t.vide}</p>

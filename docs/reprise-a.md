@@ -90,7 +90,7 @@ Matrice : `lib/performance-lab/connecteurs-matrice.ts`. Garmin, COROS, Polar, Su
 - Le pilotage dit si le paiement est coupé et quels connecteurs restent `non_connecte`
 - Pas de montre réelle
 - Pas de fusion dans `main`
-- Les huit moteurs de la section 10 ont une interface dans `lib/intelligence/`. Aucun n’est terminé : le score reste nul, le plan adaptatif n’est pas construit, les pages ne lisent pas encore `assemblerIntelligence()`.
+- La PR #24 est fusionnée dans `feature/challenges-and-recap` (`e40afc7`) et reprise ici. `/mon-espace/intelligence` existe. Aucun des huit moteurs n’est déclaré terminé.
 - Le dossier `docs/valuation/` sépare la cible de 500 000 $ CA, le coût de remplacement estimé, les actifs bâtis, les droits non établis, les revenus à 0 $ et l’absence d’audit indépendant.
 
 ## Mise en ligne

@@ -848,6 +848,31 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       },
     ],
   },
+  coachEchanges: {
+    table: 'coach_echanges',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      question: texte,
+      reponse: texte,
+      intention: texte,
+      creeLe: horodatage,
+    },
+    cle: ['id'],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'coachIa' },
+    longueurs: { question: 400, reponse: 2000, intention: 40 },
+    controles: [
+      {
+        nom: 'coach_echanges_question_check',
+        respecte: (e) => [...e.question].length >= 1 && [...e.question].length <= 400,
+      },
+      {
+        nom: 'coach_echanges_reponse_check',
+        respecte: (e) => [...e.reponse].length >= 1 && [...e.reponse].length <= 2000,
+      },
+    ],
+  },
 };
 
 export const NOMS_DECRITS = Object.keys(TABLES_DECRITES) as NomDecrit[];

@@ -66,6 +66,7 @@ const PRODUCTION_COMPLETE = {
   RUNAX_SMTP_HOTE: 'email-smtp.ca-central-1.amazonaws.com',
   RUNAX_SMTP_UTILISATEUR: 'identifiant-fictif',
   RUNAX_SMTP_MOT_DE_PASSE: MOT_DE_PASSE_FICTIF,
+  RUNAX_CLE_SECOND_FACTEUR: Buffer.alloc(32, 1).toString('base64'),
 };
 
 const REFUS_IDENTITE = 'Identité de la plateforme refusée';

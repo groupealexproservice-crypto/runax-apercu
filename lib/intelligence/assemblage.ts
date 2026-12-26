@@ -4,6 +4,7 @@
  */
 
 import type { BilanRecuperation } from '@/lib/domain/recuperation';
+import { usageIaAutorise, type OrigineSortie } from '@/lib/domain/sorties';
 import { assemblerAthleteNumerique, type AthleteNumerique } from '@/lib/performance-lab/athlete-numerique';
 import { lireHub, type LectureHub } from '@/lib/performance-lab/hub';
 import { predireCourse, type EffortSource, type PredictionCourse } from '@/lib/performance-lab/prediction';
@@ -63,10 +64,20 @@ export function assemblerIntelligence(entree: {
   discipline: string | null;
   objectif: string | null;
   versionProfil: number | null;
-  sorties: readonly { distanceM: number; origine: string; doublonDe: string | null }[];
+  sorties: readonly {
+    date: string;
+    distanceM: number;
+    rpe: number | null;
+    sport: string;
+    origine: OrigineSortie;
+    doublonDe: string | null;
+  }[];
   tests: readonly { protocole: string; date: string; distanceM: number; dureeS: number; valideHumain: boolean }[];
   bilans: readonly BilanRecuperation[];
+  joursSansSeance: number;
 }): LectureIntelligence {
+  const utilisables = entree.sorties.filter((sortie) => usageIaAutorise(sortie.origine));
+  const stravaExclues = entree.sorties.length - utilisables.length;
   const hub = lireHub(entree.sorties);
   const prediction = predireCourse(entree.effort, entree.distanceCibleM, entree.aujourdhui);
   const signaux = signauxPrudents({
@@ -80,20 +91,28 @@ export function assemblerIntelligence(entree: {
     discipline: entree.discipline,
     objectif: entree.objectif,
     versionProfil: entree.versionProfil,
-    seances: entree.sorties,
+    seances: utilisables,
     tests: entree.tests,
   });
   const recuperation = indiceRecuperation(entree.bilans, entree.aujourdhui);
+  const adaptation = entrainementAdaptatif({
+    chargeRecente: entree.chargeRecente,
+    chargePrecedente: entree.chargePrecedente,
+    fatigueDeclaree: entree.fatigueDeclaree,
+    joursSansSeance: entree.joursSansSeance,
+  });
   return {
     version: 1,
     intelligence: moteurCentral({
       doublons: hub.doublons,
       predictionConfiance: prediction.confiance,
       signaux: signaux.length,
+      stravaExclues,
+      proposition: adaptation.code === 'aucune' ? null : adaptation.texte,
     }),
-    performanceScore: scorePerformance(),
+    performanceScore: scorePerformance(utilisables, entree.aujourdhui),
     recoveryIndex: recuperation,
-    adaptiveTraining: entrainementAdaptatif(),
+    adaptiveTraining: adaptation,
     digitalAthlete: {
       id: 'digital-athlete',
       version: 1,
@@ -124,7 +143,7 @@ export function assemblerIntelligence(entree: {
       etat: 'incomplet',
       termine: false,
       lecture: hub,
-      absents: ['synchronisation-montre', 'permissions-fournisseur'],
+      absents: ['synchronisation-montre', 'permissions-fournisseur', 'historisation-des-corrections'],
     },
   };
 }

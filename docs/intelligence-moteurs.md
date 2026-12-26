@@ -1,18 +1,20 @@
 # Huit moteurs nommés — état réel
 
-Date : 26 décembre 2026. Code : `lib/intelligence/`. Tests : `tests/unit/intelligence-moteurs.test.ts`.
+Date : 26 décembre 2026. Page : `/mon-espace/intelligence`, lecture `lireIntelligenceDe()` de la PR #24. Contrat des huit fiches : `assemblage.ts`, tests `tests/unit/intelligence-moteurs.test.ts`. Le score affiché vient de `performance-score.ts`. L’adaptation affichée vient de `proposerAdaptation()`. L’indice de récupération affiché vient de `recovery-index.ts`. La fiche contrat `recuperation.ts` reste une lecture distincte, elle aussi non terminée.
 
-Aucun de ces moteurs n’est terminé (`termine: false`). Une lecture partielle n’est pas une intégration. Les pages n’appellent pas encore `assemblerIntelligence()` : l’équipe d’interface n’a pas livré sa branche, et ce lot ne modifie pas `app/**`.
+Aucun de ces moteurs n’est terminé (`termine: false`). Le journal reste la source des séances. Les sorties Strava sont écartées du calcul. `LabV1` n’est pas modifié. Aucune montre n’est branchée.
 
-| Id                  | État          | Ce qui est réel                                                                | Ce qui manque                                                         |
-| ------------------- | ------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| `intelligence`      | incomplet     | Agrège doublons, confiance de prédiction et nombre de signaux                  | Aucune recommandation, aucune règle de décision                       |
-| `performance-score` | non construit | Le refus est explicite : `score` et `ponderation` restent nuls                 | Pondération documentée, tests de l’indice                             |
-| `recovery-index`    | incomplet     | Indice 0–100 à partir des bilans de fatigue déclarés, référence personnelle    | Fréquence cardiaque au repos, variabilité, sommeil objectif           |
-| `adaptive-training` | non construit | Le plan existant reste un exemple                                              | Modifier une séance, replanifier une semaine, justifier un changement |
-| `digital-athlete`   | incomplet     | Représentation statistique : discipline, objectif, séances dédoublonnées, test | Habitudes, contraintes, préférences, réponse observée                 |
-| `race-predictor`    | incomplet     | Riegel, fourchette, confiance, passages à allure constante                     | Conditions, dénivelé, physiologie                                     |
-| `risk-monitor`      | incomplet     | Signaux prudents, `diagnostic: false`                                          | Douleurs déclarées comme journal dédié, dégradation de performance    |
-| `data-hub`          | incomplet     | Mètres, secondes, America/Montreal, sources, doublons                          | Synchronisation montre, permissions fournisseur                       |
+| Id                  | État      | Algorithme réel                                                                                                                                    | Limite                                                                         |
+| ------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `intelligence`      | incomplet | Agrège les lectures et reprend une proposition d’adaptation, sans l’appliquer                                                                      | Pas de décision autonome                                                       |
+| `performance-score` | incomplet | Pondération documentée : régularité 25 %, progression 20 %, performance 20 %, endurance 15 %, qualité 10 %, tolérance 10 %. Nul sous trois courses | Pas une validation scientifique. Tests et discipline absents de la pondération |
+| `recovery-index`    | incomplet | Indice 0–100 sur bilans déclarés, référence personnelle, seulement avec l’accord récupération                                                      | Pas de fréquence cardiaque ni de variabilité. Pas un avis médical              |
+| `adaptive-training` | incomplet | Propose reprendre, récupérer ou alléger. `appliquee: false`                                                                                        | Ne modifie ni séance ni semaine                                                |
+| `digital-athlete`   | incomplet | Séances dédoublonnées, mètres, profil, dernier test validé                                                                                         | Habitudes, contraintes et préférences absentes                                 |
+| `race-predictor`    | incomplet | Riegel, fourchette, confiance, passages à allure constante                                                                                         | Conditions, dénivelé, physiologie absents. Aucun chrono promis                 |
+| `risk-monitor`      | incomplet | Signaux prudents, `diagnostic: false`                                                                                                              | Pas de diagnostic. Une absence de signal n’est pas une assurance               |
+| `data-hub`          | incomplet | Mètres, secondes, America/Montreal, sources, doublons                                                                                              | Pas de synchronisation montre                                                  |
 
-Le journal reste la seule source des séances. Aucun connecteur n’est présenté comme branché.
+## Méthode du score
+
+Chaque composante est ramenée entre 0 et 1, puis pondérée. Le résultat est arrondi sur 100. Sous huit courses récentes, la confiance de la fiche contrat suit `performance-score.ts` : moyenne, puis élevée à partir de huit courses. Ce n’est pas une validation scientifique.

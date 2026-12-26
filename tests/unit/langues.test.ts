@@ -121,6 +121,7 @@ import { textesSeances } from '@/lib/i18n/textes/seances';
 import { textesSuivi } from '@/lib/i18n/textes/suivi';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
 import { textesMessagesCoach } from '@/lib/i18n/textes/messages-coach';
+import { textesIntelligence } from '@/lib/i18n/textes/intelligence';
 import { textesPilotage } from '@/lib/i18n/textes/pilotage';
 import { textesCoureur } from '@/lib/i18n/textes/coureur';
 import { textesSocial } from '@/lib/i18n/textes/social';
@@ -712,6 +713,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
         '/challenges': textesCampagnes[langue].catalogue.metaTitre,
         '/clubs': textesClubs[langue].catalogue.metaTitre,
         '/partenaires': textesPartenaires[langue].page.metaTitre,
+        '/mon-espace/intelligence': textesIntelligence[langue].metaTitre,
       };
       return textes[href] ?? titreDeEspace(href, langue) ?? trouverContenu(href, langue)?.titre;
     };
@@ -1676,6 +1678,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/coaching',
       '/mon-espace/confidentialite',
       '/mon-espace/connexions',
+      '/mon-espace/intelligence',
       '/mon-espace/messages',
       '/mon-espace/messages/[correspondant]',
       '/mon-espace/moderation',
@@ -1718,6 +1721,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       'menu.coach',
       'menu.clubs',
       'menu.notifications',
+      'menu.intelligence',
       'tableau.semaine.jours.5',
       'tableau.bilan.note',
       'sortie.distance',
@@ -1833,6 +1837,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace/sorties/direct', hrefLang: null, courant: null, texte: 'Stopwatch and tracking' },
       { href: '/en/mon-espace/recap', hrefLang: null, courant: null, texte: 'Recaps' },
       { href: '/en/mon-espace/pilotage', hrefLang: null, courant: null, texte: 'Training dashboard' },
+      { href: '/en/mon-espace/intelligence', hrefLang: null, courant: null, texte: 'Intelligence' },
       { href: '/en/mon-espace/plans', hrefLang: null, courant: null, texte: 'Saved plans' },
       { href: '/en/mon-espace/academie', hrefLang: null, courant: null, texte: 'Academy' },
       { href: '/en/clubs', hrefLang: null, courant: null, texte: 'Clubs' },
@@ -1900,6 +1905,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       ['/mon-espace/sorties/direct', null, 'Chronomètre et suivi'],
       ['/mon-espace/recap', null, 'Récaps'],
       ['/mon-espace/pilotage', null, 'Poste de pilotage'],
+      ['/mon-espace/intelligence', null, 'Intelligence'],
       ['/mon-espace/plans', null, 'Plans enregistrés'],
       ['/mon-espace/academie', null, 'Académie'],
       ['/clubs', null, 'Clubs'],
@@ -2685,6 +2691,7 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
         ],
       ],
       [textesPilotage, []],
+      [textesIntelligence, ['fil']],
       [textesCoureur, ['profil.discipline']],
       [
         textesCampagnes,

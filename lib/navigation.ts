@@ -49,6 +49,13 @@ export const sitePages: SitePage[] = [
   { href: '/espaces/communaute', title: 'Communauté', titleEn: 'Community', section: 'accueil' },
   { href: '/espaces/camps', title: 'Stages', titleEn: 'Training camps', section: 'accueil' },
   { href: '/espaces/performance', title: 'Charge', titleEn: 'Training load', section: 'accueil' },
+  {
+    href: '/mon-espace/intelligence',
+    title: 'Intelligence',
+    titleEn: 'Training intelligence',
+    section: 'entrainement',
+    keywords: 'score récupération coach estimation moteurs',
+  },
 
   {
     href: '/apprendre',
