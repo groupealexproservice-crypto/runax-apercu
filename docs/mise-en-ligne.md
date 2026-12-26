@@ -160,8 +160,9 @@ commentaires : `.env.example`.
    le dernier maillon serait celui du premier proxy, et toutes les personnes partageraient la même limite de
    tentatives. Dans ce cas, adapter ce fichier avant l'ouverture.
 5. Surveillance : faire interroger `/api/sante` chaque minute par l'hébergeur ou un service de surveillance. La route
-   répond 200 `{"etat":"ok"}` quand le stockage répond, 503 `{"etat":"indisponible"}` sinon ; alerter l'équipe
-   après deux échecs de suite. La cause est dans le journal du serveur (lignes `runax:sante`).
+   répond 200 `{"etat":"ok","application":"ok","stockage":"ok"}` quand l'application et le stockage répondent, 503
+   sinon ; alerter l'équipe après deux échecs de suite. La cause est dans le journal du serveur (lignes `runax:sante`).
+   Préproduction : `docs/deploiement/runbook-preprod-runax-ca.md`.
 
 ## 5. Vérifier sur l'hébergement, avant l'ouverture
 

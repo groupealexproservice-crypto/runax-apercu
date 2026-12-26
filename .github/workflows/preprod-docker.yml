@@ -1,0 +1,38 @@
+name: Préproduction Docker · contrôle non destructif
+
+on:
+  pull_request:
+  push:
+    branches:
+      - 'claude/**'
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  docker-preprod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construction des images (runner et outils)
+        run: docker compose -f docker-compose.preprod.yml build
+      - name: Démarrage de la pile jetable
+        run: docker compose -f docker-compose.preprod.yml up -d --wait
+      - name: Santé applicative et base
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:3000/api/sante | tee /tmp/sante.json
+          grep -q '"etat":"ok"' /tmp/sante.json
+          grep -q '"application":"ok"' /tmp/sante.json
+          grep -q '"stockage":"ok"' /tmp/sante.json
+          if grep -Eiq 'postgres://|password|secret|RUNAX_DATABASE' /tmp/sante.json; then
+            echo 'La route de santé a exposé un détail interdit.'
+            exit 1
+          fi
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose -f docker-compose.preprod.yml logs --no-color
+      - name: Arrêt et destruction de la pile jetable
+        if: always()
+        run: docker compose -f docker-compose.preprod.yml down -v

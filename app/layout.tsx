@@ -61,6 +61,14 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: MARQUE,
     robots: config.indexable ? { index: true, follow: true } : { index: false, follow: false, nocache: true },
     openGraph: apercuDePartage(langue),
+    appleWebApp: {
+      capable: true,
+      title: MARQUE,
+      statusBarStyle: 'black-translucent',
+    },
+    // Next.js 16 émet mobile-web-app-capable ; iOS lit encore apple-mobile-web-app-capable.
+    other: { 'apple-mobile-web-app-capable': 'yes' },
+    formatDetection: { telephone: false, email: false, address: false },
   };
 }
 
@@ -68,6 +76,7 @@ export const viewport: Viewport = {
   themeColor: COULEUR_BARRE[THEME_PAR_DEFAUT],
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
 };
 
 /**

@@ -19,9 +19,11 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
+    orientation: 'any',
     background_color: COULEUR_BARRE[THEME_PAR_DEFAUT],
     theme_color: COULEUR_BARRE[THEME_PAR_DEFAUT],
     categories: ['sports', 'health', 'education'],
+    prefer_related_applications: false,
     icons: [
       { src: '/icones/icone-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icones/icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

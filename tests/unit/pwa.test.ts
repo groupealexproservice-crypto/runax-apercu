@@ -29,6 +29,8 @@ describe('Manifeste de l’application', () => {
     expect(m.start_url).toBe('/');
     expect(m.scope).toBe('/');
     expect(m.display).toBe('standalone');
+    expect(m.orientation).toBe('any');
+    expect(m.prefer_related_applications).toBe(false);
     expect(m.lang).toBe('fr-CA');
     // La barre et l'écran de démarrage ont le fond du thème de départ (lib/theme.ts).
     expect(m.theme_color).toBe(COULEUR_BARRE[THEME_PAR_DEFAUT]);
@@ -62,6 +64,20 @@ describe('Manifeste de l’application', () => {
       const dimensions = dimensionsPng(readFileSync(join(RACINE, icone.chemin)));
       expect(dimensions, icone.chemin).toEqual({ largeur: icone.taille, hauteur: icone.taille });
     }
+  });
+});
+
+describe('Métadonnées iOS et Android', () => {
+  it('déclarent l’application web capable, le titre, la barre d’état et la zone sûre, sans domaine figé', () => {
+    const source = lire('app/layout.tsx');
+    expect(source).toContain('appleWebApp');
+    expect(source).toContain('capable: true');
+    expect(source).toContain('apple-mobile-web-app-capable');
+    expect(source).toContain('title: MARQUE');
+    expect(source).toContain("statusBarStyle: 'black-translucent'");
+    expect(source).toContain("viewportFit: 'cover'");
+    expect(source).toContain('formatDetection');
+    expect(source).not.toMatch(/runax\.ca/);
   });
 });
 

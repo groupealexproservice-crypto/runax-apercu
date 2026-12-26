@@ -1,0 +1,80 @@
+# Préproduction locale ou CI : pile jetable, sans secret dans le dépôt.
+# PostgreSQL 16 en authentification « trust » sur le réseau interne seulement (aucun mot de passe à versionner).
+# L'application tourne en RUNAX_ENVIRONNEMENT=essai : courriels en console, pas de SMTP réel.
+# Ne jamais pointer ce fichier vers runax.ca ni y coller une chaîne de production.
+
+name: runax-preprod
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: runax_preprod
+      POSTGRES_USER: runax
+      POSTGRES_HOST_AUTH_METHOD: trust
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U runax -d runax_preprod']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - runax_preprod_pg:/var/lib/postgresql/data
+    networks:
+      - preprod
+
+  migrate:
+    build:
+      context: .
+      target: outils
+    environment:
+      RUNAX_ENVIRONNEMENT: essai
+      RUNAX_STOCKAGE: postgres
+      RUNAX_DATABASE_URL: postgres://runax@postgres:5432/runax_preprod
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ['npm', 'run', 'db:migrer', '--', '--sans-sauvegarde']
+    restart: 'no'
+    networks:
+      - preprod
+
+  app:
+    build:
+      context: .
+      target: runner
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: production
+      RUNAX_ENVIRONNEMENT: essai
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_INDEXABLE: 'false'
+      RUNAX_STOCKAGE: postgres
+      RUNAX_DATABASE_URL: postgres://runax@postgres:5432/runax_preprod
+      RUNAX_COURRIEL_MODE: console
+      RUNAX_PWA_DESACTIVEE: 'false'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/sante').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - preprod
+
+networks:
+  preprod:
+
+volumes:
+  runax_preprod_pg:
