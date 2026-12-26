@@ -5,9 +5,8 @@ import { texteRiche } from '@/components/i18n/riche';
 import { Badge } from '@/components/ui/Badge';
 import { PageHero } from '@/components/ui/PageHero';
 import { config } from '@/lib/config';
-import { checkoutShopify } from '@/lib/domain/checkout-shopify';
-import { paiementPret } from '@/lib/domain/paiement';
-import { calculerTaxesQuebec, formaterMontant, PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
+import { offreCoaching } from '@/lib/domain/offre-coaching';
+import { formaterMontant } from '@/lib/domain/taxes';
 import { getT } from '@/lib/i18n/messages';
 import { alternatesDe } from '@/lib/i18n/pages';
 import { remplir } from '@/lib/i18n/remplir';
@@ -30,10 +29,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page({ searchParams }: { searchParams: Promise<{ paiement?: string | string[] }> }) {
   const langue = await langueDeLaRequete();
   const t = textesAbonnement[langue];
-  const taxes = calculerTaxesQuebec(PRIX_ABONNEMENT_HT_CENTS);
+  const offre = offreCoaching(process.env);
+  const taxes = offre.taxesQuebec;
   const montant = (cents: number) => formaterMontant(cents, langue);
-  const pret = paiementPret(process.env);
-  const shopify = checkoutShopify(process.env);
+  const pret = offre.stripeOuvert;
+  const shopify = offre.shopify;
   const usager = pret ? await usagerCourant() : null;
   const abonnement = usager ? await abonnementDe(usager.id) : null;
   const { paiement } = await searchParams;
@@ -125,19 +125,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           <section aria-labelledby="shopify-titre">
             <h2 id="shopify-titre">{t.paiement.shopifyTitre}</h2>
             <p>
-              {shopify.ouvert
-                ? t.paiement.shopifyPret
-                : shopify.raison === 'plan-mensuel-manquant'
-                  ? t.paiement.shopifyPlanManquant
-                  : t.paiement.shopifyBrouillon}
+              {shopify.raison === 'plan-mensuel-manquant'
+                ? t.paiement.shopifyPlanManquant
+                : shopify.raison === 'produit-brouillon'
+                  ? t.paiement.shopifyBrouillon
+                  : t.paiement.shopifyFerme}
             </p>
-            {shopify.ouvert && shopify.url ? (
-              <p>
-                <a className="btn btn--primary" href={shopify.url} rel="noopener noreferrer">
-                  {t.paiement.shopifyLien}
-                </a>
-              </p>
-            ) : null}
           </section>
         </div>
       </section>
