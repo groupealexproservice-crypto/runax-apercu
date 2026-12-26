@@ -156,16 +156,31 @@ export function tendanceCharge(semaines: SemaineSuivie[]): TendanceCharge {
   };
 }
 
-function chargeDuJour(seances: readonly SeanceSuivie[], jour: string): number {
-  return uneFois(seances)
-    .filter((seance) => seance.date === jour)
-    .reduce((total, seance) => total + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0);
+function chargeDuJour(seances: readonly SeanceSuivie[], jour: string): number | null {
+  const dans = uneFois(seances).filter((seance) => seance.date === jour);
+  if (dans.length === 0) return 0;
+  let total = 0;
+  for (const seance of dans) {
+    const charge = chargeSeance(seance.rpe, seance.dureeS);
+    if (charge === null) return null;
+    total += charge;
+  }
+  return total;
 }
 
-function chargesQuotidiennes(seances: readonly SeanceSuivie[], aujourdhui: string, jours: number): number[] {
+function chargesQuotidiennes(seances: readonly SeanceSuivie[], aujourdhui: string, jours: number): (number | null)[] {
   return Array.from({ length: jours }, (_, index) =>
     chargeDuJour(seances, ajouterJoursIso(aujourdhui, index - (jours - 1))),
   );
+}
+
+function chargesConnues(jours: readonly (number | null)[]): number[] | null {
+  const connues: number[] = [];
+  for (const charge of jours) {
+    if (charge === null) return null;
+    connues.push(charge);
+  }
+  return connues;
 }
 
 function ecartType(valeurs: readonly number[]): number {
@@ -176,7 +191,7 @@ function ecartType(valeurs: readonly number[]): number {
 
 export interface LectureMonotonie {
   /** Pour le texte dans la langue de la page (lib/i18n/textes/performance.ts). */
-  code: 'peu-de-jours' | 'sans-variation' | 'calculee';
+  code: 'peu-de-jours' | 'sans-variation' | 'charge-incomplete' | 'calculee';
   ok: boolean;
   message: string;
   monotonie: number | null;
@@ -185,7 +200,16 @@ export interface LectureMonotonie {
 
 /** Monotonie et contrainte de Foster. Moins de 3 jours chargés, ou un écart nul : pas de division. */
 export function monotonieDe(seances: readonly SeanceSuivie[], aujourdhui: string): LectureMonotonie {
-  const jours = chargesQuotidiennes(seances, aujourdhui, 7);
+  const jours = chargesConnues(chargesQuotidiennes(seances, aujourdhui, 7));
+  if (jours === null) {
+    return {
+      code: 'charge-incomplete',
+      ok: false,
+      message: 'Une séance de la semaine n’a pas d’effort ressenti. La monotonie n’est pas calculée.',
+      monotonie: null,
+      contrainte: null,
+    };
+  }
   const actifs = jours.filter((charge) => charge > 0).length;
   if (actifs < 3) {
     return {
@@ -220,7 +244,7 @@ export function monotonieDe(seances: readonly SeanceSuivie[], aujourdhui: string
 
 export interface LectureAcwr {
   /** Pour le texte dans la langue de la page (lib/i18n/textes/performance.ts). */
-  code: 'historique-court' | 'chronique-nulle' | 'calcule';
+  code: 'historique-court' | 'chronique-nulle' | 'charge-incomplete' | 'calcule';
   ok: boolean;
   message: string;
   valeur: number | null;
@@ -241,8 +265,18 @@ export function acwrDe(seances: readonly SeanceSuivie[], aujourdhui: string): Le
       valeur: null,
     };
   }
-  const aigue = chargesQuotidiennes(seances, aujourdhui, 7).reduce((total, valeur) => total + valeur, 0);
-  const chronique = chargesQuotidiennes(seances, aujourdhui, 28).reduce((total, valeur) => total + valeur, 0) / 4;
+  const joursAigus = chargesConnues(chargesQuotidiennes(seances, aujourdhui, 7));
+  const joursChroniques = chargesConnues(chargesQuotidiennes(seances, aujourdhui, 28));
+  if (joursAigus === null || joursChroniques === null) {
+    return {
+      code: 'charge-incomplete',
+      ok: false,
+      message: 'Une séance des 28 jours n’a pas d’effort ressenti. Le rapport n’est pas calculé.',
+      valeur: null,
+    };
+  }
+  const aigue = joursAigus.reduce((total, valeur) => total + valeur, 0);
+  const chronique = joursChroniques.reduce((total, valeur) => total + valeur, 0) / 4;
   if (chronique <= 0) {
     return {
       code: 'chronique-nulle',

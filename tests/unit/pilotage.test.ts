@@ -308,4 +308,17 @@ describe('lectures de charge', () => {
     expect(acwrDe(seances, JOUR).ok).toBe(false);
     expect(acwrDe(seances, JOUR).message).toMatch(/28 jours/);
   });
+
+  it('ne calcule pas la monotonie si une séance n’a pas d’effort ressenti', () => {
+    const seances = [
+      { ...COURUE, date: '2026-12-16', distanceM: 5000, dureeS: 1800, rpe: 5 },
+      { ...COURUE, date: '2026-12-17', distanceM: 5000, dureeS: 1800, rpe: 6 },
+      { ...COURUE, date: '2026-12-18', distanceM: 5000, dureeS: 1800, rpe: 4 },
+      { ...COURUE, date: JOUR, distanceM: 5000, dureeS: 1800, rpe: null },
+    ];
+    const lecture = monotonieDe(seances, JOUR);
+    expect(lecture.ok).toBe(false);
+    expect(lecture.code).toBe('charge-incomplete');
+    expect(lecture.monotonie).toBeNull();
+  });
 });

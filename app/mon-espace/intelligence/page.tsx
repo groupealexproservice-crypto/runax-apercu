@@ -142,6 +142,7 @@ export default async function Page() {
                   })
                 : t.athleteSansTest}
             </p>
+            <p className="small">{t.athleteAbsents}</p>
           </article>
 
           <article className="seance-jour pile">

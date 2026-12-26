@@ -19,6 +19,7 @@ import { scorePerformance, type ScorePerformance } from './score';
 export interface AthleteMoteur extends FicheMoteur {
   id: 'digital-athlete';
   lecture: AthleteNumerique;
+  absents: readonly string[];
 }
 
 export interface PredictionMoteur extends FicheMoteur {
@@ -121,6 +122,7 @@ export function assemblerIntelligence(entree: {
       etat: 'incomplet',
       termine: false,
       lecture: athlete,
+      absents: ['habitudes', 'contraintes', 'preferences'],
     },
     racePredictor: {
       id: 'race-predictor',

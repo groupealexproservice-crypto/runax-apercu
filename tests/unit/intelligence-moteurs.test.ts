@@ -128,6 +128,8 @@ describe('huit moteurs nommés', () => {
     expect(lecture.riskMonitor.diagnostic).toBe(false);
     expect(lecture.dataHub.lecture.doublons).toBe(1);
     expect(lecture.digitalAthlete.lecture.seancesJournal).toBe(1);
+    expect(lecture.digitalAthlete.absents).toEqual(['habitudes', 'contraintes', 'preferences']);
+    expect(lecture.digitalAthlete.termine).toBe(false);
   });
 });
 

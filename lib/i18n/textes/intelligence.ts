@@ -33,6 +33,7 @@ interface TextesIntelligence {
   athleteProfil: string;
   athleteTest: string;
   athleteSansTest: string;
+  athleteAbsents: string;
   hubTitre: string;
   hubTexte: string;
   hubSources: string;
@@ -82,6 +83,7 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     athleteProfil: 'Discipline : {discipline}. Objectif : {objectif}.',
     athleteTest: 'Dernier test validé : {protocole}, {date}.',
     athleteSansTest: 'Aucun test validé par une personne.',
+    athleteAbsents: 'Habitudes, contraintes et préférences : indisponibles.',
     hubTitre: 'Hub de données',
     hubTexte: '{n} séances lues, doublons : {doublons}, unités mètre et seconde, jour de Montréal.',
     hubSources: 'Sources : saisie {saisie}, fichier {fichier}, autre {autre}.',
@@ -130,6 +132,7 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     athleteProfil: 'Discipline: {discipline}. Goal: {objectif}.',
     athleteTest: 'Latest validated test: {protocole}, {date}.',
     athleteSansTest: 'No test validated by a person.',
+    athleteAbsents: 'Habits, constraints, and preferences: unavailable.',
     hubTitre: 'Data hub',
     hubTexte: '{n} sessions read, duplicates: {doublons}, metre and second units, Montreal day.',
     hubSources: 'Sources: manual {saisie}, file {fichier}, other {autre}.',
