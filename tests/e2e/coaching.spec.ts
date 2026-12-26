@@ -128,7 +128,14 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     expect((await athleteSession.page.goto('/mon-espace/coach'))?.status()).toBe(404);
 
     // 2. L'équipe accorde le rôle coach, puis propose l'affectation à l'athlète.
-    await adminSession.page.goto('/administration/coachs');
+    // Réutilise le seul compte équipe de ce parcours, confirmé via SMTP : éviter un compte administratif en plus.
+    expect((await adminSession.page.goto('/administration'))?.status()).toBe(200);
+    await expect(adminSession.page.getByRole('heading', { level: 1 })).toHaveText('Pilotage');
+    await adminSession.page
+      .getByRole('main')
+      .getByRole('link', { name: 'Coachs et affectations', exact: true })
+      .click();
+    await expect(adminSession.page).toHaveURL(/\/administration\/coachs$/);
     await adminSession.page.getByLabel('Pseudo du compte').fill(coach.pseudo);
     await adminSession.page.getByRole('button', { name: 'Accorder le rôle coach' }).click();
     await expect(
@@ -157,7 +164,12 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await verifierAccessibilite(athleteSession.page);
 
     // 4. Le coach ouvre le suivi et rédige un brouillon : l'athlète ne le voit pas encore.
-    await coachSession.page.goto('/mon-espace/coach');
+    // Le rôle accordé doit réellement exposer le lien coach sur le tableau de bord.
+    await coachSession.page.goto('/mon-espace');
+    const lienCoach = coachSession.page.getByRole('main').locator('a.btn[href="/mon-espace/coach"]');
+    await expect(lienCoach).toHaveText('Espace coach');
+    await lienCoach.click();
+    await expect(coachSession.page).toHaveURL(/\/mon-espace\/coach$/);
     await coachSession.page.getByRole('link', { name: 'Ouvrir le suivi' }).click();
     await coachSession.page.getByLabel('Titre du programme').fill(titre);
     await coachSession.page.getByLabel('Contenu').fill(contenu);
