@@ -26,6 +26,10 @@ export const CATALOGUE_FACTEURS = {
     fr: 'La régularité compte les séances de course des 28 derniers jours, avec un plafond de 12.',
     en: 'Consistency counts runs over the last 28 days, capped at 12.',
   },
+  'charges-partielles': {
+    fr: 'Des charges de séance sont indisponibles. Les sommes connues ne servent pas aux comparaisons.',
+    en: 'Some session loads are unavailable. Known partial sums are not used in comparisons.',
+  },
   'progression-volume': {
     fr: 'La progression compare le volume des 14 derniers jours aux 14 jours d’avant.',
     en: 'Progress compares volume over the last 14 days with the previous 14 days.',

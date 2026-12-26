@@ -29,7 +29,9 @@ export interface AlerteFatigue {
 
 /** Charge de séance, en points. Null sans RPE. */
 export function chargeSeance(rpe: number | null, dureeS: number): number | null {
-  if (rpe === null || rpe < RPE_MIN || rpe > RPE_MAX || dureeS <= 0) return null;
+  if (rpe === null || !Number.isFinite(rpe) || rpe < RPE_MIN || rpe > RPE_MAX || !Number.isFinite(dureeS) || dureeS <= 0) {
+    return null;
+  }
   return Math.round((rpe * dureeS) / 60);
 }
 
@@ -37,8 +39,37 @@ function dansFenetre(date: string, debutExclus: string, finIncluse: string): boo
   return date > debutExclus && date <= finIncluse;
 }
 
-function somme(seances: SeanceCharge[]): number {
-  return seances.reduce((total, seance) => total + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0);
+export interface ChargeCumulee {
+  /** Somme des séances mesurables ; null si aucune, y compris un journal vide. */
+  valeur: number | null;
+  etat: 'complete' | 'partielle' | 'indisponible' | 'vide';
+  connues: number;
+  inconnues: number;
+}
+
+/** Ne confond jamais une séance sans effort/durée avec une charge mesurée de zéro. */
+export function chargeCumulee(seances: readonly { rpe: number | null; dureeS?: number }[]): ChargeCumulee {
+  let somme = 0;
+  let connues = 0;
+  for (const seance of seances) {
+    const charge = seance.dureeS === undefined ? null : chargeSeance(seance.rpe, seance.dureeS);
+    if (charge === null) continue;
+    somme += charge;
+    connues += 1;
+  }
+  const inconnues = seances.length - connues;
+  return {
+    valeur: connues === 0 ? null : somme,
+    etat: seances.length === 0 ? 'vide' : inconnues === 0 ? 'complete' : connues === 0 ? 'indisponible' : 'partielle',
+    connues,
+    inconnues,
+  };
+}
+
+/** Une mesure partielle n'entre jamais dans une comparaison entre périodes. */
+export function chargeComparable(seances: readonly { rpe: number | null; dureeS?: number }[]): number | null {
+  const charge = chargeCumulee(seances);
+  return charge.etat === 'complete' ? charge.valeur : null;
 }
 
 /**
@@ -60,10 +91,16 @@ export function alertesFatigue(seances: readonly SeanceCharge[], aujourdhui: str
       valeurs: { seances: elevees, rpe: RPE_ELEVE },
     });
   }
-  const chargeRecente = somme(recentes);
-  const chargePrecedente = somme(precedentes);
+  const chargeRecente = chargeComparable(recentes);
+  const chargePrecedente = chargeComparable(precedentes);
   const seancesNoteesAvant = precedentes.filter((s) => s.rpe !== null).length;
-  if (seancesNoteesAvant >= 2 && chargePrecedente > 0 && chargeRecente > chargePrecedente * HAUSSE_CHARGE) {
+  if (
+    seancesNoteesAvant >= 2 &&
+    chargeRecente !== null &&
+    chargePrecedente !== null &&
+    chargePrecedente > 0 &&
+    chargeRecente > chargePrecedente * HAUSSE_CHARGE
+  ) {
     alertes.push({
       code: 'charge-hausse',
       message: `Charge des 7 derniers jours (${formaterEntier(chargeRecente)}) au-dessus de la semaine précédente (${formaterEntier(chargePrecedente)}).`,

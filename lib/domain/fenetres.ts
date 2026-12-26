@@ -4,7 +4,7 @@
  * Aucun point n'est estimé.
  */
 
-import { chargeSeance, HAUSSE_CHARGE } from './charge';
+import { chargeCumulee, HAUSSE_CHARGE, type ChargeCumulee } from './charge';
 import { courses, metresCourus, uneFois, type SortieCourable } from './comptage';
 import { ajouterJoursIso } from './validation';
 
@@ -27,7 +27,8 @@ export interface SemaineSuivie {
   dureeCourseS: number;
   /** Toutes les activités, chacune une fois. */
   dureeS: number;
-  charge: number;
+  charge: number | null;
+  chargeEtat: ChargeCumulee['etat'];
   seances: number;
   sansRpe: number;
 }
@@ -64,6 +65,7 @@ export function semainesDe(seances: SeanceSuivie[], aujourdhui: string, nombre =
     const debutExclus = ajouterJoursIso(fin, -7);
     const dans = comptees.filter((seance) => dansFenetre(seance.date, debutExclus, fin));
     const courues = courses(dans);
+    const charge = chargeCumulee(dans);
     fenetres.push({
       fin,
       debutExclus,
@@ -71,17 +73,19 @@ export function semainesDe(seances: SeanceSuivie[], aujourdhui: string, nombre =
       distanceM: metresCourus(courues),
       dureeCourseS: courues.reduce((total, seance) => total + seance.dureeS, 0),
       dureeS: dans.reduce((total, seance) => total + seance.dureeS, 0),
-      charge: dans.reduce((total, seance) => total + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0),
+      charge: charge.valeur,
+      chargeEtat: charge.etat,
       seances: dans.length,
-      sansRpe: dans.filter((seance) => chargeSeance(seance.rpe, seance.dureeS) === null).length,
+      sansRpe: charge.inconnues,
     });
     fin = debutExclus;
   }
   return fenetres.reverse();
 }
 
-export function chargeRecente(seances: SeanceSuivie[], aujourdhui: string): number {
-  return semainesDe(seances, aujourdhui, 1)[0]?.charge ?? 0;
+export function chargeRecente(seances: SeanceSuivie[], aujourdhui: string): number | null {
+  const semaine = semainesDe(seances, aujourdhui, 1)[0];
+  return semaine?.chargeEtat === 'complete' ? semaine.charge : null;
 }
 
 /** Répartition des séances de la période suivie. Les quatre bandes sont toujours présentes, même à zéro. */
@@ -118,11 +122,12 @@ export function repartitionIntensite(
 export function tendanceCharge(semaines: SemaineSuivie[]): TendanceCharge {
   const recente = semaines.at(-1);
   const precedente = semaines.at(-2);
-  if (!recente || !precedente || precedente.charge === 0) {
+  if (!recente || !precedente || recente.chargeEtat !== 'complete' || precedente.chargeEtat !== 'complete' ||
+      recente.charge === null || precedente.charge === null || precedente.charge === 0) {
     return {
       code: 'insuffisant',
       message:
-        recente && recente.charge > 0
+        recente?.chargeEtat === 'complete' && recente.charge !== null && recente.charge > 0
           ? 'Les 7 jours d’avant n’ont pas de charge notée. La comparaison attend une deuxième fenêtre.'
           : 'Pas encore de charge calculée sur deux fenêtres de 7 jours. Notez l’effort ressenti de vos séances.',
     };
@@ -145,16 +150,19 @@ export function tendanceCharge(semaines: SemaineSuivie[]): TendanceCharge {
   };
 }
 
-function chargeDuJour(seances: readonly SeanceSuivie[], jour: string): number {
-  return uneFois(seances)
-    .filter((seance) => seance.date === jour)
-    .reduce((total, seance) => total + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0);
+function chargeDuJour(seances: readonly SeanceSuivie[], jour: string): number | null {
+  const charge = chargeCumulee(uneFois(seances).filter((seance) => seance.date === jour));
+  // Un jour sans activité enregistrée contribue zéro à la série quotidienne ;
+  // un jour avec une activité non mesurable invalide cette comparaison.
+  return charge.etat === 'vide' ? 0 : charge.etat === 'complete' ? charge.valeur : null;
 }
 
-function chargesQuotidiennes(seances: readonly SeanceSuivie[], aujourdhui: string, jours: number): number[] {
-  return Array.from({ length: jours }, (_, index) =>
+function chargesQuotidiennes(seances: readonly SeanceSuivie[], aujourdhui: string, jours: number): number[] | null {
+  const charges = Array.from({ length: jours }, (_, index) =>
     chargeDuJour(seances, ajouterJoursIso(aujourdhui, index - (jours - 1))),
   );
+  if (charges.some((charge) => charge === null)) return null;
+  return charges.filter((charge): charge is number => charge !== null);
 }
 
 function ecartType(valeurs: readonly number[]): number {
@@ -165,7 +173,7 @@ function ecartType(valeurs: readonly number[]): number {
 
 export interface LectureMonotonie {
   /** Pour le texte dans la langue de la page (lib/i18n/textes/performance.ts). */
-  code: 'peu-de-jours' | 'sans-variation' | 'calculee';
+  code: 'peu-de-jours' | 'sans-variation' | 'calculee' | 'donnees-incompletes';
   ok: boolean;
   message: string;
   monotonie: number | null;
@@ -175,6 +183,15 @@ export interface LectureMonotonie {
 /** Monotonie et contrainte de Foster. Moins de 3 jours chargés, ou un écart nul : pas de division. */
 export function monotonieDe(seances: readonly SeanceSuivie[], aujourdhui: string): LectureMonotonie {
   const jours = chargesQuotidiennes(seances, aujourdhui, 7);
+  if (jours === null) {
+    return {
+      code: 'donnees-incompletes',
+      ok: false,
+      message: 'Des charges de séance sont indisponibles. La monotonie n’est pas calculée.',
+      monotonie: null,
+      contrainte: null,
+    };
+  }
   const actifs = jours.filter((charge) => charge > 0).length;
   if (actifs < 3) {
     return {
@@ -209,7 +226,7 @@ export function monotonieDe(seances: readonly SeanceSuivie[], aujourdhui: string
 
 export interface LectureAcwr {
   /** Pour le texte dans la langue de la page (lib/i18n/textes/performance.ts). */
-  code: 'historique-court' | 'chronique-nulle' | 'calcule';
+  code: 'historique-court' | 'chronique-nulle' | 'calcule' | 'donnees-incompletes';
   ok: boolean;
   message: string;
   valeur: number | null;
@@ -230,8 +247,18 @@ export function acwrDe(seances: readonly SeanceSuivie[], aujourdhui: string): Le
       valeur: null,
     };
   }
-  const aigue = chargesQuotidiennes(seances, aujourdhui, 7).reduce((total, valeur) => total + valeur, 0);
-  const chronique = chargesQuotidiennes(seances, aujourdhui, 28).reduce((total, valeur) => total + valeur, 0) / 4;
+  const charges7 = chargesQuotidiennes(seances, aujourdhui, 7);
+  const charges28 = chargesQuotidiennes(seances, aujourdhui, 28);
+  if (charges7 === null || charges28 === null) {
+    return {
+      code: 'donnees-incompletes',
+      ok: false,
+      message: 'Des charges de séance sont indisponibles. Le rapport n’est pas calculé.',
+      valeur: null,
+    };
+  }
+  const aigue = charges7.reduce((total, valeur) => total + valeur, 0);
+  const chronique = charges28.reduce((total, valeur) => total + valeur, 0) / 4;
   if (chronique <= 0) {
     return {
       code: 'chronique-nulle',

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { chargeSeance } from '@/lib/domain/charge';
+import { alertesFatigue, chargeCumulee, chargeSeance } from '@/lib/domain/charge';
 import {
+  acwrDe,
   chargeRecente,
+  monotonieDe,
   ecartVolume,
   repartitionIntensite,
   semainesDe,
@@ -37,7 +39,8 @@ describe('fenêtres de performance', () => {
     });
     expect(semaines.find((semaine) => semaine.fin === '2026-12-04')).toMatchObject({
       distanceM: 3000,
-      charge: 0,
+      charge: null,
+      chargeEtat: 'indisponible',
       sansRpe: 1,
     });
     expect(chargeRecente(seances, AUJOURDHUI)).toBe(chargeSeance(5, 1800));
@@ -83,5 +86,72 @@ describe('fenêtres de performance', () => {
     const seances = [seance({ date: '2026-12-18', dureeS: 1800 })];
     expect(ecartVolume(90, seances, AUJOURDHUI)).toEqual({ viseMin: 90, faitMin: 30, ecartMin: -60 });
     expect(ecartVolume(null, seances, AUJOURDHUI).ecartMin).toBeNull();
+  });
+});
+
+describe('charge cumulée : données disponibles, partielles ou indisponibles', () => {
+  const valide = { rpe: 5, dureeS: 1800 };
+  const inconnue = { rpe: null, dureeS: 1800 };
+
+  it('additionne uniquement des efforts et durées valides', () => {
+    expect(chargeCumulee([valide, valide])).toEqual({ valeur: 300, etat: 'complete', connues: 2, inconnues: 0 });
+  });
+
+  it('lorsqu’un RPE manque, conserve seulement la somme connue comme partielle', () => {
+    expect(chargeCumulee([valide, inconnue])).toEqual({ valeur: 150, etat: 'partielle', connues: 1, inconnues: 1 });
+  });
+
+  it('lorsque plusieurs données manquent, ne les impute pas', () => {
+    expect(chargeCumulee([valide, inconnue, { rpe: 5 }])).toEqual({
+      valeur: 150,
+      etat: 'partielle',
+      connues: 1,
+      inconnues: 2,
+    });
+  });
+
+  it('ne transforme pas des charges toutes inconnues ou invalides en zéro', () => {
+    expect(chargeCumulee([inconnue, { rpe: Number.NaN, dureeS: 1800 }])).toEqual({
+      valeur: null,
+      etat: 'indisponible',
+      connues: 0,
+      inconnues: 2,
+    });
+  });
+
+  it('préserve un vrai zéro obtenu après arrondi d’une mesure valide', () => {
+    expect(chargeCumulee([{ rpe: 1, dureeS: 1 }])).toEqual({
+      valeur: 0,
+      etat: 'complete',
+      connues: 1,
+      inconnues: 0,
+    });
+    expect(chargeSeance(0, 1)).toBeNull();
+  });
+
+  it('distingue un journal vide d’une charge mesurée zéro', () => {
+    expect(chargeCumulee([])).toEqual({ valeur: null, etat: 'vide', connues: 0, inconnues: 0 });
+    expect(chargeRecente([], AUJOURDHUI)).toBeNull();
+  });
+
+  it('n’utilise pas une semaine partielle dans la tendance, le rapport et les alertes', () => {
+    const journal = [
+      seance({ date: '2026-11-01' }),
+      seance({ date: '2026-12-09', rpe: 2 }),
+      seance({ date: '2026-12-10', rpe: 2 }),
+      seance({ date: '2026-12-16', rpe: 8, dureeS: 3600 }),
+      seance({ date: '2026-12-17', rpe: 8, dureeS: 3600 }),
+      seance({ date: '2026-12-18', rpe: 8, dureeS: 3600 }),
+      seance({ date: '2026-12-18', rpe: null }),
+    ];
+    const semaines = semainesDe(journal, AUJOURDHUI, 2);
+    expect(semaines.at(-1)).toMatchObject({ charge: 1440, chargeEtat: 'partielle', sansRpe: 1 });
+    expect(tendanceCharge(semaines).code).toBe('insuffisant');
+    expect(chargeRecente(journal, AUJOURDHUI)).toBeNull();
+    expect(monotonieDe(journal, AUJOURDHUI)).toMatchObject({ ok: false, monotonie: null, contrainte: null });
+    expect(acwrDe(journal, AUJOURDHUI)).toMatchObject({ ok: false, valeur: null });
+    expect(alertesFatigue(journal, AUJOURDHUI).map((alerte) => alerte.code)).not.toContain('charge-hausse');
+    // Les RPE réellement enregistrés restent des observations, pas des charges comparées.
+    expect(alertesFatigue(journal, AUJOURDHUI).map((alerte) => alerte.code)).toContain('rpe-eleve');
   });
 });

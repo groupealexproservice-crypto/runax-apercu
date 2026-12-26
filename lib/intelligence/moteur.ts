@@ -4,10 +4,11 @@
  * Les huit moteurs nommés sont assemblés ici, de façon déterministe.
  */
 
+import { chargeComparable, chargeCumulee, type ChargeCumulee } from '@/lib/domain/charge';
 import { usageIaAutorise, type OrigineSortie } from '@/lib/domain/sorties';
 import { proposerAdaptation, type PropositionAdaptation } from './adaptatif';
 import { assemblerAthleteNumerique, type AthleteNumerique } from './athlete-numerique';
-import { chargeFenetre, monotonieFoster, rapportChargeAigueChronique } from './charge-interne';
+import { monotonieFoster, rapportChargeAigueChronique } from './charge-interne';
 import { dansFenetre, estDateIso, joursAvant, joursEntre } from './dates';
 import { AVERTISSEMENT_NON_MEDICAL, expliquerFacteurs, type FacteurExplique } from './facteurs';
 import { seancesAutorisees } from './filtres';
@@ -43,6 +44,8 @@ export interface InstantaneIntelligence {
   stravaExclues: number;
   charge7: number | null;
   charge28: number | null;
+  charge7Etat: ChargeCumulee['etat'];
+  charge28Etat: ChargeCumulee['etat'];
   acwr: number | null;
   facteurs: FacteurExplique[];
   avertissement: typeof AVERTISSEMENT_NON_MEDICAL;
@@ -57,7 +60,7 @@ function chargesQuotidiennes7(seances: readonly SortieIntelligence[], aujourdhui
       charges.push(0);
       continue;
     }
-    const charge = chargeFenetre(duJour);
+    const charge = chargeComparable(duJour);
     if (charge === null) return null;
     charges.push(charge);
   }
@@ -89,9 +92,12 @@ export function assemblerIntelligence(entree: {
   const recentes = retenues.filter((s) => dansFenetre(s.date, depuis7, entree.aujourdhui));
   const precedentes = retenues.filter((s) => dansFenetre(s.date, depuis14, depuis7));
   const mois = retenues.filter((s) => dansFenetre(s.date, depuis28, entree.aujourdhui));
-  const charge7 = chargeFenetre(recentes);
-  const chargePrecedente = chargeFenetre(precedentes);
-  const charge28 = chargeFenetre(mois);
+  const lecture7 = chargeCumulee(recentes);
+  const lecture28 = chargeCumulee(mois);
+  const charge7 = lecture7.valeur;
+  const charge28 = lecture28.valeur;
+  const recenteComparable = lecture7.etat === 'complete' ? charge7 : null;
+  const chargePrecedente = chargeComparable(precedentes);
   const dates = retenues.map((s) => s.date).sort();
   const derniere = [...retenues].sort((a, b) => b.date.localeCompare(a.date) || b.distanceM - a.distanceM)[0] ?? null;
   const joursJournal = dates[0] === undefined ? 0 : (joursEntre(dates[0], entree.aujourdhui) ?? 0) + 1;
@@ -101,7 +107,7 @@ export function assemblerIntelligence(entree: {
   const fatigue = entree.accordRecuperation
     ? ([...bilans].sort((a, b) => b.date.localeCompare(a.date))[0]?.fatigue ?? null)
     : null;
-  const acwr = rapportChargeAigueChronique(charge7, charge28, joursJournal);
+  const acwr = rapportChargeAigueChronique(recenteComparable, lecture28.etat === 'complete' ? charge28 : null, joursJournal);
   const charges7 = chargesQuotidiennes7(retenues, entree.aujourdhui);
   const monotonie = charges7 === null ? null : monotonieFoster(charges7);
   const score = scorePerformance(autorisees, entree.aujourdhui);
@@ -113,6 +119,7 @@ export function assemblerIntelligence(entree: {
   const facteursCodes = [
     ...(stravaExclues > 0 ? ['strava-exclu'] : []),
     ...score.facteurs,
+    ...(lecture7.inconnues > 0 || lecture28.inconnues > 0 ? ['charges-partielles'] : []),
     ...(prediction.facteurs ?? []),
   ];
 
@@ -126,12 +133,12 @@ export function assemblerIntelligence(entree: {
       accord: entree.accordRecuperation,
       bilans,
       aujourdhui: entree.aujourdhui,
-      chargeRecente: charge7,
+      chargeRecente: recenteComparable,
       chargePrecedente,
     }),
     prediction,
     signaux: signauxPrudents({
-      chargeRecente: charge7,
+      chargeRecente: recenteComparable,
       chargePrecedente,
       seancesRpeEleve: recentes.filter((s) => s.rpe !== null && s.rpe >= 8).length,
       fatigueDeclaree: fatigue,
@@ -160,7 +167,7 @@ export function assemblerIntelligence(entree: {
     ),
     adaptation: proposerAdaptation({
       seancesManquees: entree.seancesManquees,
-      chargeRecente: charge7,
+      chargeRecente: recenteComparable,
       chargePrecedente,
       fatigueDeclaree: fatigue,
       joursSansSeance,
@@ -169,6 +176,8 @@ export function assemblerIntelligence(entree: {
     stravaExclues,
     charge7,
     charge28,
+    charge7Etat: lecture7.etat,
+    charge28Etat: lecture28.etat,
     acwr,
     facteurs: expliquerFacteurs([...new Set(facteursCodes)]),
     avertissement: AVERTISSEMENT_NON_MEDICAL,

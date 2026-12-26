@@ -1,7 +1,7 @@
 /** Versions des moteurs nommés. Un changement de formule incrémente la version du moteur concerné. */
 export const VERSIONS_MOTEURS = {
-  intelligence: 4,
-  performance: 3,
+  intelligence: 5,
+  performance: 4,
   recuperation: 4,
   adaptatif: 3,
   athlete: 3,

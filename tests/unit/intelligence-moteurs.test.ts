@@ -129,7 +129,7 @@ describe('score de progression version 2', () => {
     expect(Object.values(PONDERATION_SCORE).reduce((t, n) => t + n, 0)).toBeCloseTo(1);
     const vide = scorePerformance([seance('2026-12-20', 5000)], JOUR);
     expect(vide.valeur).toBeNull();
-    expect(vide.version).toBe(3);
+    expect(vide.version).toBe(4);
     expect(vide.diagnostic).toBe(false);
     expect(vide.facteurs).toContain('journal-insuffisant');
   });
@@ -593,7 +593,7 @@ describe('branches restantes des moteurs', () => {
     const hub = lireHub([{ origine: 'saisie', doublonDe: null }]);
     expect(hub.metres).toBeNull();
     expect(hub.dureeS).toBeNull();
-    expect(versionsDepuisIndex.intelligence).toBe(4);
+    expect(versionsDepuisIndex.intelligence).toBe(5);
     expect(assemblerDepuisIndex).toBe(assemblerIntelligence);
   });
 
@@ -881,5 +881,34 @@ describe('données absentes jamais remplacées par un nombre inventé', () => {
     });
     expect(athlete.seancesJournal).toBe(0);
     expect(athlete.metresConnus).toBe(0);
+  });
+});
+
+describe('charges incomplètes : garde indépendante de la PR 30', () => {
+  it('conserve la charge connue mais interdit une comparaison de charges partielles', () => {
+    const lecture = instantaneDe([
+      seance('2026-11-20', 5000),
+      seance('2026-12-15', 5000, { rpe: 4, dureeS: 1800 }),
+      seance('2026-12-24', 5000, { rpe: 8, dureeS: 3600 }),
+      seance('2026-12-24', 5000, { rpe: null, dureeS: 1800 }),
+    ]);
+    expect(lecture.charge7).toBe(480);
+    expect(lecture.charge7Etat).toBe('partielle');
+    expect(lecture.charge28Etat).toBe('partielle');
+    expect(lecture.acwr).toBeNull();
+    expect(lecture.signaux.map((s) => s.code)).not.toContain('charge-hausse');
+    expect(lecture.adaptation.code).toBe('aucune');
+    expect(lecture.score.composantes.tolerance).toBeNull();
+    expect(lecture.facteurs.map((f) => f.code)).toContain('charges-partielles');
+  });
+
+  it('ne calcule pas la monotonie si une des deux séances d’un seul jour manque de charge', () => {
+    const toutes = Array.from({ length: 7 }, (_, i) =>
+      seance(`2026-12-${20 + i}`, 8000, { rpe: 8, dureeS: i % 2 === 0 ? 2400 : 2460 }),
+    );
+    expect(instantaneDe(toutes).signaux.map((s) => s.code)).toContain('monotonie-elevee');
+    const partielle = instantaneDe([...toutes, seance(JOUR, 5000, { rpe: null })]);
+    expect(partielle.signaux.map((s) => s.code)).not.toContain('monotonie-elevee');
+    expect(partielle.charge7Etat).toBe('partielle');
   });
 });
