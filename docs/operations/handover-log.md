@@ -13,6 +13,14 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-26 15 h 46 HNE — Pôle E — consolidation des sources de valorisation
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`, tête de départ `2fa7d6b7439ebe4e3c3776e99f0540e26de3e175`
+- Relu : CI de la PR nº 25 sur `2fa7d6b7` encore en cours ; aucun échec lu ; non déclarée réussie.
+- Fait : `docs/valuation/consolidation-sources.md`. 125 000 $ et 213 750 $ restent distincts. PR nº 23 : coûts « Non estimé ». Revenu 0 $. Aucune évaluation indépendante. 500 000 $ reste une cible.
+- Non fait : aucune fusion, aucune addition des estimations, aucune modification de `runax.ca`.
+
 ### 2026-12-26 15 h 45 HNE — Pôle E — faits 15 h 44 et règle d’intégration
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`

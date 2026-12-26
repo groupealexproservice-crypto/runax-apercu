@@ -32,11 +32,11 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Un blocage ex
 - Preuves de déclenchement, de reprise et d’anti-doublon : non obtenues.
 - Suite : le coordinateur qui détient l’identifiant doit relire l’automatisation et coller ici l’heure du premier passage réel.
 
-### INC-005 — Deux estimations internes de valorisation
+### INC-005 — Estimations internes de valorisation non consolidables en un seul chiffre
 
 - Gravité : bloquant pour tout discours de valorisation unique.
-- Fait : 125 000 $ sur `ded0c00` ; 213 750 $ sur `e40afc7`.
-- Action : les garder séparées. Ne pas présenter 500 000 $ comme acquis.
+- Fait : 125 000 $ sur `ded0c00` ; 213 750 $ sur `e40afc7` ; « Non estimé » sur `3e142bc` (PR nº 23).
+- Action : les garder séparées. Ne pas additionner. Ne pas présenter 500 000 $ comme acquis. Détail : `docs/valuation/consolidation-sources.md`.
 
 ### INC-006 — Branches des pôles B, C et D absentes au lancement
 

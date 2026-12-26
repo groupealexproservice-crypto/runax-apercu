@@ -21,6 +21,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Un seul pôle
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | `docs/operations/*`                            | pôle E pour la création ; ensuite chaque pôle met à jour sa ligne de passation, de backlog et de propriété | tous les agents, y compris Grok, Claude et ChatGPT |
 | `docs/valuation/` sur `ded0c00`                | pôle A / patrimoine, sans fusionner avec `e40afc7`                                                         | E, D                                               |
+| `docs/valuation/consolidation-sources.md`      | pôle E, sur `feature/benex-pole-e-operations` seulement                                                    | tous                                               |
 | `docs/valuation/` sur `e40afc7`                | déjà fusionné dans `feature/challenges-and-recap` par la PR nº 24                                          | E, A                                               |
 | `lib/intelligence/`                            | pôle A                                                                                                     | B, D                                               |
 | `app/**`, `components/**`                      | pôle B, une fois sa branche créée                                                                          | A, D                                               |

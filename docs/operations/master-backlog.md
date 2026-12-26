@@ -14,7 +14,8 @@ Légende : `P0` bloque la coordination ou la mise en ligne. `ouvert` n’est pas
 | E-P0-04   | Garder 125 000 $ et 213 750 $ comme deux estimations internes distinctes                                        | E         | fait     | `architecture-decisions.md`                                       |
 | E-P0-05   | Ouvrir une pull request de `feature/benex-pole-e-operations` vers `feature/grok-super-lab-a`, sans la fusionner | E         | fait     | PR nº 25 ouverte, non fusionnée                                   |
 | ALL-P0-01 | Lire `docs/operations/` avant d’écrire, puis déposer une passation                                              | A B C D E | ouvert   | `handover-log.md`                                                 |
-| E-P0-06   | Relire la CI de la PR nº 25 ; corriger seulement en cas d’échec                                                 | E         | en_cours | à 15 h 45 HNE les contrôles de `de461f14` étaient encore en cours |
+| E-P0-06   | Relire la CI de la PR nº 25 ; corriger seulement en cas d’échec                                                 | E         | en_cours | à 15 h 46 HNE les contrôles de `2fa7d6b7` étaient encore en cours |
+| E-P0-08   | Consolider les trois sources de valorisation sans additionner les estimations                                   | E         | fait     | `docs/valuation/consolidation-sources.md`                         |
 | E-P0-07   | Écrire la règle d’intégration sans intégrer                                                                     | E         | fait     | `integration-rules.md`                                            |
 
 ## Pôles — missions encore ouvertes

@@ -1,6 +1,6 @@
 # Registre qualité
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture PR nº 22 et branches : 15 h 44 HNE. Relecture CI de la PR nº 25 : 15 h 45 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture PR nº 22 et branches : 15 h 44 HNE. Relecture CI de la PR nº 25 : 15 h 45 HNE, puis 15 h 46 HNE sur `2fa7d6b7`. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
 
 ## Contrôles lus sur GitHub
 
@@ -13,6 +13,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture PR nº 22 et branches : 15 h
 | PR nº 23                  | `parcours`                                   | échec                       | 26 décembre 2026, 15 h 04 HNE       |
 | PR nº 22                  | fusionnabilité                               | `mergeable: false`, `dirty` | relu à 15 h 44 HNE                  |
 | PR nº 25, tête `de461f14` | `qualite`, `postgres`, `parcours`            | en cours                    | 15 h 45 HNE ; aucun échec lu encore |
+| PR nº 25, tête `2fa7d6b7` | `qualite`, `postgres`, `parcours`            | en cours                    | 15 h 46 HNE ; aucun échec lu encore |
 
 Les succès de CI de la PR nº 22 portent sur `ded0c00` contre l’ancienne base. Ils ne prouvent pas que la PR nº 22 fusionne encore proprement dans `e40afc7`.
 
@@ -20,13 +21,13 @@ Les succès de CI de la PR nº 22 portent sur `ded0c00` contre l’ancienne base
 
 Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm run test:postgres`, `npm run e2e` ni `npm run build`. `node_modules` était absent de l’environnement au début du lot.
 
-| Contrôle                                        | État                                               |
-| ----------------------------------------------- | -------------------------------------------------- |
-| Présence des dix fichiers `docs/operations/`    | confirmée dans le commit `0d38ac20`                |
-| `docs/valuation/` non modifié sur cette branche | confirmé                                           |
-| Aucun secret ajouté                             | confirmé                                           |
-| CI de la PR nº 25, tête `de461f14`              | en cours à 15 h 45 HNE ; non déclarée réussie      |
-| Règle d’intégration                             | écrite dans `integration-rules.md` ; aucune fusion |
+| Contrôle                                     | État                                                                    |
+| -------------------------------------------- | ----------------------------------------------------------------------- |
+| Présence des dix fichiers `docs/operations/` | confirmée dans le commit `0d38ac20`                                     |
+| `docs/valuation/` d’origine conservé         | les fichiers de `ded0c00` restent ; ajout de `consolidation-sources.md` |
+| Aucun secret ajouté                          | confirmé                                                                |
+| CI de la PR nº 25, tête `2fa7d6b7`           | en cours à 15 h 46 HNE ; non déclarée réussie                           |
+| Règle d’intégration                          | écrite dans `integration-rules.md` ; aucune fusion                      |
 
 ## Produit — anomalies bloquantes déjà connues
 

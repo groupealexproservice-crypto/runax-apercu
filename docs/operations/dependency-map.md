@@ -45,13 +45,16 @@ E documente ; E ne déploie pas
 
 ## Valorisation
 
-La synchronisation documentaire lit les deux dossiers. Elle ne fusionne pas les montants.
+La synchronisation documentaire lit les trois sources. Elle ne fusionne pas les montants.
 
-| Source    | Fichier                              | Montant   | Nature                                     |
-| --------- | ------------------------------------ | --------- | ------------------------------------------ |
-| `ded0c00` | `docs/valuation/replacement-cost.md` | 125 000 $ | estimation interne, méthode départementale |
-| `e40afc7` | `docs/valuation/replacement-cost.md` | 213 750 $ | estimation interne, 1 710 h × 125 $        |
-| les deux  | cible stratégique                    | 500 000 $ | objectif, pas une valeur acquise           |
+| Source    | Fichier                              | Montant    | Nature                                     |
+| --------- | ------------------------------------ | ---------- | ------------------------------------------ |
+| `ded0c00` | `docs/valuation/replacement-cost.md` | 125 000 $  | estimation interne, méthode départementale |
+| `e40afc7` | `docs/valuation/replacement-cost.md` | 213 750 $  | estimation interne, 1 710 h × 125 $        |
+| les deux  | cible stratégique                    | 500 000 $  | objectif, pas une valeur acquise           |
+| `3e142bc` | PR nº 23, `replacement-cost.md`      | Non estimé | brouillon, aucun test de ce cycle          |
+
+La comparaison actif par actif est dans `docs/valuation/consolidation-sources.md`. Les montants ne sont pas additionnés.
 
 ## Contrôle toutes les cinq minutes
 

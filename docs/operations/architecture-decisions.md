@@ -58,3 +58,10 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE.
 - Date : 26 décembre 2026, 15 h 45 HNE.
 - Décision : l’ordre, les conflits, les contrôles obligatoires, l’interdiction de fusion dans `main` et l’interdiction d’écrasement sont écrits dans `integration-rules.md`.
 - Le pôle E n’intègre aucune contribution. Il ne fusionne pas la PR nº 25.
+
+## AD-009 — Consolidation des sources, sans nouveau total
+
+- Date : 26 décembre 2026, 15 h 46 HNE.
+- Décision : `docs/valuation/consolidation-sources.md` compare `ded0c00`, `e40afc7` et `3e142bc`.
+- 125 000 $ CA, 213 750 $ CA et « Non estimé » restent trois lectures distinctes. Aucune addition. Aucun choix du chiffre le plus élevé.
+- Revenu vérifié : 0 $. Aucune évaluation indépendante. 500 000 $ CA reste une cible stratégique.
