@@ -10,3 +10,5 @@ Le coaching humain coûte 35 $ CA par mois avant taxes (`PRIX_ABONNEMENT_HT_CENT
 - l’encaissement : toujours faux dans ce lot
 
 Le brouillon de facture reste non émis (`numero: null`, `encaisse: false`).
+
+La page `/mon-espace/coaching` affiche le cycle d’abonnement et rappelle que le suivi d’aperçu n’encaisse rien tant que les paiements sont fermés.

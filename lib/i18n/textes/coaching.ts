@@ -20,6 +20,9 @@ interface TextesCoaching {
   /** Marque « {prix} ». */
   prix: string;
   paiementFerme: string;
+  /** Marque « {cycle} ». */
+  cycleAbonnement: string;
+  suiviApercu: string;
   detailPrix: string;
   messages: string;
   plansTitre: string;
@@ -58,6 +61,8 @@ export const textesCoaching = textesParLangue<TextesCoaching>({
     roleCoach: 'Vous avez aussi le rôle coach : <lien>ouvrir l’espace coach</lien>.',
     prix: 'Coaching humain : {prix} par mois, avant taxes.',
     paiementFerme: 'Le paiement n’est pas encore ouvert.',
+    cycleAbonnement: 'Cycle d’abonnement : {cycle}.',
+    suiviApercu: 'Le suivi d’aperçu reste ouvert sans encaissement.',
     detailPrix: 'Voir le détail du prix',
     messages: 'Ouvrir les messages',
     plansTitre: 'Mes plans d’entraînement',
@@ -97,6 +102,8 @@ export const textesCoaching = textesParLangue<TextesCoaching>({
     roleCoach: 'You also have the coach role: <lien>open the coach area</lien>.',
     prix: 'Human coaching: {prix} per month, before tax.',
     paiementFerme: 'Payment is not open yet.',
+    cycleAbonnement: 'Subscription cycle: {cycle}.',
+    suiviApercu: 'Preview coaching stays open without a charge.',
     detailPrix: 'See the price details',
     messages: 'Open messages',
     plansTitre: 'My training plans',
