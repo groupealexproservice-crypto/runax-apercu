@@ -13,6 +13,24 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-26 15 h 54 HNE — Pôle E — contrôle programmé et reprise
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`, tête de départ `212404ea12a4ab92dd3a257764e45c32df6b4dbe`
+- Contrôle programmé lu à 15 h 54 HNE. Faits consignés tels que lus, sans activité inventée.
+- Pôle A `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84` : `RUNNING` ; à 15 h 54 HNE, `feature/grok-super-lab-a` à `ded0c00ff3594e1d9d6c2e5c20da86247cd4f338` ; PR nº 22 ouverte. Doublon non lancé.
+- Pôle B `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab` : `RUNNING` ; `feature/benex-pole-b-produit` absente du distant. Doublon non lancé.
+- Pôle C `bc-8c6ac24d-717d-5be7-ba0c-002979dace58` : `RUNNING` ; `feature/benex-pole-c-infra` absente du distant. Doublon non lancé.
+- Pôle D `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0` : `RUNNING` ; `feature/benex-pole-d-qualite` absente du distant. Doublon non lancé.
+- Pôle E : terminé à 15 h 50 HNE après `212404ea`. Cette entrée est la reprise.
+- Sessions hors des cinq pôles, `RUNNING` depuis 15 h 52 HNE, sans branche lue : `bc-3b53f31b-960f-5b0a-9615-3328cf33e98d` « réconciliation des branches » ; `bc-9720076c-04f2-5d23-9b76-f9970e111a9b` « revue scientifique des huit moteurs » ; `bc-c16a22a7-60b0-53ec-a910-9e0a2dce2516` « revue sécurité et régression ». Le pôle E ne fait pas leur travail et n’écrit pas sur leurs branches.
+- Branches observées, non modifiées : `cursor/pole-a-moteurs-science` à `cc5dd6979db66492897195e48b6967f41feb634e` ; `cursor/pole-d-qualite-securite-perf-d2c6` à `64e756e87f1815d4510973617da0638247a07c86`.
+- PR nº 25 à 15 h 54 HNE : ouverte, non fusionnée, `mergeable: true`, `mergeable_state: unstable`.
+- Contrôles de `212404ea` lus à 15 h 54 HNE : `postgres` queued et in_progress ; `qualite` queued ; `parcours` in_progress et queued ; Cursor Approval neutral ; Cursor Security neutral. Aucun échec lu. CI non déclarée réussie.
+- Relecture de cet agent vers 15 h 56 HNE : `feature/grok-super-lab-a` alors à `8dfd4228618b55f03e8f6a59e4a50d4bf1746c89` ; PR nº 22 `mergeable: true`, `mergeable_state: unstable` ; CI de `8dfd4228` encore queued ou in_progress. PR nº 25 encore ouverte, `mergeable: true`, `unstable`, tête encore `212404ea`. Contrôles de `212404ea` toujours en cours, aucun échec lu. Consolidation et inventaire non refaits.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible.
+- Non fait : aucune fusion, aucune écriture sur une autre branche, aucune création des branches B, C ou D, aucune modification de `runax.ca`.
+
 ### 2026-12-26 15 h 49 HNE — Pôle E — reprise après le contrôle de 15 h 47 HNE
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`

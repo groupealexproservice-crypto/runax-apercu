@@ -1,16 +1,17 @@
 # Registre des incidents et des blocages
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Un blocage externe est écrit ici. Les missions indépendantes continuent.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE. Un blocage externe est écrit ici. Les missions indépendantes continuent.
 
 ## Ouverts
 
 ### INC-001 — Divergence des branches A et challenges après la PR nº 24
 
-- Gravité : bloquant pour une intégration unique.
-- Fait : la PR nº 24 a été fusionnée à 15 h 39 HNE dans `feature/challenges-and-recap` (`e40afc7`). Relecture à 15 h 44 HNE : PR nº 22 toujours ouverte, `mergeable: false`, `mergeable_state: dirty`, tête `ded0c00`. `feature/grok-super-lab-a` est encore `ded0c00`.
-- Les deux têtes ne sont pas ancêtres l’une de l’autre.
+- Gravité : le conflit `dirty` n’était plus lu à 15 h 56 HNE. L’intégration unique reste bloquée tant que la CI de la nouvelle tête n’est pas terminée et tant que le fondateur n’autorise pas la fusion.
+- Fait à 15 h 44 HNE : PR nº 22 ouverte, `mergeable: false`, `mergeable_state: dirty`, tête `ded0c00`. `feature/grok-super-lab-a` encore `ded0c00`.
+- Contrôle de 15 h 54 HNE : pôle A `RUNNING`, branche encore lue à `ded0c00`, PR nº 22 ouverte.
+- Relecture de cet agent à 15 h 56 HNE : `feature/grok-super-lab-a` à `8dfd4228618b55f03e8f6a59e4a50d4bf1746c89`. `ded0c00` et `e40afc7` sont ancêtres de `8dfd4228`. PR nº 22 ouverte, `mergeable: true`, `mergeable_state: unstable`. Contrôles de `8dfd4228` encore queued ou in_progress. Aucun succès de cette tête n’est déclaré.
 - Action interdite ici : fusionner, réécrire `feature/challenges-and-recap` ou `feature/grok-super-lab-a`.
-- Suite : le pôle A et le fondateur décident de la réconciliation. Le pôle E conserve les deux historiques.
+- Suite : le pôle A et le fondateur décident de la suite. Le pôle E n’écrit pas sur ces branches.
 
 ### INC-002 — PR nº 23, contrôles en échec
 
@@ -24,19 +25,21 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Un blocage ex
 - Fait : le 26 décembre 2026 à 15 h 42 HNE, `https://runax.ca` répond 200 avec `powered-by: Shopify`.
 - Action interdite ici : modifier le site, le DNS ou la boutique.
 
-### INC-004 — Contrôle toutes les cinq minutes : un passage consigné, surveillance non déclarée vérifiée
+### INC-004 — Contrôle toutes les cinq minutes : passages consignés, surveillance non déclarée vérifiée
 
-- Gravité : un passage réel est maintenant écrit. Cela ne déclare pas la surveillance vérifiée au-delà de ce passage.
+- Gravité : deux passages réels sont écrits. Cela ne déclare pas la surveillance vérifiée au-delà des passages lus.
 - Briefing initial : programmé, aucun passage à 15 h 41 HNE.
-- Passage consigné : automatisation « BENEX ATHLETIC — disponibilité toutes les 5 minutes », identifiant `6e85dbc8-4385-5e46-a1b2-7f7f606fd1c0`, déclenchée le 26 décembre 2026 à 15 h 47 min 15 s HNE (20:47:15 UTC).
-- Relecture de cet agent : `get-automation` pour cet identifiant a répondu « Automation not found (or not accessible to this run's principal) ». Le passage ci-dessous reprend les faits du contrôle de 15 h 47 HNE, sans activité inventée.
-- Pôle A : `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84`, `RUNNING`, `feature/grok-super-lab-a` à `ded0c00`, PR nº 22 ouverte. Doublon évité.
-- Pôle B : `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab`, `RUNNING` ; `feature/benex-pole-b-produit` absente du distant. Doublon évité.
-- Pôle C : `bc-8c6ac24d-717d-5be7-ba0c-002979dace58`, `RUNNING` ; `feature/benex-pole-c-infra` absente du distant. Doublon évité.
-- Pôle D : `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0`, `RUNNING` ; `feature/benex-pole-d-qualite` absente du distant. Doublon évité.
-- Pôle E : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`, terminé à 15 h 47 HNE après la consolidation, tête `11ca9704`, PR nº 25 ouverte, non fusionnée. La mission suivante est la reprise.
-- Branche nouvelle observée, non modifiée par le pôle E : `cursor/pole-a-moteurs-science`, tête `cc5dd6979db66492897195e48b6967f41feb634e`, commit « Pôle A : approfondir les huit moteurs d’intelligence et leur validation » à 15 h 48 HNE.
-- Relecture locale à 15 h 49 HNE : `feature/grok-super-lab-a` encore `ded0c00` ; branches B, C et D toujours absentes ; PR nº 22 toujours ouverte et `dirty`.
+- Premier passage consigné : automatisation « BENEX ATHLETIC — disponibilité toutes les 5 minutes », identifiant `6e85dbc8-4385-5e46-a1b2-7f7f606fd1c0`, déclenchée le 26 décembre 2026 à 15 h 47 min 15 s HNE (20:47:15 UTC).
+- Second passage consigné : contrôle du 26 décembre 2026 à 15 h 54 HNE. Les faits ci-dessous sont ceux lus à ce contrôle.
+- Relecture antérieure de cet agent : `get-automation` pour `6e85dbc8-4385-5e46-a1b2-7f7f606fd1c0` avait répondu « Automation not found (or not accessible to this run's principal) ».
+- Pôle A : `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84`, `RUNNING`, `feature/grok-super-lab-a` à `ded0c00` à 15 h 54 HNE, PR nº 22 ouverte. Doublon non lancé.
+- Pôle B : `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab`, `RUNNING` ; `feature/benex-pole-b-produit` absente du distant. Doublon non lancé.
+- Pôle C : `bc-8c6ac24d-717d-5be7-ba0c-002979dace58`, `RUNNING` ; `feature/benex-pole-c-infra` absente du distant. Doublon non lancé.
+- Pôle D : `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0`, `RUNNING` ; `feature/benex-pole-d-qualite` absente du distant. Doublon non lancé.
+- Pôle E : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`, terminé à 15 h 50 HNE après `212404ea`, PR nº 25 ouverte, non fusionnée. La mission de 15 h 54 HNE est la reprise.
+- Sessions hors pôles, `RUNNING` depuis 15 h 52 HNE, sans branche lue : `bc-3b53f31b-960f-5b0a-9615-3328cf33e98d`, `bc-9720076c-04f2-5d23-9b76-f9970e111a9b`, `bc-c16a22a7-60b0-53ec-a910-9e0a2dce2516`.
+- Branches observées, non modifiées : `cursor/pole-a-moteurs-science` à `cc5dd6979db66492897195e48b6967f41feb634e` ; `cursor/pole-d-qualite-securite-perf-d2c6` à `64e756e87f1815d4510973617da0638247a07c86`.
+- Relecture de cet agent à 15 h 56 HNE : `feature/grok-super-lab-a` alors à `8dfd4228` ; branches B, C et D toujours absentes.
 
 ### INC-005 — Estimations internes de valorisation non consolidables en un seul chiffre
 
@@ -47,7 +50,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Un blocage ex
 ### INC-006 — Branches des pôles B, C et D absentes au lancement
 
 - Gravité : suivi, pas un échec de mission.
-- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées.
+- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE, puis au contrôle de 15 h 54 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées.
 - Suite : chaque pôle pousse sa propre branche. Le pôle E ne les crée pas à leur place.
 
 ## Clos dans ce lot

@@ -33,7 +33,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE.
 - Date : 26 décembre 2026.
 - Décision : la PR nº 24, fusionnée à 15 h 39 HNE dans `feature/challenges-and-recap` (tête `e40afc7`), est un travail livré sur cette branche. Le pôle E ne la réécrit pas et ne la fusionne pas dans `feature/grok-super-lab-a`.
 - `ded0c00` et `e40afc7` ne sont ancêtres l’un de l’autre. Leur base commune lue est `d5ea6a093707781f6c8e656d857feb7519f32a85`.
-- La PR nº 22 reste ouverte. Relecture du 26 décembre 2026 vers 15 h 44 HNE : `mergeable: false`, `mergeable_state: dirty`, tête `ded0c00`, base `feature/challenges-and-recap` (`e40afc7`). `feature/grok-super-lab-a` est encore `ded0c00`.
+- La PR nº 22 reste ouverte. Relecture du 26 décembre 2026 vers 15 h 44 HNE : `mergeable: false`, `mergeable_state: dirty`, tête `ded0c00`, base `feature/challenges-and-recap` (`e40afc7`). Contrôle de 15 h 54 HNE : branche A encore lue à `ded0c00`. Relecture de cet agent à 15 h 56 HNE : tête `8dfd4228`, `mergeable: true`, `unstable`. Le pôle E ne fusionne pas.
 
 ## AD-005 — Pas de production avec un contrôle obligatoire en échec
 

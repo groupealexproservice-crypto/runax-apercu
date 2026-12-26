@@ -12,7 +12,7 @@ S’applique aux contributions des pôles A, B, C, D et E. Une contribution est 
 2. Chaque pôle ouvre une pull request depuis sa branche. Le pôle E vise `feature/grok-super-lab-a` (PR nº 25). Les pôles B, C et D visent la base indiquée dans leur mission, sans pousser sur la branche d’un autre pôle.
 3. Le pôle D lit les contrôles de la pull request candidate. Une pull request dont un contrôle obligatoire est en cours, en échec ou absent n’entre pas dans l’ordre d’intégration.
 4. L’intégration, lorsqu’elle sera autorisée, suit cet ordre : d’abord la mémoire `docs/operations/` si elle n’est pas déjà sur la base ; ensuite A ; ensuite B ; ensuite D ; ensuite C. La production vient après D et après les décisions du fondateur.
-5. La réconciliation de `feature/grok-super-lab-a` (`ded0c00`) et de `feature/challenges-and-recap` (`e40afc7`) précède toute intégration unique. Au 26 décembre 2026 vers 15 h 44 HNE, la PR nº 22 est en conflit (`mergeable: false`, `mergeable_state: dirty`) après la fusion de la PR nº 24. Cette réconciliation n’est pas faite dans ce lot.
+5. La réconciliation de `feature/grok-super-lab-a` et de `feature/challenges-and-recap` (`e40afc7`) précède toute intégration unique. Au 26 décembre 2026 vers 15 h 44 HNE, la PR nº 22 était en conflit (`mergeable: false`, `mergeable_state: dirty`). Contrôle de 15 h 54 HNE : branche A encore lue à `ded0c00`. Relecture de 15 h 56 HNE : tête `8dfd4228`, `mergeable: true`, `unstable`, CI non terminée. Cette intégration n’est pas faite dans ce lot.
 
 ## Conflits
 
@@ -39,7 +39,7 @@ Un contrôle encore en cours n’est pas un succès. Les succès d’un commit a
 - Pas de fusion dans `main`.
 - Pas de fusion de la PR nº 25 par le pôle E.
 - Pas d’écrasement : pas de `push --force` sur une branche partagée, pas de réécriture de `feature/grok-super-lab-a`, `feature/challenges-and-recap`, `main` ou `gh-pages` par un autre pôle.
-- Pas d’intégration d’une branche absente du distant. Au 26 décembre 2026 vers 15 h 44 HNE, `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` n’étaient pas poussées.
+- Pas d’intégration d’une branche absente du distant. Au 26 décembre 2026 vers 15 h 54 HNE, `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` n’étaient pas poussées.
 - Pas de modification de `runax.ca`, pas de déploiement, pas de dépense, pas de secret.
 
 ## Rôle du pôle E

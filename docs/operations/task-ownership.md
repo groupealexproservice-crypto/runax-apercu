@@ -1,6 +1,6 @@
 # Propriété des tâches
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Un seul pôle écrit une branche donnée. Les autres lisent, commentent dans leur passation, et n’écrasent pas. L’intégration suit `integration-rules.md` et n’est pas exécutée par le pôle E.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE. Un seul pôle écrit une branche donnée. Les autres lisent, commentent dans leur passation, et n’écrasent pas. L’intégration suit `integration-rules.md` et n’est pas exécutée par le pôle E.
 
 ## Branches réservées
 
@@ -30,13 +30,13 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Un seul pôle
 
 ## Pull requests ouvertes à ne pas fusionner depuis ce registre
 
-| PR    | Tête                                     | Base                                       | État lu                                                           | Propriétaire de suivi |
-| ----- | ---------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------- | --------------------- |
-| nº 22 | `feature/grok-super-lab-a` (`ded0c00`)   | `feature/challenges-and-recap`             | ouverte, `mergeable: false`, `dirty` (relu 15 h 44 HNE)           | A, E                  |
-| nº 25 | `feature/benex-pole-e-operations`        | `feature/grok-super-lab-a`                 | ouverte, non fusionnée                                            | E                     |
-| nº 23 | `docs/asset-value-assurance` (`3e142bc`) | `main`                                     | brouillon, contrôles `qualite`, `postgres` et `parcours` en échec | E, D                  |
-| nº 18 | `cursor/benex-interface-claire-3ed8`     | `cursor/benex-architecture-futuriste-3ed8` | ouverte, non fusionnée                                            | B, E                  |
-| nº 19 | `cursor/benex-moteur-entrainement-3ed8`  | `cursor/benex-interface-claire-3ed8`       | ouverte, non fusionnée                                            | A, B, E               |
+| PR    | Tête                                           | Base                                       | État lu                                                                                                      | Propriétaire de suivi |
+| ----- | ---------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | --------------------- |
+| nº 22 | `feature/grok-super-lab-a`                     | `feature/challenges-and-recap`             | ouverte ; 15 h 54 HNE tête encore lue `ded0c00` ; 15 h 56 HNE tête `8dfd4228`, `mergeable: true`, `unstable` | A, E                  |
+| nº 25 | `feature/benex-pole-e-operations` (`212404ea`) | `feature/grok-super-lab-a`                 | ouverte, non fusionnée, `mergeable: true`, `unstable` (15 h 54 HNE)                                          | E                     |
+| nº 23 | `docs/asset-value-assurance` (`3e142bc`)       | `main`                                     | brouillon, contrôles `qualite`, `postgres` et `parcours` en échec                                            | E, D                  |
+| nº 18 | `cursor/benex-interface-claire-3ed8`           | `cursor/benex-architecture-futuriste-3ed8` | ouverte, non fusionnée                                                                                       | B, E                  |
+| nº 19 | `cursor/benex-moteur-entrainement-3ed8`        | `cursor/benex-interface-claire-3ed8`       | ouverte, non fusionnée                                                                                       | A, B, E               |
 
 La PR nº 24 est fusionnée. Elle n’est plus une tâche d’écriture. Son contenu se lit sur `e40afc7`.
 
