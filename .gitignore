@@ -13,3 +13,6 @@ rapports/lighthouse-tmp/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+
+# Rapports techniques locaux BENEX
+.benex-evidence/
