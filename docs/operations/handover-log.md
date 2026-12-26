@@ -13,6 +13,23 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-26 17 h 17 HNE — Pôle E — contrôle programmé et reprise
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`, tête de départ `391a44bc6f057e41d4c905aed1123d6c7256bffb`
+- Contrôle programmé lu à 17 h 17 HNE. Faits consignés tels que lus, sans activité inventée.
+- Pôle A `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84` : `RUNNING` ; `feature/grok-super-lab-a` encore à `089605c035ff9f93e9d51b60e389bdd87fbe52f1`, « Laisser la monotonie indisponible quand une charge manque » ; PR nº 22 ouverte. Doublon non lancé. CI de `089605c0` : `qualite`, `parcours` et `postgres` queued ; Cursor Approval et Cursor Security succès. Les succès Cursor ne rendent pas la CI GitHub terminée. Aucun échec lu.
+- Pôle B `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab` : terminé à 17 h 09 HNE ; `cursor/benex-pole-b-produit-c4ab` à `89a3b9a1b550ec0aac486c5476ab9c1f79660c72`, « Afficher les passages estimés d’une course visée » ; PR nº 34 ouverte. CI de `89a3b9a1` : `parcours`, `postgres` et `qualite` queued ; Cursor Approval et Cursor Security `neutral`. Aucun échec lu. Ce contrôle lui envoie la mission suivante.
+- Pôle C `bc-8c6ac24d-717d-5be7-ba0c-002979dace58` : terminé à 17 h 10 HNE ; `cursor/benex-pole-c-infra-ce58` à `f32f00c87584f6e5555cf26cbd7471127c7ebff5`, « Annoncer la facture fermée et le retour arrière à blanc » ; PR nº 29 ouverte. CI de `f32f00c8` : `parcours`, `postgres`, `qualite` et `docker-preprod` queued ; Cursor Security et Cursor Approval `neutral`. Aucun échec lu. Ce contrôle lui envoie la mission suivante.
+- Pôle D `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0` : `RUNNING` ; aucune branche lue. Le transcript a repris à 17 h 14 HNE : les tests e2e PostgreSQL étaient encore en cours, 196 réussis et 1 ignoré lus côté Chromium à ce moment-là. Doublon non lancé.
+- Pôle E : terminé à 17 h 09 HNE après `391a44bc6f057e41d4c905aed1123d6c7256bffb`, « Consigner le contrôle programmé de 17 h 06 HNE ». PR nº 25 ouverte. Cette entrée est la reprise.
+- Réconciliation `bc-3b53f31b-960f-5b0a-9615-3328cf33e98d` : terminée à 17 h 15 HNE ; `feature/benex-reconciliation` à `6190cc40809c54796b56ace68c22ec04eadc32fc`, merge de `367c269f` dans cette branche seulement. PR nº 38 ouverte, non fusionnée. Le pôle E n’écrit pas sur cette branche et ne la fusionne pas.
+- CI de la PR nº 25 sur `391a44bc` à ce passage : `parcours`, `qualite` et `postgres` queued ; Cursor Approval et Cursor Security `neutral`. Aucun échec lu. CI non déclarée réussie. Aucune correction de fichier.
+- Relecture de cet agent vers 17 h 18 HNE : têtes B, C, réconciliation et Codex confirmées. Pôle A alors `IDLE`, tête `4b50826aa6c40919b6fec6f9a4d28fa8a4a4b57d`, « Laisser indisponibles la progression sans base et l’allure non comparable », PR nº 22 ouverte, `mergeable: true`, `unstable`. Pôles B et C alors `RUNNING` après les missions suivantes, têtes encore `89a3b9a1` et `f32f00c8`. PR nº 29 ouverte, tête `f32f00c8`, `mergeable: true`, `unstable`. PR nº 34 ouverte, tête `89a3b9a1`, `mergeable: true`, `unstable`. PR nº 25 ouverte, fusionnabilité alors `unknown`. PR nº 38 ouverte, tête `6190cc40`, `mergeable: true`, `unstable`. Transcript du pôle D relu : dernière étape à 17 h 14 HNE, 196 réussis et 1 ignoré côté Chromium, tests PostgreSQL encore en cours. Contrôles de 17 h 06 HNE, 17 h 02 HNE, 16 h 56 HNE, 16 h 50 HNE et 16 h 44 HNE, consolidation et inventaire non refaits.
+- Codex relu au distant, non écrit, non fusionné : M1 `codex/benex-donnees-absentes` à `f7bc620ce219` ; M2 `codex/benex-parcours-espaces` à `18c3a3b7c3b6` ; M3 `codex/benex-coaching-35` à `9b26b75ecc21` ; M4 `codex/benex-specifications-scientifiques` à `3bed0316f198`. Réconciliation Codex non lancée.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible, pas une valeur acquise. Titulaire toujours non établi.
+- Non fait : aucune fusion, aucune écriture sur une autre branche, aucune modification de `runax.ca`.
+
 ### 2026-12-26 17 h 06 HNE — Pôle E — contrôle programmé et reprise
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
