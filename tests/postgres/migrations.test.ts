@@ -50,6 +50,13 @@ const TABLES = [
   'evenements_sportifs',
   'gagnants',
   'jetons',
+  'lab_avis',
+  'lab_courses',
+  'lab_mesures',
+  'lab_prevus',
+  'lab_profils',
+  'lab_selection',
+  'lab_tests',
   'limitation_tentatives',
   'lots',
   'marque_acces',
@@ -99,6 +106,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0023_clubs.sql',
   '0024_partenaires.sql',
   '0025_avis_challenges.sql',
+  '0026_performance_lab.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

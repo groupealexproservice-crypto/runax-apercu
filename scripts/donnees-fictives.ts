@@ -1457,5 +1457,92 @@ export function genererDonneesFictives(graine = 1): Donnees {
     avis: [...club.avis, ...avisDeChallengeFictifs(u(3), challenges)],
     ...connecteursFictifs(u(3), u(4)),
     ...partenairesFictifs('campagne-fictive-1', u(0), [u(2), u(3), u(4)]),
+    ...performanceLabFictif(u(3), u(1), sorties),
+  };
+}
+
+/** Performance Lab fictif : profil, mesure, prévu, course, test, sélection et avis. Aucune personne réelle. */
+function performanceLabFictif(athleteId: string, coachId: string, sorties: SortieStockee[]) {
+  const sortie = sorties.find((s) => s.auteurId === athleteId && s.origine !== 'strava') ?? sorties[0];
+  if (!sortie) throw new Error('Sortie fictive manquante pour le Performance Lab.');
+  const quand = '2026-12-20T15:00:00.000Z';
+  return {
+    labProfils: [
+      {
+        usagerId: athleteId,
+        version: 1,
+        discipline: 'route',
+        objectif: '10 km fictif',
+        enregistreLe: quand,
+      },
+    ],
+    labMesures: [
+      {
+        id: 'lab-mesure-fictive-1',
+        usagerId: athleteId,
+        type: 'allure',
+        valeur: 240,
+        unite: 's/km',
+        provenance: 'mesuree' as const,
+        mesureLe: quand,
+        corrigeeLe: null,
+        supprimeeLe: null,
+      },
+    ],
+    labPrevus: [
+      {
+        id: 'lab-prevu-fictif-1',
+        usagerId: athleteId,
+        date: '2026-12-21',
+        dureeS: 2460,
+        distanceM: 10_000,
+      },
+    ],
+    labCourses: [
+      {
+        usagerId: athleteId,
+        date: '2026-12-28',
+        distanceM: 10_000,
+        objectifS: 2400,
+        resultatS: null,
+        passages: { v: 1, nature: 'estimation' },
+      },
+    ],
+    labTests: [
+      {
+        id: 'lab-test-fictif-1',
+        usagerId: athleteId,
+        protocole: '10km',
+        contexte: 'Test fictif, validation humaine.',
+        date: '2026-12-14',
+        distanceM: 10_000,
+        dureeS: 2520,
+        valideHumain: true,
+        saisiLe: quand,
+      },
+    ],
+    labSelection: [{ usagerId: athleteId, sortieId: sortie.id }],
+    labAvis: [
+      {
+        id: 'lab-avis-fictif-1',
+        athleteId,
+        coachId,
+        texte: 'Avis fictif publié.',
+        date: '2026-12-22',
+        statut: 'publie' as const,
+        creeLe: quand,
+        publieLe: quand,
+      },
+      {
+        id: 'lab-avis-fictif-2',
+        athleteId,
+        coachId,
+        texte: 'Brouillon fictif.',
+        date: '2026-12-23',
+        statut: 'brouillon' as const,
+        creeLe: quand,
+        publieLe: null,
+      },
+    ],
   };
 }

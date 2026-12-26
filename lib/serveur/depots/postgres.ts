@@ -45,7 +45,7 @@ import { depotsDecritsPostgres, lireTablesDecrites } from './decrites-postgres';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0025';
+export const VERSION_SCHEMA = '0026';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;

@@ -77,6 +77,16 @@ const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
   tirages_preuve_check: { nom: 'tirages', champs: { graine: 'graine-lisible' } },
   gagnants_rang_check: { nom: 'gagnants', champs: { rang: 0 } },
   gagnants_ecart_check: { nom: 'gagnants', champs: { raison: 'refus' } },
+  lab_profils_version_check: { nom: 'labProfils', champs: { version: 0 } },
+  lab_mesures_correction_check: { nom: 'labMesures', champs: { corrigeeLe: '2020-01-01T00:00:00.000Z' } },
+  lab_prevus_duree_s_check: { nom: 'labPrevus', champs: { dureeS: 0 } },
+  lab_prevus_distance_m_check: { nom: 'labPrevus', champs: { distanceM: 0 } },
+  lab_courses_distance_m_check: { nom: 'labCourses', champs: { distanceM: 0 } },
+  lab_courses_objectif_s_check: { nom: 'labCourses', champs: { objectifS: 0 } },
+  lab_courses_resultat_s_check: { nom: 'labCourses', champs: { resultatS: 0 } },
+  lab_tests_distance_m_check: { nom: 'labTests', champs: { distanceM: 0 } },
+  lab_tests_duree_s_check: { nom: 'labTests', champs: { dureeS: 0 } },
+  lab_avis_publication_check: { nom: 'labAvis', champs: { statut: 'publie', publieLe: null } },
 };
 
 export function suiteTablesDecrites(fabrique: FabriqueStockage): void {

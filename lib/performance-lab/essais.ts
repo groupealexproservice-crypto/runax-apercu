@@ -1,0 +1,44 @@
+/**
+ * Résultats de tests sportifs : protocole, contexte, validation humaine.
+ * Un test non validé n'entre pas dans les mesures du Lab. Aucun diagnostic.
+ */
+
+import { estDateIso, nettoyerTexte } from '@/lib/domain/validation';
+
+export const PROTOCOLES_TEST = ['10km', 'semi', 'marathon', 'cooper', 'autre'] as const;
+export type ProtocoleTest = (typeof PROTOCOLES_TEST)[number];
+
+export const CONTEXTE_MAX = 500;
+export const PROTOCOLE_MAX = 40;
+
+export interface ResultatTest {
+  protocole: string;
+  contexte: string;
+  date: string;
+  distanceM: number;
+  dureeS: number;
+  valideHumain: boolean;
+}
+
+export function validerResultatTest(brut: ResultatTest): ResultatTest | null {
+  const protocole = nettoyerTexte(brut.protocole);
+  const contexte = nettoyerTexte(brut.contexte, true);
+  if (protocole.length < 2 || protocole.length > PROTOCOLE_MAX) return null;
+  if (contexte.length > CONTEXTE_MAX) return null;
+  if (!estDateIso(brut.date)) return null;
+  if (!Number.isFinite(brut.distanceM) || brut.distanceM <= 0) return null;
+  if (!Number.isFinite(brut.dureeS) || brut.dureeS <= 0) return null;
+  return {
+    protocole,
+    contexte,
+    date: brut.date,
+    distanceM: brut.distanceM,
+    dureeS: brut.dureeS,
+    valideHumain: brut.valideHumain === true,
+  };
+}
+
+/** Un test n'est une mesure utilisable qu'après validation humaine. */
+export function testUtilisable(resultat: ResultatTest): boolean {
+  return resultat.valideHumain === true;
+}

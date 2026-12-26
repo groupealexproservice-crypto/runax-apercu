@@ -925,5 +925,12 @@ export function donneesVides(): Donnees {
     concoursValidations: [],
     tirages: [],
     gagnants: [],
+    labProfils: [],
+    labMesures: [],
+    labPrevus: [],
+    labCourses: [],
+    labTests: [],
+    labSelection: [],
+    labAvis: [],
   };
 }

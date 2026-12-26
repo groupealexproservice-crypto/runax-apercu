@@ -52,6 +52,8 @@ import {
   VALEUR_LOT_MAX_CENTS,
 } from '@/lib/domain/partenaires';
 import { locales } from '@/lib/i18n/locales';
+import { AVIS_MAX, STATUTS_AVIS_LAB } from '@/lib/performance-lab/coaching';
+import { CONTEXTE_MAX, PROTOCOLE_MAX } from '@/lib/performance-lab/essais';
 import type { LignesDecrites, NomDecrit } from '../modele-decrit';
 import {
   booleen,
@@ -63,6 +65,8 @@ import {
   horodatageOuNul,
   liste,
   listeOuNulle,
+  nombre,
+  nombreOuNul,
   objet,
   objetOuNul,
   texte,
@@ -711,6 +715,133 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
     controles: [
       { nom: 'gagnants_rang_check', respecte: (g) => g.rang >= 1 },
       { nom: 'gagnants_ecart_check', respecte: (g) => (g.statut === 'ecarte') === (g.raison !== null) },
+    ],
+  },
+  labProfils: {
+    table: 'lab_profils',
+    champs: {
+      usagerId: texte,
+      version: entier,
+      discipline: texteOuNul,
+      objectif: texteOuNul,
+      enregistreLe: horodatage,
+    },
+    cle: ['usagerId'],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'performanceLab' },
+    longueurs: { discipline: 40, objectif: 80 },
+    controles: [{ nom: 'lab_profils_version_check', respecte: (p) => p.version >= 1 }],
+  },
+  labMesures: {
+    table: 'lab_mesures',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      type: texte,
+      valeur: nombre,
+      unite: texte,
+      provenance: liste(['mesuree', 'declaree', 'estimee']),
+      mesureLe: horodatage,
+      corrigeeLe: horodatageOuNul,
+      supprimeeLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'performanceLab' },
+    longueurs: { type: 40, unite: 16 },
+    controles: [
+      {
+        nom: 'lab_mesures_correction_check',
+        respecte: (m) => m.corrigeeLe === null || m.corrigeeLe >= m.mesureLe,
+      },
+    ],
+  },
+  labPrevus: {
+    table: 'lab_prevus',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      date: date,
+      dureeS: entier,
+      distanceM: nombreOuNul,
+    },
+    cle: ['id'],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'performanceLab' },
+    controles: [
+      { nom: 'lab_prevus_duree_s_check', respecte: (p) => p.dureeS > 0 },
+      { nom: 'lab_prevus_distance_m_check', respecte: (p) => p.distanceM === null || p.distanceM > 0 },
+    ],
+  },
+  labCourses: {
+    table: 'lab_courses',
+    champs: {
+      usagerId: texte,
+      date: date,
+      distanceM: nombre,
+      objectifS: entierOuNul,
+      resultatS: entierOuNul,
+      passages: objetOuNul,
+    },
+    cle: ['usagerId'],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'performanceLab' },
+    controles: [
+      { nom: 'lab_courses_distance_m_check', respecte: (c) => c.distanceM > 0 },
+      { nom: 'lab_courses_objectif_s_check', respecte: (c) => c.objectifS === null || c.objectifS > 0 },
+      { nom: 'lab_courses_resultat_s_check', respecte: (c) => c.resultatS === null || c.resultatS > 0 },
+    ],
+  },
+  labTests: {
+    table: 'lab_tests',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      protocole: texte,
+      contexte: texte,
+      date: date,
+      distanceM: nombre,
+      dureeS: entier,
+      valideHumain: booleen,
+      saisiLe: horodatage,
+    },
+    cle: ['id'],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'performanceLab' },
+    longueurs: { protocole: PROTOCOLE_MAX, contexte: CONTEXTE_MAX },
+    controles: [
+      { nom: 'lab_tests_distance_m_check', respecte: (t) => t.distanceM > 0 },
+      { nom: 'lab_tests_duree_s_check', respecte: (t) => t.dureeS > 0 },
+    ],
+  },
+  labSelection: {
+    table: 'lab_selection',
+    champs: {
+      usagerId: texte,
+      sortieId: texte,
+    },
+    cle: ['usagerId', 'sortieId'],
+    references: { usagerId: cascade('usagers'), sortieId: cascade('sorties') },
+    export: { section: 'performanceLab' },
+  },
+  labAvis: {
+    table: 'lab_avis',
+    champs: {
+      id: texte,
+      athleteId: texte,
+      coachId: texte,
+      texte: texte,
+      date: date,
+      statut: liste(STATUTS_AVIS_LAB),
+      creeLe: horodatage,
+      publieLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    references: { athleteId: cascade('usagers'), coachId: cascade('usagers') },
+    export: { section: 'performanceLab' },
+    longueurs: { texte: AVIS_MAX },
+    controles: [
+      { nom: 'lab_avis_publication_check', respecte: (a) => (a.statut === 'publie') === (a.publieLe !== null) },
     ],
   },
 };
