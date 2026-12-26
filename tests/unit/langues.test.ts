@@ -1844,6 +1844,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace/confidentialite', hrefLang: null, courant: null, texte: 'Privacy' },
       { href: '/en/mon-espace/moderation', hrefLang: null, courant: null, texte: 'Moderation' },
       { href: '/en/mon-espace/securite', hrefLang: null, courant: null, texte: 'Security' },
+      { href: '/en/mon-espace/partenaire', hrefLang: null, courant: null, texte: 'Partner area' },
     ]);
     // Depuis #141, toutes les pages du menu sont traduites : aucune ne porte la marque « FR ».
     expect(anglais.match(/class="lien-langue"/g)).toBeNull();
@@ -1910,6 +1911,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       ['/mon-espace/confidentialite', null, 'Confidentialité'],
       ['/mon-espace/moderation', null, 'Modération'],
       ['/mon-espace/securite', null, 'Sécurité'],
+      ['/mon-espace/partenaire', null, 'Espace partenaire'],
     ]);
     // Sur un petit écran, la liste de bas de page mène aux mêmes pages que le volet.
     const basDePage = liensDe(rendu('fr', '/mon-espace/profil', createElement(AutresPagesEspace)));
@@ -2657,7 +2659,19 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
 
   it('les pages refaites dans les deux langues (#141) ont la même forme et les mêmes marques, sans reste de français', () => {
     for (const [textes, communs] of [
-      [textesPerformance, ['metaTitre', 'kicker', 'fil', 'colonnes.distance']],
+      [
+        textesPerformance,
+        [
+          'metaTitre',
+          'kicker',
+          'fil',
+          'colonnes.distance',
+          'atelier.date',
+          'atelier.distance',
+          'atelier.protocoles.marathon',
+          'atelier.distancesCourse.marathon',
+        ],
+      ],
       [
         textesMessagesCoach,
         [

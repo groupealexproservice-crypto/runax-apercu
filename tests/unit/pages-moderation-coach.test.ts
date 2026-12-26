@@ -77,6 +77,11 @@ vi.mock('@/lib/serveur/performance-lab', () => ({
   selectionPourCoach: serveur('selectionLab', () => [
     { id: 'sortie-lab', date: '2026-06-10', metres: 10_000, dureeS: 2400 },
   ]),
+  avisLabPourCoach: serveur('avisLab', () => []),
+}));
+vi.mock('@/lib/actions/performance-lab', () => ({
+  proposerAvisCoachLab: async () => ({}),
+  publierAvisCoachLab: async () => ({}),
 }));
 vi.mock('@/lib/serveur/recuperation', () => ({
   bilansDe: serveur('bilans', () => etat.bilans),
@@ -987,6 +992,7 @@ describe('espace coach, dans chaque langue', () => {
           'Alertes à examiner',
           'Proposer un écart d’allure',
           'Séances partagées pour le laboratoire',
+          'Avis du laboratoire',
           'Nouveau programme',
           'Programmes',
         ],
@@ -1003,7 +1009,14 @@ describe('espace coach, dans chaque langue', () => {
       ],
       [
         'en',
-        ['Alerts to review', 'Suggest a pace change', 'Sessions shared for the lab', 'New program', 'Programs'],
+        [
+          'Alerts to review',
+          'Suggest a pace change',
+          'Sessions shared for the lab',
+          'Lab note',
+          'New program',
+          'Programs',
+        ],
         ['No session in 7 days while a program is published.', 'Confirm', 'Adjust', 'Ignore'],
         'No alerts to review',
         [
@@ -1038,11 +1051,12 @@ describe('espace coach, dans chaque langue', () => {
     expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune alerte à examiner');
     expect(textes(await rendre('en', ouvrir()))).toContain('No alerts to review');
     // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
-    expect(etat.appels.slice(-4)).toEqual([
+    expect(etat.appels.slice(-5)).toEqual([
       ['espace', 'compte-test', 'affectation-test'],
       ['poste', 'compte-athlete'],
       ['plans', 'compte-test', 'affectation-test'],
       ['selectionLab', 'compte-test', 'compte-athlete'],
+      ['avisLab', 'compte-test', 'compte-athlete'],
     ]);
   });
 

@@ -70,6 +70,7 @@ const AUTRES = [
   { href: '/mon-espace/confidentialite', cle: 'confidentialite' },
   { href: '/mon-espace/moderation', cle: 'moderation' },
   { href: '/mon-espace/securite', cle: 'securite' },
+  { href: '/mon-espace/partenaire', cle: 'partenaire' },
 ] as const;
 
 const ESPACE_COACH = { href: '/mon-espace/coach', cle: 'espaceCoach' } as const;

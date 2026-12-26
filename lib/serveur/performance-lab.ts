@@ -102,6 +102,47 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
   });
 }
 
+export interface AtelierLab {
+  prevus: LabPrevuStocke[];
+  course: LabCourseStockee | null;
+  tests: LabTestStocke[];
+  selection: string[];
+}
+
+/** Ce que l’athlète a saisi dans le laboratoire, hors contrat LabV1. */
+export async function atelierLabDe(usagerId: string, options?: OptionsStockage): Promise<AtelierLab> {
+  return stockageDe(options).lire(async (d) => {
+    const usager = await d.usagers.parId(usagerId);
+    if (!usager) throw new ErreurMetier(REFUS);
+    const prevus = [...(await d.labPrevus.liste({ usagerId }))].sort(
+      (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id),
+    );
+    const tests = [...(await d.labTests.liste({ usagerId }))].sort(
+      (a, b) => b.date.localeCompare(a.date) || b.saisiLe.localeCompare(a.saisiLe) || a.id.localeCompare(b.id),
+    );
+    return {
+      prevus,
+      course: await d.labCourses.trouver({ usagerId }),
+      tests,
+      selection: (await d.labSelection.liste({ usagerId })).map((ligne) => ligne.sortieId),
+    };
+  });
+}
+
+/** Avis du coach pour un suivi actif, brouillons compris. Un autre compte ne lit rien. */
+export async function avisLabPourCoach(
+  coachId: string,
+  athleteId: string,
+  options?: OptionsStockage,
+): Promise<LabAvisStocke[]> {
+  return stockageDe(options).lire(async (d) => {
+    if (!(await coachActif(d, coachId, athleteId))) return [];
+    return [...(await d.labAvis.liste({ coachId, athleteId }))].sort(
+      (a, b) => b.date.localeCompare(a.date) || b.creeLe.localeCompare(a.creeLe) || a.id.localeCompare(b.id),
+    );
+  });
+}
+
 /** Contrat v1 pour un athlète déjà identifié. Les tests passent le stockage et la date. */
 export async function lireLabDe(usagerId: string, options?: OptionsStockage): Promise<LabV1> {
   const aujourdhui = dateDuJour(maintenantDe(options));

@@ -19,14 +19,15 @@ import { alerteOuverte, libelleAlerte } from '@/lib/domain/pilotage';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
 import { formaterKm } from '@/lib/domain/formats';
 import { formaterTemps } from '@/lib/domain/temps';
-import { formaterJour } from '@/lib/domain/validation';
+import { dateDuJour, formaterJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 import { espaceCoachPour } from '@/lib/serveur/coaching';
 import { posteDe } from '@/lib/serveur/pilotage';
-import { selectionPourCoach } from '@/lib/serveur/performance-lab';
+import { AvisLabCoach } from '@/components/performance/AvisLabCoach';
+import { avisLabPourCoach, selectionPourCoach } from '@/lib/serveur/performance-lab';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -59,6 +60,8 @@ export default async function Page({
   const ouvertes = poste.alertes.filter((alerte) => alerteOuverte(alerte.statut));
   const plans = await plansPourCoach(usager.id, id);
   const seancesLab = (await selectionPourCoach(usager.id, suivi.athleteId)) ?? [];
+  const avisLab = await avisLabPourCoach(usager.id, suivi.athleteId);
+  const aujourdhui = dateDuJour(new Date());
 
   return (
     <>
@@ -120,6 +123,17 @@ export default async function Page({
               ))}
             </ul>
           )}
+
+          <AvisLabCoach
+            affectationId={id}
+            aujourdhui={aujourdhui}
+            avis={avisLab.map((avis) => ({
+              id: avis.id,
+              texte: avis.texte,
+              date: avis.date,
+              statut: avis.statut,
+            }))}
+          />
 
           <h2>{t.nouveau}</h2>
           <FormulaireProgramme affectationId={id} />

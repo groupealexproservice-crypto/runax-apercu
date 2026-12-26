@@ -71,6 +71,17 @@ interface TextesEspaceCoach {
     /** Marques « {date} », « {km} » et « {temps} ». */
     ligneSeanceLab: string;
   };
+  avisLab: {
+    titre: string;
+    lead: string;
+    aucun: string;
+    date: string;
+    texte: string;
+    enregistrer: string;
+    publier: string;
+    brouillon: string;
+    publie: string;
+  };
   formulaire: { titre: string; contenu: string; indice: string; enregistrer: string; creer: string };
 }
 
@@ -125,6 +136,17 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       seancesLab: 'Séances partagées pour le laboratoire',
       aucuneSeanceLab: 'Aucune séance partagée pour l’instant.',
       ligneSeanceLab: '{date} · {km} km · {temps}',
+    },
+    avisLab: {
+      titre: 'Avis du laboratoire',
+      lead: 'L’athlète ne voit l’avis qu’après publication. Un brouillon reste entre vous. Ce n’est pas un avis médical.',
+      aucun: 'Aucun avis du laboratoire pour l’instant.',
+      date: 'Date de l’avis',
+      texte: 'Avis',
+      enregistrer: 'Enregistrer le brouillon',
+      publier: 'Publier l’avis',
+      brouillon: 'Brouillon',
+      publie: 'Publié',
     },
     formulaire: {
       titre: 'Titre du programme',
@@ -184,6 +206,17 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       seancesLab: 'Sessions shared for the lab',
       aucuneSeanceLab: 'No shared session yet.',
       ligneSeanceLab: '{date} · {km} km · {temps}',
+    },
+    avisLab: {
+      titre: 'Lab note',
+      lead: 'The athlete sees the note only after it is published. A draft stays with you. This is not medical advice.',
+      aucun: 'No lab note yet.',
+      date: 'Note date',
+      texte: 'Note',
+      enregistrer: 'Save the draft',
+      publier: 'Publish the note',
+      brouillon: 'Draft',
+      publie: 'Published',
     },
     formulaire: {
       titre: 'Program title',

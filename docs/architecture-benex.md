@@ -19,7 +19,7 @@ BENEX ATHLETIC est un seul produit : un compte, une base, huit espaces.
 
 Le nom public est `lib/ecosysteme/marque.ts`. Les variables d’environnement gardent le préfixe `RUNAX_` : ce sont des identifiants techniques, pas le nom affiché.
 
-La cible à dix espaces (Science, Health, Nutrition, Market, Events, Enterprise, autour d’un cœur) ne remplace pas ces huit espaces. L’inventaire et les écarts sont dans `docs/feature-inventory.md`. Les lectures serveur du Performance Lab (`lireLab`, `lireMoteursLab`) sont lues par `/mon-espace/performance`, faute de livraison de l’équipe B.
+La cible à dix espaces (Science, Health, Nutrition, Market, Events, Enterprise, autour d’un cœur) ne remplace pas ces huit espaces. L’inventaire et les écarts sont dans `docs/feature-inventory.md`. `/mon-espace/performance` lit `lireLab()` et `lireMoteursLab()`, et permet de saisir une séance prévue, une course visée, un test non validé et le partage des séances avec le coach.
 
 ## Offre
 
