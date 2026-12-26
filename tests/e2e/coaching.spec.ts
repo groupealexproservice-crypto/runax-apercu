@@ -166,7 +166,9 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     // 4. Le coach ouvre le suivi et rédige un brouillon : l'athlète ne le voit pas encore.
     // Le rôle accordé doit réellement exposer le lien coach sur le tableau de bord.
     await coachSession.page.goto('/mon-espace');
-    await coachSession.page.getByRole('main').getByRole('link', { name: 'Espace coach', exact: true }).click();
+    const lienCoach = coachSession.page.getByRole('main').locator('a.btn[href="/mon-espace/coach"]');
+    await expect(lienCoach).toHaveText('Espace coach');
+    await lienCoach.click();
     await expect(coachSession.page).toHaveURL(/\/mon-espace\/coach$/);
     await coachSession.page.getByRole('link', { name: 'Ouvrir le suivi' }).click();
     await coachSession.page.getByLabel('Titre du programme').fill(titre);

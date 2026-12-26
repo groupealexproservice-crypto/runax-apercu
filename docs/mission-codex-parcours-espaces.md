@@ -27,3 +27,15 @@ Le rattachement suivant a présenté un workspace vide en lecture seule ; les ch
 3. Le refus d'administration exige le statut 404 et le rendu complet ; le pôle A a la propriété du correctif. Si ce cas est rouge, préserver l'assertion et corriger côté A avant de réunir les branches.
 4. La mission 1 est indépendante : maintenir les preuves de données absentes et remplacer les valeurs artificielles par une absence explicite. Si ses textes d'interface sont précisés, mettre les sélecteurs à jour uniquement conformément au nouveau contrat validé, sans relâcher le sens du test. Le hub à zéro est un comptage avéré d'absence de sorties dans un compte neuf, pas un score ni une mesure physiologique inventée.
 5. Les six cas ne prouvent pas une certification de sécurité complète ; les accès directs, l'isolement des données et les permissions restent obligatoires dans la CI complète. Aucun feu vert de fusion, aucune publication, aucun paiement.
+
+## Résultats GitHub CI nº 227 — 27f6b0de
+
+Exécution réelle du workflow sur les deux stockages, avec navigateur Chromium et assertions. Le job qualité a réussi ; ces résultats ne sont pas une validation intégrale.
+
+- [Run GitHub Actions nº 227](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52009413511), JSON : 390 réussis, 5 en échec, 1 instable après reprise, 18 ignorés.
+- PostgreSQL : 406 réussis, 5 en échec, 1 instable après reprise, 2 ignorés.
+- Les mêmes défauts des sélecteurs ressortent dans les deux stockages : deux liens « Espace coach » (bouton du tableau de bord et menu) et deux alertes (message de formulaire et annonceur Next).
+- Le test de connexion mobile est resté sur la page de connexion après la tentative correcte ; bureau a réussi à la reprise. Le test attendait une alerte quelconque, y compris l'annonceur de navigation, avant de remplir à nouveau le formulaire. L'adresse IP n'était pas isolée comme dans les autres fixtures. Ce sont des défauts du test constatés dans son code ; les logs ne permettent pas d'attribuer avec certitude la cause de la connexion à l'un d'eux.
+- Correction : cibler le bouton exact du tableau de bord, le message du formulaire d'intelligence, le message exact « Courriel ou mot de passe incorrect. » du formulaire de connexion, attendre le bouton activé, réserver des adresses réseau fictives par projet et reprise, et joindre le message du formulaire si la connexion correcte échoue encore. Les assertions d'accès, de résultat et d'isolation restent inchangées.
+- [Rapport JSON](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52009413511/artifacts/17935514541) et [rapport PostgreSQL](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52009413511/artifacts/17937381863) incluent traces et contexte d'échec ; conservation annoncée jusqu'au 9 janvier 2027. Les logs des deux jobs ont été lus. Le contenu des archives n'a pas été ouvert dans cette session : leur taille dépasse 32 Mio pour la matérialisation disponible.
+- Les résultats du commit corrigé sont à vérifier dans sa propre CI. Aucun test supprimé, aucun réglage de paiement, aucun changement applicatif.

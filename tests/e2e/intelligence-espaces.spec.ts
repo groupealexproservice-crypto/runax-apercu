@@ -18,7 +18,9 @@ function carte(page: Page, titre: string) {
 async function intelligenceDepuisTableau(page: Page): Promise<void> {
   await page.goto('/mon-espace');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour/);
-  await page.getByRole('main').getByRole('link', { name: 'Intelligence', exact: true }).first().click();
+  const lien = page.getByRole('main').locator('a.btn[href="/mon-espace/intelligence"]');
+  await expect(lien).toHaveText('Intelligence');
+  await lien.click();
   await expect(page).toHaveURL(/\/mon-espace\/intelligence$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Intelligence d’entraînement');
 }
@@ -33,8 +35,12 @@ async function verifierIndisponibles(page: Page): Promise<void> {
 test('une session est nécessaire, puis le tableau de bord ouvre l’intelligence sans inventer de résultat', async ({
   page,
   context,
-}) => {
-  test.setTimeout(90_000);
+}, testInfo) => {
+  testInfo.setTimeout(90_000);
+  // Identité réseau fictive réservée aux parcours, stable pendant les deux tentatives.
+  // Évite de partager la limite par IP avec les autres tests parallèles, sans changer les limites du serveur.
+  const ip = 10 + (testInfo.project.name === 'mobile' ? 20 : 0) + testInfo.retry;
+  await page.setExtraHTTPHeaders({ 'x-forwarded-for': `192.0.2.${ip}` });
   const compte = pseudoDeTest('int-auth');
   const courriel = compte + '@example.test';
   const motDePasse = randomBytes(18).toString('base64url');
@@ -60,12 +66,23 @@ test('une session est nécessaire, puis le tableau de bord ouvre l’intelligenc
   await page.getByLabel('Courriel').fill(courriel);
   await page.getByLabel('Mot de passe').fill('mot-de-passe-errone');
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
+  const erreurConnexion = page.getByRole('main').locator('form').getByRole('alert');
+  await expect(erreurConnexion).toHaveText('Courriel ou mot de passe incorrect.');
   await expect(page).toHaveURL(/\/compte\/connexion/);
+  await expect(page.getByRole('button', { name: 'Se connecter' })).toBeEnabled();
   await page.getByLabel('Courriel').fill(courriel);
   await page.getByLabel('Mot de passe').fill(motDePasse);
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page).toHaveURL(/\/mon-espace\/intelligence$/);
+  try {
+    await expect(page).toHaveURL(/\/mon-espace\/intelligence$/);
+  } catch (erreur) {
+    // En cas d'échec réel, joindre le message du formulaire, pas celui du route-announcer ni les identifiants.
+    await testInfo.attach('connexion-message', {
+      body: (await erreurConnexion.allTextContents()).join('\n'),
+      contentType: 'text/plain',
+    });
+    throw erreur;
+  }
   await intelligenceDepuisTableau(page);
   await verifierIndisponibles(page);
 });
@@ -85,7 +102,8 @@ test('journal, mémoire du coach déterministe et refus d’accès restent propr
     await verifierIndisponibles(a.page);
     // Le formulaire prohibe les questions vides, sans créer de trace.
     await a.page.getByRole('button', { name: 'Demander', exact: true }).click();
-    await expect(a.page.getByRole('alert')).toContainText('La question doit contenir entre 1 et 400 caractères');
+    const erreurCoach = carte(a.page, 'Coach déterministe').getByRole('alert');
+    await expect(erreurCoach).toHaveText('La question doit contenir entre 1 et 400 caractères.');
     await expect(carte(a.page, 'Mémoire du coach')).toContainText('Aucune question enregistrée.');
 
     // Créer une vraie séance privée via le formulaire, pas via un dépôt de données ou une réponse réseau mockée.
