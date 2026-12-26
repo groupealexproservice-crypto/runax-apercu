@@ -27,6 +27,11 @@ const fr = {
     total: 'Total par mois, taxes incluses',
     note: "Montants calculés pour le Québec. Les autres provinces seront précisées avant l'ouverture des paiements.",
   },
+  facture: {
+    titre: 'Facture',
+    /** Marque « {ttc} ». */
+    fermee: 'Aucune facture n’est émise. Le brouillon reste à {ttc} TTC Québec. Rien n’est encaissé.',
+  },
   nonDecide: {
     titre: "Ce qui n'est pas encore décidé",
     liste: [
@@ -79,6 +84,10 @@ const en: TextesAbonnement = {
     tvq: `QST (${formaterTaux(TAUX_TVQ, 'en')}), calculated on the price before taxes`,
     total: 'Total per month, taxes included',
     note: 'Amounts calculated for Québec. Other provinces will be specified before payments open.',
+  },
+  facture: {
+    titre: 'Invoice',
+    fermee: 'No invoice is issued. The draft stays at {ttc} including Québec tax. Nothing is collected.',
   },
   nonDecide: {
     titre: 'Not decided yet',

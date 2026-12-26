@@ -87,6 +87,9 @@ jobs:
             sh -c 'ls -1 /sauvegardes/*.sauvegarde | tail -n 1' | tr -d '\r\n')
           echo "sauvegarde=$fichier"
           test -n "$fichier"
+          docker compose -f infra/preproduction/compose.yml exec -T \
+            -e RUNAX_SAUVEGARDE_CLE="$cle" \
+            app npm run sauvegarde:controler
           docker compose -f infra/preproduction/compose.yml exec -T postgres \
             createdb -U runax runax_preprod_restore
           docker compose -f infra/preproduction/compose.yml exec -T \
@@ -97,6 +100,14 @@ jobs:
             psql -U runax -d runax_preprod_restore -tAc "SELECT max(version) FROM schema_migrations")
           echo "restore_schema_migrations=$version"
           test "$version" = "0027"
+
+      - name: Retour arrière à blanc, sans déploiement
+        run: |
+          docker compose -f infra/preproduction/compose.yml exec -T app \
+            npm run preprod:retour -- --commit "${GITHUB_SHA}"
+          curl --fail --silent --show-error http://127.0.0.1:3101/api/sante | grep -q '"etat":"ok"'
+          code_shopify=$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST http://127.0.0.1:3101/api/shopify/webhook -d '{}')
+          test "$code_shopify" = "404"
 
       - name: Journaux en cas d'échec
         if: failure()
