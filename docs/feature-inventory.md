@@ -1,7 +1,7 @@
 # Inventaire fonctionnel — phase 0
 
-Date : 26 décembre 2026. Branche de travail : `cursor/benex-ecosysteme-p0-p1-20f1`.  
-Base : `feature/challenges-and-recap` (`e89caba`), plus le commit coach `878a49f` de `feature/grok-super-lab-a`.  
+Date : 26 décembre 2026. Branche de travail : `feature/grok-super-lab-a`.  
+Base : `feature/challenges-and-recap` (`e40afc7`), après la fusion de la PR #24.  
 Directive : MASTER ENGINEERING & ECOSYSTEM CONSTRUCTION DIRECTIVE.  
 Les huit espaces déjà décidés restent la carte du produit (`docs/architecture-benex.md`).
 
@@ -11,27 +11,27 @@ Une fonctionnalité n’est `EXISTING — VALIDATED` que si le code existe et qu
 
 ## Dépôt au moment de l’inventaire
 
-| Élément                         | Valeur                                                                                    |
-| ------------------------------- | ----------------------------------------------------------------------------------------- |
-| `main`                          | `f0ab6e4`                                                                                 |
-| `feature/challenges-and-recap`  | `e40afc7` (PR #24 fusionnée par le propriétaire)                                          |
-| `feature/grok-super-lab-a`      | `ded0c00` puis la fusion de `e40afc7`, PR #22 ouverte                                     |
-| `feature/grok-pro-experience-b` | absente                                                                                   |
-| Branches laissées intactes      | Claude, Codex, Cursor, archives, `plateforme-*`                                           |
-| `gh-pages`                      | `8b8e227`, aperçu du 12 décembre 2026, non écrasé                                         |
+| Élément                         | Valeur                                                |
+| ------------------------------- | ----------------------------------------------------- |
+| `main`                          | `f0ab6e4`                                             |
+| `feature/challenges-and-recap`  | `e40afc7` (PR #24 fusionnée par le propriétaire)      |
+| `feature/grok-super-lab-a`      | `ded0c00` puis la fusion de `e40afc7`, PR #22 ouverte |
+| `feature/grok-pro-experience-b` | absente                                               |
+| Branches laissées intactes      | Claude, Codex, Cursor, archives, `plateforme-*`       |
+| `gh-pages`                      | `8b8e227`, aperçu du 12 décembre 2026, non écrasé     |
 
 ## Huit espaces existants
 
-| Espace       | Entrée                                            | Statut                | Écart                                                                                                                |
-| ------------ | ------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Athlète      | `/mon-espace`, `/espaces/athlete`                 | EXISTING — IMPROVE    | Journal, profil, export, suppression. Le tableau de bord lit journal et profil. Page `/mon-espace/intelligence`.     |
-| Entraîneurs  | `/mon-espace/coach`, `/espaces/pro`               | EXISTING — INCOMPLETE | Suivi, programmes, messages, séances Lab partagées. Pas de facturation coach.                                        |
-| Pilotage     | `/administration`, `/espaces/admin`               | EXISTING — INCOMPLETE | Signalements, comptes, journal, valorisation interne. Pas d’administration commerciale complète.                     |
-| Aide au plan | `/entrainement/plans`, `/espaces/ai`              | EXISTING — INCOMPLETE | Plan d’exemple. Coach déterministe de la PR #24, sans modèle externe.                                                |
-| Académie     | `/apprendre`, `/espaces/academy`                  | EXISTING — INCOMPLETE | Cours et méthodes. Catalogue vidéo sans vidéo publiée.                                                               |
-| Communauté   | `/communaute`, `/espaces/communaute`              | EXISTING — VALIDATED  | Fil, clubs, challenges, modération, en aperçu non ouvert.                                                            |
-| Stages       | `/espaces/camps`                                  | EXISTING — INCOMPLETE | Moteur de places, catalogue vide.                                                                                    |
-| Charge       | `/mon-espace/performance`, `/espaces/performance` | EXISTING — IMPROVE    | Charge, monotonie, ACWR, lectures Lab. L’ACWR n’est pas un prédicteur de blessure.                                   |
+| Espace       | Entrée                                            | Statut                | Écart                                                                                                            |
+| ------------ | ------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Athlète      | `/mon-espace`, `/espaces/athlete`                 | EXISTING — IMPROVE    | Journal, profil, export, suppression. Le tableau de bord lit journal et profil. Page `/mon-espace/intelligence`. |
+| Entraîneurs  | `/mon-espace/coach`, `/espaces/pro`               | EXISTING — INCOMPLETE | Suivi, programmes, messages, séances Lab partagées. Pas de facturation coach.                                    |
+| Pilotage     | `/administration`, `/espaces/admin`               | EXISTING — INCOMPLETE | Signalements, comptes, journal, valorisation interne. Pas d’administration commerciale complète.                 |
+| Aide au plan | `/entrainement/plans`, `/espaces/ai`              | EXISTING — INCOMPLETE | Plan d’exemple. Coach déterministe de la PR #24, sans modèle externe.                                            |
+| Académie     | `/apprendre`, `/espaces/academy`                  | EXISTING — INCOMPLETE | Cours et méthodes. Catalogue vidéo sans vidéo publiée.                                                           |
+| Communauté   | `/communaute`, `/espaces/communaute`              | EXISTING — VALIDATED  | Fil, clubs, challenges, modération, en aperçu non ouvert.                                                        |
+| Stages       | `/espaces/camps`                                  | EXISTING — INCOMPLETE | Moteur de places, catalogue vide.                                                                                |
+| Charge       | `/mon-espace/performance`, `/espaces/performance` | EXISTING — IMPROVE    | Charge, monotonie, ACWR, lectures Lab. L’ACWR n’est pas un prédicteur de blessure.                               |
 
 ## Matrice des écarts
 

@@ -47,6 +47,16 @@ Le produit n’a pas de plan de vente. Même publié, un panier à 35 $ serait u
 6. Un webhook Shopify vérifié avant d’ouvrir le coaching après paiement.
 7. `NEXT_PUBLIC_INDEXABLE=false` tant que l’ouverture n’est pas validée.
 
+## Migration progressive, non exécutée
+
+1. Sauvegarde vérifiée de la base et des fichiers, selon `docs/sauvegardes.md`, avant tout changement.
+2. Héberger la plateforme Node sans toucher au DNS.
+3. Vérifier connexion, journal, export et suppression sur l’adresse d’hébergement.
+4. Seulement après décision écrite : faire pointer `runax.ca` vers l’hébergeur, en gardant Shopify pour le paiement.
+5. Retour arrière : rétablir les enregistrements DNS précédents et la sauvegarde. La boutique n’est pas supprimée.
+
+Rien de cette liste n’a été exécuté.
+
 ## Blocage actuel
 
 Ouvrir `https://runax.ca` montre encore la boutique Shopify. La plateforme Next.js n’y est pas servie. Le checkout du plan à 35 $ n’est pas ouvert. Le DNS n’a pas été changé.
