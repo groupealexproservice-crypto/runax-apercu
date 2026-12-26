@@ -693,5 +693,21 @@
     "rateLimited": "Trop de changements en peu de temps. Réessayez dans une heure.",
     "requestLimited": "Trop de demandes sont parties de cette connexion. Réessayez dans une heure.",
     "requestSent": "Votre demande est enregistrée. L’équipe la lira et vous répondra à l’adresse indiquée."
+  },
+  "lab": {
+    "invalidDate": "Indiquez une date au format année-mois-jour.",
+    "invalidTime": "Indiquez un temps, par exemple 45:12 ou 1:23:45.",
+    "invalidDistance": "Indiquez une distance en kilomètres, supérieure à zéro.",
+    "invalidRace": "Choisissez 10 km, le semi-marathon ou le marathon.",
+    "invalidProtocol": "Choisissez un protocole de test.",
+    "emptyNote": "Écrivez l’avis avant de l’enregistrer.",
+    "followUpMissing": "Ce suivi est introuvable ou n’est plus actif.",
+    "plannedSaved": "Séance prévue enregistrée. Elle reste distincte du journal.",
+    "raceSaved": "Objectif de course enregistré. Les passages calculés restent une estimation.",
+    "testSaved": "Test enregistré. Il n’entre dans les lectures qu’après une validation humaine.",
+    "shareSaved": "Séances partagées avec le coach mises à jour.",
+    "noteDrafted": "Avis enregistré en brouillon. L’athlète ne le voit pas encore.",
+    "notePublished": "Avis publié. L’athlète le voit sur sa page Performance.",
+    "testValidated": "Test validé. Il peut maintenant entrer dans les lectures."
   }
 }

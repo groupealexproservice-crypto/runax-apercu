@@ -70,6 +70,28 @@ interface TextesEspaceCoach {
     aucuneSeanceLab: string;
     /** Marques « {date} », « {km} » et « {temps} ». */
     ligneSeanceLab: string;
+    testsLab: string;
+    testsLabLead: string;
+    aucunTestLab: string;
+    /** Marques « {date} », « {protocole} », « {km} » et « {temps} ». */
+    ligneTestLab: string;
+    testEnAttente: string;
+    testValide: string;
+    validerTest: string;
+    courseLab: string;
+    aucuneCourseLab: string;
+    courseLabLead: string;
+  };
+  avisLab: {
+    titre: string;
+    lead: string;
+    aucun: string;
+    date: string;
+    texte: string;
+    enregistrer: string;
+    publier: string;
+    brouillon: string;
+    publie: string;
   };
   formulaire: { titre: string; contenu: string; indice: string; enregistrer: string; creer: string };
 }
@@ -125,6 +147,28 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       seancesLab: 'Séances partagées pour le laboratoire',
       aucuneSeanceLab: 'Aucune séance partagée pour l’instant.',
       ligneSeanceLab: '{date} · {km} km · {temps}',
+      testsLab: 'Tests saisis par l’athlète',
+      testsLabLead:
+        'Un test n’entre dans les lectures qu’après votre validation. Ce n’est pas un avis médical, et l’athlète ne peut pas se valider lui-même.',
+      aucunTestLab: 'Aucun test saisi pour l’instant.',
+      ligneTestLab: '{date} · {protocole} · {km} km · {temps}',
+      testEnAttente: 'En attente de validation',
+      testValide: 'Validé',
+      validerTest: 'Valider ce test',
+      courseLab: 'Course visée par l’athlète',
+      aucuneCourseLab: 'Aucune course visée enregistrée.',
+      courseLabLead: 'Les passages affichés sont une estimation à allure constante, pas un chrono promis.',
+    },
+    avisLab: {
+      titre: 'Avis du laboratoire',
+      lead: 'L’athlète ne voit l’avis qu’après publication. Un brouillon reste entre vous. Ce n’est pas un avis médical.',
+      aucun: 'Aucun avis du laboratoire pour l’instant.',
+      date: 'Date de l’avis',
+      texte: 'Avis',
+      enregistrer: 'Enregistrer le brouillon',
+      publier: 'Publier l’avis',
+      brouillon: 'Brouillon',
+      publie: 'Publié',
     },
     formulaire: {
       titre: 'Titre du programme',
@@ -184,6 +228,28 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       seancesLab: 'Sessions shared for the lab',
       aucuneSeanceLab: 'No shared session yet.',
       ligneSeanceLab: '{date} · {km} km · {temps}',
+      testsLab: 'Tests entered by the athlete',
+      testsLabLead:
+        'A test enters the readings only after you validate it. This is not medical advice, and the athlete cannot validate their own test.',
+      aucunTestLab: 'No test entered yet.',
+      ligneTestLab: '{date} · {protocole} · {km} km · {temps}',
+      testEnAttente: 'Waiting for validation',
+      testValide: 'Validated',
+      validerTest: 'Validate this test',
+      courseLab: 'Race targeted by the athlete',
+      aucuneCourseLab: 'No target race saved.',
+      courseLabLead: 'The splits shown are a constant-pace estimate, not a promised time.',
+    },
+    avisLab: {
+      titre: 'Lab note',
+      lead: 'The athlete sees the note only after it is published. A draft stays with you. This is not medical advice.',
+      aucun: 'No lab note yet.',
+      date: 'Note date',
+      texte: 'Note',
+      enregistrer: 'Save the draft',
+      publier: 'Publish the note',
+      brouillon: 'Draft',
+      publie: 'Published',
     },
     formulaire: {
       titre: 'Program title',

@@ -1849,6 +1849,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace/confidentialite', hrefLang: null, courant: null, texte: 'Privacy' },
       { href: '/en/mon-espace/moderation', hrefLang: null, courant: null, texte: 'Moderation' },
       { href: '/en/mon-espace/securite', hrefLang: null, courant: null, texte: 'Security' },
+      { href: '/en/mon-espace/partenaire', hrefLang: null, courant: null, texte: 'Partner area' },
     ]);
     // Depuis #141, toutes les pages du menu sont traduites : aucune ne porte la marque « FR ».
     expect(anglais.match(/class="lien-langue"/g)).toBeNull();
@@ -1916,6 +1917,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       ['/mon-espace/confidentialite', null, 'Confidentialité'],
       ['/mon-espace/moderation', null, 'Modération'],
       ['/mon-espace/securite', null, 'Sécurité'],
+      ['/mon-espace/partenaire', null, 'Espace partenaire'],
     ]);
     // Sur un petit écran, la liste de bas de page mène aux mêmes pages que le volet.
     const basDePage = liensDe(rendu('fr', '/mon-espace/profil', createElement(AutresPagesEspace)));
@@ -2663,7 +2665,19 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
 
   it('les pages refaites dans les deux langues (#141) ont la même forme et les mêmes marques, sans reste de français', () => {
     for (const [textes, communs] of [
-      [textesPerformance, ['metaTitre', 'kicker', 'fil', 'colonnes.distance']],
+      [
+        textesPerformance,
+        [
+          'metaTitre',
+          'kicker',
+          'fil',
+          'colonnes.distance',
+          'atelier.date',
+          'atelier.distance',
+          'atelier.protocoles.marathon',
+          'atelier.distancesCourse.marathon',
+        ],
+      ],
       [
         textesMessagesCoach,
         [
@@ -3000,6 +3014,16 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
         'Séances partagées pour le laboratoire',
         'Aucune séance partagée pour l’instant.',
         '{date} · {km} km · {temps}',
+        'Tests saisis par l’athlète',
+        'Un test n’entre dans les lectures qu’après votre validation. Ce n’est pas un avis médical, et l’athlète ne peut pas se valider lui-même.',
+        'Aucun test saisi pour l’instant.',
+        '{date} · {protocole} · {km} km · {temps}',
+        'En attente de validation',
+        'Validé',
+        'Valider ce test',
+        'Course visée par l’athlète',
+        'Aucune course visée enregistrée.',
+        'Les passages affichés sont une estimation à allure constante, pas un chrono promis.',
       ]),
     );
     expect(Object.values(formulaire)).toEqual(

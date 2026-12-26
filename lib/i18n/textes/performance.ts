@@ -133,6 +133,58 @@ interface TextesPerformance {
     'acwr-journal': string;
     'passages-allure-constante': string;
   };
+  atelier: {
+    titre: string;
+    lead: string;
+    prevuTitre: string;
+    date: string;
+    duree: string;
+    km: string;
+    kmTest: string;
+    kmIndice: string;
+    enregistrerPrevu: string;
+    aucunPrevu: string;
+    /** Marques « {date} », « {temps} » et « {km} ». */
+    lignePrevu: string;
+    lignePrevuSansKm: string;
+    courseTitre: string;
+    distance: string;
+    objectif: string;
+    resultat: string;
+    enregistrerCourse: string;
+    aucuneCourse: string;
+    /** Marques « {date} », « {km} ». */
+    ligneCourse: string;
+    /** Marque « {temps} ». */
+    courseObjectif: string;
+    courseResultat: string;
+    passagesTitre: string;
+    passagesLead: string;
+    passagesKm: string;
+    passagesTemps: string;
+    sansPassages: string;
+    /** Marque « {delta} ». */
+    resultatPlusLent: string;
+    resultatPlusRapide: string;
+    resultatEgal: string;
+    testTitre: string;
+    protocole: string;
+    dureeTest: string;
+    contexte: string;
+    enregistrerTest: string;
+    aucunTest: string;
+    testNonValide: string;
+    testValide: string;
+    /** Marques « {date} », « {protocole} », « {km} » et « {temps} ». */
+    ligneTest: string;
+    protocoles: { '10km': string; semi: string; marathon: string; cooper: string; autre: string };
+    partageTitre: string;
+    partageLead: string;
+    aucunPartage: string;
+    sansCoach: string;
+    enregistrerPartage: string;
+    distancesCourse: { dix: string; semi: string; marathon: string };
+  };
 }
 
 export const textesPerformance = textesParLangue<TextesPerformance>({
@@ -272,6 +324,61 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       'acwr-journal': 'Rapport de charge : comparaison, pas un prédicteur de blessure.',
       'passages-allure-constante': 'Passages à allure constante : estimation, pas une mesure.',
     },
+    atelier: {
+      titre: 'Saisir le laboratoire',
+      lead: 'Ces saisies restent les vôtres. Une estimation n’est pas un chrono promis. Un test n’entre dans les lectures qu’après une validation humaine.',
+      prevuTitre: 'Séance prévue',
+      date: 'Date',
+      duree: 'Durée prévue',
+      km: 'Distance prévue (km)',
+      kmTest: 'Distance du test (km)',
+      kmIndice: 'Facultatif. Laissez vide si la distance n’est pas encore fixée.',
+      enregistrerPrevu: 'Enregistrer la séance prévue',
+      aucunPrevu: 'Aucune séance prévue enregistrée.',
+      lignePrevu: '{date} · prévu {temps} · {km} km',
+      lignePrevuSansKm: '{date} · prévu {temps}',
+      courseTitre: 'Course visée',
+      distance: 'Distance',
+      objectif: 'Objectif de temps',
+      resultat: 'Résultat saisi',
+      enregistrerCourse: 'Enregistrer la course visée',
+      aucuneCourse: 'Aucune course visée enregistrée.',
+      ligneCourse: '{date} · {km} km',
+      courseObjectif: 'Objectif : {temps}',
+      courseResultat: 'Résultat saisi : {temps}',
+      passagesTitre: 'Passages estimés',
+      passagesLead: 'Passages à allure constante pour l’objectif. Ce sont des estimations, pas un chrono promis.',
+      passagesKm: 'Kilomètre',
+      passagesTemps: 'Temps cumulé',
+      sansPassages: 'Ajoutez un objectif de temps pour voir les passages estimés.',
+      resultatPlusLent: 'Le résultat saisi est {delta} plus lent que l’objectif.',
+      resultatPlusRapide: 'Le résultat saisi est {delta} plus rapide que l’objectif.',
+      resultatEgal: 'Le résultat saisi est égal à l’objectif.',
+      testTitre: 'Résultat de test',
+      protocole: 'Protocole',
+      dureeTest: 'Durée du test',
+      contexte: 'Contexte',
+      enregistrerTest: 'Enregistrer le test',
+      aucunTest: 'Aucun test enregistré.',
+      testNonValide:
+        'En attente de validation humaine : ce test n’entre pas dans les lectures. Un coach d’un suivi actif peut le valider.',
+      testValide: 'Validé par une personne.',
+      ligneTest: '{date} · {protocole} · {km} km · {temps}',
+      protocoles: {
+        '10km': '10 km',
+        semi: 'Semi-marathon',
+        marathon: 'Marathon',
+        cooper: 'Test de Cooper',
+        autre: 'Autre protocole',
+      },
+      partageTitre: 'Séances partagées avec le coach',
+      partageLead:
+        'Cochez les sorties que votre coach peut lire dans le laboratoire. Une sortie Strava n’est jamais montrée au coach.',
+      aucunPartage: 'Aucune sortie à partager pour l’instant.',
+      sansCoach: 'Le partage s’ouvre lorsqu’un suivi avec un coach est actif.',
+      enregistrerPartage: 'Enregistrer le partage',
+      distancesCourse: { dix: '10 km', semi: 'Semi-marathon', marathon: 'Marathon' },
+    },
   },
   en: {
     metaTitre: 'Performance',
@@ -405,6 +512,60 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       'monotonie-foster': 'Monotony: how even the loads are over 7 days.',
       'acwr-journal': 'Load ratio: a comparison, not an injury predictor.',
       'passages-allure-constante': 'Constant-pace splits: an estimate, not a measurement.',
+    },
+    atelier: {
+      titre: 'Enter lab data',
+      lead: 'These entries stay yours. An estimate is not a promised time. A test enters the readings only after a person validates it.',
+      prevuTitre: 'Planned session',
+      date: 'Date',
+      duree: 'Planned duration',
+      km: 'Planned distance (km)',
+      kmTest: 'Test distance (km)',
+      kmIndice: 'Optional. Leave empty if the distance is not set yet.',
+      enregistrerPrevu: 'Save the planned session',
+      aucunPrevu: 'No planned session saved.',
+      lignePrevu: '{date} · planned {temps} · {km} km',
+      lignePrevuSansKm: '{date} · planned {temps}',
+      courseTitre: 'Target race',
+      distance: 'Distance',
+      objectif: 'Goal time',
+      resultat: 'Logged result',
+      enregistrerCourse: 'Save the target race',
+      aucuneCourse: 'No target race saved.',
+      ligneCourse: '{date} · {km} km',
+      courseObjectif: 'Goal: {temps}',
+      courseResultat: 'Logged result: {temps}',
+      passagesTitre: 'Estimated splits',
+      passagesLead: 'Constant-pace splits for the goal. These are estimates, not a promised time.',
+      passagesKm: 'Kilometre',
+      passagesTemps: 'Cumulative time',
+      sansPassages: 'Add a goal time to see estimated splits.',
+      resultatPlusLent: 'The logged result is {delta} slower than the goal.',
+      resultatPlusRapide: 'The logged result is {delta} faster than the goal.',
+      resultatEgal: 'The logged result matches the goal.',
+      testTitre: 'Test result',
+      protocole: 'Protocol',
+      dureeTest: 'Test duration',
+      contexte: 'Context',
+      enregistrerTest: 'Save the test',
+      aucunTest: 'No test saved.',
+      testNonValide:
+        'Waiting for a person to validate it: this test does not enter the readings. A coach on an active follow-up can validate it.',
+      testValide: 'Validated by a person.',
+      ligneTest: '{date} · {protocole} · {km} km · {temps}',
+      protocoles: {
+        '10km': '10 km',
+        semi: 'Half marathon',
+        marathon: 'Marathon',
+        cooper: 'Cooper test',
+        autre: 'Other protocol',
+      },
+      partageTitre: 'Sessions shared with the coach',
+      partageLead: 'Tick the runs your coach may read in the lab. A Strava run is never shown to the coach.',
+      aucunPartage: 'No run to share yet.',
+      sansCoach: 'Sharing opens when coaching with a coach is active.',
+      enregistrerPartage: 'Save sharing',
+      distancesCourse: { dix: '10 km', semi: 'Half marathon', marathon: 'Marathon' },
     },
   },
 });

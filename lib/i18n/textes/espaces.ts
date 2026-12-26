@@ -38,6 +38,27 @@ interface TextesEspaces {
     performance: string;
     plans: string;
     coach: string;
+    partenaire: string;
+    reseau: string;
+  };
+  application: { titre: string; texte: string };
+  pro: {
+    lead: string;
+    coachTitre: string;
+    coachTexte: string;
+    ouvrirCoach: string;
+    pasCoach: string;
+    voirCoachingAthlete: string;
+    connexion: string;
+    partenaireTitre: string;
+    partenaireTexte: string;
+    ouvrirPartenaire: string;
+    voirPartenaire: string;
+    pagePartenaires: string;
+    reseauTitre: string;
+    reseauTexte: string;
+    ouvrirReseau: string;
+    limites: string;
   };
 }
 
@@ -81,6 +102,33 @@ const fr: TextesEspaces = {
     performance: 'Charge et laboratoire',
     plans: 'Plans enregistrés',
     coach: 'Espace coach',
+    partenaire: 'Espace partenaire',
+    reseau: 'Réseau de professionnels',
+  },
+  application: {
+    titre: 'Application',
+    texte:
+      'La plateforme s’installe depuis le navigateur. Aucune application n’est publiée dans l’App Store ni dans Google Play.',
+  },
+  pro: {
+    lead: 'Un coach suit seulement les athlètes qui ont accepté. Un partenaire lit des totaux, jamais un nom. Aucune facturation coach n’est ouverte.',
+    coachTitre: 'Espace coach',
+    coachTexte:
+      'Liste des athlètes, programmes, messages, séances partagées et avis du laboratoire. Le rôle coach est accordé par l’équipe.',
+    ouvrirCoach: 'Ouvrir l’espace coach',
+    pasCoach: 'Ce compte n’a pas le rôle coach.',
+    voirCoachingAthlete: 'Voir mon coaching',
+    connexion: 'Se connecter',
+    partenaireTitre: 'Espace partenaire',
+    partenaireTexte:
+      'L’équipe ouvre cet accès après un accord signé. Aucun partenaire réel n’est ouvert dans cet aperçu.',
+    ouvrirPartenaire: 'Ouvrir l’espace partenaire',
+    voirPartenaire: 'Voir l’espace partenaire',
+    pagePartenaires: 'Voir comment devenir partenaire',
+    reseauTitre: 'Réseau de professionnels',
+    reseauTexte: 'L’annuaire est vide : aucun professionnel n’y est inscrit.',
+    ouvrirReseau: 'Ouvrir le réseau',
+    limites: 'Le paiement du coaching humain reste fermé. Aucun montant n’est encaissé.',
   },
 };
 
@@ -124,6 +172,30 @@ const en: TextesEspaces = {
     performance: 'Load and lab',
     plans: 'Saved plans',
     coach: 'Coach area',
+    partenaire: 'Partner area',
+    reseau: 'Professional network',
+  },
+  application: {
+    titre: 'App',
+    texte: 'The platform installs from the browser. No app is published in the App Store or Google Play.',
+  },
+  pro: {
+    lead: 'A coach follows only athletes who accepted. A partner reads totals, never a name. Coach billing is not open.',
+    coachTitre: 'Coach area',
+    coachTexte: 'Athlete list, programs, messages, shared sessions and lab notes. The team grants the coach role.',
+    ouvrirCoach: 'Open the coach area',
+    pasCoach: 'This account does not have the coach role.',
+    voirCoachingAthlete: 'See my coaching',
+    connexion: 'Sign in',
+    partenaireTitre: 'Partner area',
+    partenaireTexte: 'The team opens this access after a signed agreement. No real partner is open in this preview.',
+    ouvrirPartenaire: 'Open the partner area',
+    voirPartenaire: 'See the partner area',
+    pagePartenaires: 'See how to become a partner',
+    reseauTitre: 'Professional network',
+    reseauTexte: 'The directory is empty: no professional is listed.',
+    ouvrirReseau: 'Open the network',
+    limites: 'Payment for human coaching stays closed. No amount is charged.',
   },
 };
 

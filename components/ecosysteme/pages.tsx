@@ -204,7 +204,17 @@ export async function PageHub() {
               <li>
                 <Lien href="/mon-espace/coach">{t.parcours.coach}</Lien>
               </li>
+              <li>
+                <Lien href="/mon-espace/partenaire">{t.parcours.partenaire}</Lien>
+              </li>
+              <li>
+                <Lien href="/reseau-professionnels">{t.parcours.reseau}</Lien>
+              </li>
             </ul>
+          </section>
+          <section aria-labelledby="application-titre">
+            <h2 id="application-titre">{t.application.titre}</h2>
+            <p>{t.application.texte}</p>
           </section>
           <ul className="grid grid--4 espaces">
             {ESPACES.map((espace) => {

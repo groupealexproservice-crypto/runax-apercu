@@ -111,6 +111,47 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
   });
 }
 
+export interface AtelierLab {
+  prevus: LabPrevuStocke[];
+  course: LabCourseStockee | null;
+  tests: LabTestStocke[];
+  selection: string[];
+}
+
+/** Ce que l’athlète a saisi dans le laboratoire, hors contrat LabV1. */
+export async function atelierLabDe(usagerId: string, options?: OptionsStockage): Promise<AtelierLab> {
+  return stockageDe(options).lire(async (d) => {
+    const usager = await d.usagers.parId(usagerId);
+    if (!usager) throw new ErreurMetier(REFUS);
+    const prevus = [...(await d.labPrevus.liste({ usagerId }))].sort(
+      (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id),
+    );
+    const tests = [...(await d.labTests.liste({ usagerId }))].sort(
+      (a, b) => b.date.localeCompare(a.date) || b.saisiLe.localeCompare(a.saisiLe) || a.id.localeCompare(b.id),
+    );
+    return {
+      prevus,
+      course: await d.labCourses.trouver({ usagerId }),
+      tests,
+      selection: (await d.labSelection.liste({ usagerId })).map((ligne) => ligne.sortieId),
+    };
+  });
+}
+
+/** Avis du coach pour un suivi actif, brouillons compris. Un autre compte ne lit rien. */
+export async function avisLabPourCoach(
+  coachId: string,
+  athleteId: string,
+  options?: OptionsStockage,
+): Promise<LabAvisStocke[]> {
+  return stockageDe(options).lire(async (d) => {
+    if (!(await coachActif(d, coachId, athleteId))) return [];
+    return [...(await d.labAvis.liste({ coachId, athleteId }))].sort(
+      (a, b) => b.date.localeCompare(a.date) || b.creeLe.localeCompare(a.creeLe) || a.id.localeCompare(b.id),
+    );
+  });
+}
+
 /** Contrat v1 pour un athlète déjà identifié. Les tests passent le stockage et la date. */
 export async function lireLabDe(usagerId: string, options?: OptionsStockage): Promise<LabV1> {
   const aujourdhui = dateDuJour(maintenantDe(options));
@@ -242,6 +283,53 @@ export async function enregistrerTestLab(
   };
   await stockageDe(options).transaction((d) => d.labTests.inserer(ligne));
   return ligne;
+}
+
+/** Course visée de l’athlète, lisible par le coach d’un suivi actif. */
+export async function coursePourCoach(
+  coachId: string,
+  athleteId: string,
+  options?: OptionsStockage,
+): Promise<LabCourseStockee | null> {
+  return stockageDe(options).lire(async (d) => {
+    if (!(await coachActif(d, coachId, athleteId))) return null;
+    return (await d.labCourses.trouver({ usagerId: athleteId })) ?? null;
+  });
+}
+
+/** Tests saisis par l’athlète, visibles du coach d’un suivi actif. */
+export async function testsPourCoach(
+  coachId: string,
+  athleteId: string,
+  options?: OptionsStockage,
+): Promise<LabTestStocke[]> {
+  return stockageDe(options).lire(async (d) => {
+    if (!(await coachActif(d, coachId, athleteId))) return [];
+    return [...(await d.labTests.liste({ usagerId: athleteId }))].sort(
+      (a, b) => b.date.localeCompare(a.date) || b.saisiLe.localeCompare(a.saisiLe) || a.id.localeCompare(b.id),
+    );
+  });
+}
+
+/**
+ * Validation humaine d’un test. Seul le coach d’un suivi actif peut le faire.
+ * Un test déjà validé reste validé. L’athlète ne se valide pas lui-même.
+ */
+export async function validerTestLab(
+  coachId: string,
+  athleteId: string,
+  testId: string,
+  options?: OptionsStockage,
+): Promise<LabTestStocke> {
+  if (coachId === athleteId) throw new ErreurMetier(REFUS);
+  return stockageDe(options).transaction(async (d) => {
+    if (!(await coachActif(d, coachId, athleteId))) throw new ErreurMetier(REFUS);
+    const test = await d.labTests.trouver({ id: testId }, { verrouiller: true });
+    if (!test || test.usagerId !== athleteId) throw new ErreurMetier(REFUS);
+    if (test.valideHumain) return test;
+    await d.labTests.modifier({ id: testId }, { valideHumain: true });
+    return { ...test, valideHumain: true };
+  });
 }
 
 export async function definirSelectionLab(
