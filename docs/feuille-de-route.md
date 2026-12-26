@@ -1,6 +1,6 @@
 # Feuille de route
 
-Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avant l'ouverture au public et ce qui est prévu. Rien n'est accessible au public aujourd'hui. La liste ordonnée de ce qu'il faut décider, acheter, configurer et vérifier pour ouvrir est dans `docs/mise-en-ligne.md`.
+Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avant l'ouverture au public et ce qui est prévu. Rien n'est accessible au public aujourd'hui. La liste ordonnée de ce qu'il faut décider, acheter, configurer et vérifier pour ouvrir est dans `docs/mise-en-ligne.md`. La carte des modules demandés le 26 décembre 2026, leur avancement mesuré et l'ordre des travaux sont dans `docs/cartographie-benex.md`.
 
 ## Fait en aperçu (non ouvert au public)
 
