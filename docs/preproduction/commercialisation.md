@@ -18,6 +18,8 @@ Le checkout (`lib/domain/checkout-shopify.ts`) n’ouvre le panier que si le dra
 
 ## Clients et facturation
 
+Le brouillon de facture est décrit dans `docs/preproduction/facturation.md`. Il reste `non-emise`.
+
 - Page d’abonnement : prix affiché, paiement fermé
 - Administration `/administration/abonnements` : pseudo, statut, offre, canaux fermés ; aucun numéro de carte
 - Portail Stripe : branché dans le code, injoignable tant que le paiement est coupé

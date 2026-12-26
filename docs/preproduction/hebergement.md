@@ -3,10 +3,11 @@
 ## Ce qui est reproductible dans le dépôt
 
 - Image Node 22 : `infra/preproduction/Dockerfile`
-- Compose local : application + PostgreSQL 16, ports et volumes séparés de la production
+- Compose local : PostgreSQL 16, service `migrate`, puis application ; ports et volumes séparés de la production
+- Contrôle GitHub : `.github/workflows/preproduction-compose.yml` construit et démarre `infra/preproduction/compose.yml`. Le succès d’une autre pile ne vaut pas preuve pour celle-ci.
 - Variables : `infra/preproduction/env.example` (noms seulement)
 - Contrôle : `npm run preprod:verifier`
-- Santé : `/api/sante` (déjà construit)
+- Santé : `/api/sante`, plus `npm run preprod:sante -- --url http://localhost:3101` (`docs/preproduction/sante.md`)
 
 La préproduction refuse de démarrer si `RUNAX_ENVIRONNEMENT=essai` ou `RUNAX_PREPRODUCTION=true` et que l’indexation, Stripe, Shopify ou `runax.ca` sont demandés (`lib/domain/preproduction.ts`).
 
@@ -46,6 +47,6 @@ Si le schéma n’a pas changé, redéployer l’ancien commit suffit. Une migra
 
 - Aucun site Hostinger de préproduction n’a pu être listé : l’appel de lecture Hostinger a expiré.
 - Aucun VPS, aucune base hébergée, aucun stockage externe des copies.
-- Docker n’est pas installé sur la machine de ce lot : l’image n’a pas été construite ici.
+- Docker n’est pas installé sur la machine de ce lot : l’image et le healthcheck compose n’ont pas été exécutés ici. Le job GitHub de cette pile est la preuve attendue, une fois terminé.
 - Sauvegarde et restauration fichier rejouées le 26 décembre 2026 sur un dossier jetable : copie chiffrée, restauration vérifiée, refus si `RUNAX_ENVIRONNEMENT=production`.
 - `https://benex-athletic-production.up.railway.app/fr` répond encore l’ancien aperçu du 18 décembre 2026. Ce n’est pas cette plateforme. Railway n’est pas authentifié dans cet environnement.

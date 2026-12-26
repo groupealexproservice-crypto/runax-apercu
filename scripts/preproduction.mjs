@@ -49,10 +49,15 @@ function fichiersAttendus() {
     'infra/preproduction/Dockerfile',
     'infra/preproduction/compose.yml',
     'infra/preproduction/env.example',
+    '.github/workflows/preproduction-compose.yml',
     'docs/preproduction/README.md',
     'docs/preproduction/hebergement.md',
     'docs/preproduction/commercialisation.md',
     'docs/preproduction/registre-decisions.md',
+    'docs/preproduction/sante.md',
+    'docs/preproduction/integrations.md',
+    'docs/preproduction/facturation.md',
+    'docs/preproduction/surveillance.md',
     'docs/sauvegardes.md',
   ];
 }
@@ -73,6 +78,19 @@ function verifier() {
   }
   const compose = readFileSync(join(racine, 'infra/preproduction/compose.yml'), 'utf8');
   if (compose.includes('runax.ca')) erreurs.push('compose.yml ne doit pas citer runax.ca.');
+  if (!compose.includes('migrate:')) erreurs.push('compose.yml doit déclarer le service migrate.');
+  for (const drapeauFerme of [
+    "STRIPE_PAYMENTS_ENABLED: 'false'",
+    "SHOPIFY_CHECKOUT_ENABLED: 'false'",
+    "SHOPIFY_PRODUIT_PUBLIE: 'false'",
+    "SHOPIFY_PLAN_MENSUEL_VERIFIE: 'false'",
+  ]) {
+    if (!compose.includes(drapeauFerme)) erreurs.push(`compose.yml doit garder ${drapeauFerme}.`);
+  }
+  const workflow = readFileSync(join(racine, '.github/workflows/preproduction-compose.yml'), 'utf8');
+  if (!workflow.includes('infra/preproduction/compose.yml')) {
+    erreurs.push('Le workflow de préproduction doit viser infra/preproduction/compose.yml.');
+  }
   if (erreurs.length > 0) {
     for (const erreur of erreurs) console.error(erreur);
     process.exit(1);
@@ -129,7 +147,25 @@ if (commande === 'verifier') verifier();
 else if (commande === 'sauvegarder') sauvegarder();
 else if (commande === 'restaurer') restaurer();
 else if (commande === 'retour') retour();
-else {
-  console.error('Usage : node scripts/preproduction.mjs verifier|sauvegarder|restaurer|retour');
+else if (commande === 'surveillance') {
+  const erreurs = refuseProduction();
+  if (erreurs.length > 0) {
+    for (const erreur of erreurs) console.error(erreur);
+    process.exit(1);
+  }
+  console.log('Surveillance de préproduction, sans planification réelle :');
+  console.log('- santé : npm run preprod:sante -- --url <origine de préproduction> (toutes les 5 minutes)');
+  console.log('- sauvegardes : npm run sauvegarde:controler -- --alerter (toutes les heures)');
+  console.log('- copie : npm run preprod:sauvegarder (chaque jour)');
+  console.log('Aucune tâche cron n’est installée. runax.ca n’est pas visé.');
+} else if (commande === 'sante') {
+  const resultat = spawnSync('npm', ['run', 'preprod:sante', '--', ...process.argv.slice(3)], {
+    cwd: racine,
+    stdio: 'inherit',
+    env: process.env,
+  });
+  process.exit(resultat.status ?? 1);
+} else {
+  console.error('Usage : node scripts/preproduction.mjs verifier|sauvegarder|restaurer|retour|sante|surveillance');
   process.exit(1);
 }

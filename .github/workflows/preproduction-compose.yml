@@ -1,0 +1,75 @@
+# Contrôle non destructif de la pile infra/preproduction/compose.yml.
+# Ce job ne déploie rien, n’ouvre aucun paiement et ne vise pas runax.ca.
+# Le succès d’une autre pile Docker ne vaut pas preuve pour celle-ci.
+name: Préproduction · pile compose
+
+on:
+  pull_request:
+  push:
+    branches:
+      - 'cursor/**'
+      - 'feature/**'
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  docker-preprod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construction de la pile de préproduction
+        run: docker compose -f infra/preproduction/compose.yml build
+
+      - name: Démarrage de la pile jetable
+        run: docker compose -f infra/preproduction/compose.yml up -d --wait
+
+      - name: Migrations appliquées
+        run: |
+          docker compose -f infra/preproduction/compose.yml ps -a
+          docker compose -f infra/preproduction/compose.yml logs migrate --no-color
+          version=$(docker compose -f infra/preproduction/compose.yml exec -T postgres \
+            psql -U runax -d runax_preprod -tAc "SELECT max(version) FROM schema_migrations")
+          echo "schema_migrations=$version"
+          test "$version" = "0027"
+
+      - name: Healthcheck et santé applicative
+        run: |
+          sante=$(docker compose -f infra/preproduction/compose.yml ps --format json app)
+          echo "$sante"
+          docker compose -f infra/preproduction/compose.yml exec -T app \
+            node -e "fetch('http://127.0.0.1:3000/api/sante').then(async (r)=>{const t=await r.text(); if(!r.ok||!t.includes('\"etat\":\"ok\"')) process.exit(1); console.log(t);}).catch(()=>process.exit(1))"
+          curl --fail --silent --show-error -D /tmp/sante.hdr http://127.0.0.1:3101/api/sante | tee /tmp/sante.json
+          grep -q '"etat":"ok"' /tmp/sante.json
+          grep -qi 'noindex' /tmp/sante.hdr
+          if grep -Eiq 'postgres://|password|secret|RUNAX_DATABASE' /tmp/sante.json; then
+            echo 'La route de santé a exposé un détail interdit.'
+            exit 1
+          fi
+          etat=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose -f infra/preproduction/compose.yml ps -q app)")
+          echo "healthcheck=$etat"
+          test "$etat" = "healthy"
+
+      - name: Paiements fermés
+        run: |
+          for nom in STRIPE_PAYMENTS_ENABLED SHOPIFY_CHECKOUT_ENABLED SHOPIFY_PRODUIT_PUBLIE SHOPIFY_PLAN_MENSUEL_VERIFIE; do
+            valeur=$(docker compose -f infra/preproduction/compose.yml exec -T app printenv "$nom")
+            echo "$nom=$valeur"
+            test "$valeur" = "false"
+          done
+          code_stripe=$(curl --silent --output /tmp/stripe-wh.txt --write-out '%{http_code}' -X POST http://127.0.0.1:3101/api/stripe/webhook -d '{}')
+          code_shopify=$(curl --silent --output /tmp/shopify-wh.txt --write-out '%{http_code}' -X POST http://127.0.0.1:3101/api/shopify/webhook -d '{}')
+          echo "stripe_webhook=$code_stripe shopify_webhook=$code_shopify"
+          test "$code_stripe" = "404"
+          test "$code_shopify" = "404"
+
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose -f infra/preproduction/compose.yml logs --no-color
+
+      - name: Arrêt de la pile jetable
+        if: always()
+        run: docker compose -f infra/preproduction/compose.yml down -v
