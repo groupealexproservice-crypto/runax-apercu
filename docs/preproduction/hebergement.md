@@ -2,7 +2,7 @@
 
 ## Ce qui est reproductible dans le dépôt
 
-- Image Node 22 : `infra/preproduction/Dockerfile`
+- Image Node 22 : `infra/preproduction/Dockerfile`, avec `postgresql-client-16` pour `pg_dump` et `pg_restore`
 - Compose local : PostgreSQL 16, service `migrate`, puis application ; ports et volumes séparés de la production
 - Contrôle GitHub : `.github/workflows/preproduction-compose.yml` construit et démarre `infra/preproduction/compose.yml`. Le succès d’une autre pile ne vaut pas preuve pour celle-ci.
 - Variables : `infra/preproduction/env.example` (noms seulement)
@@ -22,6 +22,8 @@ npm run sauvegarde:lister
 ```
 
 `preprod:sauvegarder` refuse la production, un paiement ouvert et `runax.ca`, puis appelle `sauvegarde:creer`.
+
+Le job GitHub de la pile compose crée une clé jetable hors dépôt, sauvegarde la base de préproduction, puis restaure vers `runax_preprod_restore`. Cette base n’est pas la base en service.
 
 Aucune tâche n’est planifiée chez un hébergeur : aucun hébergeur de préproduction n’a été ouvert.
 

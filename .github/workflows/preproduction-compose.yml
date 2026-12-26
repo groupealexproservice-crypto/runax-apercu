@@ -77,6 +77,27 @@ jobs:
           npx playwright install --with-deps chromium
           RUNAX_PREPROD_URL=http://127.0.0.1:3101 npx playwright test -c playwright.preprod.config.ts
 
+      - name: Sauvegarde et restauration vers une base vierge
+        run: |
+          cle=$(openssl rand -base64 32)
+          docker compose -f infra/preproduction/compose.yml exec -T \
+            -e RUNAX_SAUVEGARDE_CLE="$cle" \
+            app npm run preprod:sauvegarder
+          fichier=$(docker compose -f infra/preproduction/compose.yml exec -T app \
+            sh -c 'ls -1 /sauvegardes/*.sauvegarde | tail -n 1' | tr -d '\r\n')
+          echo "sauvegarde=$fichier"
+          test -n "$fichier"
+          docker compose -f infra/preproduction/compose.yml exec -T postgres \
+            createdb -U runax runax_preprod_restore
+          docker compose -f infra/preproduction/compose.yml exec -T \
+            -e RUNAX_SAUVEGARDE_CLE="$cle" \
+            -e RUNAX_RESTAURATION_DATABASE_URL="postgresql://runax:${RUNAX_PREPROD_PG_PASSWORD:-preprod-local-seulement}@postgres:5432/runax_preprod_restore" \
+            app npm run preprod:restaurer -- --fichier "$fichier" --base runax_preprod_restore
+          version=$(docker compose -f infra/preproduction/compose.yml exec -T postgres \
+            psql -U runax -d runax_preprod_restore -tAc "SELECT max(version) FROM schema_migrations")
+          echo "restore_schema_migrations=$version"
+          test "$version" = "0027"
+
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose -f infra/preproduction/compose.yml logs --no-color
