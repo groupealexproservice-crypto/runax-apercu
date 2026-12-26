@@ -1,5 +1,11 @@
 /** Huit moteurs propriétaires, plus le coach déterministe. */
-export { assemblerIntelligence, type InstantaneIntelligence, type SortieIntelligence } from './moteur';
+export {
+  assemblerIntelligence,
+  assemblerIntelligenceEtContrat,
+  type InstantaneIntelligence,
+  type IntelligenceEtContrat,
+  type SortieIntelligence,
+} from './moteur';
 export { scorePerformance, PONDERATION_SCORE, type ScorePerformance } from './performance-score';
 export { indiceRecuperation, type IndiceRecuperation } from './recovery-index';
 export { proposerAdaptation, type PropositionAdaptation } from './adaptatif';

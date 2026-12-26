@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { semainesDe } from '@/lib/domain/fenetres';
-import { assemblerIntelligence } from '@/lib/intelligence/moteur';
+import { assemblerIntelligence, assemblerIntelligenceEtContrat } from '@/lib/intelligence/moteur';
 import { assemblerMoteurs } from '@/lib/performance-lab/moteurs';
 import {
   adapterDepuisDomaine,
@@ -207,6 +207,32 @@ describe('contrat BENEX SCIENTIFIC CORE', () => {
     expect(canonique.valeur).toBe(520);
     expect(canonique.etat).toBe('partielle');
     expect(nativeIntel.methode).not.toBe(canonique.methode);
+
+    const avecContrat = assemblerIntelligenceEtContrat({
+      aujourdhui: JOUR,
+      sorties: ATHLETE.map((s) => ({
+        date: s.date,
+        distanceM: s.distanceM,
+        dureeS: s.dureeS ?? 0,
+        rpe: s.rpe,
+        doublonDe: s.doublonDe,
+        sport: s.sport ?? '',
+        origine: s.origine === 'strava' ? 'strava' : 'saisie',
+      })),
+      accordRecuperation: false,
+      bilans: [],
+      distanceCibleM: null,
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      tests: [],
+      seancesManquees: null,
+    });
+    expect(avecContrat.instantane.charge7).toBe(520);
+    expect(avecContrat.instantane.score.valeur).toBeNull();
+    expect(avecContrat.contrat.charge7).toMatchObject({ valeur: 520, etat: 'partielle' });
+    expect(avecContrat.contrat.score.etat).toBe('indisponible');
+    expect(avecContrat.contrat.volume7.valeur).toBe(28_000);
   });
 
   it('ne convertit pas un volume vide en zéro', () => {

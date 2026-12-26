@@ -5,7 +5,11 @@ import { randomUUID } from 'node:crypto';
 import { accordActif } from '@/lib/domain/consentements';
 import { dateDuJour } from '@/lib/domain/validation';
 import { QUESTION_MAX, fournisseurCoach, repondreCoach, type ReponseCoach } from '@/lib/intelligence/coach';
-import { assemblerIntelligence, type InstantaneIntelligence } from '@/lib/intelligence/moteur';
+import {
+  assemblerIntelligenceEtContrat,
+  type InstantaneIntelligence,
+  type IntelligenceEtContrat,
+} from '@/lib/intelligence/moteur';
 import type { Locale } from '@/lib/i18n/locales';
 import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
@@ -17,6 +21,13 @@ const REFUS = 'Accès refusé.';
 const MEMOIRE_MAX = 40;
 
 export async function lireIntelligenceDe(usagerId: string, options?: OptionsStockage): Promise<InstantaneIntelligence> {
+  return (await lireIntelligenceEtContratDe(usagerId, options)).instantane;
+}
+
+export async function lireIntelligenceEtContratDe(
+  usagerId: string,
+  options?: OptionsStockage,
+): Promise<IntelligenceEtContrat> {
   const aujourdhui = dateDuJour(maintenantDe(options));
   return stockageDe(options).lire(async (d) => {
     const usager = await d.usagers.parId(usagerId);
@@ -35,7 +46,7 @@ export async function lireIntelligenceDe(usagerId: string, options?: OptionsStoc
     const profil = await d.labProfils.trouver({ usagerId });
     const tests = await d.labTests.liste({ usagerId });
     const course = await d.labCourses.trouver({ usagerId });
-    return assemblerIntelligence({
+    return assemblerIntelligenceEtContrat({
       aujourdhui,
       sorties: sorties.map((s) => ({
         date: s.date,

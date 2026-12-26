@@ -5,6 +5,12 @@
  */
 
 import { usageIaAutorise, type OrigineSortie } from '@/lib/domain/sorties';
+import {
+  adapterDepuisIntelligence,
+  envelopperScore,
+  type LectureScientifique,
+  type LecturesCanoniques,
+} from '@/lib/science';
 import { proposerAdaptation, type PropositionAdaptation } from './adaptatif';
 import { assemblerAthleteNumerique, type AthleteNumerique } from './athlete-numerique';
 import { chargeFenetre, monotonieFoster, rapportChargeAigueChronique } from './charge-interne';
@@ -46,6 +52,11 @@ export interface InstantaneIntelligence {
   acwr: number | null;
   facteurs: FacteurExplique[];
   avertissement: typeof AVERTISSEMENT_NON_MEDICAL;
+}
+
+export interface IntelligenceEtContrat {
+  instantane: InstantaneIntelligence;
+  contrat: LecturesCanoniques & { score: LectureScientifique };
 }
 
 function chargesQuotidiennes7(seances: readonly SortieIntelligence[], aujourdhui: string): number[] | null {
@@ -104,7 +115,12 @@ export function assemblerIntelligence(entree: {
   const acwr = rapportChargeAigueChronique(charge7, charge28, joursJournal);
   const charges7 = chargesQuotidiennes7(retenues, entree.aujourdhui);
   const monotonie = charges7 === null ? null : monotonieFoster(charges7);
-  const score = scorePerformance(autorisees, entree.aujourdhui);
+  const scoreNatif = scorePerformance(autorisees, entree.aujourdhui);
+  const scoreLecture = envelopperScore(scoreNatif, entree.aujourdhui);
+  const score =
+    scoreLecture.etat !== 'complete' && scoreNatif.valeur !== null
+      ? { ...scoreNatif, valeur: null, confiance: 'insuffisante' as const }
+      : scoreNatif;
   const choix = choisirEffortPrediction(retenues, entree.tests, entree.aujourdhui);
   const prediction = predireCourseIntelligence(choix?.effort ?? null, entree.distanceCibleM, entree.aujourdhui, {
     source: choix?.source,
@@ -172,5 +188,23 @@ export function assemblerIntelligence(entree: {
     acwr,
     facteurs: expliquerFacteurs([...new Set(facteursCodes)]),
     avertissement: AVERTISSEMENT_NON_MEDICAL,
+  };
+}
+
+/**
+ * Assemble l’instantané historique et la lecture contrat.
+ * `charge7` et `score` de l’instantané restent ceux des moteurs actuels, sauf score chiffré incomparable.
+ */
+export function assemblerIntelligenceEtContrat(
+  entree: Parameters<typeof assemblerIntelligence>[0],
+): IntelligenceEtContrat {
+  const instantane = assemblerIntelligence(entree);
+  const lectures = adapterDepuisIntelligence(entree.sorties, entree.aujourdhui);
+  return {
+    instantane,
+    contrat: {
+      ...lectures,
+      score: envelopperScore(instantane.score, entree.aujourdhui),
+    },
   };
 }

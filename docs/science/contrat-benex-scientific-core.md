@@ -44,7 +44,7 @@ Filtres canoniques : Strava exclu, doublon compté une fois, sport `course` exig
 | `envelopperChargeIntelligence` | Enveloppe la valeur native actuelle, sans la recalculer         |
 | `envelopperSemaineDomaine`     | Enveloppe `semainesDe` actuel, sans changer la page Performance |
 
-Les lectures serveur `lireContratIntelligenceDe`, `lireContratLabDe` et `lireContratDomaineDe` exposent le contrat. Les pages `/mon-espace/performance` et `/mon-espace/intelligence` appellent encore leurs fonctions historiques.
+`assemblerIntelligence` applique le contrat au score : un score chiffré dont une composante manque devient `null`. `assemblerIntelligenceEtContrat` rend aussi la charge et le volume canoniques. `lireIntelligenceDe` passe par cet assembleur et ne rend que l’instantané historique. Les pages restent sur leurs fonctions actuelles.
 
 Le score suit `docs/science/score-comparabilite.md`. Une composante absente rend le score contrat incomparable. Aucune renormalisation.
 

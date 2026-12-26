@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { creerCompte } from '@/lib/serveur/comptes';
 import type { Stockage } from '@/lib/serveur/depots';
 import { creerStockageJson } from '@/lib/serveur/depots/json';
-import { lireIntelligenceDe } from '@/lib/serveur/intelligence';
+import { lireIntelligenceDe, lireIntelligenceEtContratDe } from '@/lib/serveur/intelligence';
 import { creerSortie, versJournal } from '@/lib/serveur/journal';
 import { lireMoteursDe } from '@/lib/serveur/performance-lab';
 import { lireContratDomaineDe, lireContratIntelligenceDe, lireContratLabDe } from '@/lib/serveur/science';
@@ -117,5 +117,11 @@ describe('contrat CORE côté serveur, stockage JSON', () => {
     expect(contratDomaine.semaine?.charge).toBe(1103);
     expect(contratDomaine.canonique.charge7.valeur).toBe(520);
     expect(contratDomaine.canonique.volume7.valeur).toBe(28_000);
+
+    const natif = await lireIntelligenceEtContratDe(cree.usagerId, options());
+    expect(natif.instantane.charge7).toBe(intel.charge7);
+    expect(natif.instantane.score.valeur).toBe(intel.score.valeur);
+    expect(natif.contrat.charge7).toMatchObject({ valeur: 520, etat: 'partielle' });
+    expect(natif.contrat.score.valeur).toBeNull();
   });
 });

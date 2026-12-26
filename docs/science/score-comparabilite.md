@@ -50,7 +50,11 @@ Sur `d12fa47`, dès que le journal a au moins trois courses retenues :
 - moins de 8 courses : `moyenne` ;
 - 8 courses ou plus : `elevee`.
 
-Cette confiance ne dépend pas de la disponibilité de la tolérance. Sonde : 8 courses, RPE absent sur la dernière → score `76`, confiance `elevee`, tolérance `null`.
+Cette confiance ne dépend pas de la disponibilité de la tolérance.
+
+Sonde rejouée le 26 décembre 2026 sur `d12fa47`, jour `2026-12-26`. Journal exact : 8 courses, une par jour du 10 au 17 décembre, chacune 8 000 m, 2 400 s, RPE 5, sauf le 17 décembre où le RPE est `null`. Résultat : score `76`, confiance `elevee`, tolérance `null`, qualité `0,875`. Le même journal avec tous les RPE donne `72`, confiance `elevee`, tolérance `0,3`.
+
+Un autre journal de 8 courses peut donner un autre score. Le chiffre `73` n’a pas été reproduit sur `d12fa47` avec le journal ci-dessus, ni avec les variantes 3 000 m, 5 000 m, 10 000 m et 12 000 m aux mêmes dates. Il n’est pas retenu.
 
 Sur la branche courante, un score `null` porte la confiance `insuffisante`.
 
@@ -108,4 +112,4 @@ Cette règle est exprimée dans `lib/science/score.ts`. Elle ne recalcule pas le
 - `lireContratLabDe`
 - `lireContratDomaineDe`
 
-Les pages `/mon-espace/intelligence` et `/mon-espace/performance` appellent encore les lectures historiques. `lib/performance-lab/` reste en place. `chargeFenetre` et `syntheseHebdo` ne sont pas corrigés ici.
+Les pages `/mon-espace/intelligence` et `/mon-espace/performance` appellent encore les lectures historiques. `lireIntelligenceDe` assemble désormais via `assemblerIntelligenceEtContrat` et ne rend que l’instantané historique. `lib/performance-lab/` reste en place. `chargeFenetre` et `syntheseHebdo` ne sont pas corrigés ici.
