@@ -13,6 +13,23 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-26 17 h 06 HNE — Pôle E — contrôle programmé et reprise
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`, tête de départ `36862f44c412524e94f8777e612f42d065947811`
+- Contrôle programmé lu à 17 h 06 HNE. Faits consignés tels que lus, sans activité inventée.
+- Pôle A `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84` : `RUNNING` ; `feature/grok-super-lab-a` encore à `8fa81acf8cdb0a0c5a7f6a9170da0853105a505b` ; PR nº 22 ouverte. Doublon non lancé. CI de `8fa81acf` : `qualite`, `postgres` et `parcours` queued ; Cursor Approval et Cursor Security `neutral`. Aucun échec lu.
+- Pôle B `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab` : `RUNNING` ; `cursor/benex-pole-b-produit-c4ab` encore à `47b691e022089b1de916776cfdf67af74190b3bc` ; PR nº 34 ouverte. Doublon non lancé. CI de `47b691e0` : `postgres`, `qualite` et `parcours` queued ; Cursor Security succès ; Cursor Approval `neutral`. Aucun échec lu.
+- Pôle C `bc-8c6ac24d-717d-5be7-ba0c-002979dace58` : terminé à 17 h 03 HNE ; `cursor/benex-pole-c-infra-ce58` à `367c269f903ecf2aee8a6dd5aaf0543139434d23`, « Registre clients fermé et sauvegarde compose vers une base vierge » ; PR nº 29 ouverte. CI de `367c269f` : `qualite`, `postgres`, `parcours` et `docker-preprod` queued ; Cursor Security et Cursor Approval `in_progress`. Aucun échec lu. Ce contrôle lui envoie la mission suivante.
+- Pôle D `bc-9d9f0da0-c49c-5ebc-b389-6bd51f5691a0` : `RUNNING` ; aucune branche lue ; aucun fichier changé signalé. Le transcript n’a plus avancé depuis 16 h 49 HNE. Doublon non lancé tant que le statut reste `RUNNING`.
+- Pôle E : terminé à 17 h 06 HNE après `36862f44c412524e94f8777e612f42d065947811`, contrôle de 17 h 02 consigné. PR nº 25 ouverte. Cette entrée est la reprise.
+- Réconciliation `bc-3b53f31b-960f-5b0a-9615-3328cf33e98d` : terminée au contrôle ; `feature/benex-reconciliation` à `08548cf37341a2df04193451f56748f3b80d80ae` ; PR nº 38 ouverte, non fusionnée. Le pôle E n’écrit pas sur cette branche et ne la fusionne pas.
+- CI de la PR nº 25 sur `36862f44` à ce passage : `postgres`, `parcours` et `qualite` queued ; Cursor Approval et Cursor Security `in_progress`. Aucun échec lu. CI non déclarée réussie. Aucune correction de fichier.
+- Relecture de cet agent vers 17 h 07 HNE : têtes A, B, C et Codex confirmées. Pôle C alors `RUNNING` après la mission suivante, tête encore `367c269f`. Réconciliation alors `RUNNING`, tête `6190cc40809c54796b56ace68c22ec04eadc32fc`, « Merge commit '367c269f903ecf2aee8a6dd5aaf0543139434d23' into feature/benex-reconciliation ». `367c269f` est intégré par merge dans cette branche de réconciliation seulement. PR nº 22 ouverte, tête `8fa81acf`, `mergeable: true`, `unstable`. PR nº 29 ouverte, tête `367c269f`, `mergeable: true`, `unstable`. PR nº 34 ouverte, tête `47b691e0`, `mergeable: true`, `unstable`. PR nº 25 ouverte, `mergeable: true`, `unstable`. PR nº 38 ouverte, tête `6190cc40`, fusionnabilité alors `unknown`. Transcript du pôle D relu : dernière étape encore à 16 h 49 HNE. Contrôles de 17 h 02 HNE, 16 h 56 HNE, 16 h 50 HNE et 16 h 44 HNE, consolidation et inventaire non refaits.
+- Codex relu au distant, non écrit, non fusionné : M1 `codex/benex-donnees-absentes` à `f7bc620ce219` ; M2 `codex/benex-parcours-espaces` à `18c3a3b7c3b6` ; M3 `codex/benex-coaching-35` à `9b26b75ecc21` ; M4 `codex/benex-specifications-scientifiques` à `3bed0316f198`. Réconciliation Codex non lancée.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible, pas une valeur acquise. Titulaire toujours non établi.
+- Non fait : aucune fusion, aucune écriture sur une autre branche, aucune modification de `runax.ca`.
+
 ### 2026-12-26 17 h 02 HNE — Pôle E — contrôle programmé et reprise
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`

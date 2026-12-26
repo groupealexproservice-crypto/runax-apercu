@@ -1,6 +1,6 @@
 # Registre qualité
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 02 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 06 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
 
 ## Contrôles lus sur GitHub
 
@@ -144,6 +144,21 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE
 | PR nº 34, tête `47b691e0` | Cursor Approval                                     | neutral                       | 17 h 02 HNE ; démarrage refusé                 |
 | PR nº 34, tête `47b691e0` | fusionnabilité                                      | `mergeable: true`, `unstable` | 17 h 04 HNE                                    |
 | PR nº 38, tête `08548cf3` | fusionnabilité                                      | `mergeable: true`, `unstable` | 17 h 02 HNE                                    |
+| PR nº 25, tête `36862f44` | `qualite`, `postgres`, `parcours`                   | queued                        | 17 h 06 HNE ; aucun échec lu                   |
+| PR nº 25, tête `36862f44` | Cursor Approval, Cursor Security                    | in_progress                   | 17 h 06 HNE ; aucun échec lu                   |
+| PR nº 25, tête `36862f44` | fusionnabilité                                      | `mergeable: true`, `unstable` | 17 h 06 HNE                                    |
+| PR nº 22, tête `8fa81acf` | `qualite`, `postgres`, `parcours`                   | queued                        | 17 h 06 HNE ; aucun échec lu                   |
+| PR nº 22, tête `8fa81acf` | Cursor Approval, Cursor Security                    | neutral                       | 17 h 06 HNE ; démarrage refusé                 |
+| PR nº 22, tête `8fa81acf` | fusionnabilité                                      | `mergeable: true`, `unstable` | 17 h 06 HNE                                    |
+| PR nº 29, tête `367c269f` | `postgres`, `docker-preprod`, `qualite`, `parcours` | queued                        | 17 h 06 HNE ; aucun échec lu                   |
+| PR nº 29, tête `367c269f` | Cursor Approval, Cursor Security                    | in_progress                   | 17 h 06 HNE ; aucun échec lu                   |
+| PR nº 29, tête `367c269f` | fusionnabilité                                      | `mergeable: true`, `unstable` | 17 h 06 HNE                                    |
+| PR nº 34, tête `47b691e0` | `postgres`, `qualite`, `parcours`                   | queued                        | 17 h 06 HNE ; aucun échec lu                   |
+| PR nº 34, tête `47b691e0` | Cursor Security                                     | succès                        | 17 h 06 HNE                                    |
+| PR nº 34, tête `47b691e0` | Cursor Approval                                     | neutral                       | 17 h 06 HNE ; démarrage refusé                 |
+| PR nº 34, tête `47b691e0` | fusionnabilité                                      | `mergeable: true`, `unstable` | 17 h 06 HNE                                    |
+| PR nº 38, tête `08548cf3` | fusionnabilité                                      | non relue à ce passage        | 17 h 06 HNE                                    |
+| PR nº 38, tête `6190cc40` | fusionnabilité                                      | `unknown`                     | 17 h 07 HNE                                    |
 
 Les succès de CI de la PR nº 22 lus sur `ded0c00` portent sur cette tête antérieure. Ils ne sont pas reportés sur `8dfd4228`. La fusionnabilité `true` n’est pas un succès de CI.
 
@@ -151,13 +166,13 @@ Les succès de CI de la PR nº 22 lus sur `ded0c00` portent sur cette tête ant�
 
 Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm run test:postgres`, `npm run e2e` ni `npm run build`. `node_modules` était absent de l’environnement au début du lot.
 
-| Contrôle                                     | État                                                                                                                                                                                 |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Présence des dix fichiers `docs/operations/` | confirmée dans le commit `0d38ac20`                                                                                                                                                  |
-| `docs/valuation/` d’origine conservé         | les fichiers de `ded0c00` restent ; ajout de `consolidation-sources.md`                                                                                                              |
-| Aucun secret ajouté                          | confirmé                                                                                                                                                                             |
-| CI de la PR nº 25, tête `a47ee906`           | GitHub encore queued à 17 h 02 HNE ; Cursor Security succès ; Cursor Approval `in_progress` ; relecture 17 h 04 HNE : Cursor Approval succès ; aucun échec lu ; non déclarée réussie |
-| Règle d’intégration                          | écrite dans `integration-rules.md` ; aucune fusion                                                                                                                                   |
+| Contrôle                                     | État                                                                                                                          |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Présence des dix fichiers `docs/operations/` | confirmée dans le commit `0d38ac20`                                                                                           |
+| `docs/valuation/` d’origine conservé         | les fichiers de `ded0c00` restent ; ajout de `consolidation-sources.md`                                                       |
+| Aucun secret ajouté                          | confirmé                                                                                                                      |
+| CI de la PR nº 25, tête `36862f44`           | GitHub encore queued à 17 h 06 HNE ; Cursor Approval et Cursor Security `in_progress` ; aucun échec lu ; non déclarée réussie |
+| Règle d’intégration                          | écrite dans `integration-rules.md` ; aucune fusion                                                                            |
 
 ## Produit — anomalies bloquantes déjà connues
 
@@ -165,14 +180,14 @@ Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm 
 | ---- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
 | Q-01 | `runax.ca` sert Shopify, pas l’application Next.js                                                     | oui                                                                            | `curl -sI https://runax.ca`, 200 et CDN Shopify, 26 décembre 2026 15 h 59 HNE |
 | Q-02 | Huit moteurs `termine: false`                                                                          | oui pour l’objectif « moteurs fonctionnels »                                   | `docs/intelligence-moteurs.md` sur `8dfd4228`                                 |
-| Q-03 | PR nº 22 tête `8fa81acf` `mergeable: true`, `unstable` ; contrôles GitHub encore queued                | oui pour une intégration unique tant que la CI n’est pas réussie               | API GitHub, 17 h 02 HNE                                                       |
+| Q-03 | PR nº 22 tête `8fa81acf` `mergeable: true`, `unstable` ; contrôles GitHub encore queued                | oui pour une intégration unique tant que la CI n’est pas réussie               | API GitHub, 17 h 06 HNE                                                       |
 | Q-04 | PR nº 23, trois contrôles en échec                                                                     | oui pour toute fusion vers `main`                                              | check-runs GitHub                                                             |
 | Q-05 | Paiement réel fermé ; checkout Shopify fermé                                                           | oui pour l’infrastructure commerciale exploitable                              | `docs/mise-en-ligne-runax-ca.md` sur `8dfd4228`                               |
 | Q-06 | Applications natives absentes                                                                          | oui pour « applications web et mobiles opérationnelles »                       | `docs/valuation/asset-register.md` BA-011                                     |
 | Q-07 | Titulaire juridique non établi sur `ded0c00`                                                           | oui pour une valorisation opposable                                            | `docs/valuation/intellectual-property.md`                                     |
-| Q-08 | Contrôle cinq minutes : passages lus jusqu’à 17 h 02 HNE ; surveillance non déclarée vérifiée au-delà  | oui pour « surveillance automatisée » déclarée active au-delà des passages lus | `incident-register.md`                                                        |
-| Q-09 | PR nº 29 tête `367c269f` `mergeable: true`, `unstable` ; CI GitHub encore queued                       | oui pour intégrer cette contribution tant que la CI n’est pas réussie          | API GitHub, 17 h 04 HNE                                                       |
-| Q-10 | 404 et page blanche signalés ; Playwright lu sur `3fe8e66` : 4 réussis ; CI de `8fa81acf` non terminée | oui tant que la CI de la tête actuelle n’est pas réussie                       | contrôle de 17 h 02 HNE ; pôle E n’a pas rejoué le parcours                   |
+| Q-08 | Contrôle cinq minutes : passages lus jusqu’à 17 h 06 HNE ; surveillance non déclarée vérifiée au-delà  | oui pour « surveillance automatisée » déclarée active au-delà des passages lus | `incident-register.md`                                                        |
+| Q-09 | PR nº 29 tête `367c269f` `mergeable: true`, `unstable` ; CI GitHub encore queued                       | oui pour intégrer cette contribution tant que la CI n’est pas réussie          | API GitHub, 17 h 06 HNE                                                       |
+| Q-10 | 404 et page blanche signalés ; Playwright lu sur `3fe8e66` : 4 réussis ; CI de `8fa81acf` non terminée | oui tant que la CI de la tête actuelle n’est pas réussie                       | contrôle de 17 h 06 HNE ; pôle E n’a pas rejoué le parcours                   |
 
 ## Règle
 
