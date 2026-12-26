@@ -1,0 +1,36 @@
+# Journal de passation
+
+Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résultat non écrit ici n’est pas transmis.
+
+## Mécanisme de transmission
+
+1. Lire `agent-registry.md`, `task-ownership.md`, `dependency-map.md` et le dernier bloc de ce journal.
+2. Travailler uniquement sur la branche du pôle.
+3. En fin de mission, ajouter un bloc en tête de la liste « Passations », mettre à jour `master-backlog.md` et `task-ownership.md`.
+4. Ouvrir ou mettre à jour la pull request de la branche du pôle. Ne pas fusionner.
+5. Si le pôle suivant est bloqué, l’écrire dans `dependency-map.md` ou `incident-register.md` et poursuivre les tâches indépendantes.
+6. Ne pas inventer d’agent actif. Citer l’identifiant de session seulement s’il a été lu.
+
+## Passations
+
+### 2026-12-26 15 h 42 HNE — Pôle E — création de la mémoire commune
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`
+- Base : `feature/grok-super-lab-a` à `ded0c00ff3594e1d9d6c2e5c20da86247cd4f338`
+- Fait : création de `docs/operations/` et des dix registres demandés.
+- Non fait : fusion, déploiement, modification de `runax.ca`, paiement, dépense, secret, suppression de données.
+- Conservé : dossier `docs/valuation/` de `ded0c00` intact ; lecture séparée de `docs/valuation/` sur `e40afc7`.
+- PR nº 24 : fusionnée dans `feature/challenges-and-recap` ; non fusionnée dans la branche A ni dans cette branche E.
+- Suite attendue : les pôles A, B, C et D lisent ce dossier, créent ou poursuivent leur branche, et ajoutent leur propre bloc ici.
+- Pull request de ce lot : vers `feature/grok-super-lab-a`, sans fusion. Le numéro sera ajouté après ouverture.
+
+### Faits d’entrée conservés pour les pôles suivants
+
+- 26 décembre 2026 vers 15 h 41 HNE : `feature/grok-super-lab-a` = `ded0c00`, PR nº 22 ouverte.
+- PR nº 24 fusionnée à 15 h 39 HNE dans `feature/challenges-and-recap`, tête `e40afc761d842e08488c746cfd5a69bbeefda728`.
+- PR nº 23 brouillon vers `main`, contrôles en échec.
+- PR nº 18 et nº 19 ouvertes, non fusionnées.
+- `docs/operations/` était absent sur les branches vérifiées.
+- `runax.ca` affichait encore le site Shopify.
+- Le contrôle toutes les cinq minutes était programmé ; aucun passage n’avait encore eu lieu à 15 h 41 HNE.
