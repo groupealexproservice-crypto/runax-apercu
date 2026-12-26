@@ -3375,3 +3375,9 @@ Référence du module : `docs/challenges.md`. Cette partie dit comment il est co
 - **Choix** (demande d'Alexandre) : le bouton, le panneau et leurs textes disent « Assistant », sans prénom. Le réglage
   `RUNAX_ASSISTANT` remplace l'ancien ; il reste éteint. Un membre ne peut pas prendre « assistant » comme pseudo.
 - **Raison** : l'ancien nom était le diminutif de celui du coach. Une personne pouvait croire que le coach lui répondait.
+
+## Intelligence d’entraînement et secret du second facteur (26 décembre 2026)
+
+- **Choix** : les moteurs nommés lisent le journal autorisé sur `/mon-espace/intelligence`. Le coach suit des règles écrites. La mémoire est dans `coach_echanges`. Le secret TOTP est chiffré dès qu’une clé est réglée.
+- **Raison** : une lecture sans persistance, ou un secret en clair, ne satisfait pas la définition d’une fonctionnalité terminée. Un modèle externe sans clé ni évaluation ne doit pas être présenté comme branché.
+- **Retour arrière** : retirer la page et la migration 0027 ; le second facteur redevient lisible seulement si la clé est retirée hors production.

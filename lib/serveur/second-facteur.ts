@@ -12,6 +12,7 @@ import {
   serialiserCodes,
   uriTotp,
 } from '@/lib/domain/second-facteur';
+import { secretAGarder, secretLisible } from './chiffrement-secret';
 import { authentifier, ouvrirSession } from './comptes';
 import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
@@ -74,11 +75,14 @@ export async function confirmerDefi(defi: string, code: string, options?: Option
     const jeton = await d.jetons.parEmpreinte(empreinte, { verrouiller: true });
     if (!defiOuvert(jeton, maintenant)) return null;
     if (!usager?.secondFacteurSecret || usager.secondFacteurActiveLe === null) return null;
-    const pas = pasTotpValide(usager.secondFacteurSecret, code.trim(), maintenant, usager.secondFacteurDernierPas);
+    const clair = secretLisible(usager.secondFacteurSecret);
+    // Secret illisible (clé absente ou changée) : seul un code de secours peut encore ouvrir la session.
+    const pas = clair === null ? null : pasTotpValide(clair, code.trim(), maintenant, usager.secondFacteurDernierPas);
     if (pas !== null) {
+      const aGarder = clair === null ? usager.secondFacteurSecret : secretAGarder(clair);
       await d.usagers.definirSecondFacteur(
         usager.id,
-        usager.secondFacteurSecret,
+        aGarder,
         usager.secondFacteurCodes,
         usager.secondFacteurActiveLe,
         pas,
@@ -125,7 +129,7 @@ export async function preparerSecondFacteur(
     if (!(await verifierMotDePasse(motDePasse, usager.motDePasse))) {
       throw ErreurMetier.traduite('account.errors.currentPasswordWrong');
     }
-    await d.usagers.definirSecondFacteur(usagerId, secret, serialiserCodes(secours.haches), null, null);
+    await d.usagers.definirSecondFacteur(usagerId, secretAGarder(secret), serialiserCodes(secours.haches), null, null);
     return usager.courriel;
   });
   return { secret, uri: uriTotp(secret, courriel), codes: secours.clairs };
@@ -142,11 +146,13 @@ export async function activerSecondFacteur(usagerId: string, code: string, optio
   const ok = await stockageDe(options).transaction(async (d) => {
     const usager = await d.usagers.parId(usagerId, { verrouiller: true });
     if (!usager?.secondFacteurSecret || usager.secondFacteurActiveLe !== null) return false;
-    const pas = pasTotpValide(usager.secondFacteurSecret, code.trim(), maintenant, usager.secondFacteurDernierPas);
+    const clair = secretLisible(usager.secondFacteurSecret);
+    if (clair === null) return false;
+    const pas = pasTotpValide(clair, code.trim(), maintenant, usager.secondFacteurDernierPas);
     if (pas === null) return false;
     await d.usagers.definirSecondFacteur(
       usagerId,
-      usager.secondFacteurSecret,
+      secretAGarder(clair),
       usager.secondFacteurCodes,
       maintenant.toISOString(),
       pas,
@@ -181,7 +187,8 @@ export async function retirerSecondFacteur(
     if (!(await verifierMotDePasse(motDePasse, usager.motDePasse))) {
       throw ErreurMetier.traduite('account.errors.currentPasswordWrong');
     }
-    const pas = pasTotpValide(usager.secondFacteurSecret, code.trim(), maintenant, usager.secondFacteurDernierPas);
+    const clair = secretLisible(usager.secondFacteurSecret);
+    const pas = clair === null ? null : pasTotpValide(clair, code.trim(), maintenant, usager.secondFacteurDernierPas);
     const haches = lireCodes(usager.secondFacteurCodes);
     const empreinteCode = empreinteCodeSecours(code);
     if (pas === null && !haches.includes(empreinteCode)) throw ErreurMetier.traduite('account.errors.secondFactorCode');

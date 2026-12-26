@@ -1524,6 +1524,16 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
       },
     ],
     labSelection: [{ usagerId: athleteId, sortieId: sortie.id }],
+    coachEchanges: [
+      {
+        id: 'coach-echange-fictif-1',
+        usagerId: athleteId,
+        question: 'Quel est mon volume fictif ?',
+        reponse: 'Réponse fictive du coach déterministe.',
+        intention: 'volume',
+        creeLe: quand,
+      },
+    ],
     labAvis: [
       {
         id: 'lab-avis-fictif-1',

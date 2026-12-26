@@ -154,6 +154,11 @@ function BlocAide({ langue }: { langue: Locale }) {
   return (
     <Bloc id="aide-titre" titre={t.titre}>
       <p>{t.texte}</p>
+      <p>
+        <Lien href="/mon-espace/intelligence">
+          {langue === 'en' ? 'Open training intelligence' : 'Ouvrir l’intelligence d’entraînement'}
+        </Lien>
+      </p>
     </Bloc>
   );
 }
