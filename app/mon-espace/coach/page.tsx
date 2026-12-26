@@ -211,7 +211,9 @@ function Resume({
         <li>
           <strong>
             {semaine?.charge === null || semaine?.charge === undefined
-              ? langue === 'fr' ? 'Indisponible' : 'Unavailable'
+              ? langue === 'fr'
+                ? 'Indisponible'
+                : 'Unavailable'
               : `${formaterEntier(semaine.charge, langue)}${semaine.chargeEtat === 'partielle' ? (langue === 'fr' ? ' (partielle)' : ' (partial)') : ''}`}
           </strong>
           <span>{t.charge}</span>

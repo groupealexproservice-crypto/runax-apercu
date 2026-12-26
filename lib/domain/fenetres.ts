@@ -122,8 +122,15 @@ export function repartitionIntensite(
 export function tendanceCharge(semaines: SemaineSuivie[]): TendanceCharge {
   const recente = semaines.at(-1);
   const precedente = semaines.at(-2);
-  if (!recente || !precedente || recente.chargeEtat !== 'complete' || precedente.chargeEtat !== 'complete' ||
-      recente.charge === null || precedente.charge === null || precedente.charge === 0) {
+  if (
+    !recente ||
+    !precedente ||
+    recente.chargeEtat !== 'complete' ||
+    precedente.chargeEtat !== 'complete' ||
+    recente.charge === null ||
+    precedente.charge === null ||
+    precedente.charge === 0
+  ) {
     return {
       code: 'insuffisant',
       message:

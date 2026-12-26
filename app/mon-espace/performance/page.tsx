@@ -545,7 +545,10 @@ function JaugeCharge({
         <div
           className="volume-piste"
           role="img"
-          aria-label={remplir(t.chargeJaugeAria, { charge: entier(valeur), plafond: entier(Math.max(valeur, avant, 1)) })}
+          aria-label={remplir(t.chargeJaugeAria, {
+            charge: entier(valeur),
+            plafond: entier(Math.max(valeur, avant, 1)),
+          })}
         >
           <span style={{ width: `${Math.round((valeur / Math.max(valeur, avant, 1)) * 100)}%` }} />
         </div>

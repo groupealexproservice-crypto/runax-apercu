@@ -29,7 +29,14 @@ export interface AlerteFatigue {
 
 /** Charge de séance, en points. Null sans RPE. */
 export function chargeSeance(rpe: number | null, dureeS: number): number | null {
-  if (rpe === null || !Number.isFinite(rpe) || rpe < RPE_MIN || rpe > RPE_MAX || !Number.isFinite(dureeS) || dureeS <= 0) {
+  if (
+    rpe === null ||
+    !Number.isFinite(rpe) ||
+    rpe < RPE_MIN ||
+    rpe > RPE_MAX ||
+    !Number.isFinite(dureeS) ||
+    dureeS <= 0
+  ) {
     return null;
   }
   return Math.round((rpe * dureeS) / 60);

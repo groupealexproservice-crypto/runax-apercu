@@ -107,7 +107,11 @@ export function assemblerIntelligence(entree: {
   const fatigue = entree.accordRecuperation
     ? ([...bilans].sort((a, b) => b.date.localeCompare(a.date))[0]?.fatigue ?? null)
     : null;
-  const acwr = rapportChargeAigueChronique(recenteComparable, lecture28.etat === 'complete' ? charge28 : null, joursJournal);
+  const acwr = rapportChargeAigueChronique(
+    recenteComparable,
+    lecture28.etat === 'complete' ? charge28 : null,
+    joursJournal,
+  );
   const charges7 = chargesQuotidiennes7(retenues, entree.aujourdhui);
   const monotonie = charges7 === null ? null : monotonieFoster(charges7);
   const score = scorePerformance(autorisees, entree.aujourdhui);
