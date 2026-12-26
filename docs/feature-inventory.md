@@ -14,7 +14,7 @@ Une fonctionnalité n’est `EXISTING — VALIDATED` que si le code existe et qu
 | ------------------------------- | ---------------------------------------------------------------- |
 | `main`                          | `f0ab6e4`                                                        |
 | `feature/challenges-and-recap`  | `e89caba` (PR #21 fusionnée par le propriétaire, tête `d5ea6a0`) |
-| `feature/grok-super-lab-a`      | `878a49f` puis les commits de ce lot, PR #22 ouverte             |
+| `feature/grok-super-lab-a`      | `bfee2d2` puis le lot de valorisation, PR #22 ouverte            |
 | `feature/grok-pro-experience-b` | absente                                                          |
 | Branches laissées intactes      | Claude, Codex, Cursor, archives, `plateforme-*`                  |
 | `gh-pages`                      | `8b8e227`, aperçu du 12 décembre 2026, non écrasé                |
@@ -51,7 +51,7 @@ Le commit coach `878a49f` n’est pas dans la fusion de la PR #21.
 | A11 | Athlète numérique                                      | EXISTING — VALIDATED  | P1       | Lecture statistique, tests non validés exclus                                       |
 | A12 | Signaux de risque prudents                             | EXISTING — VALIDATED  | P1       | `diagnostic: false` ; aucun avis médical                                            |
 | A13 | Hub de données sportives                               | EXISTING — VALIDATED  | P1       | Sources, doublons, mètres, secondes, America/Montreal                               |
-| A14 | Huit moteurs nommés de la section 10                   | MISSING — BUILD       | P2       | Ne pas les déclarer terminés                                                        |
+| A14 | Huit moteurs nommés de la section 10                   | EXISTING — INCOMPLETE | P2       | `lib/intelligence/` ; aucun moteur terminé ; pages non branchées                    |
 | A15 | Nutrition                                              | MISSING — BUILD       | P3       | Aucun module                                                                        |
 | A16 | Marketplace                                            | MISSING — BUILD       | P3       | Aucun catalogue commercial                                                          |
 | A17 | Applications natives                                   | BLOCKED — EXTERNAL    | P3       | Non publiées                                                                        |
@@ -64,6 +64,7 @@ Le commit coach `878a49f` n’est pas dans la fusion de la PR #21.
 ## Ce que cette branche construit ensuite
 
 Le profil sportif de la section 06.1 montre désormais disponibilités, historique et volume déclaré. Équipements et zones restent absents du modèle : ils ne sont pas inventés.  
-Les huit moteurs de la section 10 ne sont pas terminés.  
+Les huit moteurs de la section 10 ont une interface dans `lib/intelligence/`. Aucun n’est terminé. Le score de performance et l’entraînement adaptatif restent non construits.  
+Le dossier de valorisation est dans `docs/valuation/`. La cible de 500 000 $ CA n’est pas une valeur acquise.  
 La mise en ligne sur `runax.ca` est préparée dans `docs/mise-en-ligne-runax-ca.md` et n’est pas faite.  
 Sans second journal, sans connecteur simulé, sans paiement simulé.

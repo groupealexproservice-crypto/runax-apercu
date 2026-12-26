@@ -179,7 +179,7 @@ export async function PageHub() {
         crumbs={[{ href: '/', label: getT(langue)('nav.home') }, { label: TITRE_HUB[langue] }]}
       />
       <section className="sec">
-        <div className="wrap">
+        <div className="wrap pile">
           <p>
             {t.introduction} {paiementPret(process.env) ? null : `${t.paiementCoupe} `}
             <Lien href="/abonnement">{t.voirCoaching}</Lien>
