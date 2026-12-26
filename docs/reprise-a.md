@@ -1,0 +1,80 @@
+# Reprise A — Performance Lab (équipe Grok Bot Super)
+
+STATUT=PARTIEL
+
+Branche : `feature/grok-super-lab-a`  
+Base : `b25d52c5cd7bbeb0569ca0716711b0bd4d48b32c` (`feature/challenges-and-recap`)  
+Date : 26 décembre 2026
+
+L'intégration avec l'équipe B n'est pas faite. La page `app/mon-espace/performance` n'est pas branchée : le périmètre A s'arrête au moteur, aux données et aux services.
+
+## Ce qui existait déjà
+
+Le journal (`lib/serveur/journal.ts`, table `sorties`) est la seule source des séances. Le dédoublonnage (`lib/domain/doublons.ts`, `lib/domain/comptage.ts`) compte une sortie une fois. La page Performance actuelle montre la charge (`lib/domain/performance.ts`, `fenetres.ts`, `charge.ts`), pas le Lab.
+
+Claude a livré l'audit (`claude/runax-audit-dev-8k40nr`, `e1f8cf9`) puis 18 commits challenges/récap jusqu'à BASE. La branche `feature/performance-lab` n'existait pas. Aucun `lireLab`, aucune table Lab.
+
+Le brouillon 0019 resté sur une autre machine n'a pas été rejoué. La migration 0019 du dépôt reste celle déjà appliquée. Dernière migration avant ce travail : `0025`. Suivante réservée : `0026_performance_lab.sql`.
+
+Travail parallèle non fusionné, laissé intact : `claude/magical-mendel-65tgqs`, branches Codex et Cursor.
+
+## Contrat v1
+
+`lib/performance-lab/lecture.ts` exporte `lireLab(): Promise<LabV1>`. Session lue côté serveur (`usagerCourant`). Accès refusé : aucune donnée.
+
+`lireLabDe(usagerId)` sert aux tests et aux deux stockages.
+
+Semaine : lundi → aujourd'hui (Montréal), fin incluse. Période précédente arrêtée au même jour. Séances de course dédoublonnées, date décroissante puis id croissant. `null` = inconnu.
+
+Cas de recette au 25/12/2026 : 10 000 m en 2 400 s prévus en 2 460 s, 5 000 m en 1 200 s, même 10 km reçu deux fois, 12 000 m la période d'avant. Attendu : 15 km, 4:00/km, premier effort 60 s plus court, +25 %.
+
+## Données (0026)
+
+Tables décrites, cascade à la suppression du compte, export `performanceLab` :
+
+- `lab_profils` — profil évolutif versionné
+- `lab_mesures` — mesures horodatées, provenance, correction, suppression logique
+- `lab_prevus` — durée prévue, distincte du réalisé
+- `lab_courses` — Race Lab (objectif, résultat, passages estimés)
+- `lab_tests` — protocole, contexte, validation humaine
+- `lab_selection` — sorties partagées avec le coach
+- `lab_avis` — brouillon / publié
+
+Parité JSON / PostgreSQL : registre `TABLES_DECRITES`.
+
+## Services (hors pages)
+
+`lib/serveur/performance-lab.ts` : lecture, profil, mesures, prévus, course, tests, sélection, avis coach.
+
+Coach : affectation active et rôle coach. Autre compte, lien terminé : refus. Double publication du même avis : idempotente. L'athlète ne voit que l'avis publié. Un plan ne s'applique qu'après `acceptee` (`planApplicable`). Les propositions d'allure existantes (`deciderAllure`) restent la voie de modification du plan.
+
+## Analyse
+
+Prévu / réalisé seulement si un seul prévu et une seule course ce jour-là, distance compatible. Durée d'effort = `dureeS` du journal. Temps écoulé inconnu sans départ. Séances compatibles : sport, terrain, type, distance ±2 %.
+
+Race Lab : 10 000 m, 21 097,5 m, 42 195 m. Passages à allure constante = estimation. Résultat saisi = mesure.
+
+Aucun diagnostic, aucun score.
+
+## Connecteurs
+
+Matrice : `lib/performance-lab/connecteurs-matrice.ts`. Garmin, COROS, Polar, Suunto, Fitbit : `non_connecte`. HealthKit et Health Connect : `non_prevu`. Strava : restrictions du dépôt. Aucun fournisseur simulé comme connecté. Priorité proposée : Garmin Activity API, à confirmer selon les accès.
+
+## Interfaces pour l'intégration (équipe B / réunion finale)
+
+- `lireLab()` / `LabV1`
+- `selectionPourCoach`, `proposerAvisLab`, `publierAvisLab`
+- `enregistrerCourseLab`, `enregistrerTestLab`, `enregistrerPrevuLab`
+- Ne pas modifier `LabV1` sans accord des deux équipes
+- Brancher `VueLab` seulement à l'intégration
+
+## Limites
+
+- Pages, i18n, thème et styles non modifiés
+- `lireLab()` n'est pas encore appelé par une page
+- Pas de montre réelle
+- Pas de fusion dans `main`
+
+## Reprise intégration
+
+Si la branche B n'est pas prête : « Reprends la section Réunion finale avec les deux SHA livrés ».
