@@ -1,72 +1,80 @@
 # Registre qualité
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 16 h 27 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 16 h 31 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
 
 ## Contrôles lus sur GitHub
 
-| Cible                     | Contrôle                                     | Résultat lu                   | Heure                               |
-| ------------------------- | -------------------------------------------- | ----------------------------- | ----------------------------------- |
-| PR nº 22, tête `ded0c00`  | `qualite`, `postgres`, `parcours`            | succès                        | 26 décembre 2026, après 15 h 13 HNE |
-| PR nº 22                  | Cursor Security Agent, Cursor Approval Agent | succès                        | même fenêtre                        |
-| PR nº 23, tête `3e142bc`  | `qualite`                                    | échec                         | 26 décembre 2026, 15 h 04 HNE       |
-| PR nº 23                  | `postgres`                                   | échec                         | 26 décembre 2026, 15 h 05 HNE       |
-| PR nº 23                  | `parcours`                                   | échec                         | 26 décembre 2026, 15 h 04 HNE       |
-| PR nº 22                  | fusionnabilité                               | `mergeable: false`, `dirty`   | relu à 15 h 44 HNE                  |
-| PR nº 25, tête `de461f14` | `qualite`, `postgres`, `parcours`            | en cours                      | 15 h 45 HNE ; aucun échec lu encore |
-| PR nº 25, tête `2fa7d6b7` | `qualite`, `postgres`, `parcours`            | en cours                      | 15 h 46 HNE ; aucun échec lu encore |
-| PR nº 25, tête `212404ea` | `postgres`                                   | queued et in_progress         | 15 h 54 HNE ; aucun échec lu        |
-| PR nº 25, tête `212404ea` | `qualite`                                    | queued                        | 15 h 54 HNE ; aucun échec lu        |
-| PR nº 25, tête `212404ea` | `parcours`                                   | in_progress et queued         | 15 h 54 HNE ; aucun échec lu        |
-| PR nº 25, tête `212404ea` | Cursor Approval, Cursor Security             | neutral                       | 15 h 54 HNE                         |
-| PR nº 25                  | fusionnabilité                               | `mergeable: true`, `unstable` | 15 h 54 HNE                         |
-| PR nº 22, tête `8dfd4228` | fusionnabilité                               | `mergeable: true`, `unstable` | 15 h 59 HNE                         |
-| PR nº 22, tête `8dfd4228` | Cursor Approval, Cursor Security             | succès                        | 15 h 59 HNE                         |
-| PR nº 22, tête `8dfd4228` | `qualite`, `postgres`, `parcours`            | queued ou in_progress         | 15 h 59 HNE ; pas tous terminés     |
-| PR nº 25, tête `4aa7f291` | `qualite`, `postgres`, `parcours`            | queued                        | 15 h 59 HNE ; aucun échec lu        |
-| PR nº 25, tête `4aa7f291` | Cursor Approval, Cursor Security             | in_progress                   | 15 h 59 HNE                         |
-| PR nº 26, tête `cc5dd697` | `qualite`                                    | succès                        | 15 h 59 HNE                         |
-| PR nº 26, tête `cc5dd697` | `postgres`, `parcours`                       | in_progress                   | 15 h 59 HNE ; pas tous terminés     |
-| PR nº 26, tête `cc5dd697` | Cursor Approval, Cursor Security             | succès                        | 15 h 59 HNE                         |
-| PR nº 27, tête `64e756e8` | `qualite`, `postgres`, `parcours`            | in_progress                   | 15 h 59 HNE ; pas terminés          |
-| PR nº 27, tête `64e756e8` | Cursor Approval, Cursor Security             | neutral                       | 15 h 59 HNE                         |
-| PR nº 28, tête `6a2ae98f` | `qualite`, `postgres`, `parcours`            | queued                        | 15 h 59 HNE                         |
-| PR nº 28, tête `6a2ae98f` | `docker-preprod`                             | in_progress                   | 15 h 59 HNE                         |
-| PR nº 29, tête `9f9c2092` | fusionnabilité                               | `mergeable: false`, `dirty`   | 15 h 59 HNE                         |
-| PR nº 29, tête `9f9c2092` | Cursor Approval, Cursor Security             | neutral                       | 15 h 59 HNE                         |
-| PR nº 30, tête `7f8a6b14` | `qualite`, `postgres`, `parcours`            | queued                        | 15 h 59 HNE                         |
-| PR nº 30, tête `7f8a6b14` | Cursor Approval, Cursor Security             | neutral                       | 15 h 59 HNE                         |
-| PR nº 25, tête `e72e7258` | Cursor Security                              | succès                        | 16 h 04 HNE                         |
-| PR nº 25, tête `e72e7258` | Cursor Approval                              | in_progress                   | 16 h 04 HNE                         |
-| PR nº 25, tête `e72e7258` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 04 HNE ; aucun échec lu        |
-| PR nº 25                  | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 05 HNE                         |
-| PR nº 25, tête `e72e7258` | Cursor Approval, Cursor Security             | succès                        | 16 h 05 HNE                         |
-| PR nº 25, tête `e72e7258` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 05 HNE ; aucun échec lu        |
-| PR nº 29, tête `ff5cd74a` | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 05 HNE                         |
-| PR nº 25, tête `0abfe789` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 13 HNE ; aucun échec lu        |
-| PR nº 25, tête `0abfe789` | Cursor Approval, Cursor Security             | neutral                       | 16 h 13 HNE                         |
-| PR nº 22, tête `150133d0` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 13 HNE ; aucun échec lu        |
-| PR nº 22, tête `150133d0` | Cursor Approval, Cursor Security             | in_progress                   | 16 h 13 HNE                         |
-| PR nº 29, tête `ff5cd74a` | `postgres`, `qualite`                        | queued                        | 16 h 13 HNE                         |
-| PR nº 29, tête `ff5cd74a` | `parcours`                                   | in_progress                   | 16 h 13 HNE                         |
-| PR nº 29, tête `ff5cd74a` | Cursor Approval, Cursor Security             | neutral                       | 16 h 13 HNE                         |
-| PR nº 34, tête `8254904f` | fusionnabilité                               | `mergeable: false`, `dirty`   | 16 h 14 HNE                         |
-| PR nº 25, tête `f7cfcb3e` | `postgres`, `qualite`, `parcours`            | queued                        | 16 h 16 HNE ; aucun échec lu        |
-| PR nº 25, tête `f7cfcb3e` | Cursor Approval, Cursor Security             | in_progress                   | 16 h 16 HNE                         |
-| PR nº 29, tête `fcbb8ee3` | `postgres`, `parcours`, `qualite`            | queued                        | 16 h 16 HNE ; aucun échec lu        |
-| PR nº 29, tête `fcbb8ee3` | Cursor Approval, Cursor Security             | in_progress                   | 16 h 16 HNE                         |
-| PR nº 34, tête `8254904f` | fusionnabilité                               | `mergeable: false`, `dirty`   | 16 h 18 HNE                         |
-| PR nº 25, tête `e86a7b77` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 20 HNE ; aucun échec lu        |
-| PR nº 25, tête `e86a7b77` | Cursor Approval, Cursor Security             | neutral                       | 16 h 20 HNE ; démarrage refusé      |
-| PR nº 36, tête `f7bc620c` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 23 HNE ; aucun succès lu       |
-| PR nº 33, tête `27f6b0de` | `qualite`, `postgres`                        | queued                        | 16 h 23 HNE                         |
-| PR nº 33, tête `27f6b0de` | `parcours`                                   | in_progress                   | 16 h 23 HNE                         |
-| PR nº 32, tête `9b26b75e` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 23 HNE ; aucun succès lu       |
-| PR nº 35, tête `3bed0316` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 23 HNE ; aucun succès lu       |
-| PR nº 25, tête `bb6f25a9` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 27 HNE ; aucun échec lu        |
-| PR nº 25, tête `bb6f25a9` | Cursor Approval, Cursor Security             | neutral                       | 16 h 27 HNE ; démarrage refusé      |
-| PR nº 22, tête `3fe8e66d` | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 28 HNE                         |
-| PR nº 34, tête `36f61d54` | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 28 HNE                         |
-| PR nº 29, tête `d3524263` | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 28 HNE                         |
+| Cible                     | Contrôle                                     | Résultat lu                   | Heure                                          |
+| ------------------------- | -------------------------------------------- | ----------------------------- | ---------------------------------------------- |
+| PR nº 22, tête `ded0c00`  | `qualite`, `postgres`, `parcours`            | succès                        | 26 décembre 2026, après 15 h 13 HNE            |
+| PR nº 22                  | Cursor Security Agent, Cursor Approval Agent | succès                        | même fenêtre                                   |
+| PR nº 23, tête `3e142bc`  | `qualite`                                    | échec                         | 26 décembre 2026, 15 h 04 HNE                  |
+| PR nº 23                  | `postgres`                                   | échec                         | 26 décembre 2026, 15 h 05 HNE                  |
+| PR nº 23                  | `parcours`                                   | échec                         | 26 décembre 2026, 15 h 04 HNE                  |
+| PR nº 22                  | fusionnabilité                               | `mergeable: false`, `dirty`   | relu à 15 h 44 HNE                             |
+| PR nº 25, tête `de461f14` | `qualite`, `postgres`, `parcours`            | en cours                      | 15 h 45 HNE ; aucun échec lu encore            |
+| PR nº 25, tête `2fa7d6b7` | `qualite`, `postgres`, `parcours`            | en cours                      | 15 h 46 HNE ; aucun échec lu encore            |
+| PR nº 25, tête `212404ea` | `postgres`                                   | queued et in_progress         | 15 h 54 HNE ; aucun échec lu                   |
+| PR nº 25, tête `212404ea` | `qualite`                                    | queued                        | 15 h 54 HNE ; aucun échec lu                   |
+| PR nº 25, tête `212404ea` | `parcours`                                   | in_progress et queued         | 15 h 54 HNE ; aucun échec lu                   |
+| PR nº 25, tête `212404ea` | Cursor Approval, Cursor Security             | neutral                       | 15 h 54 HNE                                    |
+| PR nº 25                  | fusionnabilité                               | `mergeable: true`, `unstable` | 15 h 54 HNE                                    |
+| PR nº 22, tête `8dfd4228` | fusionnabilité                               | `mergeable: true`, `unstable` | 15 h 59 HNE                                    |
+| PR nº 22, tête `8dfd4228` | Cursor Approval, Cursor Security             | succès                        | 15 h 59 HNE                                    |
+| PR nº 22, tête `8dfd4228` | `qualite`, `postgres`, `parcours`            | queued ou in_progress         | 15 h 59 HNE ; pas tous terminés                |
+| PR nº 25, tête `4aa7f291` | `qualite`, `postgres`, `parcours`            | queued                        | 15 h 59 HNE ; aucun échec lu                   |
+| PR nº 25, tête `4aa7f291` | Cursor Approval, Cursor Security             | in_progress                   | 15 h 59 HNE                                    |
+| PR nº 26, tête `cc5dd697` | `qualite`                                    | succès                        | 15 h 59 HNE                                    |
+| PR nº 26, tête `cc5dd697` | `postgres`, `parcours`                       | in_progress                   | 15 h 59 HNE ; pas tous terminés                |
+| PR nº 26, tête `cc5dd697` | Cursor Approval, Cursor Security             | succès                        | 15 h 59 HNE                                    |
+| PR nº 27, tête `64e756e8` | `qualite`, `postgres`, `parcours`            | in_progress                   | 15 h 59 HNE ; pas terminés                     |
+| PR nº 27, tête `64e756e8` | Cursor Approval, Cursor Security             | neutral                       | 15 h 59 HNE                                    |
+| PR nº 28, tête `6a2ae98f` | `qualite`, `postgres`, `parcours`            | queued                        | 15 h 59 HNE                                    |
+| PR nº 28, tête `6a2ae98f` | `docker-preprod`                             | in_progress                   | 15 h 59 HNE                                    |
+| PR nº 29, tête `9f9c2092` | fusionnabilité                               | `mergeable: false`, `dirty`   | 15 h 59 HNE                                    |
+| PR nº 29, tête `9f9c2092` | Cursor Approval, Cursor Security             | neutral                       | 15 h 59 HNE                                    |
+| PR nº 30, tête `7f8a6b14` | `qualite`, `postgres`, `parcours`            | queued                        | 15 h 59 HNE                                    |
+| PR nº 30, tête `7f8a6b14` | Cursor Approval, Cursor Security             | neutral                       | 15 h 59 HNE                                    |
+| PR nº 25, tête `e72e7258` | Cursor Security                              | succès                        | 16 h 04 HNE                                    |
+| PR nº 25, tête `e72e7258` | Cursor Approval                              | in_progress                   | 16 h 04 HNE                                    |
+| PR nº 25, tête `e72e7258` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 04 HNE ; aucun échec lu                   |
+| PR nº 25                  | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 05 HNE                                    |
+| PR nº 25, tête `e72e7258` | Cursor Approval, Cursor Security             | succès                        | 16 h 05 HNE                                    |
+| PR nº 25, tête `e72e7258` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 05 HNE ; aucun échec lu                   |
+| PR nº 29, tête `ff5cd74a` | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 05 HNE                                    |
+| PR nº 25, tête `0abfe789` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 13 HNE ; aucun échec lu                   |
+| PR nº 25, tête `0abfe789` | Cursor Approval, Cursor Security             | neutral                       | 16 h 13 HNE                                    |
+| PR nº 22, tête `150133d0` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 13 HNE ; aucun échec lu                   |
+| PR nº 22, tête `150133d0` | Cursor Approval, Cursor Security             | in_progress                   | 16 h 13 HNE                                    |
+| PR nº 29, tête `ff5cd74a` | `postgres`, `qualite`                        | queued                        | 16 h 13 HNE                                    |
+| PR nº 29, tête `ff5cd74a` | `parcours`                                   | in_progress                   | 16 h 13 HNE                                    |
+| PR nº 29, tête `ff5cd74a` | Cursor Approval, Cursor Security             | neutral                       | 16 h 13 HNE                                    |
+| PR nº 34, tête `8254904f` | fusionnabilité                               | `mergeable: false`, `dirty`   | 16 h 14 HNE                                    |
+| PR nº 25, tête `f7cfcb3e` | `postgres`, `qualite`, `parcours`            | queued                        | 16 h 16 HNE ; aucun échec lu                   |
+| PR nº 25, tête `f7cfcb3e` | Cursor Approval, Cursor Security             | in_progress                   | 16 h 16 HNE                                    |
+| PR nº 29, tête `fcbb8ee3` | `postgres`, `parcours`, `qualite`            | queued                        | 16 h 16 HNE ; aucun échec lu                   |
+| PR nº 29, tête `fcbb8ee3` | Cursor Approval, Cursor Security             | in_progress                   | 16 h 16 HNE                                    |
+| PR nº 34, tête `8254904f` | fusionnabilité                               | `mergeable: false`, `dirty`   | 16 h 18 HNE                                    |
+| PR nº 25, tête `e86a7b77` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 20 HNE ; aucun échec lu                   |
+| PR nº 25, tête `e86a7b77` | Cursor Approval, Cursor Security             | neutral                       | 16 h 20 HNE ; démarrage refusé                 |
+| PR nº 36, tête `f7bc620c` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 23 HNE ; aucun succès lu                  |
+| PR nº 33, tête `27f6b0de` | `qualite`, `postgres`                        | queued                        | 16 h 23 HNE                                    |
+| PR nº 33, tête `27f6b0de` | `parcours`                                   | in_progress                   | 16 h 23 HNE                                    |
+| PR nº 32, tête `9b26b75e` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 23 HNE ; aucun succès lu                  |
+| PR nº 35, tête `3bed0316` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 23 HNE ; aucun succès lu                  |
+| PR nº 25, tête `bb6f25a9` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 27 HNE ; aucun échec lu                   |
+| PR nº 25, tête `bb6f25a9` | Cursor Approval, Cursor Security             | neutral                       | 16 h 27 HNE ; démarrage refusé                 |
+| PR nº 22, tête `3fe8e66d` | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 28 HNE                                    |
+| PR nº 34, tête `36f61d54` | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 28 HNE                                    |
+| PR nº 29, tête `d3524263` | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 28 HNE                                    |
+| PR nº 25, tête `4afcbb22` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 31 HNE ; aucun échec lu                   |
+| PR nº 25, tête `4afcbb22` | Cursor Approval, Cursor Security             | in_progress                   | 16 h 31 HNE ; aucun échec lu                   |
+| PR nº 22, tête `d12fa476` | `qualite`, `postgres`, `parcours`            | queued                        | 16 h 31 HNE ; aucun échec lu                   |
+| PR nº 22, tête `d12fa476` | Cursor Approval, Cursor Security             | in_progress                   | 16 h 31 HNE ; aucun échec lu                   |
+| PR nº 22, tête `3fe8e66d` | Playwright refus d’administration            | 4 réussis, bureau et mobile   | lu au contrôle de 16 h 31 HNE ; non rejoué ici |
+| PR nº 22, tête `d12fa476` | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 32 HNE                                    |
+| PR nº 34, tête `36f61d54` | fusionnabilité                               | `unknown`                     | 16 h 32 HNE                                    |
+| PR nº 29, tête `715852af` | fusionnabilité                               | `mergeable: true`, `unstable` | 16 h 32 HNE                                    |
 
 Les succès de CI de la PR nº 22 lus sur `ded0c00` portent sur cette tête antérieure. Ils ne sont pas reportés sur `8dfd4228`. La fusionnabilité `true` n’est pas un succès de CI.
 
@@ -74,28 +82,28 @@ Les succès de CI de la PR nº 22 lus sur `ded0c00` portent sur cette tête ant�
 
 Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm run test:postgres`, `npm run e2e` ni `npm run build`. `node_modules` était absent de l’environnement au début du lot.
 
-| Contrôle                                     | État                                                                                        |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Présence des dix fichiers `docs/operations/` | confirmée dans le commit `0d38ac20`                                                         |
-| `docs/valuation/` d’origine conservé         | les fichiers de `ded0c00` restent ; ajout de `consolidation-sources.md`                     |
-| Aucun secret ajouté                          | confirmé                                                                                    |
-| CI de la PR nº 25, tête `bb6f25a9`           | GitHub encore queued à 16 h 27 HNE ; Cursor neutral ; aucun échec lu ; non déclarée réussie |
-| Règle d’intégration                          | écrite dans `integration-rules.md` ; aucune fusion                                          |
+| Contrôle                                     | État                                                                                            |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Présence des dix fichiers `docs/operations/` | confirmée dans le commit `0d38ac20`                                                             |
+| `docs/valuation/` d’origine conservé         | les fichiers de `ded0c00` restent ; ajout de `consolidation-sources.md`                         |
+| Aucun secret ajouté                          | confirmé                                                                                        |
+| CI de la PR nº 25, tête `4afcbb22`           | GitHub encore queued à 16 h 31 HNE ; Cursor in_progress ; aucun échec lu ; non déclarée réussie |
+| Règle d’intégration                          | écrite dans `integration-rules.md` ; aucune fusion                                              |
 
 ## Produit — anomalies bloquantes déjà connues
 
-| Id   | Anomalie                                                                                                          | Bloque la production                                                           | Source                                                                        |
-| ---- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| Q-01 | `runax.ca` sert Shopify, pas l’application Next.js                                                                | oui                                                                            | `curl -sI https://runax.ca`, 200 et CDN Shopify, 26 décembre 2026 15 h 59 HNE |
-| Q-02 | Huit moteurs `termine: false`                                                                                     | oui pour l’objectif « moteurs fonctionnels »                                   | `docs/intelligence-moteurs.md` sur `8dfd4228`                                 |
-| Q-03 | PR nº 22 tête `3fe8e66d` `mergeable: true`, `unstable` ; contrôles GitHub pas tous relus à ce passage             | oui pour une intégration unique tant que la CI n’est pas réussie               | API GitHub, 16 h 28 HNE                                                       |
-| Q-04 | PR nº 23, trois contrôles en échec                                                                                | oui pour toute fusion vers `main`                                              | check-runs GitHub                                                             |
-| Q-05 | Paiement réel fermé ; checkout Shopify fermé                                                                      | oui pour l’infrastructure commerciale exploitable                              | `docs/mise-en-ligne-runax-ca.md` sur `8dfd4228`                               |
-| Q-06 | Applications natives absentes                                                                                     | oui pour « applications web et mobiles opérationnelles »                       | `docs/valuation/asset-register.md` BA-011                                     |
-| Q-07 | Titulaire juridique non établi sur `ded0c00`                                                                      | oui pour une valorisation opposable                                            | `docs/valuation/intellectual-property.md`                                     |
-| Q-08 | Contrôle cinq minutes : passages lus jusqu’à 16 h 27 HNE ; surveillance non déclarée vérifiée au-delà             | oui pour « surveillance automatisée » déclarée active au-delà des passages lus | `incident-register.md`                                                        |
-| Q-09 | PR nº 29 tête `d3524263` `mergeable: true`, `unstable` ; CI de cette tête non relue à 16 h 27 HNE                 | oui pour intégrer cette contribution tant que la CI n’est pas réussie          | API GitHub, 16 h 28 HNE                                                       |
-| Q-10 | 404 et page blanche signalés ; commit `150133d0` poussé par le pôle A ; CI non terminée ; page non revérifiée ici | oui tant que le refus d’accès n’est pas revérifié                              | commit lu à 16 h 13 HNE ; pôle E n’a pas reproduit la page                    |
+| Id   | Anomalie                                                                                               | Bloque la production                                                           | Source                                                                        |
+| ---- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Q-01 | `runax.ca` sert Shopify, pas l’application Next.js                                                     | oui                                                                            | `curl -sI https://runax.ca`, 200 et CDN Shopify, 26 décembre 2026 15 h 59 HNE |
+| Q-02 | Huit moteurs `termine: false`                                                                          | oui pour l’objectif « moteurs fonctionnels »                                   | `docs/intelligence-moteurs.md` sur `8dfd4228`                                 |
+| Q-03 | PR nº 22 tête `d12fa476` `mergeable: true`, `unstable` ; contrôles GitHub encore queued ou in_progress | oui pour une intégration unique tant que la CI n’est pas réussie               | API GitHub, 16 h 32 HNE                                                       |
+| Q-04 | PR nº 23, trois contrôles en échec                                                                     | oui pour toute fusion vers `main`                                              | check-runs GitHub                                                             |
+| Q-05 | Paiement réel fermé ; checkout Shopify fermé                                                           | oui pour l’infrastructure commerciale exploitable                              | `docs/mise-en-ligne-runax-ca.md` sur `8dfd4228`                               |
+| Q-06 | Applications natives absentes                                                                          | oui pour « applications web et mobiles opérationnelles »                       | `docs/valuation/asset-register.md` BA-011                                     |
+| Q-07 | Titulaire juridique non établi sur `ded0c00`                                                           | oui pour une valorisation opposable                                            | `docs/valuation/intellectual-property.md`                                     |
+| Q-08 | Contrôle cinq minutes : passages lus jusqu’à 16 h 31 HNE ; surveillance non déclarée vérifiée au-delà  | oui pour « surveillance automatisée » déclarée active au-delà des passages lus | `incident-register.md`                                                        |
+| Q-09 | PR nº 29 tête `715852af` `mergeable: true`, `unstable` ; CI de cette tête non relue à 16 h 31 HNE      | oui pour intégrer cette contribution tant que la CI n’est pas réussie          | API GitHub, 16 h 32 HNE                                                       |
+| Q-10 | 404 et page blanche signalés ; Playwright lu sur `3fe8e66` : 4 réussis ; CI de `d12fa476` non terminée | oui tant que la CI de la tête actuelle n’est pas réussie                       | contrôle de 16 h 31 HNE ; pôle E n’a pas rejoué le parcours                   |
 
 ## Règle
 

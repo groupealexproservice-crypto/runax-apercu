@@ -1,6 +1,6 @@
 # Registre des incidents et des blocages
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE. Contrôle : 16 h 04 HNE. Contrôle : 16 h 13 HNE. Un blocage externe est écrit ici. Les missions indépendantes continuent.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE. Contrôle : 16 h 04 HNE. Contrôle : 16 h 13 HNE. Contrôle : 16 h 31 HNE. Un blocage externe est écrit ici. Les missions indépendantes continuent.
 
 ## Ouverts
 
@@ -35,6 +35,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 - Quatrième passage consigné : contrôle du 26 décembre 2026 à 16 h 13 HNE. Pôle A terminé, tête `150133d0`, PR nº 22 ouverte. Pôle B `RUNNING` sur `cursor/benex-pole-b-produit-c4ab` à `8254904fb318`, PR nº 34 ouverte. Pôle C terminé à 16 h 05 HNE, tête `ff5cd74a`, PR nº 29 ouverte. Pôle D `RUNNING`, branche prévue absente. Pôle E terminé à 16 h 08 HNE après `0abfe789`. Doublons non lancés.
 - Cinquième passage consigné : contrôle du 26 décembre 2026 à 16 h 16 HNE. Pôle A `RUNNING`, tête encore `150133d0`. Pôle B `RUNNING`, tête encore `8254904fb318`. Pôle C terminé à 16 h 17 HNE après `fcbb8ee3`, PR nº 29 ouverte. Pôle D `RUNNING`, aucune branche lue. Pôle E terminé à 16 h 15 HNE après `f7cfcb3e`. Quatre branches Codex présentes, non fusionnées. Doublons non lancés.
 - Sixième passage consigné : contrôle du 26 décembre 2026 à 16 h 27 HNE. Pôle A `RUNNING`, tête `3fe8e66d`. Pôle B `RUNNING`, tête `36f61d54`. Pôle C `RUNNING`, tête `d3524263`. Pôle D `RUNNING`, aucune branche lue. Pôle E terminé à 16 h 24 HNE après `bb6f25a9`. Codex inchangé depuis 16 h 23 HNE. Doublons non lancés. Réconciliation Codex non lancée.
+- Septième passage consigné : contrôle du 26 décembre 2026 à 16 h 31 HNE. Pôle A terminé à 16 h 30 HNE, tête `d12fa476`. Pôle B `RUNNING`, tête encore `36f61d54`. Pôle C `RUNNING`, tête `715852af`. Pôle D `RUNNING`, aucune branche lue. Pôle E terminé à 16 h 30 HNE après `4afcbb22`. Codex inchangé depuis 16 h 23 HNE. Doublons non lancés. Réconciliation Codex non lancée.
 - Relecture antérieure de cet agent : `get-automation` pour `6e85dbc8-4385-5e46-a1b2-7f7f606fd1c0` avait répondu « Automation not found (or not accessible to this run's principal) ».
 - Pôle A : `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84`, `RUNNING`, `feature/grok-super-lab-a` à `ded0c00` à 15 h 54 HNE, PR nº 22 ouverte. Doublon non lancé.
 - Pôle B : `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab`, `RUNNING` ; `feature/benex-pole-b-produit` absente du distant. Doublon non lancé.
@@ -54,7 +55,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 ### INC-006 — Branches des pôles B, C et D absentes au lancement
 
 - Gravité : suivi, pas un échec de mission.
-- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE, puis aux contrôles de 15 h 54 HNE, 16 h 04 HNE, 16 h 13 HNE, 16 h 16 HNE et 16 h 27 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées. À 16 h 04 HNE, le pôle C était lu sur `cursor/benex-pole-c-infra-ce58`. À 16 h 13 HNE, le pôle B était lu sur `cursor/benex-pole-b-produit-c4ab`. À 16 h 27 HNE, le pôle B était à `36f61d54` et le pôle C à `d3524263` sur ces mêmes branches.
+- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE, puis aux contrôles de 15 h 54 HNE, 16 h 04 HNE, 16 h 13 HNE, 16 h 16 HNE, 16 h 27 HNE et 16 h 31 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées. À 16 h 04 HNE, le pôle C était lu sur `cursor/benex-pole-c-infra-ce58`. À 16 h 13 HNE, le pôle B était lu sur `cursor/benex-pole-b-produit-c4ab`. À 16 h 31 HNE, le pôle B était à `36f61d54` et le pôle C à `715852af` sur ces mêmes branches.
 - Suite : chaque pôle pousse sa propre branche. Le pôle E ne les crée pas à leur place.
 
 ## Clos dans ce lot
