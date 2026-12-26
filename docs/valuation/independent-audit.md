@@ -1,20 +1,24 @@
 # Audit indépendant
 
-## État
+Date : 26 décembre 2026.
 
-Non réalisé. Aucun expert externe n’a évalué BENEX ATHLETIC dans ce cycle.
+## Résultat
 
-## Conséquence
+Aucune évaluation indépendante n’existe.
 
-Le tableau de bord affiche « Non réalisée » pour la septième lecture. Aucun chiffre d’expert n’est inventé.
+| Élément                         | État   |
+| ------------------------------- | ------ |
+| Expert indépendant mandaté      | aucun  |
+| Rapport d’évaluation externe    | aucun  |
+| Audit de sécurité externe       | aucun  |
+| Validation scientifique externe | aucune |
+| Avis juridique signé            | aucun  |
+| Valeur estimée par un expert    | aucune |
 
-## Ce qu’un audit indépendant devrait couvrir
+## Ce qui existe à la place
 
-- Titularité du code et des contenus.
-- Licences des dépendances.
-- Sécurité et confidentialité.
-- Méthodes sportives.
-- Coût de remplacement.
-- Revenus, lorsqu’il y en aura.
+- Des tests automatisés du dépôt, exécutés par l’équipe qui construit le code.
+- Des brouillons juridiques marqués « à faire relire par un juriste ».
+- La présente documentation interne.
 
-Tant que cet audit n’existe pas, une estimation interne reste une estimation interne.
+Un contrôle interne, une suite de tests ou une revue d’agent ne remplacent pas un audit indépendant. Les chiffres de `replacement-cost.md` sont une estimation interne de coût de reconstruction. Ils ne sont pas une opinion d’expert.

@@ -112,6 +112,7 @@ describe('adresses de l’API', () => {
     'app/api/integrations/[fournisseur]/webhook/route.ts': 'signature',
     'app/api/recaps/[periode]/route.ts': 'session',
     'app/api/sante/route.ts': 'publique',
+    'app/api/shopify/webhook/route.ts': 'signature',
     'app/api/stripe/webhook/route.ts': 'signature',
   };
 

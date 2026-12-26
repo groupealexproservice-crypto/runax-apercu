@@ -53,6 +53,12 @@ const NEUTRES = Object.fromEntries(
     'RUNAX_DATABASE_URL',
     'RUNAX_AGE_MINIMUM_PAR_PAYS',
     'RUNAX_AGE_MINIMUM_AUTRES',
+    'RUNAX_PREPRODUCTION',
+    'STRIPE_PAYMENTS_ENABLED',
+    'SHOPIFY_CHECKOUT_ENABLED',
+    'SHOPIFY_PRODUIT_PUBLIE',
+    'SHOPIFY_PLAN_MENSUEL_VERIFIE',
+    'NEXT_PUBLIC_INDEXABLE',
   ].map((nom) => [nom, '']),
 );
 // Tâches planifiées arrêtées (file des courriels, purges) : aucun cas n'écrit dans la base ni n'envoie de message.

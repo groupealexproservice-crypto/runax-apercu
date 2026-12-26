@@ -23,7 +23,7 @@ La cible à dix espaces (Science, Health, Nutrition, Market, Events, Enterprise,
 
 ## Offre
 
-Le coaching humain coûte 35 $ CA par mois, avant taxes (TPS et TVQ au Québec, `lib/domain/taxes.ts`). Sans `STRIPE_PAYMENTS_ENABLED=true` et les trois clés `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID_MONTHLY`, aucune carte n’est demandée et le serveur refuse de démarrer si le drapeau est vrai alors qu’une clé manque. Quand le paiement est ouvert, Checkout, le webhook idempotent et le portail de facturation sont branchés (`lib/serveur/abonnement.ts`, `app/api/stripe/webhook/route.ts`). Les autres prix (formations, stages, options) ne sont pas en vente.
+Le coaching humain coûte 35 $ CA par mois, avant taxes (TPS et TVQ au Québec, `lib/domain/taxes.ts`). Sans `STRIPE_PAYMENTS_ENABLED=true` et les trois clés `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID_MONTHLY`, aucune carte Stripe n’est demandée et le serveur refuse de démarrer si le drapeau est vrai alors qu’une clé manque. Quand le paiement Stripe est ouvert, Checkout, le webhook idempotent et le portail de facturation sont branchés (`lib/serveur/abonnement.ts`, `app/api/stripe/webhook/route.ts`). Le checkout Shopify du même prix est préparé (`lib/domain/checkout-shopify.ts`) et reste fermé tant que le produit est en brouillon. Aucun webhook Shopify n’ouvre encore l’abonnement. Les autres prix (formations, stages, options) ne sont pas en vente.
 
 ## Compte
 

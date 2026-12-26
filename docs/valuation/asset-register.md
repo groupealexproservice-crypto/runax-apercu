@@ -1,319 +1,214 @@
-# Registre des actifs BENEX ATHLETIC
+# Registre des actifs
 
-Source unique : `lib/valorisation/registre.ts`. Chaque identifiant n’apparaît qu’une fois.
+Date : 26 décembre 2026. Branche : `feature/grok-super-lab-a`. Tête de départ : `bfee2d2`.
 
-Méthode d’estimation commune : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
+Propriétaire juridique de chaque actif : **non établi**. Le dépôt ne contient ni dénomination légale, ni NEQ, ni cession de droits, ni fichier de licence. Le fondateur nommé dans la directive est Alexandre Ben Amor ; cela n’établit pas à lui seul le titulaire des droits.
 
-Propriétaire juridique commun : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
+Validation indépendante de chaque actif : **aucune**.
 
-Validation indépendante commune : aucune, pour tous les actifs de ce registre.
+Les coûts ci-dessous reprennent `replacement-cost.md`. Un actif n’est compté que dans un seau. Les actifs non construits ont un coût de remplacement retenu de 0 $.
 
-## BX-COMPTES
+Légende de maturité : alignée sur `docs/feature-inventory.md`.
 
-1. Identifiant unique : `BX-COMPTES`
-2. Description : Comptes, sessions, second facteur, export et suppression.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/serveur/comptes.ts, lib/serveur/second-facteur.ts, lib/serveur/chiffrement-secret.ts`
-5. Niveau de maturité : apercu-teste
-6. Fonctionnalités vérifiées : Inscription, connexion, second facteur facultatif, export JSON, suppression.
-7. Résultats des tests : tests/unit/second-facteur.test.ts, tests/unit/chiffrement-secret.test.ts, parcours comptes.
-8. Coût estimatif de reconstruction : 22500 $ CA (180 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Aucun fournisseur d’identité externe. Courriels réels non branchés.
-11. Risques : Sans RUNAX_CLE_SECOND_FACTEUR en production, le démarrage est refusé.
-12. Potentiel commercial : Socle d’un compte unique. Aucun revenu.
-13. Preuves techniques : Mots de passe hachés, secret TOTP chiffré dès qu’une clé est réglée.
-14. Validation indépendante éventuelle : aucune.
+## BA-001 — Comptes et sessions
 
-## BX-JOURNAL
+- Description : inscription, connexion, second facteur facultatif, export, suppression.
+- Code : `lib/domain/comptes.ts`, `lib/domain/second-facteur.ts`, `lib/serveur/`.
+- Maturité : EXISTING — VALIDATED.
+- Fonctionnalités vérifiées : parcours de compte déjà couverts par les tests du dépôt.
+- Tests : suites de compte dans `tests/unit` et `tests/postgres`. Ce lot : `npm test`, 1960 tests réussis ; `npm run test:postgres`, 546 tests réussis.
+- Coût de remplacement : inclus dans Cybersécurité (10 000 $) et Infrastructure backend (22 000 $), sans second compte.
+- Dépendances : Node.js, PostgreSQL facultatif, `pg`.
+- Risques : responsable de la protection des renseignements personnels non désigné.
+- Potentiel commercial : prérequis d’un abonnement, pas un revenu.
+- Preuves : migrations `0002`, `0009` ; export sans secret de session.
+- Validation indépendante : aucune.
 
-1. Identifiant unique : `BX-JOURNAL`
-2. Description : Journal de sorties, import GPX/TCX/FIT, confidentialité des positions.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/serveur/journal.ts, lib/domain/traces.ts, app/mon-espace/sorties`
-5. Niveau de maturité : apercu-teste
-6. Fonctionnalités vérifiées : Saisie, modification, suppression, import, partage consenti.
-7. Résultats des tests : tests unitaires du journal et parcours journal.
-8. Coût estimatif de reconstruction : 20000 $ CA (160 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Aucune montre connectée.
-11. Risques : Les zones GPS restent sur l’appareil.
-12. Potentiel commercial : Cœur du suivi sportif. Aucun revenu.
-13. Preuves techniques : Sortie privée par défaut. Strava jamais partagée.
-14. Validation indépendante éventuelle : aucune.
+## BA-002 — Journal et import de fichiers
 
-## BX-COMMUNAUTE
+- Description : séances, dédoublonnage, import GPX, TCX, FIT. Une sortie compte une fois.
+- Code : `lib/serveur/journal.ts`, `lib/domain/doublons.ts`, `lib/domain/fit.ts`.
+- Maturité : EXISTING — VALIDATED.
+- Fonctionnalités vérifiées : dédoublonnage, unités en mètres et secondes.
+- Tests : tests de journal et d’import du dépôt.
+- Coût : inclus dans Infrastructure backend. L’import fichier est la part utilisable du seau Intégrations (5 000 $).
+- Dépendances : lecture locale des fichiers ; aucune montre branchée.
+- Risques : un fichier mal formé doit être refusé, pas inventé.
+- Potentiel commercial : base du suivi, sans connecteur payant.
+- Preuves : `docs/feature-inventory.md` A2.
+- Validation indépendante : aucune.
 
-1. Identifiant unique : `BX-COMMUNAUTE`
-2. Description : Fil, commentaires, signalement, blocage et modération motivée.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/serveur/communaute.ts, lib/serveur/moderation.ts, app/communaute`
-5. Niveau de maturité : apercu-teste
-6. Fonctionnalités vérifiées : Partage, bravos, commentaires, contestation.
-7. Résultats des tests : Parcours communauté et modération.
-8. Coût estimatif de reconstruction : 17500 $ CA (140 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Aucune.
-11. Risques : Aperçu non ouvert au public.
-12. Potentiel commercial : Rétention communautaire. Aucun revenu.
-13. Preuves techniques : Décision motivée et journal d’équipe.
-14. Validation indépendante éventuelle : aucune.
+## BA-003 — Performance Lab et méthodes
 
-## BX-COACHING
+- Description : charge, monotonie, ACWR, Race Lab, registre des méthodes, lectures `lireLab` et `lireMoteursLab`.
+- Code : `lib/performance-lab/`, `lib/domain/charge.ts`, `lib/domain/fenetres.ts`, `lib/domain/riegel.ts`, migration `0026`.
+- Maturité : EXISTING — VALIDATED pour les lectures P1 ; les huit moteurs nommés sont distincts (BA-004).
+- Fonctionnalités vérifiées : prédiction Riegel avec fourchette, signaux sans diagnostic, athlète statistique, hub.
+- Tests : `tests/unit/performance-lab-moteurs.test.ts` et suites Lab.
+- Coût : Science sportive, 14 000 $.
+- Dépendances : journal existant. Pas de second journal.
+- Risques : l’ACWR n’est pas un prédicteur de blessure.
+- Potentiel commercial : lecture d’entraînement, pas un dispositif médical.
+- Preuves : `lib/performance-lab/methodes.ts`.
+- Validation indépendante : aucune.
 
-1. Identifiant unique : `BX-COACHING`
-2. Description : Suivi athlète-coach, programmes, messages, coaching humain à 35 $ CA.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/serveur/coaching.ts, app/mon-espace/coach, app/abonnement`
-5. Niveau de maturité : apercu-teste
-6. Fonctionnalités vérifiées : Affectation, programme publié, messages, séances Lab partagées.
-7. Résultats des tests : Parcours coaching.
-8. Coût estimatif de reconstruction : 15000 $ CA (120 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Paiement Stripe coupé.
-11. Risques : Offre affichée, aucun encaissement.
-12. Potentiel commercial : Offre humaine à 35 $ CA avant taxes, paiement désactivé.
-13. Preuves techniques : Prix contrôlé par npm run verif.
-14. Validation indépendante éventuelle : aucune.
+## BA-004 — Huit moteurs nommés
 
-## BX-PLANS
+- Description : interfaces versionnées de la section 10.
+- Code : `lib/intelligence/`.
+- Maturité : EXISTING — INCOMPLETE. Aucun moteur n’a `termine: true`.
+- Fonctionnalités vérifiées : assemblage des huit fiches ; score nul ; plan adaptatif non construit ; indice de récupération seulement avec bilans déclarés ; aucune recommandation.
+- Tests : `tests/unit/intelligence-moteurs.test.ts`.
+- Coût : déjà inclus dans Science sportive, Récupération et Planification. Pas de coût additionnel, pour éviter le double compte.
+- Dépendances : lectures Lab et bilans de récupération.
+- Risques : présenter ces interfaces comme des moteurs terminés.
+- Potentiel commercial : futur, non réalisé.
+- Preuves : `docs/intelligence-moteurs.md`.
+- Validation indépendante : aucune.
 
-1. Identifiant unique : `BX-PLANS`
-2. Description : Générateur de plans d’exemple et plans enregistrés.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/domain/plan.ts, app/entrainement/plans, app/mon-espace/plans`
-5. Niveau de maturité : apercu-teste
-6. Fonctionnalités vérifiées : Plans de 4 à 24 semaines, calendrier, modification après accord.
-7. Résultats des tests : Tests du générateur et parcours des plans.
-8. Coût estimatif de reconstruction : 10000 $ CA (80 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Aucune.
-11. Risques : Ce sont des exemples, à valider par un entraîneur.
-12. Potentiel commercial : Aide à la planification. Aucun revenu.
-13. Preuves techniques : Mention Exemple conservée.
-14. Validation indépendante éventuelle : aucune.
+## BA-005 — Espace coach
 
-## BX-PERFORMANCE
+- Description : suivi, programmes, messages, séances Lab partagées par l’athlète.
+- Code : `lib/domain/coaching.ts`, `app/mon-espace/coach/`.
+- Maturité : EXISTING — INCOMPLETE.
+- Fonctionnalités vérifiées : le coach ne voit une séance Lab que si l’athlète l’a partagée.
+- Tests : tests de coaching du dépôt.
+- Coût : Espace entraîneurs, 9 000 $.
+- Dépendances : accord de l’athlète.
+- Risques : pas de facturation coach.
+- Potentiel commercial : offre de coaching humain, paiement fermé.
+- Preuves : inventaire, espace Entraîneurs.
+- Validation indépendante : aucune.
 
-1. Identifiant unique : `BX-PERFORMANCE`
-2. Description : Charge, monotonie, ACWR, bilans de récupération et alertes prudentes.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/domain/charge.ts, lib/domain/fenetres.ts, app/mon-espace/performance`
-5. Niveau de maturité : apercu-teste
-6. Fonctionnalités vérifiées : Sommes du journal, tendances, bilans avec accord.
-7. Résultats des tests : Tests de charge et page Performance.
-8. Coût estimatif de reconstruction : 12500 $ CA (100 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Aucune.
-11. Risques : L’ACWR n’est pas un prédicteur de blessure.
-12. Potentiel commercial : Lecture d’entraînement. Aucun revenu.
-13. Preuves techniques : Aucune décision automatique.
-14. Validation indépendante éventuelle : aucune.
+## BA-006 — Communauté, clubs, challenges
 
-## BX-LAB
+- Description : fil, modération, clubs, challenges, événements de communauté.
+- Code : `lib/domain/communaute.ts`, `lib/domain/clubs.ts`, `app/communaute/`, `app/clubs/`.
+- Maturité : communauté EXISTING — VALIDATED en aperçu non ouvert.
+- Fonctionnalités vérifiées : règles de communauté et seuils publics.
+- Tests : tests communauté, clubs, challenges.
+- Coût : Réseau social 9 000 $ + Clubs 8 000 $ + Événements 3 000 $.
+- Dépendances : comptes.
+- Risques : aperçu non publié.
+- Potentiel commercial : rétention, pas un revenu constaté.
+- Preuves : pages et tests existants.
+- Validation indépendante : aucune.
 
-1. Identifiant unique : `BX-LAB`
-2. Description : Performance Lab : profil, mesures, prévus, courses, tests, sélection, avis.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/performance-lab, lib/serveur/performance-lab.ts, db/migrations/0026_performance_lab.sql`
-5. Niveau de maturité : apercu-teste
-6. Fonctionnalités vérifiées : Lectures Lab, Race Lab, méthodes documentées.
-7. Résultats des tests : tests/unit/performance-lab*.test.ts et suites PostgreSQL.
-8. Coût estimatif de reconstruction : 11250 $ CA (90 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Aucune montre.
-11. Risques : Estimations, pas des mesures de laboratoire.
-12. Potentiel commercial : Différenciation science. Aucun revenu.
-13. Preuves techniques : Contrat v1 et migration 0026.
-14. Validation indépendante éventuelle : aucune.
+## BA-007 — Académie et stages
 
-## BX-INTELLIGENCE
+- Description : cours et méthodes ; moteur de places de stages, catalogue vide.
+- Code : `lib/domain/academie.ts`, `lib/domain/camps.ts`.
+- Maturité : EXISTING — INCOMPLETE.
+- Fonctionnalités vérifiées : le catalogue de stages vide n’est pas rempli par une simulation.
+- Tests : tests académie et camps du dépôt.
+- Coût : non isolé dans un seau dédié de la section 34 ; non ajouté au total pour éviter un double compte avec le backend et l’interface.
+- Dépendances : aucune vidéo publiée.
+- Risques : catalogue vidéo sans vidéo.
+- Potentiel commercial : formations non mises en vente.
+- Preuves : inventaire.
+- Validation indépendante : aucune.
 
-1. Identifiant unique : `BX-INTELLIGENCE`
-2. Description : Moteurs nommés et coach déterministe, mémoire consultable et suppressible.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/intelligence, lib/serveur/intelligence.ts, app/mon-espace/intelligence`
-5. Niveau de maturité : apercu-teste
-6. Fonctionnalités vérifiées : Score, récupération, prédiction, signaux, adaptation, questions, mémoire.
-7. Résultats des tests : tests/unit/intelligence.test.ts, tests/unit/intelligence-serveur.test.ts.
-8. Coût estimatif de reconstruction : 8750 $ CA (70 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Aucun modèle externe branché.
-11. Risques : Règles internes seulement. Pas un avis médical.
-12. Potentiel commercial : Intelligence propriétaire de premier niveau. Aucun revenu.
-13. Preuves techniques : Strava exclue. Fournisseur actif : règles.
-14. Validation indépendante éventuelle : aucune.
+## BA-008 — Tableau de bord athlète et aide au plan
 
-## BX-SOCIAL
+- Description : `/mon-espace` lit journal, profil et Lab. L’aide au plan préremplit un exemple.
+- Code : `lib/domain/tableau-athlete.ts`, `lib/domain/aide-plan.ts`.
+- Maturité : tableau EXISTING — IMPROVE ; aide EXISTING — INCOMPLETE.
+- Fonctionnalités vérifiées : records et volumes lus dans le journal ; le plan reste un exemple.
+- Tests : `tests/unit/tableau-athlete.test.ts` et tests d’aide au plan.
+- Coût : inclus dans coaching et planification, sans second compte.
+- Dépendances : journal.
+- Risques : équipements et zones absents du modèle, non inventés.
+- Potentiel commercial : usage athlète, pas un revenu.
+- Preuves : inventaire A21 et A22.
+- Validation indépendante : aucune.
 
-1. Identifiant unique : `BX-SOCIAL`
-2. Description : Clubs, challenges collectifs, partenaires d’essai et récaps.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/domain/clubs.ts, lib/domain/campagnes.ts, app/clubs, app/challenges`
-5. Niveau de maturité : apercu-teste
-6. Fonctionnalités vérifiées : Clubs, invitations, challenges, récap mensuel ou annuel.
-7. Résultats des tests : Parcours clubs, challenges, récap.
-8. Coût estimatif de reconstruction : 20000 $ CA (160 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Aucun partenaire réel.
-11. Risques : Tirages d’essai seulement.
-12. Potentiel commercial : Animation. Aucun revenu.
-13. Preuves techniques : Aucun concours réel présenté comme tel.
-14. Validation indépendante éventuelle : aucune.
+## BA-009 — Paiement et checkout
 
-## BX-ADMIN
+- Description : Stripe préparé et coupé. Checkout Shopify préparé et fermé.
+- Code : `lib/domain/paiement.ts`, `lib/domain/checkout-shopify.ts`, `lib/domain/taxes.ts`.
+- Maturité : BLOCKED — EXTERNAL.
+- Fonctionnalités vérifiées : aucun lien de paiement tant que le produit est en brouillon ou que le drapeau est faux.
+- Tests : tests de paiement et de checkout du dépôt.
+- Coût : Administration et abonnements, 2 000 $, pour le code de règles seulement. Le paiement réel n’est pas valorisé.
+- Dépendances : Stripe, Shopify. Produit `benex-coaching-humain-personnalise` en brouillon.
+- Risques : présenter le checkout comme ouvert.
+- Potentiel commercial : prix 35 $ CA HT, taxes Québec dans `taxes.ts`. Revenu vérifié : 0 $.
+- Preuves : `docs/architecture-benex.md`.
+- Validation indépendante : aucune.
 
-1. Identifiant unique : `BX-ADMIN`
-2. Description : Administration : signalements, comptes, journal, indicateurs, valorisation.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `app/administration, lib/serveur/equipe.ts`
-5. Niveau de maturité : apercu-teste
-6. Fonctionnalités vérifiées : Pilotage réservé à RUNAX_ADMIN_EMAILS.
-7. Résultats des tests : Parcours d’administration.
-8. Coût estimatif de reconstruction : 10000 $ CA (80 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Aucune.
-11. Risques : Droits liés à l’adresse confirmée.
-12. Potentiel commercial : Exploitation. Aucun revenu.
-13. Preuves techniques : Pages hors indexation.
-14. Validation indépendante éventuelle : aucune.
+## BA-010 — Connecteurs
 
-## BX-CONFORMITE
+- Description : matrice des montres et services.
+- Code : `lib/performance-lab/connecteurs-matrice.ts`, `lib/domain/connecteurs.ts`.
+- Maturité : BLOCKED — EXTERNAL. États `non_connecte`.
+- Fonctionnalités vérifiées : aucun fournisseur n’est présenté comme connecté. Le connecteur d’essai est éteint par défaut.
+- Tests : tests de connecteurs du dépôt.
+- Coût : le seau Intégrations ne retient que l’import fichier, déjà compté. La synchronisation montre vaut 0 $.
+- Dépendances : approbation écrite de chaque service.
+- Risques : un connecteur d’essai n’est pas une intégration.
+- Potentiel commercial : bloqué.
+- Preuves : `docs/connecteurs.md`.
+- Validation indépendante : aucune.
 
-1. Identifiant unique : `BX-CONFORMITE`
-2. Description : Consentements, conservation, brouillons juridiques, procédures d’équipe.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/domain/consentements.ts, docs/juridique, docs/procedures`
-5. Niveau de maturité : brouillon
-6. Fonctionnalités vérifiées : Accords datés, export, suppression, nouvel accord.
-7. Résultats des tests : tests/unit/juridique.test.ts et parcours de conformité.
-8. Coût estimatif de reconstruction : 12500 $ CA (100 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Relecture juridique non faite.
-11. Risques : Les brouillons ne valent pas avis juridique.
-12. Potentiel commercial : Condition d’ouverture. Aucun revenu.
-13. Preuves techniques : Textes alignés sur le code par tests.
-14. Validation indépendante éventuelle : aucune.
+## BA-011 — Applications natives
 
-## BX-DONNEES
+- Description : iOS et Android.
+- Code : aucun projet natif dans ce dépôt.
+- Maturité : BLOCKED — EXTERNAL.
+- Fonctionnalités vérifiées : aucune. L’application web installable est documentée dans `docs/application-installable.md` et n’est pas une application de boutique.
+- Tests : aucun test natif.
+- Coût : 0 $ pour le natif. Les 4 000 $ du seau mobile ne couvrent que l’installable web.
+- Dépendances : comptes développeur, non ouverts dans ce lot.
+- Risques : déclarer une application publiée.
+- Potentiel commercial : non réalisé.
+- Preuves : absence de sources Swift, Kotlin ou projet mobile.
+- Validation indépendante : aucune.
 
-1. Identifiant unique : `BX-DONNEES`
-2. Description : PostgreSQL, migrations, sauvegardes chiffrées, restauration.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `db/migrations, lib/serveur/depots, lib/serveur/sauvegarde`
-5. Niveau de maturité : apercu-teste
-6. Fonctionnalités vérifiées : Deux stockages, migrations versionnées, sauvegarde et restauration.
-7. Résultats des tests : npm run test:postgres et tests de sauvegarde.
-8. Coût estimatif de reconstruction : 15000 $ CA (120 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Aucune base hébergée de production.
-11. Risques : Stockage fichier inadapté à un hébergement sans état.
-12. Potentiel commercial : Socle d’exploitation. Aucun revenu.
-13. Preuves techniques : Schéma 0027 attendu par le code.
-14. Validation indépendante éventuelle : aucune.
+## BA-012 — Nutrition et marketplace
 
-## BX-I18N
+- Description : espaces cibles non construits.
+- Code : aucun module.
+- Maturité : MISSING — BUILD.
+- Fonctionnalités vérifiées : aucune.
+- Tests : aucun.
+- Coût : 0 $ et 0 $.
+- Dépendances : aucune.
+- Risques : les compter dans l’enveloppe comme s’ils existaient.
+- Potentiel commercial : non réalisé.
+- Preuves : inventaire A15 et A16.
+- Validation indépendante : aucune.
 
-1. Identifiant unique : `BX-I18N`
-2. Description : Interface française et anglaise partielle, éteinte par défaut.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/i18n, messages, proxy.ts`
-5. Niveau de maturité : partiel
-6. Fonctionnalités vérifiées : Pages traduites sous /en lorsque RUNAX_LANGUES=fr,en.
-7. Résultats des tests : tests/unit/langues.test.ts et parcours anglais.
-8. Coût estimatif de reconstruction : 10000 $ CA (80 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Relecture des textes anglais non faite.
-11. Risques : Publier l’anglais sans relecture.
-12. Potentiel commercial : Préparation internationale. Aucun revenu.
-13. Preuves techniques : Anglais éteint tant que RUNAX_LANGUES est vide.
-14. Validation indépendante éventuelle : aucune.
+## BA-013 — Conformité documentaire
 
-## BX-CONTENU
+- Description : brouillons de politique, conditions, registre, EFVP.
+- Code : `docs/juridique/`.
+- Maturité : brouillons, non publiés comme versions finales.
+- Fonctionnalités vérifiées : `tests/unit/juridique.test.ts` aligne certains textes sur le code.
+- Tests : suite juridique du dépôt.
+- Coût : non ajouté au total de reconstruction logicielle. Un brouillon non signé n’est pas un actif juridiquement sécurisé.
+- Dépendances : relecture par un juriste.
+- Risques : dénomination légale encore `[À COMPLÉTER]`.
+- Potentiel commercial : condition d’ouverture, pas un revenu.
+- Preuves : `docs/juridique/README.md`.
+- Validation indépendante : aucune.
 
-1. Identifiant unique : `BX-CONTENU`
-2. Description : Académie, santé, outils de calcul, vidéothèque sans vidéo publiée.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/contenu, app/apprendre, app/outils, app/videos`
-5. Niveau de maturité : partiel
-6. Fonctionnalités vérifiées : Cours, méthodes, chronomètre, allure, import.
-7. Résultats des tests : Parcours des pages publiques.
-8. Coût estimatif de reconstruction : 7500 $ CA (60 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Aucune vidéo produite.
-11. Risques : Contenus de santé à relire.
-12. Potentiel commercial : Acquisition. Aucun revenu.
-13. Preuves techniques : Aucune fausse vidéo.
-14. Validation indépendante éventuelle : aucune.
+## BA-014 — Marque publique
 
-## BX-PAIEMENT
+- Description : nom public lu depuis `lib/ecosysteme/marque.ts`.
+- Code : `lib/ecosysteme/marque.ts`.
+- Maturité : nom décidé pour le produit. Droit de marque : non établi dans le dépôt.
+- Fonctionnalités vérifiées : `tests/unit/nom-et-prix.test.ts` refuse un second écrit du nom dans le code du site.
+- Tests : suite nom et prix.
+- Coût : 0 $ dans le coût de reconstruction logicielle. Une marque non établie n’est pas valorisée.
+- Dépendances : aucune preuve de dépôt de marque dans le dépôt.
+- Risques : confusion avec l’ancien nom technique.
+- Potentiel commercial : identité, non évaluée.
+- Preuves : constante unique.
+- Validation indépendante : aucune.
 
-1. Identifiant unique : `BX-PAIEMENT`
-2. Description : Architecture Stripe gardée coupée.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/serveur/abonnement.ts, lib/serveur/stripe-http.ts, app/api/stripe/webhook`
-5. Niveau de maturité : bloque-externe
-6. Fonctionnalités vérifiées : Checkout, webhook et portail seulement si le drapeau et les clés sont présents.
-7. Résultats des tests : tests/unit/paiement.test.ts, tests/unit/stripe-delai.test.ts.
-8. Coût estimatif de reconstruction : 5000 $ CA (40 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Compte Stripe et autorisation d’encaisser.
-11. Risques : Un paiement de test n’est pas un paiement commercial.
-12. Potentiel commercial : 0 $ encaissé.
-13. Preuves techniques : STRIPE_PAYMENTS_ENABLED reste faux par défaut.
-14. Validation indépendante éventuelle : aucune.
+## Actifs exclus
 
-## BX-CONNECTEURS
-
-1. Identifiant unique : `BX-CONNECTEURS`
-2. Description : Écran d’état des montres. Aucun connecteur réel.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/connexions, lib/performance-lab/connecteurs-matrice.ts, app/mon-espace/connexions`
-5. Niveau de maturité : bloque-externe
-6. Fonctionnalités vérifiées : État non connecté. Connecteur d’essai hors production.
-7. Résultats des tests : tests/unit/connecteurs.test.ts.
-8. Coût estimatif de reconstruction : 2500 $ CA (20 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Accès Garmin, COROS, Polar, Suunto, Strava.
-11. Risques : Présenter un connecteur simulé comme réel.
-12. Potentiel commercial : Aucun revenu.
-13. Preuves techniques : Matrice non_connecte.
-14. Validation indépendante éventuelle : aucune.
-
-## BX-PWA
-
-1. Identifiant unique : `BX-PWA`
-2. Description : Application installable et page hors ligne, sans cache de pages.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `app/manifest.ts, public/sw.js, docs/application-installable.md`
-5. Niveau de maturité : partiel
-6. Fonctionnalités vérifiées : Manifeste, icônes, page hors ligne.
-7. Résultats des tests : tests/unit/pwa.test.ts et parcours PWA.
-8. Coût estimatif de reconstruction : 3750 $ CA (30 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Essais sur téléphone réel non faits.
-11. Risques : Installation non vérifiée sur appareil réel.
-12. Potentiel commercial : Accès mobile web. Aucun revenu.
-13. Preuves techniques : Aucune page gardée sur l’appareil.
-14. Validation indépendante éventuelle : aucune.
-
-## BX-ESPACES
-
-1. Identifiant unique : `BX-ESPACES`
-2. Description : Huit espaces, marque BENEX ATHLETIC, design et navigation.
-3. Propriétaire juridique : BENEX ATHLETIC, titulaire déclaré. Aucun avis juridique indépendant n’a encore certifié cette titularité.
-4. Emplacement du code : `lib/ecosysteme, app/espaces, app/styles`
-5. Niveau de maturité : apercu-teste
-6. Fonctionnalités vérifiées : Carte des huit espaces et identité publique.
-7. Résultats des tests : tests/unit/navigation.test.ts, npm run verif.
-8. Coût estimatif de reconstruction : 10000 $ CA (80 h × 125 $ CA)
-9. Méthode d’estimation : Heures de reconstruction professionnelle × 125 $ CA de l’heure, hors taxes. Estimation interne, pas une évaluation indépendante.
-10. Dépendances externes : Aucune.
-11. Risques : Ne pas remplacer les huit espaces par une autre carte.
-12. Potentiel commercial : Identité produit. Aucun revenu.
-13. Preuves techniques : Nom public et prix contrôlés.
-14. Validation indépendante éventuelle : aucune.
-
-Total des heures : 1710. Coût de remplacement estimé : 213750 $ CA.
-
-Ce total n’est pas une valeur de marché.
+- `gh-pages` : aperçu du 12 décembre 2026, hors de cette plateforme, non valorisé ici.
+- Branche `archive-avant-refonte-application` : ancien socle, non valorisé.
+- Boutique Shopify et domaine `runax.ca` : hors construction de ce lot ; DNS non modifié ; non valorisés comme actifs logiciels de cette branche.
+- Données de démonstration : fictives, hors dépôt, valeur 0.
