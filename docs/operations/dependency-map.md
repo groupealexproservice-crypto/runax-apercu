@@ -1,6 +1,6 @@
 # Carte des dépendances
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture Git : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE.
 
 ## Dépendances entre pôles
 
@@ -16,29 +16,36 @@ Les pôles B, C, D et E peuvent avancer en parallèle sur des fichiers distincts
 
 ## Dépendances Git vérifiées
 
-| Fait                                                                        | Preuve                                                                                                                                                      |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `feature/grok-super-lab-a`                                                  | `ded0c00` à 15 h 44 HNE et au contrôle de 15 h 54 HNE ; relecture 15 h 56 HNE : `8dfd4228618b55f03e8f6a59e4a50d4bf1746c89`                                  |
-| `feature/challenges-and-recap` = `e40afc761d842e08488c746cfd5a69bbeefda728` | fetch du 26 décembre 2026 ; message « Intelligence, second facteur chiffré et valorisation interne (#24) » ; date 15 h 39 HNE                               |
-| `ded0c00` n’est pas ancêtre de `e40afc7`                                    | `git merge-base --is-ancestor`                                                                                                                              |
-| `e40afc7` n’est pas ancêtre de `ded0c00`                                    | `git merge-base --is-ancestor`                                                                                                                              |
-| Base commune                                                                | `d5ea6a093707781f6c8e656d857feb7519f32a85`                                                                                                                  |
-| PR nº 22                                                                    | ouverte ; 15 h 44 HNE : `mergeable: false`, `dirty`, tête `ded0c00` ; 15 h 56 HNE : tête `8dfd4228`, `mergeable: true`, `unstable`                          |
-| PR nº 24                                                                    | fusionnée, `merged_at` 2026-12-26T20:39:08Z, commit de fusion `e40afc7`                                                                                     |
-| PR nº 23                                                                    | brouillon vers `main`, tête `3e142bcf61e50312287ab9bb116bb7ceecbcfdd4`, contrôles en échec                                                                  |
-| PR nº 18 et nº 19                                                           | ouvertes, non fusionnées                                                                                                                                    |
-| `docs/operations/`                                                          | absent sur `ded0c00`, `e40afc7`, `main`, `gh-pages`, `docs/asset-value-assurance`, `claude/benex-direction-technique`, `cursor/benex-ecosysteme-p0-p1-20f1` |
-| Branches B, C, D                                                            | non poussées à 15 h 42 HNE, encore absentes à 15 h 44 HNE et au contrôle de 15 h 54 HNE                                                                     |
-| PR nº 25                                                                    | ouverte, non fusionnée, tête `212404ea` vers `feature/grok-super-lab-a` ; 15 h 54 HNE : `mergeable: true`, `unstable`                                       |
-| Règle d’intégration                                                         | `integration-rules.md` ; aucune intégration exécutée par le pôle E                                                                                          |
+| Fait                                                                        | Preuve                                                                                                                        |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `feature/grok-super-lab-a`                                                  | `8dfd4228618b55f03e8f6a59e4a50d4bf1746c89` à 15 h 59 HNE ; fusion `16df2025` puis harmonisation `8dfd4228`                    |
+| `feature/challenges-and-recap` = `e40afc761d842e08488c746cfd5a69bbeefda728` | fetch du 26 décembre 2026 ; message « Intelligence, second facteur chiffré et valorisation interne (#24) » ; date 15 h 39 HNE |
+| `ded0c00` n’est pas ancêtre de `e40afc7`                                    | `git merge-base --is-ancestor` ; lecture historique des deux têtes avant `16df2025`                                           |
+| `e40afc7` n’est pas ancêtre de `ded0c00`                                    | `git merge-base --is-ancestor` ; lecture historique des deux têtes avant `16df2025`                                           |
+| `ded0c00` et `e40afc7` ancêtres de `8dfd4228`                               | `git merge-base --is-ancestor` à 15 h 59 HNE                                                                                  |
+| Base commune de `ded0c00` et `e40afc7`                                      | `d5ea6a093707781f6c8e656d857feb7519f32a85`                                                                                    |
+| PR nº 22                                                                    | ouverte, tête `8dfd4228`, `mergeable: true`, `unstable` ; contrôles GitHub pas tous terminés                                  |
+| PR nº 24                                                                    | fusionnée, `merged_at` 2026-12-26T20:39:08Z, commit de fusion `e40afc7`                                                       |
+| PR nº 23                                                                    | brouillon vers `main`, tête `3e142bcf61e50312287ab9bb116bb7ceecbcfdd4`, contrôles en échec                                    |
+| PR nº 18 et nº 19                                                           | ouvertes, non fusionnées                                                                                                      |
+| PR nº 26                                                                    | ouverte, tête `cc5dd697`, base `feature/challenges-and-recap` ; `qualite` succès ; autres contrôles pas tous terminés         |
+| PR nº 27                                                                    | ouverte, tête `64e756e8`, base `feature/challenges-and-recap` ; contrôles pas terminés                                        |
+| PR nº 28                                                                    | ouverte, tête `6a2ae98f`, base `feature/challenges-and-recap` ; contrôles en file ou en cours                                 |
+| PR nº 29                                                                    | ouverte, tête `9f9c2092`, base `feature/grok-super-lab-a` ; `mergeable: false`, `dirty`                                       |
+| PR nº 30                                                                    | ouverte, non fusionnée, tête `7f8a6b14`, base `cursor/pole-a-moteurs-science`                                                 |
+| `docs/operations/`                                                          | présent sur `feature/benex-pole-e-operations` ; absent des autres têtes lues à l’ouverture de ce dossier                      |
+| Branches nommées B, C, D                                                    | `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` encore absentes à 15 h 59 HNE  |
+| PR nº 25                                                                    | ouverte, non fusionnée, tête `4aa7f291` vers `feature/grok-super-lab-a` ; `mergeable: true`, `unstable`                       |
+| Règle d’intégration                                                         | `integration-rules.md` ; aucune intégration exécutée par le pôle E                                                            |
 
 ## Dépendances de production
 
 ```
-A (moteurs incomplets)
+A (moteurs incomplets ; PR nº 22, 26 et 30)
   -> B (pages et espaces)
-    -> D (tests et sécurité)
-C (hébergement, paiement, DNS) -> D (préproduction)
+    -> D (tests et sécurité ; PR nº 27)
+C (hébergement, paiement, DNS ; PR nº 28 et 29) -> D (préproduction)
+PR nº 29 attend une tête fusionnable vers `feature/grok-super-lab-a`
 D + décisions fondateur -> production runax.ca
 E documente ; E ne déploie pas
 ```

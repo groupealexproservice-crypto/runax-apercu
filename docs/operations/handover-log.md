@@ -13,6 +13,24 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-26 15 h 59 HNE — Pôle E — actualisation de la mémoire technique
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`, tête de départ `4aa7f29152085937f4892cfb52ac867beac11ff0`
+- Mission : actualiser la mémoire commune avec l’état vérifié. Consolidation de valorisation non refaite. Ce bloc n’est pas un passage de surveillance.
+- `feature/grok-super-lab-a` = `8dfd4228618b55f03e8f6a59e4a50d4bf1746c89`. Commits lus : fusion `16df2025` (parents `ded0c00` et `e40afc7`), puis harmonisation `8dfd4228`.
+- PR nº 22 : ouverte, `mergeable: true`, `mergeable_state: unstable`. Cursor Approval et Cursor Security : succès. `qualite` et `postgres` in_progress sur un run ; `qualite`, `postgres` et `parcours` encore queued sur l’autre. Contrôles GitHub pas tous terminés.
+- PR nº 26 `cursor/pole-a-moteurs-science` (`cc5dd697`) : `qualite` succès ; `postgres` et `parcours` encore in_progress ; Cursor Approval et Cursor Security succès.
+- PR nº 30 `feature/benex-revue-moteurs` (`7f8a6b14`) vers `cursor/pole-a-moteurs-science` : ouverte, non fusionnée. Titre lu : corrections de revue, données manquantes, bilan futur, totaux du hub. Contrôles encore queued ; Cursor Approval et Cursor Security neutral.
+- PR nº 27 `cursor/pole-d-qualite-securite-perf-d2c6` (`64e756e8`) : `qualite`, `postgres` et `parcours` in_progress. Cursor Approval et Cursor Security neutral.
+- PR nº 28 `cursor/pole-c-infra-mobile-preprod` (`6a2ae98f`) : préproduction Docker, santé, PWA. `qualite`, `postgres` et `parcours` queued ; `docker-preprod` in_progress.
+- PR nº 29 `cursor/benex-pole-c-infra-ce58` (`9f9c2092`) vers `feature/grok-super-lab-a` : `mergeable: false`, `dirty`. Rapport de la PR : préproduction et commercialisation, checkout fermé, Docker non construit.
+- Défaut signalé par le pôle A : un membre ordinaire reçoit 404 sur `/administration` et `/administration/valorisation`, et la page est blanche. Code lu sur `8dfd4228` : les deux pages appellent `notFound()` si `estAdmin` est faux. La page blanche n’a pas été reproduite par le pôle E.
+- `docs/intelligence-moteurs.md` sur `8dfd4228` : aucun moteur terminé. Checkout Shopify encore fermé dans `docs/mise-en-ligne-runax-ca.md`. `runax.ca` répond encore 200 avec des en-têtes Shopify.
+- Branches nommées encore absentes : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra`, `feature/benex-pole-d-qualite`.
+- PR nº 25 : ouverte, non fusionnée, tête `4aa7f291`, `mergeable: true`, `unstable`. Contrôles encore queued ou in_progress.
+- Non fait : aucune fusion, aucune écriture sur une autre branche, aucune modification de `runax.ca`.
+
 ### 2026-12-26 15 h 54 HNE — Pôle E — contrôle programmé et reprise
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
