@@ -56,6 +56,7 @@ export interface LectureIntelligence {
 export function assemblerIntelligence(entree: {
   aujourdhui: string;
   effort: EffortSource | null;
+  sourcePrediction?: 'test-valide' | 'effort-journal';
   distanceCibleM: number | null;
   chargeRecente: number | null;
   chargePrecedente: number | null;
@@ -84,7 +85,10 @@ export function assemblerIntelligence(entree: {
   const stravaExclues = entree.sorties.length - utilisables.length;
   const courses = utilisables.filter((sortie) => sortie.doublonDe === null && sortie.sport === 'course');
   const hub = lireHub(utilisables);
-  const prediction = predireCourse(entree.effort, entree.distanceCibleM, entree.aujourdhui);
+  const prediction = predireCourse(entree.effort, entree.distanceCibleM, entree.aujourdhui, {
+    source: entree.sourcePrediction,
+    joursSansSeance: entree.joursSansSeance,
+  });
   const allureComparable = courses.every((sortie) => sortie.dureeS !== undefined)
     ? allureRalentie(
         courses.map((sortie) => ({
