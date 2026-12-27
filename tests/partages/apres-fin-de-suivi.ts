@@ -323,11 +323,11 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
           le(22, 16).maintenant.toISOString(),
         );
         await rienAncien(le(22, 16));
-        await enregistrerBilanDuJour(ATHLETE, BILAN, le(23, 9));
-        const demain = (await postePourCoach(COACH, ATHLETE, le(23, 10)))?.alertes ?? [];
-        expect(demain.some((a) => a.code === 'fatigue-elevee' && a.id !== alerte)).toBe(true);
-        expect((await posteDe(ATHLETE, le(23, 10))).alertes.map((a) => a.id)).not.toEqual([]);
-        expect(await textesDuFil(ATHLETE, COACH, le(23, 10))).toHaveLength(1);
+        for (const jour of [23, 24]) await enregistrerBilanDuJour(ATHLETE, BILAN, le(jour, 9));
+        const ensuite = (await postePourCoach(COACH, ATHLETE, le(24, 10)))?.alertes ?? [];
+        expect(ensuite.some((a) => a.code === 'fatigue-elevee' && a.id !== alerte)).toBe(true);
+        expect((await posteDe(ATHLETE, le(24, 10))).alertes.map((a) => a.id)).not.toEqual([]);
+        expect(await textesDuFil(ATHLETE, COACH, le(24, 10))).toHaveLength(1);
       });
 
       it('limite connue : une ancienne alerte encore ouverte retient le même code jusqu’au lendemain', async () => {

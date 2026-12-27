@@ -32,7 +32,13 @@ import type {
   RappelEnvoyeStocke,
   SortieStockee,
 } from './modele';
-import { accordRecuperationEnCours, deriveSanteVisible, recuperationPermise, versBilan } from './recuperation';
+import {
+  accordRecuperationEnCours,
+  accordRenouvele,
+  deriveSanteVisible,
+  saisiSousAccord,
+  versBilan,
+} from './recuperation';
 
 /** Au plus une actualisation par heure et par compte, et au plus ce nombre de comptes par tour de la tâche planifiée. */
 export const PILOTAGE_INTERVALLE_MS = 60 * 60 * 1000;
@@ -68,13 +74,23 @@ async function programmePublie(d: Depots, athleteId: string): Promise<boolean> {
   return (await d.programmes.pourAthlete(athleteId)).some((programme) => programme.statut === 'publie');
 }
 
-/** Signaux du jour : ceux des séances, et ceux de santé seulement avec l'accord « recuperation » en cours. */
-async function signauxDuJour(d: Depots, usagerId: string, seances: readonly SeancePilotage[], aujourdhui: string) {
+/**
+ * Signaux du jour : ceux des séances, et ceux de santé seulement avec l'accord « recuperation » en cours. Après un
+ * renouvellement, les bilans et les notes d'avant n'en ouvrent plus : l'alerte serait nouvelle, pas ce qu'elle révèle.
+ */
+async function signauxDuJour(d: Depots, usagerId: string, sorties: readonly SortieStockee[], aujourdhui: string) {
+  const accord = await accordRecuperationEnCours(d, usagerId);
+  const trierNotes = accord !== null && (await accordRenouvele(d, usagerId));
+  const seances = sorties.map((sortie) =>
+    trierNotes && !saisiSousAccord(accord, sortie.modifieLe)
+      ? { ...seanceDe(sortie), ressenti: '', notes: '' }
+      : seanceDe(sortie),
+  );
   const signaux = signauxDeSuivi(seances, aujourdhui, await programmePublie(d, usagerId));
-  if (!(await recuperationPermise(d, usagerId))) {
-    return signaux.filter((signal) => !CODES_ALERTE_SANTE.includes(signal.code));
-  }
-  const bilans = (await d.bilansRecuperation.deAthlete(usagerId)).map(versBilan);
+  if (!accord) return signaux.filter((signal) => !CODES_ALERTE_SANTE.includes(signal.code));
+  const bilans = (await d.bilansRecuperation.deAthlete(usagerId))
+    .filter((bilan) => saisiSousAccord(accord, bilan.saisiLe))
+    .map(versBilan);
   const codes = signaux.map((signal) => signal.code);
   return [...signaux, ...signauxRecuperation(bilans, aujourdhui, codes)];
 }
@@ -88,8 +104,8 @@ export async function actualiserCompte(
 ): Promise<void> {
   if (!(await d.usagers.verrouiller(usagerId))) return;
   const sorties = await d.sorties.deAuteur(usagerId);
-  const pourAlerte = visiblesCoach(sorties).map(seanceDe);
-  const synthese = syntheseHebdo(pourAlerte, aujourdhui);
+  const pourAlerte = visiblesCoach(sorties);
+  const synthese = syntheseHebdo(pourAlerte.map(seanceDe), aujourdhui);
   await d.synthesesHebdo.enregistrer({
     usagerId,
     fin: synthese.fin,

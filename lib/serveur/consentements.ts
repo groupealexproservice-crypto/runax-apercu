@@ -49,7 +49,7 @@ export async function accorderDans(
 }
 
 /**
- * La date de l'accord sépare les alertes et messages de santé qu'il couvre des précédents. Ceux d'un suivi sont datés
+ * La date de l'accord sépare les données de santé qu'il couvre des précédentes. Alertes et messages d'un suivi sont datés
  * après son début, donc parfois après l'horloge (instantDuSuivi). Un accord donné avant leur date les rendrait visibles :
  * il est refusé jusqu'à ce que l'heure les dépasse, sans jamais écrire une fausse date d'accord.
  */
@@ -59,6 +59,12 @@ async function refuserSiDonneesPosterieures(d: Depots, usagerId: string, mainten
   for (const coachId of coachs) {
     const automatiques = (await d.messagesCoach.duFil(usagerId, coachId)).filter((m) => m.alerteCode !== null);
     dates.push(...automatiques.map((m) => m.creeLe));
+  }
+  dates.push(...(await d.bilansRecuperation.deAthlete(usagerId)).map((b) => b.saisiLe));
+  // Les notes ne sont triées qu'après un accord précédent (accordRenouvele) : elles ne retiennent pas le premier.
+  if ((await d.consentements.de(usagerId)).some((c) => c.type === 'recuperation')) {
+    const notees = (await d.sorties.deAuteur(usagerId)).filter((s) => s.ressenti !== '' || s.notes !== '');
+    dates.push(...notees.map((s) => s.modifieLe));
   }
   if (dates.some((date) => date !== null && Date.parse(date) >= maintenant.getTime())) {
     throw ErreurMetier.traduite('recovery.consentTooSoon');

@@ -332,7 +332,11 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
 
     it('le retrait efface les bilans, les alertes de récupération et les messages automatiques qui les citent', async () => {
       await suivi();
-      await accorderConsentement('membre', 'recuperation', 'fr', options());
+      // L'accord précède les bilans : le service refuse un bilan sans lui.
+      await accorderConsentement('membre', 'recuperation', 'fr', {
+        stockage,
+        maintenant: new Date('2026-12-20T10:00:00Z'),
+      });
       for (const jour of [20, 21, 22, 23]) {
         await enregistrerBilanDuJour('membre', BILAN_LOURD, {
           stockage,
@@ -401,7 +405,11 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
     });
 
     it('sans coach, une alerte urgente reste détectée : personne ne pourrait la valider', async () => {
-      await accorderConsentement('membre', 'recuperation', 'fr', options());
+      // L'accord précède les bilans : le service refuse un bilan sans lui.
+      await accorderConsentement('membre', 'recuperation', 'fr', {
+        stockage,
+        maintenant: new Date('2026-12-20T10:00:00Z'),
+      });
       for (const jour of [21, 22, 23]) {
         await enregistrerBilanDuJour('membre', BILAN_LOURD, {
           stockage,
