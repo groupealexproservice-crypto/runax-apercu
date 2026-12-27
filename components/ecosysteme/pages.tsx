@@ -6,7 +6,10 @@ import { Badge } from '@/components/ui/Badge';
 import { PageHero } from '@/components/ui/PageHero';
 import { config } from '@/lib/config';
 import { CAMPS_PUBLIES, placesPrises } from '@/lib/domain/camps';
-import { formaterKm } from '@/lib/domain/formats';
+import { formaterEntier, formaterKm } from '@/lib/domain/formats';
+import { resumeChargeJournal } from '@/lib/domain/charge-journal-resume';
+import { formaterTemps } from '@/lib/domain/temps';
+import { libelleChargeEtat } from '@/lib/science/libelles';
 import { paiementPret } from '@/lib/domain/paiement';
 import { syntheseCharge } from '@/lib/domain/performance';
 import { dateDuJour } from '@/lib/domain/validation';
@@ -15,10 +18,10 @@ import { MARQUE, positionnementDe, signatureDe } from '@/lib/ecosysteme/marque';
 import { intlLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { alternatesDe } from '@/lib/i18n/pages';
-import { accorder } from '@/lib/i18n/remplir';
+import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspaces } from '@/lib/i18n/textes/espaces';
-import { journalDe } from '@/lib/serveur/journal';
+import { journalEtActivitesChargeDe } from '@/lib/serveur/journal';
 import { usagerCourant } from '@/lib/serveur/vue';
 
 /** État à écrire pour un espace. L'aperçu est celui du site entier : il se tait quand le site est ouvert. */
@@ -124,8 +127,11 @@ async function BlocCharge({ langue }: { langue: Locale }) {
       </Bloc>
     );
   }
-  const sorties = await journalDe(usager.id);
-  const synthese = syntheseCharge(sorties, dateDuJour(new Date()));
+  const { journal: sorties, activitesCharge } = await journalEtActivitesChargeDe(usager.id);
+  const aujourdhui = dateDuJour(new Date());
+  const synthese = syntheseCharge(sorties, aujourdhui);
+  const resume = resumeChargeJournal(activitesCharge, aujourdhui);
+  const charge = resume.charge;
   const chiffres = [
     [new Intl.NumberFormat(intlLocale[langue]).format(synthese.sorties), t.totaux.sorties],
     [`${formaterKm(synthese.distanceM, langue)} km`, t.totaux.distance],
@@ -144,6 +150,23 @@ async function BlocCharge({ langue }: { langue: Locale }) {
         ))}
       </ul>
       <p>{t.totaux.lecture[synthese.charge]}</p>
+      <div className="pile">
+        <h3>{t.resumeCharge.titre}</h3>
+        <p>{remplir(t.resumeCharge.duree, { duree: formaterTemps(resume.dureeS) })}</p>
+        <p>
+          {remplir(t.resumeCharge.charge, {
+            charge:
+              charge.etat === 'vide' ? t.resumeCharge.vide : libelleChargeEtat(charge.valeur, charge.etat, langue),
+          })}
+        </p>
+        <p>
+          {remplir(t.resumeCharge.couverture, {
+            connues: formaterEntier(charge.connues, langue),
+            total: formaterEntier(charge.connues + charge.inconnues, langue),
+          })}
+        </p>
+        <p className="small">{t.resumeCharge.note}</p>
+      </div>
       <p className="small">{t.totaux.note}</p>
     </Bloc>
   );

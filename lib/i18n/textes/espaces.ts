@@ -31,6 +31,7 @@ interface TextesEspaces {
     lecture: Record<Charge, string>;
     note: string;
   };
+  resumeCharge: { titre: string; duree: string; charge: string; vide: string; couverture: string; note: string };
   aide: { titre: string; texte: string };
   parcours: {
     titre: string;
@@ -69,6 +70,14 @@ const fr: TextesEspaces = {
       baisse: 'Au même jour, la semaine en cours est en dessous de la précédente.',
     },
     note: 'Ce sont des sommes, du lundi au dimanche ; les kilomètres sont ceux de la course à pied. Ce n’est pas une lecture médicale, et cela ne fixe aucune allure.',
+  },
+  resumeCharge: {
+    titre: 'Cette semaine, depuis lundi',
+    duree: 'Durée enregistrée (toutes activités admissibles) : {duree}.',
+    charge: 'Charge RPE estimée (points) : {charge}.',
+    vide: 'aucune activité admissible au calcul',
+    couverture: 'Activités avec charge calculable : {connues}/{total}.',
+    note: 'Ce bilan exclut les activités Strava avant dédoublonnage. Effort ressenti multiplié par les minutes, arrondi par activité. Une charge partielle ne représente que les activités dont la charge est calculable.',
   },
   aide: {
     titre: 'Ce que l’aide fait',
@@ -112,6 +121,14 @@ const en: TextesEspaces = {
       baisse: 'By the same day, the current week is below the previous one.',
     },
     note: 'These are sums, from Monday to Sunday; kilometres come from running only. They are not a medical reading and they do not set a pace.',
+  },
+  resumeCharge: {
+    titre: 'This week, since Monday',
+    duree: 'Recorded duration (all eligible activities): {duree}.',
+    charge: 'Estimated RPE load (points): {charge}.',
+    vide: 'no activity eligible for calculation',
+    couverture: 'Activities with calculable load: {connues}/{total}.',
+    note: 'This summary excludes Strava activities before deduplication. Perceived effort multiplied by minutes, rounded per activity. A partial load represents only activities with calculable load.',
   },
   aide: {
     titre: 'What the aid does',
