@@ -293,6 +293,9 @@ export async function enregistrerCourseLab(
   options?: OptionsStockage,
 ): Promise<LabCourseStockee> {
   if (!estDateIso(champs.date) || champs.distanceM <= 0) throw new ErreurMetier('Course invalide.');
+  if (champs.resultatS !== null && champs.date > dateDuJour(maintenantDe(options))) {
+    throw ErreurMetier.traduite('lab.futureDate');
+  }
   const passages = passagesObjectif(champs.distanceM, champs.objectifS);
   const ligne: LabCourseStockee = {
     usagerId,
@@ -313,6 +316,7 @@ export async function enregistrerTestLab(
 ): Promise<LabTestStocke> {
   const valide = validerResultatTest(brut);
   if (!valide) throw new ErreurMetier('Résultat de test invalide.');
+  if (valide.date > dateDuJour(maintenantDe(options))) throw ErreurMetier.traduite('lab.futureDate');
   const ligne: LabTestStocke = {
     id: randomUUID(),
     usagerId,
@@ -321,6 +325,21 @@ export async function enregistrerTestLab(
   };
   await stockageDe(options).transaction((d) => d.labTests.inserer(ligne));
   return ligne;
+}
+
+/** L’athlète retire une séance prévue saisie par erreur. */
+export async function retirerPrevuLab(usagerId: string, prevuId: string, options?: OptionsStockage): Promise<void> {
+  await stockageDe(options).transaction(async (d) => {
+    if ((await d.labPrevus.supprimer({ id: prevuId, usagerId })) === 0)
+      throw ErreurMetier.traduite('lab.entryNotFound');
+  });
+}
+
+/** L’athlète retire un de ses tests, validé ou non : il n’entre plus dans les lectures. */
+export async function retirerTestLab(usagerId: string, testId: string, options?: OptionsStockage): Promise<void> {
+  await stockageDe(options).transaction(async (d) => {
+    if ((await d.labTests.supprimer({ id: testId, usagerId })) === 0) throw ErreurMetier.traduite('lab.entryNotFound');
+  });
 }
 
 /** Course visée de l’athlète, lisible par le coach d’un suivi actif. */

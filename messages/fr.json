@@ -695,9 +695,12 @@
     "requestSent": "Votre demande est enregistrée. L’équipe la lira et vous répondra à l’adresse indiquée."
   },
   "lab": {
+    "entryNotFound": "Cette saisie est introuvable ou déjà retirée.",
+    "entryRemoved": "Saisie retirée.",
+    "futureDate": "Un résultat ne peut pas être daté après aujourd’hui.",
     "invalidDate": "Indiquez une date au format année-mois-jour.",
     "invalidTime": "Indiquez un temps, par exemple 45:12 ou 1:23:45.",
-    "invalidDistance": "Indiquez une distance en kilomètres, supérieure à zéro.",
+    "invalidDistance": "Indiquez une distance en kilomètres, au-dessus de zéro et jusqu’à 300.",
     "invalidRace": "Choisissez 10 km, le semi-marathon ou le marathon.",
     "invalidProtocol": "Choisissez un protocole de test.",
     "emptyNote": "Écrivez l’avis avant de l’enregistrer.",

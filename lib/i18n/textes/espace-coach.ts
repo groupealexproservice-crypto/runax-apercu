@@ -168,7 +168,7 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
     },
     avisLab: {
       titre: 'Avis du laboratoire',
-      lead: 'L’athlète ne voit l’avis qu’après publication. Un brouillon reste entre vous. Ce n’est pas un avis médical.',
+      lead: 'L’athlète ne voit l’avis qu’après publication. Un brouillon n’est lu que par vous. Ce n’est pas un avis médical.',
       aucun: 'Aucun avis du laboratoire pour l’instant.',
       date: 'Date de l’avis',
       texte: 'Avis',

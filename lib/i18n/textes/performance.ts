@@ -155,6 +155,9 @@ interface TextesPerformance {
     kmTest: string;
     kmIndice: string;
     enregistrerPrevu: string;
+    retirer: string;
+    /** Nom complet du bouton, pour un lecteur d’écran. Marque « {saisie} ». */
+    retirerSaisie: string;
     aucunPrevu: string;
     /** Marques « {date} », « {temps} » et « {km} ». */
     lignePrevu: string;
@@ -341,7 +344,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     },
     atelier: {
       titre: 'Saisir le laboratoire',
-      lead: 'Ces saisies restent les vôtres. Une estimation n’est pas un chrono promis. Un test n’entre dans les lectures qu’après une validation humaine.',
+      lead: 'Ces saisies restent les vôtres. Pendant un suivi, votre coach lit votre course visée, vos tests et les séances que vous cochez. Une estimation n’est pas un chrono promis. Un test n’entre dans les lectures qu’après une validation humaine.',
       prevuTitre: 'Séance prévue',
       date: 'Date',
       duree: 'Durée prévue',
@@ -349,6 +352,8 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       kmTest: 'Distance du test (km)',
       kmIndice: 'Facultatif. Laissez vide si la distance n’est pas encore fixée.',
       enregistrerPrevu: 'Enregistrer la séance prévue',
+      retirer: 'Retirer',
+      retirerSaisie: 'Retirer {saisie}',
       aucunPrevu: 'Aucune séance prévue enregistrée.',
       lignePrevu: '{date} · prévu {temps} · {km} km',
       lignePrevuSansKm: '{date} · prévu {temps}',
@@ -388,7 +393,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       },
       partageTitre: 'Séances partagées avec le coach',
       partageLead:
-        'Cochez les sorties que votre coach peut lire dans le laboratoire. Une sortie Strava n’est jamais montrée au coach.',
+        'Cochez les sorties que votre coach peut lire dans le laboratoire. Ce choix s’efface quand un nouveau suivi commence. Une sortie Strava n’est jamais montrée au coach.',
       aucunPartage: 'Aucune sortie à partager pour l’instant.',
       sansCoach: 'Le partage s’ouvre lorsqu’un suivi avec un coach est actif.',
       enregistrerPartage: 'Enregistrer le partage',
@@ -532,7 +537,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     },
     atelier: {
       titre: 'Enter lab data',
-      lead: 'These entries stay yours. An estimate is not a promised time. A test enters the readings only after a person validates it.',
+      lead: 'These entries stay yours. During coaching, your coach can read your target race, your tests and the runs you tick. An estimate is not a promised time. A test enters the readings only after a person validates it.',
       prevuTitre: 'Planned session',
       date: 'Date',
       duree: 'Planned duration',
@@ -540,6 +545,8 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       kmTest: 'Test distance (km)',
       kmIndice: 'Optional. Leave empty if the distance is not set yet.',
       enregistrerPrevu: 'Save the planned session',
+      retirer: 'Remove',
+      retirerSaisie: 'Remove {saisie}',
       aucunPrevu: 'No planned session saved.',
       lignePrevu: '{date} · planned {temps} · {km} km',
       lignePrevuSansKm: '{date} · planned {temps}',
@@ -578,7 +585,8 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
         autre: 'Other protocol',
       },
       partageTitre: 'Sessions shared with the coach',
-      partageLead: 'Tick the runs your coach may read in the lab. A Strava run is never shown to the coach.',
+      partageLead:
+        'Tick the runs your coach may read in the lab. This choice is cleared when new coaching starts. A Strava run is never shown to the coach.',
       aucunPartage: 'No run to share yet.',
       sansCoach: 'Sharing opens when coaching with a coach is active.',
       enregistrerPartage: 'Save sharing',

@@ -13,6 +13,8 @@ import {
   enregistrerTestLab,
   proposerAvisLab,
   publierAvisLab,
+  retirerPrevuLab,
+  retirerTestLab,
   validerTestLab,
 } from '@/lib/serveur/performance-lab';
 import { espaceCoachPour } from '@/lib/serveur/coaching';
@@ -117,6 +119,18 @@ export async function enregistrerTestAthlete(_etat: EtatForm, formData: FormData
     rafraichirAthlete();
     return { reussi: true, message: getT(langue)('lab.testSaved') };
   }, valeurs);
+}
+
+export async function retirerSaisieAthlete(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const usager = await exigerUsager('/mon-espace/performance');
+  return executer(async () => {
+    const id = texteDe(formData, 'id');
+    await (texteDe(formData, 'type') === 'test' ? retirerTestLab(usager.id, id) : retirerPrevuLab(usager.id, id));
+    rafraichirAthlete();
+    revalidatePath('/mon-espace/intelligence');
+    return { reussi: true, message: getT(langue)('lab.entryRemoved') };
+  });
 }
 
 export async function enregistrerSelectionAthlete(_etat: EtatForm, formData: FormData): Promise<EtatForm> {

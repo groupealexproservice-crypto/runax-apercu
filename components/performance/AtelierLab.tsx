@@ -8,6 +8,7 @@ import {
   enregistrerPrevuAthlete,
   enregistrerSelectionAthlete,
   enregistrerTestAthlete,
+  retirerSaisieAthlete,
 } from '@/lib/actions/performance-lab';
 import { formaterKm } from '@/lib/domain/formats';
 import { DISTANCES_COURSE_LAB } from '@/lib/domain/saisie-lab';
@@ -63,6 +64,7 @@ export function AtelierLab({
   const [etatCourse, actionCourse, courseEnCours] = useActionState(enregistrerCourseAthlete, {});
   const [etatTest, actionTest, testEnCours] = useActionState(enregistrerTestAthlete, {});
   const [etatPartage, actionPartage, partageEnCours] = useActionState(enregistrerSelectionAthlete, {});
+  const [etatRetrait, actionRetrait] = useActionState(retirerSaisieAthlete, {});
   const ePrevu = etatPrevu.erreurs ?? {};
   const eCourse = etatCourse.erreurs ?? {};
   const eTest = etatTest.erreurs ?? {};
@@ -76,6 +78,7 @@ export function AtelierLab({
     <div className="pile">
       <h2>{t.titre}</h2>
       <p>{t.lead}</p>
+      <MessageForm etat={etatRetrait} id={`${id}-retrait-message`} />
 
       <section className="panel pile" aria-labelledby={`${id}-prevu`}>
         <h3 id={`${id}-prevu`}>{t.prevuTitre}</h3>
@@ -83,9 +86,9 @@ export function AtelierLab({
           <p>{t.aucunPrevu}</p>
         ) : (
           <ul>
-            {prevus.map((prevu) => (
-              <li key={prevu.id}>
-                {prevu.distanceM === null
+            {prevus.map((prevu) => {
+              const ligne =
+                prevu.distanceM === null
                   ? remplir(t.lignePrevuSansKm, {
                       date: formaterDateLongue(prevu.date, langue),
                       temps: formaterTemps(prevu.dureeS),
@@ -94,9 +97,13 @@ export function AtelierLab({
                       date: formaterDateLongue(prevu.date, langue),
                       temps: formaterTemps(prevu.dureeS),
                       km: formaterKm(prevu.distanceM, langue),
-                    })}
-              </li>
-            ))}
+                    });
+              return (
+                <li key={prevu.id}>
+                  {ligne} <RetirerSaisie type="prevu" id={prevu.id} saisie={ligne} action={actionRetrait} t={t} />
+                </li>
+              );
+            })}
           </ul>
         )}
         <form action={actionPrevu} className="form" noValidate>
@@ -204,18 +211,21 @@ export function AtelierLab({
           <p>{t.aucunTest}</p>
         ) : (
           <ul>
-            {tests.map((test) => (
-              <li key={test.id}>
-                {ligneTestAffichee(
-                  t,
-                  formaterDateLongue(test.date, langue),
-                  t.protocoles[test.protocole as keyof typeof t.protocoles] ?? test.protocole,
-                  formaterKm(test.distanceM, langue),
-                  formaterTemps(test.dureeS),
-                )}{' '}
-                {test.valideHumain ? t.testValide : t.testNonValide}
-              </li>
-            ))}
+            {tests.map((test) => {
+              const ligne = ligneTestAffichee(
+                t,
+                formaterDateLongue(test.date, langue),
+                t.protocoles[test.protocole as keyof typeof t.protocoles] ?? test.protocole,
+                formaterKm(test.distanceM, langue),
+                formaterTemps(test.dureeS),
+              );
+              return (
+                <li key={test.id}>
+                  {ligne} {test.valideHumain ? t.testValide : t.testNonValide}{' '}
+                  <RetirerSaisie type="test" id={test.id} saisie={ligne} action={actionRetrait} t={t} />
+                </li>
+              );
+            })}
           </ul>
         )}
         <form action={actionTest} className="form" noValidate>
@@ -303,6 +313,30 @@ export function AtelierLab({
         )}
       </section>
     </div>
+  );
+}
+
+function RetirerSaisie({
+  type,
+  id,
+  saisie,
+  action,
+  t,
+}: {
+  type: 'prevu' | 'test';
+  id: string;
+  saisie: string;
+  action: (donnees: FormData) => void;
+  t: (typeof textesPerformance)['fr']['atelier'];
+}) {
+  return (
+    <form action={action}>
+      <input type="hidden" name="type" value={type} />
+      <input type="hidden" name="id" value={id} />
+      <button type="submit" className="btn btn--ghost btn--sm" aria-label={remplir(t.retirerSaisie, { saisie })}>
+        {t.retirer}
+      </button>
+    </form>
   );
 }
 

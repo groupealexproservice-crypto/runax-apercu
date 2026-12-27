@@ -343,6 +343,8 @@ export async function repondreAProposition(
     if (accepte) {
       await d.usagers.verrouiller(athleteId);
       await accorderDans(d, athleteId, 'avertissement-coaching', maintenant, options?.langue ?? defaultLocale);
+      // Les séances cochées l'étaient pour le coach précédent : le nouveau suivi part sans partage, à recocher.
+      await d.labSelection.supprimer({ usagerId: athleteId });
     }
     await d.affectations.modifier(affectation.id, {
       statut: accepte ? 'active' : 'refusee',

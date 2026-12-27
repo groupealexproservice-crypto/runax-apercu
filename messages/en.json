@@ -695,9 +695,12 @@
     "requestSent": "Your request has been saved. The team will read it and reply to the address you gave."
   },
   "lab": {
+    "entryNotFound": "This entry was not found or is already removed.",
+    "entryRemoved": "Entry removed.",
+    "futureDate": "A result cannot be dated after today.",
     "invalidDate": "Enter a date as year-month-day.",
     "invalidTime": "Enter a time, for example 45:12 or 1:23:45.",
-    "invalidDistance": "Enter a distance in kilometres, greater than zero.",
+    "invalidDistance": "Enter a distance in kilometres, above zero and up to 300.",
     "invalidRace": "Choose 10 km, the half marathon or the marathon.",
     "invalidProtocol": "Choose a test protocol.",
     "emptyNote": "Write the note before saving it.",

@@ -38,6 +38,15 @@ test('le laboratoire enregistre une séance prévue et une course visée, sans i
     await expect(page.getByText(/estimation/i).first()).toBeVisible();
     await verifierAccessibilite(page);
 
+    // Une saisie erronée se retire, et l'écran le dit.
+    await essai.getByRole('button', { name: /^Retirer .*42:00/ }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Saisie retirée' })).toBeVisible();
+    await expect(essai.getByText('Aucun test enregistré.')).toBeVisible();
+    await essai.getByLabel('Distance du test (km)').fill('301');
+    await essai.getByLabel('Durée du test').fill('42:00');
+    await essai.getByRole('button', { name: 'Enregistrer le test' }).click();
+    await expect(page.getByText('jusqu’à 300').first()).toBeVisible();
+
     await page.goto('/espaces/pro');
     await expect(page.getByRole('heading', { name: 'Entraîneurs' })).toBeVisible();
     await expect(page.getByText('Ce compte n’a pas le rôle coach.')).toBeVisible();

@@ -3,6 +3,7 @@
  * Rien n’est inventé : une valeur illisible est refusée.
  */
 
+import { DISTANCE_MAX_KM } from '@/lib/domain/sorties';
 import { parseTemps } from '@/lib/domain/temps';
 import { estDateIso } from '@/lib/domain/validation';
 import { DISTANCES_RACE } from '@/lib/performance-lab/race';
@@ -14,14 +15,14 @@ export function lireDateLab(saisie: string): string | null {
   return estDateIso(propre) ? propre : null;
 }
 
-/** Kilomètres saisis (« 10 », « 10,5 ») convertis en mètres. Null si la valeur n’est pas un nombre positif. */
+/** Kilomètres saisis (« 10 », « 10,5 ») convertis en mètres. Null hors de 1 m à 300 km, bornes du journal. */
 export function lireKmLab(saisie: string): number | null {
   const texte = saisie.trim().replace(',', '.');
   if (texte === '') return null;
   if (!/^\d+(\.\d+)?$/.test(texte)) return null;
   const km = Number(texte);
-  if (!Number.isFinite(km) || km <= 0) return null;
-  return Math.round(km * 1000);
+  const metres = Math.round(km * 1000);
+  return metres >= 1 && km <= DISTANCE_MAX_KM ? metres : null;
 }
 
 export function lireTempsLab(saisie: string): number | null {
