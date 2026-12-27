@@ -3485,6 +3485,9 @@ Ce qui en découle :
   Avant, les moteurs lisaient une table sans écran et affichaient « — ». Pas de second formulaire.
 - **Calendrier** (`/mon-espace/calendrier`) : réunit la course visée, les séances prévues et les événements où la personne
   vient. Il n'écrit rien, n'inscrit à rien, et respecte masquage, blocage et clubs privés.
+- **Équipement** (`/mon-espace/equipement`, migration 0030) : les kilomètres de chaque paire de chaussures, recalculés depuis le
+  journal. Une même sortie venue de deux sources compte une fois. Aucun seuil ni conseil d'usure. Deux tables séparées des
+  sorties : ni le coach, ni l'équipe, ni la communauté n'en lisent rien.
 - **Addition d'étiquettes** (`/outils/nutrition`) : additionne des valeurs recopiées, dans le navigateur. Rien n'est envoyé ni
   gardé ; ni objectif, ni limite, ni conseil. Une valeur absente reste inconnue, jamais zéro. Garder un historique
   demanderait un accord particulier et une personne qualifiée.

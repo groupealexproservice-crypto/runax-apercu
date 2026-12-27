@@ -696,6 +696,18 @@
     "requestLimited": "Trop de demandes sont parties de cette connexion. Réessayez dans une heure.",
     "requestSent": "Votre demande est enregistrée. L’équipe la lira et vous répondra à l’adresse indiquée."
   },
+  "gear": {
+    "notFound": "Cette paire est introuvable.",
+    "tooMany": "Vous avez déjà {max} paires. Supprimez-en une pour en ajouter une autre.",
+    "notOnFoot": "Cette sortie n’a pas été faite à pied.",
+    "invalidName": "Donnez un nom à la paire, de {max} caractères au plus.",
+    "invalidKm": "Indiquez des kilomètres, par exemple 120 ou 12,5.",
+    "choosePair": "Choisissez une paire.",
+    "chooseRuns": "Cochez au moins une sortie.",
+    "added": "Paire ajoutée.",
+    "assigned": "Paire enregistrée.",
+    "removed": "Paire retirée de cette sortie."
+  },
   "lab": {
     "entryNotFound": "Cette saisie est introuvable ou déjà retirée.",
     "entryRemoved": "Saisie retirée.",

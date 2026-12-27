@@ -440,6 +440,24 @@ export interface LabSelectionStockee {
   sortieId: string;
 }
 
+/** Paire de chaussures. Sa distance se calcule depuis le journal ; seule celle d'avant son ajout est gardée. */
+export interface ChaussureStockee {
+  id: string;
+  usagerId: string;
+  nom: string;
+  distanceInitialeM: number;
+  ajouteeLe: string;
+  /** Ne sert plus : gardée avec ses kilomètres, mais plus proposée. */
+  rangeeLe: string | null;
+}
+
+/** La paire portée pendant une sortie : une seule par sortie. */
+export interface SortieChaussureStockee {
+  sortieId: string;
+  usagerId: string;
+  chaussureId: string;
+}
+
 /** Ce que l'athlète montre d'avant un suivi à son coach, par catégorie. Un retrait garde la ligne et sa date. */
 export interface PartageSuiviStocke {
   id: string;
@@ -511,6 +529,8 @@ export interface LignesDecrites {
   labAvis: LabAvisStocke;
   coachEchanges: CoachEchangeStocke;
   partagesSuivi: PartageSuiviStocke;
+  chaussures: ChaussureStockee;
+  sortiesChaussures: SortieChaussureStockee;
 }
 
 export type NomDecrit = keyof LignesDecrites;

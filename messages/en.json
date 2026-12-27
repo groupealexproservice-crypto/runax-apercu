@@ -696,6 +696,18 @@
     "requestLimited": "Too many requests came from this connection. Try again in an hour.",
     "requestSent": "Your request has been saved. The team will read it and reply to the address you gave."
   },
+  "gear": {
+    "notFound": "This pair could not be found.",
+    "tooMany": "You already have {max} pairs. Delete one to add another.",
+    "notOnFoot": "This activity was not done on foot.",
+    "invalidName": "Name the pair, using at most {max} characters.",
+    "invalidKm": "Enter kilometers, for example 120 or 12.5.",
+    "choosePair": "Choose a pair.",
+    "chooseRuns": "Select at least one run.",
+    "added": "Pair added.",
+    "assigned": "Pair saved.",
+    "removed": "Pair removed from this run."
+  },
   "lab": {
     "entryNotFound": "This entry was not found or is already removed.",
     "entryRemoved": "Entry removed.",

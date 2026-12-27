@@ -17,6 +17,8 @@ const TABLES = [
   'coachs',
   'affectations',
   'partages_suivi',
+  'chaussures',
+  'sorties_chaussures',
   'programmes',
   'jetons',
   'courriels',

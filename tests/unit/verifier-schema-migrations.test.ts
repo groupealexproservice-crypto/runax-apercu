@@ -5,7 +5,7 @@ import {
   versionsDepuisNoms,
 } from '../../scripts/verifier-schema-migrations.mjs';
 
-const COMPLET = Array.from({ length: 29 }, (_, i) => String(i + 1).padStart(4, '0'));
+const COMPLET = Array.from({ length: 30 }, (_, i) => String(i + 1).padStart(4, '0'));
 
 describe('contrôle d’intégrité schema_migrations', () => {
   it('accepte l’ensemble exact des versions du dépôt', async () => {
@@ -20,23 +20,23 @@ describe('contrôle d’intégrité schema_migrations', () => {
     expect(resultat.erreurs.join(' ')).toMatch(/vide/);
   });
 
-  it('refuse un trou même si MAX vaut encore 0029', () => {
+  it('refuse un trou même si MAX vaut encore 0030', () => {
     const trou = COMPLET.filter((version) => version !== '0027');
-    expect(Math.max(...trou.map(Number))).toBe(29);
+    expect(Math.max(...trou.map(Number))).toBe(30);
     const resultat = controlerSchemaMigrations(COMPLET, trou);
     expect(resultat.ok).toBe(false);
     expect(resultat.erreurs.join(' ')).toMatch(/0027/);
   });
 
-  it('refuse une migration finale absente ou un échec avant 0029', () => {
-    const sans0029 = COMPLET.filter((version) => version !== '0029');
-    const resultat = controlerSchemaMigrations(COMPLET, sans0029);
+  it('refuse une migration finale absente ou un échec avant 0030', () => {
+    const sans0030 = COMPLET.filter((version) => version !== '0030');
+    const resultat = controlerSchemaMigrations(COMPLET, sans0030);
     expect(resultat.ok).toBe(false);
-    expect(resultat.erreurs.join(' ')).toMatch(/0029/);
+    expect(resultat.erreurs.join(' ')).toMatch(/0030/);
   });
 
   it('refuse une version inconnue et un dossier de migrations troué', () => {
-    expect(controlerSchemaMigrations(COMPLET, [...COMPLET, '0030']).ok).toBe(false);
+    expect(controlerSchemaMigrations(COMPLET, [...COMPLET, '0031']).ok).toBe(false);
     expect(versionsDepuisNoms(['0001_schema_initial.sql', '0003_conformite.sql'])).toEqual(['0001', '0003']);
     expect(controlerSchemaMigrations(['0001', '0003'], ['0001', '0003']).ok).toBe(false);
   });

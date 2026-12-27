@@ -3,11 +3,13 @@ import { notFound } from 'next/navigation';
 import { TraceSvg } from '@/components/espace/TraceSvg';
 import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
+import { PaireDeSortie } from '@/components/equipement/FormulairesEquipement';
 import { FormulairePartage } from '@/components/journal/FormulairePartage';
 import { PageHero } from '@/components/ui/PageHero';
 import { direSortieDistincte, supprimerMaSortie, supprimerTraceSortie } from '@/lib/actions/journal';
 import { jumelleDe, type Jumelle } from '@/lib/domain/comptage';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
+import { sePorte } from '@/lib/domain/equipement';
 import { heureDans, nomDuFuseau } from '@/lib/domain/fuseaux';
 import { passagesConcordants } from '@/lib/domain/passages';
 import { recordsDuJournal, recordsParDistance } from '@/lib/domain/records';
@@ -19,6 +21,7 @@ import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
+import { equipementDe } from '@/lib/serveur/equipement';
 import { journalDe, sortiePourLecteur, type SortieDetail, type SortieJournal } from '@/lib/serveur/journal';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -111,6 +114,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const passages = passagesConcordants(sortie.passages, sortie.distanceM, sortie.dureeS);
   const tours = sortie.tours?.items ?? [];
   const journal = proprietaire ? await journalDe(usager.id) : [];
+  const equipement = proprietaire && sePorte(sortie) ? await equipementDe(usager.id) : null;
+  const paire = equipement?.paireDe[sortie.id] ?? null;
   const records = recordsDe(journal, sortie.id, langue);
   const fuseau = sortie.fuseau ?? FUSEAU_PAR_DEFAUT;
   const nature = [
@@ -287,6 +292,16 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <p className="callout callout--warn">
               {t.masquee} <Lien href="/mon-espace/moderation">{t.lireDecision}</Lien>
             </p>
+          ) : null}
+
+          {equipement ? (
+            <PaireDeSortie
+              sortieId={sortie.id}
+              paire={paire}
+              paires={equipement.chaussures
+                .filter((c) => !c.rangee || c.id === paire)
+                .map(({ id: valeur, nom }) => ({ valeur, libelle: nom }))}
+            />
           ) : null}
 
           {proprietaire ? (

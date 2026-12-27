@@ -29,6 +29,7 @@ const TABLES = [
   'campagnes',
   'challenge_participants',
   'challenges',
+  'chaussures',
   'club_exclusions',
   'club_invitations',
   'club_membres',
@@ -76,6 +77,7 @@ const TABLES = [
   'sessions',
   'signalements',
   'sorties',
+  'sorties_chaussures',
   'sorties_ecartees',
   'syntheses_hebdo',
   'tirages',
@@ -112,6 +114,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0027_coach_intelligence.sql',
   '0028_synthese_charge_nullable.sql',
   '0029_identites_suivi_accord.sql',
+  '0030_equipement.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

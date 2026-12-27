@@ -24,6 +24,7 @@ import type { AvisIncidentStocke, LangueCourriel, SessionStockee, UsagerStocke }
 import { quitterClubsAvantSuppression, retirerSocialDe } from './social';
 import { campagnesPourExport } from './campagnes';
 import { coachIaPourExport } from './intelligence';
+import { equipementPourExport } from './equipement';
 import { performanceLabPourExport } from './performance-lab';
 import { partenairesPourExport } from './partenaires';
 import { recompter, verrouillerChallengesDe } from './contributions';
@@ -489,6 +490,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       challengesCollectifs: await campagnesPourExport(d, usagerId),
       partenaires: await partenairesPourExport(d, usagerId),
       connexions: await connexionsPourExport(d, usagerId),
+      equipement: await equipementPourExport(d, usagerId),
       performanceLab: await performanceLabPourExport(d, usagerId),
       coachIa: await coachIaPourExport(d, usagerId),
       pilotage: {

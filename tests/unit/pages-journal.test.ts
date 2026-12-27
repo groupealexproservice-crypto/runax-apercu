@@ -27,6 +27,9 @@ vi.mock('@/lib/serveur/vue', () => ({
   usagerCourant: async () => ({ id: 'membre', estAdmin: false }),
 }));
 vi.mock('@/lib/serveur/limitation', () => ({ autoriser: async () => true }));
+vi.mock('@/lib/serveur/equipement', () => ({
+  equipementDe: async () => ({ chaussures: [], sansPaire: [], paireDe: {} }),
+}));
 vi.mock('@/lib/serveur/journal', () => ({
   journalDe: async () => etat.journal,
   sortieDeJournal: async (_usagerId: string, id: string) => etat.journal.find((s) => s.id === id) ?? null,

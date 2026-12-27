@@ -140,6 +140,8 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/onboarding',
     // Calendrier : textes dans lib/i18n/textes/calendrier.ts ; titres et lieux montrés tels qu'écrits.
     '/mon-espace/calendrier',
+    // Équipement : textes dans lib/i18n/textes/equipement.ts ; noms des paires montrés tels qu'écrits.
+    '/mon-espace/equipement',
     // Notifications : textes dans lib/i18n/textes/avis.ts.
     '/mon-espace/notifications',
     // Partenaires des challenges : la page publique et l'espace d'une marque ; textes dans lib/i18n/textes/partenaires.ts,

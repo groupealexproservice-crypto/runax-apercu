@@ -32,6 +32,7 @@ import {
 } from '@/lib/domain/connecteurs';
 import { RAISONS_EXCLUSION, STATUTS_CONTRIBUTION } from '@/lib/domain/contributions';
 import { estEmpreinteFichier } from '@/lib/domain/doublons';
+import { NOM_CHAUSSURE_MAX } from '@/lib/domain/equipement';
 import {
   ACCES_AVANTAGE,
   BRIEF_MAX,
@@ -890,6 +891,29 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
     cle: ['id'],
     references: { usagerId: cascade('usagers') },
     export: { section: 'partagesAuCoach' },
+  },
+  chaussures: {
+    table: 'chaussures',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      nom: texte,
+      distanceInitialeM: entier,
+      ajouteeLe: horodatage,
+      rangeeLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'equipement' },
+    longueurs: { nom: NOM_CHAUSSURE_MAX },
+    controles: [{ nom: 'chaussures_distance_initiale_m_check', respecte: (c) => c.distanceInitialeM >= 0 }],
+  },
+  sortiesChaussures: {
+    table: 'sorties_chaussures',
+    champs: { sortieId: texte, usagerId: texte, chaussureId: texte },
+    cle: ['sortieId'],
+    references: { sortieId: cascade('sorties'), usagerId: cascade('usagers'), chaussureId: cascade('chaussures') },
+    export: { section: 'equipement' },
   },
 };
 

@@ -1529,6 +1529,17 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
         affectationId: 'suivi-fictif',
       },
     ],
+    chaussures: [
+      {
+        id: 'chaussure-fictive-1',
+        usagerId: athleteId,
+        nom: 'Paire fictive',
+        distanceInitialeM: 120_000,
+        ajouteeLe: quand,
+        rangeeLe: null,
+      },
+    ],
+    sortiesChaussures: [{ sortieId: sortie.id, usagerId: athleteId, chaussureId: 'chaussure-fictive-1' }],
     labSelection: [{ usagerId: athleteId, sortieId: sortie.id }],
     partagesSuivi: [
       {
