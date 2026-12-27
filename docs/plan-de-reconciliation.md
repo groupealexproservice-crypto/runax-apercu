@@ -1,8 +1,9 @@
 # Plan de réconciliation avec le candidat intégré
 
 _27 décembre 2026. Ce document propose, il n'autorise rien : ni fusion, ni migration d'une vraie base, ni mise en ligne.
-Le candidat `codex/phase2-candidat-integre` (`937bbe3`) n'a pas été modifié. L'essai vit dans une copie locale, sans
-lien avec GitHub (tête `83ab402`)._
+Le candidat `codex/phase2-candidat-integre` (`937bbe3`) n'a pas été modifié. Depuis l'accord écrit du fondateur, l'essai
+est publié sur une branche à part, `claude/benex-candidat-unifie` : ce n'est pas une mise en ligne. Les sections 1 à 5
+décrivent l'essai d'origine (`83ab402`) ; la section 9 dit ce qui a changé depuis._
 
 ## 1. Point de départ
 
@@ -73,34 +74,47 @@ le candidat a le même défaut.
 | Essai, parcours navigateur | Série complète sur `7077a57` : PostgreSQL 432 réussis, 2 ignorés ; JSON 416 réussis, 18 ignorés. Ensuite, seulement les parcours touchés |
 | Essai, CI                  | Aucune : la copie n'est pas poussée                                                                                                      |
 
-## 6. Les huit espaces et les huit moteurs
+## 6. Les douze domaines et les huit moteurs
 
-« Fonctionne » veut dire : le code existe, un test l'exerce. Aucun espace n'est ouvert au public.
+Aucun domaine n'est en service. États à ne pas confondre : **intégré** (une page, des données gardées, des tests),
+**aperçu fermé** (page réservée aux essais), **règles seules** (calcul testé, sans page ni données). Un modèle d'essai ne vit
+que dans les tests.
 
-| Espace       | État dans l'essai                                   | Ce qui manque                                                             |
-| ------------ | --------------------------------------------------- | ------------------------------------------------------------------------- |
-| Athlète      | Fonctionne                                          | Équipement et zones, absents du modèle                                    |
-| Entraîneurs  | Fonctionne ; avis et tests du laboratoire raccordés | Paiement, coupé                                                           |
-| Pilotage     | Fonctionne                                          | Alerte de même code le jour d'un nouveau suivi (section 7)                |
-| Aide au plan | Fonctionne, comme exemple                           | Validation du plan par un coach                                           |
-| Académie     | Cours et modules                                    | Vidéos : aucune n'est publiée                                             |
-| Communauté   | Fonctionne                                          | Décision d'ouverture                                                      |
-| Stages       | Calcul des places seulement, aucun stage            | Lieu, dates, prix, puis inscription ; chantier réservé par un autre agent |
-| Charge       | Fonctionne ; laboratoire saisissable                | Profil et mesures du laboratoire : services sans écran                    |
+| Domaine           | État             | Au lancement | Ce qui manque                                                                          |
+| ----------------- | ---------------- | ------------ | -------------------------------------------------------------------------------------- |
+| Athlete           | Intégré          | Oui          | Équipement et zones ; passeport de carrière en aperçu fermé                            |
+| Coach             | Intégré          | Oui          | Paiement, coupé ; durée de garde d'un suivi terminé                                    |
+| Performance Lab   | Intégré          | Oui          | Écrans du profil et des mesures ; stratégie de course en aperçu fermé                  |
+| Health & Recovery | Intégré          | Oui          | Relecture par une personne qualifiée ; deux lectures de récupération à réunir          |
+| Data Hub          | Intégré, partiel | Oui          | Accès réels aux montres : contrats et décision ; accès pour des tiers : modèle d'essai |
+| Community         | Intégré          | Oui          | Décision d'ouverture et de modération                                                  |
+| Academy           | Intégré, partiel | Oui          | Vidéos, aucune publiée ; suivi des compétences : règles seules                         |
+| Events            | Intégré, partiel | Ensuite      | Calendrier des compétitions : règles seules                                            |
+| Nutrition         | Règles seules    | Ensuite      | Page, stockage et accord particulier, avec une personne qualifiée                      |
+| Camps             | Règles seules    | Ensuite      | Lieu, dates, prix ; inscription                                                        |
+| Marketplace       | Intégré, partiel | Ensuite      | Partenaires et offres seulement ; aucune vente, paiement interdit                      |
+| Enterprise        | Modèle d'essai   | Ensuite      | Rôles d'organisation : dans les tests seulement, rien dans l'application               |
 
-Aucun des huit moteurs n'est déclaré terminé (`termine: false`). Ils calculent et sont testés, mais **aucune personne
-qualifiée n'a validé leurs règles**. Deux points restent ouverts : deux lectures de la récupération coexistent sans
-source de référence, et une séance prévue faite seulement sur Strava compte comme manquée, parce que Strava est exclu de
-ces calculs.
+Les moteurs ont trois validations distinctes :
+
+| Validation   | Question                                                | État                                                                                                 |
+| ------------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Mathématique | Le calcul suit-il la formule citée ?                    | Cas de référence pour les formules citées (Riegel, charge par effort, monotonie, rapport 7/28 jours) |
+| Logicielle   | Refuse-t-il les données absentes, et reste-t-il juste ? | Tests automatiques                                                                                   |
+| Scientifique | La règle convient-elle à de vraies personnes ?          | **Aucune, pour aucun moteur**                                                                        |
+
+Les huit moteurs (Intelligence, Digital Athlete, Race Predictor, Performance Score, Recovery Index, Risk Monitor,
+Adaptive Training, Data Hub) restent donc `termine: false`. Performance Score ne donne aucun score, faute de pondération
+documentée. Une séance prévue faite seulement sur Strava compte encore comme manquée, parce que Strava est exclu de ces
+calculs.
 
 ## 7. Ordre proposé, avec votre accord
 
-1. Autoriser une branche dédiée pour y pousser l'essai et obtenir sa CI.
+1. ~~Autoriser une branche dédiée pour y pousser l'essai et obtenir sa CI.~~ Fait, avec l'accord écrit du 27 décembre.
 2. Relecture par ChatGPT et Dot, sur cette branche seulement.
-3. Raccorder ensuite les lots réservés du registre n° 46. Les branches `sec-p0b-reprise-failclosed`,
-   `sec-deploy-migration-guard` et `sec-deploy-startup-errors` se fusionnent chacune sans conflit avec la tête de l'essai ; **elles ne sont pas intégrées**, et leurs demandes marquées « ne pas fusionner » le restent.
-4. Écrire une migration après 0028 : identifiant de suivi sur les alertes et nouvel index, pour lever la limite de
-   `alertes_suivi_ouverte_key`.
+3. ~~Raccorder ensuite les lots réservés du registre n° 46.~~ Fait dans l'essai (section 9). Les demandes marquées « ne pas
+   fusionner » restent ouvertes et intactes : leur contenu est repris ici, elles ne sont pas fusionnées.
+4. ~~Écrire une migration après 0028.~~ Fait : 0029 (section 9).
 5. Répéter la migration sur une copie de sauvegarde, avec une restauration réussie, avant toute vraie base.
 6. Décider alors de la fusion dans `main`, par écrit.
 
@@ -109,3 +123,17 @@ ces calculs.
 - **Avant fusion** : supprimer la branche d'essai suffit ; le candidat et cette branche n'ont pas bougé.
 - **Après migration d'une base** : il n'existe pas de migration inverse. Le retour passe par la sauvegarde prise juste
   avant, puis par `npm run sauvegarde:suppressions` (`docs/sauvegardes.md`).
+
+## 9. Depuis la publication de l'essai
+
+- **Lots repris** : 25 branches `codex/…` (calculs, imports, garde de migration, essais SEC-P0-B, aperçus carrière et
+  course, règles nutrition, camps, événements, académie, entreprise, accès API, notices des polices). Leurs branches n'ont
+  pas bougé.
+- **Non repris** : `benex-donnees-absentes`, `benex-ecosysteme-p0-p1`, `phase2-*`, `pole-e-operations`,
+  `pole-c-infra-mobile`. À trier un par un.
+- **Migration 0029** : identifiants de suivi et d'accord, table `partages_suivi`. Voir `docs/decisions.md`. Une base passée
+  en 0029 ne revient pas en 0028.
+- **CI de `c997cf9`** : tâche PostgreSQL rouge, 672 tests réussis mais un refus non observé. Cause établie : le test du
+  laboratoire lançait trois actes ensemble et n'attendait leur refus qu'un par un. Rejoué 12 fois sur PostgreSQL :
+  6 passages touchés avant, 0 après ; sur JSON, 0 sur 6 avant et après. Le contrôle d'accès n'était pas en cause.
+- **SEC-P0-B n'est pas validé durablement** : les essais repris sont des scénarios fictifs. La mise en ligne reste refusée.
