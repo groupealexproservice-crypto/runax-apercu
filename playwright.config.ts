@@ -39,6 +39,9 @@ process.env.RUNAX_CONNECTEUR_ESSAI_SECRET ??= randomBytes(32).toString('hex');
 const ENV_SERVEUR = {
   ...process.env,
   RUNAX_DATA_DIR: DOSSIER_DONNEES_TEST,
+  // Uniquement sur les serveurs jetables du harnais : le raccord rapport reste fermé ailleurs.
+  RUNAX_ENVIRONNEMENT: 'essai',
+  RUNAX_REPORTS_ESSAI: '1',
   RUNAX_ADMIN_EMAILS: ADMINISTRATEURS_TEST.join(','),
   // Courriels : capteur SMTP local (global-setup), liste blanche limitée au domaine réservé example.test.
   RUNAX_COURRIEL_MODE: 'smtp',
