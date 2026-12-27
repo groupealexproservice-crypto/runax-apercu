@@ -60,6 +60,8 @@ export default defineConfig({
   globalSetup: './tests/e2e/global-setup.ts',
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
+  // Les exécuteurs de la CI ont 4 cœurs ; Playwright n'en prendrait que la moitié, et la série approchait la limite du job.
+  workers: process.env.CI ? 3 : undefined,
   reporter: RAPPORTEURS,
   // La trace n'est enregistrée qu'en CI, sur un nouvel essai : elle coûte cher en temps de calcul.
   use: {
