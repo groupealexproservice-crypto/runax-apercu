@@ -116,6 +116,7 @@ describe('contrôle du stockage au démarrage', () => {
     expect(
       choixMigrationApercu({
         CURSOR_APP_ID: 'apercu',
+        RUNAX_ENVIRONNEMENT: 'essai',
         DATABASE_URL: 'postgresql://pool@127.0.0.1/pool',
         DATABASE_URL_UNPOOLED: 'postgresql://direct@127.0.0.1/direct',
       }),
@@ -123,6 +124,7 @@ describe('contrôle du stockage au démarrage', () => {
     expect(
       choixMigrationApercu({
         CURSOR_APP_ID: 'apercu',
+        RUNAX_ENVIRONNEMENT: 'essai',
         RUNAX_STOCKAGE: 'postgres',
         RUNAX_DATABASE_URL: 'postgresql://app@127.0.0.1/app',
         DATABASE_URL_UNPOOLED: 'postgresql://direct@127.0.0.1/direct',
@@ -131,12 +133,14 @@ describe('contrôle du stockage au démarrage', () => {
     expect(
       choixMigrationApercu({
         CURSOR_APP_ID: 'apercu',
+        RUNAX_ENVIRONNEMENT: 'essai',
         RUNAX_STOCKAGE: 'json',
         DATABASE_URL: 'postgresql://pool@127.0.0.1/pool',
       }).action,
     ).toBe('rien');
     const refus = choixMigrationApercu({
       CURSOR_APP_ID: 'apercu',
+      RUNAX_ENVIRONNEMENT: 'essai',
       DATABASE_URL: 'postgresql://pool@127.0.0.1/pool',
       DATABASE_URL_UNPOOLED: `mysql://secret-unpooled@127.0.0.1/x`,
     });
@@ -153,6 +157,7 @@ describe('contrôle du stockage au démarrage', () => {
       migrerBaseHebergee(
         {
           CURSOR_APP_ID: 'apercu',
+          RUNAX_ENVIRONNEMENT: 'essai',
           DATABASE_URL: 'postgresql://runax@127.0.0.1:1/runax',
           DATABASE_URL_UNPOOLED: `mysql://${MOT_DE_PASSE_FICTIF}@127.0.0.1/x`,
         },
@@ -169,14 +174,18 @@ describe('contrôle du stockage au démarrage', () => {
   it('refuse de migrer l’aperçu sans base, et n’écrit pas la chaîne dans le journal', async () => {
     const { arreter, journal } = sondes();
     const url = `postgresql://runax:${MOT_DE_PASSE_FICTIF}@127.0.0.1:1/runax_test`;
-    await migrerBaseHebergee({ CURSOR_APP_ID: 'apercu', DATABASE_URL: url }, arreter, journal);
+    await migrerBaseHebergee(
+      { CURSOR_APP_ID: 'apercu', RUNAX_ENVIRONNEMENT: 'essai', DATABASE_URL: url },
+      arreter,
+      journal,
+    );
     expect(arreter).toHaveBeenCalledWith(1);
     const message = String(journal.error.mock.calls[0]?.[0]);
     expect(message).toMatch(/Migrations refusées/);
     expect(message).not.toContain(MOT_DE_PASSE_FICTIF);
-    await expect(migrerBaseHebergee({ CURSOR_APP_ID: 'apercu' }, arreter, journal)).rejects.toThrow(
-      /DATABASE_URL est obligatoire/,
-    );
+    await expect(
+      migrerBaseHebergee({ CURSOR_APP_ID: 'apercu', RUNAX_ENVIRONNEMENT: 'essai' }, arreter, journal),
+    ).rejects.toThrow(/DATABASE_URL est obligatoire/);
   });
 
   it('laisse démarrer le fichier JSON sans interroger de base', async () => {
