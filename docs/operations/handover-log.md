@@ -13,6 +13,13 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-27 — Mission 3 — distinction des deux lectures de récupération
+
+- 45 et 67 ne mesurent pas le même indicateur. Aucune fusion vers la valeur la plus favorable.
+- Contrat : `recuperation.ts` expose `appellation: 'Indice de fatigue déclarée'`. Page : indice composite du dernier bilan, fichiers d’interface réservés à la PR nº 39.
+- Adaptation : ni 45 ni 67 ; fatigue brute seulement ; sans accord, fatigue forcée à `null` dans l’assemblage.
+- PR nº 39 lue à `7a3d4272c05e73665ea1ff209b299435238ec041`. Aucun moteur déclaré scientifiquement validé. Aucune fusion.
+
 ### 2026-12-27 — Mission 3 — validation combinée PR nº 39 + PR nº 43
 
 - SHA lus : base `e2ec3f66`, PR nº 39 `78b9c605ad5209fd55d7043effd7a22beb786c26`, PR nº 43 `95bd51dde20f022791ca46d07471b9de44178ad1`.

@@ -1,6 +1,6 @@
 # Matrice de validation technique et scientifique des huit moteurs
 
-Relevé : 27 décembre 2026. Branche d’audit : `cursor/phase2-audit-8-moteurs-841a`. Référence opérationnelle : `feature/challenges-and-recap` à `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af`. PR nº 39 lue en lecture seule : `origin/cursor/phase2-scientific-core-moteurs` à `f5b06a31b50ce6f1e0295ab32d9187d016a3f1be`.
+Relevé : 27 décembre 2026. Branche d’audit : `cursor/phase2-audit-8-moteurs-841a`. Référence opérationnelle : `feature/challenges-and-recap` à `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af`. PR nº 39 lue en lecture seule : `origin/cursor/phase2-scientific-core-moteurs` à `7a3d4272c05e73665ea1ff209b299435238ec041`.
 
 Aucun moteur n’est déclaré terminé. `termine: false` reste le contrat (`lib/intelligence/contrat.ts`, lignes 21-26). Une fonctionnalité n’est opérationnelle que si le code et un test exécuté la prouvent.
 
@@ -31,7 +31,8 @@ Ce que cet audit corrige hors des 23 fichiers, sur la référence `e2ec3f66` :
 | -------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | Hub du contrat : Strava exclu avant `lireHub`                        | `lib/intelligence/assemblage.ts` lignes 83-86                    | `tests/unit/audit-8-moteurs-correctifs.test.ts`                               |
 | Score contrat : pas de renormalisation                               | `lib/intelligence/score.ts` lignes 30-58                         | même fichier de tests ; sonde : score affiché encore 62, fiche contrat `null` |
-| Récupération contrat : accord exigé, fatigue 1-5 seulement           | `lib/intelligence/recuperation.ts` lignes 30-54                  | même fichier de tests                                                         |
+| Récupération contrat : accord exigé, fatigue 1-5 seulement           | `lib/intelligence/recuperation.ts`                               | `audit-8-moteurs-correctifs.test.ts`                                          |
+| Distinction fatigue déclarée / indice composite                      | `lib/intelligence/recuperation.ts`, `assemblage.ts`              | `audit-8-moteurs-recuperation-distinction.test.ts`                            |
 | Athlète numérique : marche et Strava écartés si sport/origine connus | `lib/performance-lab/athlete-numerique.ts` lignes 23-28          | même fichier de tests                                                         |
 | Signaux : charge non finie ignorée ; allure seulement si `true`      | `lib/performance-lab/signaux.ts` lignes 25-26, 38-43, 64, 97-100 | même fichier de tests                                                         |
 | Allure du contrat si les durées autorisées sont fournies             | `lib/intelligence/assemblage.ts` lignes 85-104                   | même fichier de tests                                                         |
@@ -166,55 +167,99 @@ Entrée : séances autorisées. Sortie : page intelligence, coach (`intention ==
 
 ## 3. `recovery-index`
 
-### Fonctionnalités opérationnelles
+Aucun des deux calculs n’est déclaré scientifiquement validé. Les tests informatiques prouvent seulement le comportement du code.
 
-Chemin page (`recovery-index.ts`) :
+### Deux concepts distincts
 
-- Sans accord, `valeur = null`, facteur `accord-recuperation-absent` (lignes 42-44).
-- Dernier bilan sans fatigue, sans sommeil et sans qualité : `null` (lignes 48-50).
-- Base 50, ajustements documentés dans le fichier (fatigue, sommeil, qualité, hausse de charge).
-- `diagnostic: false`.
+Les valeurs 45 et 67 du jeu identique ne mesurent pas le même indicateur. Aucune source canonique unique n’est établie. La valeur 67 n’est pas retenue parce qu’elle serait plus favorable.
 
-Chemin contrat (`recuperation.ts`) :
+| Lecture             | Fichier                              | Fonction                                                                              | Appellation désormais portée par le contrat                                                                                                                               | Finalité                                                                                    |
+| ------------------- | ------------------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Page / intelligence | `lib/intelligence/recovery-index.ts` | `indiceRecuperation({ accord, bilans, aujourdhui, chargeRecente, chargePrecedente })` | Indice composite du dernier bilan. Titre de page encore « Indice de récupération » : `page.tsx` et `textes/intelligence.ts` appartiennent aux 23 fichiers de la PR nº 39. | Instantané du dernier bilan : fatigue, sommeil, qualité, hausse de charge.                  |
+| Contrat             | `lib/intelligence/recuperation.ts`   | `indiceRecuperation(bilans, aujourdhui, accord)`                                      | `appellation: 'Indice de fatigue déclarée'`, `concept: 'fatigue-declaree'`                                                                                                | Fatigue déclarée récente contre moyenne personnelle sur 28 jours. Sommeil et charge exclus. |
 
-- Au moins trois bilans avec fatigue valide sur 28 jours.
-- Formule : `brut = 100 − ((fatigueRecente − 1) / 4) × 100` ; `ajuste = brut + (moyenne − fatigueRecente) × 10` ; borné 0-100.
-- Après cet audit : sans accord, indice `null` ; fatigue hors 1-5 ignorée.
+L’identifiant de fiche reste `recovery-index` pour le contrat des huit moteurs (`contrat.ts`). L’assemblage expose `recoveryIndex.appellation`.
+
+### Formule de la page — indice composite du dernier bilan
+
+Référence lue : PR nº 39 à `7a3d4272`, `recovery-index.ts` version 5. Sur `e2ec3f66`, la version 1 utilise les mêmes ajustements principaux ; la version 5 refuse en plus un bilan partiel et ajoute +4 si la qualité est ≥ 4.
+
+Variables : dernier bilan à date ≤ aujourd’hui ; historiques = bilans strictement antérieurs ; `points` part de 50.
+
+| Facteur | Condition                                                  | Points |
+| ------- | ---------------------------------------------------------- | ------ |
+| Fatigue | `fatigue > moyenneHistorique + 0,5`                        | −15    |
+| Fatigue | sinon si `fatigue ≥ 4`                                     | −12    |
+| Fatigue | sinon, fatigue présente                                    | +8     |
+| Sommeil | `sommeilMin + 30 < moyenneHistorique`                      | −12    |
+| Sommeil | sinon si `sommeilMin ≥ 420`                                | +10    |
+| Qualité | `qualiteSommeil ≤ 2`                                       | −8     |
+| Qualité | `qualiteSommeil ≥ 4` (version 5)                           | +4     |
+| Charge  | `chargeRecente > chargePrecedente × 1,3` et précédente > 0 | −10    |
+
+`valeur = clamp(round(points), 0, 100)`. Sans accord : `null`. Version 5 : une des trois mesures absente → `null`.
+
+Jeu identique, dernier bilan 22 déc. : fatigue 3, sommeil 420, qualité 3. Historique fatigue moyenne 2, sommeil moyen 445. `3 > 2 + 0,5` → −15. Sommeil 420 ≥ 420 → +10. Qualité 3 : aucun ajustement. Charge 525 ≯ 700 × 1,3. `50 − 15 + 10 = 45`.
+
+Domaine de validité : estimation d’ingénierie du dernier bilan déclaré. Pas de fréquence cardiaque, pas de VFC, pas d’avis médical. Les seuils +0,5, 420 min, qualité ≤ 2, charge × 1,3 ne sont pas des seuils cliniques publiés.
+
+### Formule du contrat — indice de fatigue déclarée
+
+Fichier `lib/intelligence/recuperation.ts`. Fenêtre : 28 jours, date ≤ aujourd’hui, fatigue finie dans [1, 5]. Moins de 3 bilans valides → `indice = null`.
+
+- `fatigueRecente` = moyenne des 3 bilans valides les plus récents
+- `moyenne` = moyenne de toutes les fatigues valides de la fenêtre
+- `brut = 100 − ((fatigueRecente − 1) / 4) × 100`
+- `ajuste = brut + (moyenne − fatigueRecente) × 10`
+- `indice = clamp(round(ajuste), 0, 100)`
+
+Jeu identique : fatigues 2, 2, 3. `moyenne = fatigueRecente = 7/3`. `brut = 100 − ((7/3 − 1) / 4) × 100 = 66,6…`. Ajustement personnel nul. `round = 67`.
+
+Domaine de validité : lecture de fatigue déclarée seulement. Elle ignore sommeil, qualité et charge, donc elle ne peut pas remplacer l’indice composite. Hooper et les questionnaires de récupération publiés ne sont pas implémentés. Référence interne : `docs/sports-science-methodology.md`.
+
+### Conséquence sur l’entraînement adaptatif
+
+`proposerAdaptation` et `entrainementAdaptatif` (`adaptatif.ts`) ne lisent ni 45 ni 67. Ils lisent `fatigueDeclaree`, les charges, les jours sans séance et les séances manquées.
+
+- fatigue 3, charges 525 / 700 : `aucune`
+- fatigue ≥ 4 : `recuperer`
+- charge récente > 1,3 × précédente : `alleger`
+- charges ou fatigue absentes : pas de récupération inventée
+- assemblage sans accord : `fatigueDeclaree` forcée à `null`, proposition `aucune` même si une fatigue 4 était fournie
+- `appliquee: false`, aucune séance ni semaine modifiée
 
 ### Fonctionnalités manquantes
 
-- Pas de fréquence cardiaque ni de VFC (`absents` du contrat).
+- Pas de fréquence cardiaque ni de VFC.
 - Pas un avis médical.
-- Sommeil et qualité absents de la fiche contrat.
+- Titre de page encore commun aux deux lectures, tant que les fichiers d’interface de la PR nº 39 ne sont pas rouverts.
 
 ### Anomalies restantes
 
-| Gravité | Fichier                             | Constat                                                                                                                                                                                                       | Correctif spécifié                                                                                                        | Statut                                                            |
-| ------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Haute   | `recovery-index.ts` lignes 48-50    | Un bilan avec seulement la fatigue produit encore un indice. `docs/intelligence-moteurs.md` dit qu’un bilan sans fatigue, sans sommeil et sans qualité ne produit pas 50 ; un bilan partiel n’est pas refusé. | Si une des trois mesures manque, `valeur = null`.                                                                         | Réservé PR nº 39. La PR nº 39 refuse déjà les données partielles. |
-| Haute   | `recovery-index.ts` lignes 59-60    | Base 50 même sans historique : un premier bilan peut afficher 50 ± ajustements. Ce n’est pas une absence de donnée.                                                                                           | Sans référence personnelle, confiance `insuffisante` déjà posée ; envisager `valeur = null` tant que l’historique manque. | Réservé PR nº 39.                                                 |
-| Moyenne | `moteur.ts` lignes 68-76 et 119-120 | La hausse de charge qui retire 10 points utilise la somme des RPE.                                                                                                                                            | Foster.                                                                                                                   | Réservé PR nº 39.                                                 |
-| Moyenne | Deux formules                       | Page = `recovery-index.ts`. Contrat = `recuperation.ts`. Les indices ne sont pas comparables.                                                                                                                 | Un seul indice, celui de la page, avec accord et mesures complètes.                                                       | Documenté. Fiche contrat durcie ici, non fusionnée avec la page.  |
-
-### Formules et références
-
-Aucune formule physiologique publiée (Hooper, etc.) n’est implémentée. Les seuils (+0,5 de fatigue, 420 min, qualité ≤ 2, charge × 1,3) sont des choix d’ingénierie. Référence interne : `docs/sports-science-methodology.md` lignes 9-11.
+| Gravité | Fichier                                      | Constat                                                                              | Correctif spécifié                                                                                      | Statut                                                               |
+| ------- | -------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Haute   | `recovery-index.ts` version 1 sur `e2ec3f66` | Un bilan partiel peut encore produire un indice.                                     | Refuser les données partielles.                                                                         | PR nº 39 à `7a3d4272` refuse déjà `donnees-recuperation-partielles`. |
+| Haute   | `recovery-index.ts`                          | Base 50 même sans historique.                                                        | Envisager `valeur = null` sans référence personnelle.                                                   | Réservé PR nº 39.                                                    |
+| Moyenne | Deux formules                                | 45 et 67 ne sont pas le même indicateur.                                             | Distinguer appellations, finalités, interprétations. Ne pas fusionner vers la valeur la plus favorable. | Fait dans le contrat. Titre de page réservé aux 23 fichiers.         |
+| Moyenne | Interface                                    | La page affiche encore « Indice de récupération » pour l’indice composite seulement. | Renommer le titre de page en « Indice composite du dernier bilan » après intégration de la PR nº 39.    | Documenté. Fichiers d’interface non modifiés ici.                    |
 
 ### Tests exécutés
 
-`intelligence.test.ts` (récupération), `intelligence-moteurs.test.ts`, `audit-8-moteurs-correctifs.test.ts`.
+`intelligence.test.ts`, `intelligence-moteurs.test.ts`, `audit-8-moteurs-correctifs.test.ts`, `audit-8-moteurs-recuperation-distinction.test.ts`.
 
 ### Critères d’acceptation
 
 - Accord obligatoire.
 - Mesure absente ≠ 0 et ≠ 50.
-- Un seul indice page / contrat.
-- Charge Foster pour le facteur `charge-en-hausse`.
+- Deux concepts nommés distinctement ; aucune substitution d’une valeur par l’autre.
+- L’adaptation ne consomme aucun des deux indices.
+- Charge Foster pour le facteur `charge-en-hausse` de l’indice composite.
 - `diagnostic: false`.
+- Aucune déclaration de validation scientifique sur la seule base des tests.
 
 ### Dépendances
 
-Entrées : accord `recuperation`, bilans, charge récente/précédente. Sortie : page, coach.
+Entrées de l’indice composite : accord, bilans, charge récente/précédente. Entrées de l’indice de fatigue déclarée : accord, fatigues 1-5 sur 28 jours. L’adaptation dépend de la fatigue brute, pas de ces indices.
 
 ---
 
@@ -246,7 +291,7 @@ Seuil 30 % : même constante d’ingénierie que `HAUSSE_CHARGE` (`charge.ts` li
 
 ### Tests exécutés
 
-`intelligence.test.ts`, `intelligence-moteurs.test.ts`, `intelligence-serveur.test.ts`.
+`intelligence.test.ts`, `intelligence-moteurs.test.ts`, `intelligence-serveur.test.ts`, `audit-8-moteurs-recuperation-distinction.test.ts`.
 
 ### Critères d’acceptation
 
@@ -254,6 +299,8 @@ Seuil 30 % : même constante d’ingénierie que `HAUSSE_CHARGE` (`charge.ts` li
 - Charge Foster complète ou aucune comparaison de charge.
 - Texte et seuil des dix jours alignés.
 - `termine: false`.
+- Ni l’indice composite ni l’indice de fatigue déclarée n’entrent dans `proposerAdaptation`.
+- Sans accord de récupération, l’assemblage du contrat n’utilise pas la fatigue déclarée.
 
 ### Dépendances
 
@@ -498,9 +545,8 @@ Fichiers publics : 6 fichiers permis ; icônes : 4 contrôlées.
 Vérifications de marque : OK.
 
 > npm test
- Test Files  157 passed (157)
-      Tests  2051 passed (2051)
-   Duration  29.05s
+ Test Files  159 passed (159)
+      Tests  2063 passed (2063)
 
 > npm run build
 ✓ Compiled successfully in 10.0s
@@ -527,6 +573,10 @@ Tests ciblés des correctifs :
 ✓ signale une allure ralentie seulement quand les durées autorisées sont fournies
 ✓ ne compte ni la marche ni Strava dans l’athlète numérique quand le sport et l’origine sont connus
 ✓ ne compare pas une charge non finie, et distingue une allure nulle d’une allure absente
+✓ nomme l’indice contrat comme fatigue déclarée, distinct de l’indice composite de la page
+✓ ne fait pas converger 45 et 67 : ce sont deux concepts, pas un même indicateur
+✓ laisse les deux lectures vides sans accord, sans substituer la valeur la plus favorable
+✓ n’utilise ni 45 ni 67 pour l’entraînement adaptatif
 ```
 
 Baseline avant correctifs, 9 fichiers moteurs / sécurité : `Test Files  9 passed (9)` / `Tests  70 passed (70)`.

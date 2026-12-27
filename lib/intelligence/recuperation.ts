@@ -1,14 +1,28 @@
 /**
- * Indice estimatif de récupération, à partir des bilans déclarés seulement.
+ * Indice de fatigue déclarée, à partir des bilans déclarés seulement.
+ * Ce n’est pas l’indice composite du dernier bilan (`lib/intelligence/recovery-index.ts`).
  * Référence personnelle. Pas de fréquence cardiaque, pas de variabilité : ces mesures ne sont pas inventées.
- * Ce n’est pas un avis médical.
+ * Ce n’est pas un avis médical. L’entraînement adaptatif ne lit pas cet indice.
  */
 
 import type { BilanRecuperation } from '@/lib/domain/recuperation';
 import type { FicheMoteur } from './contrat';
 
+export const CONCEPT_FATIGUE_DECLAREE = {
+  concept: 'fatigue-declaree',
+  appellation: 'Indice de fatigue déclarée',
+  finalite:
+    'Lire la fatigue déclarée des trois bilans les plus récents, sur une fenêtre de 28 jours, par rapport à la moyenne personnelle.',
+  interpretation:
+    'Un indice plus élevé signifie une fatigue récente plus basse sur l’échelle 1-5, ajustée à la moyenne personnelle. Ce n’est pas l’indice composite du dernier bilan, qui lit aussi le sommeil, la qualité de sommeil et la charge.',
+} as const;
+
 export interface IndiceRecuperation extends FicheMoteur {
   id: 'recovery-index';
+  concept: typeof CONCEPT_FATIGUE_DECLAREE.concept;
+  appellation: typeof CONCEPT_FATIGUE_DECLAREE.appellation;
+  finalite: typeof CONCEPT_FATIGUE_DECLAREE.finalite;
+  interpretation: typeof CONCEPT_FATIGUE_DECLAREE.interpretation;
   indice: number | null;
   confiance: 'insuffisante' | 'moyenne';
   reference: 'personnelle';
@@ -17,7 +31,7 @@ export interface IndiceRecuperation extends FicheMoteur {
   absents: readonly string[];
 }
 
-const ABSENTS = ['frequence-cardiaque-repos', 'variabilite-cardiaque'] as const;
+const ABSENTS = ['frequence-cardiaque-repos', 'variabilite-cardiaque', 'sommeil', 'qualite-sommeil'] as const;
 
 function dansFenetre(date: string, aujourdhui: string, jours: number): boolean {
   const fin = Date.parse(`${aujourdhui}T00:00:00.000Z`);
@@ -31,39 +45,31 @@ function fatigueValide(valeur: number | null): valeur is number {
   return valeur !== null && Number.isFinite(valeur) && valeur >= 1 && valeur <= 5;
 }
 
+function ficheBase(bilansUtilises: number): IndiceRecuperation {
+  return {
+    id: 'recovery-index',
+    version: 1,
+    etat: 'insuffisant',
+    termine: false,
+    ...CONCEPT_FATIGUE_DECLAREE,
+    indice: null,
+    confiance: 'insuffisante',
+    reference: 'personnelle',
+    bilansUtilises,
+    diagnostic: false,
+    absents: ABSENTS,
+  };
+}
+
 /** Fatigue déclarée de 1 à 5. L’indice monte quand la fatigue récente est sous la moyenne personnelle. */
 export function indiceRecuperation(
   bilans: readonly BilanRecuperation[],
   aujourdhui: string,
   accord = true,
 ): IndiceRecuperation {
-  if (!accord) {
-    return {
-      id: 'recovery-index',
-      version: 1,
-      etat: 'insuffisant',
-      termine: false,
-      indice: null,
-      confiance: 'insuffisante',
-      reference: 'personnelle',
-      bilansUtilises: 0,
-      diagnostic: false,
-      absents: ABSENTS,
-    };
-  }
+  if (!accord) return ficheBase(0);
   const fenetre = bilans.filter((bilan) => dansFenetre(bilan.date, aujourdhui, 28) && fatigueValide(bilan.fatigue));
-  const base: IndiceRecuperation = {
-    id: 'recovery-index',
-    version: 1,
-    etat: 'insuffisant',
-    termine: false,
-    indice: null,
-    confiance: 'insuffisante',
-    reference: 'personnelle',
-    bilansUtilises: fenetre.length,
-    diagnostic: false,
-    absents: ABSENTS,
-  };
+  const base = ficheBase(fenetre.length);
   if (fenetre.length < 3) return base;
 
   const fatigues = fenetre.map((bilan) => bilan.fatigue).filter(fatigueValide);

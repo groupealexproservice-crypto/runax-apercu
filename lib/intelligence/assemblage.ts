@@ -111,10 +111,11 @@ export function assemblerIntelligence(entree: {
     tests: entree.tests,
   });
   const recuperation = indiceRecuperation(entree.bilans, entree.aujourdhui, entree.accordRecuperation ?? true);
+  // L’adaptation lit la fatigue déclarée brute, jamais l’indice composite ni l’indice de fatigue déclarée.
   const adaptation = entrainementAdaptatif({
     chargeRecente: entree.chargeRecente,
     chargePrecedente: entree.chargePrecedente,
-    fatigueDeclaree: entree.fatigueDeclaree,
+    fatigueDeclaree: entree.accordRecuperation === false ? null : entree.fatigueDeclaree,
     joursSansSeance: entree.joursSansSeance,
     seancesManquees: entree.seancesManquees,
   });

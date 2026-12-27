@@ -11,12 +11,12 @@ Branche `cursor/phase2-audit-8-moteurs-841a`. Contrôles locaux après correctif
 | `npm run lint`          | code 0                                       |
 | `npm run typecheck`     | code 0                                       |
 | `npm run format:check`  | `All matched files use Prettier code style!` |
-| `npm test`              | 158 fichiers, 2057 tests réussis             |
+| `npm test`              | 159 fichiers, 2063 tests réussis             |
 | `npm run verif`         | `Vérifications de marque : OK.`              |
 | `npm run build`         | `Compiled successfully`                      |
 | `npm run test:postgres` | 32 fichiers, 549 tests réussis               |
 
-Combinaison locale PR nº 39 `78b9c605` + PR nº 43 `95bd51dd` : 165 fichiers, 2122 tests ; PostgreSQL 551 tests ; `schema_migrations=0028`. Détail : `docs/operations/etat-phase2-audit-8-moteurs.md`. Aucun moteur n’est déclaré scientifiquement validé.
+Distinction récupération : `tests/unit/audit-8-moteurs-recuperation-distinction.test.ts`. Combinaison précédente PR nº 39 `78b9c605` + PR nº 43 `95bd51dd` : 165 fichiers, 2122 tests ; PostgreSQL 551 tests. Nouvelle tête PR nº 39 à combiner : `7a3d4272`. Détail : `docs/operations/etat-phase2-audit-8-moteurs.md`. Aucun moteur n’est déclaré scientifiquement validé.
 
 ## Réconciliation v2 — contrôles locaux du 26 décembre 2026 vers 18 h 15 HNE
 
