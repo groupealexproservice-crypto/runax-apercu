@@ -104,6 +104,8 @@ npm run sauvegarde:restaurer -- --fichier <chemin.sauvegarde> --base <nom de la 
 npm run sauvegarde:restaurer -- --fichier <chemin.sauvegarde> --vers-dossier <dossier vide>     # fichier JSON
 npm run sauvegarde:suppressions -- --base <nom> --journal <journaux.log> [--ancienne-base] [--essai]   # PostgreSQL
 npm run sauvegarde:suppressions -- --dossier <dossier> --journal <journaux.log> [--essai]              # fichier JSON
+npm run sauvegarde:fermer-acces -- --base <nom> [--essai]        # PostgreSQL
+npm run sauvegarde:fermer-acces -- --dossier <dossier> [--essai]   # fichier JSON
 RUNAX_EXERCICE_DATABASE_URL=postgresql://…/postgres npm run sauvegarde:exercice -- --sorties 50000
 ```
 
@@ -113,6 +115,8 @@ RUNAX_EXERCICE_DATABASE_URL=postgresql://…/postgres npm run sauvegarde:exercic
   saute ce recalcul). Il alerte aussi si la dernière tentative a échoué après cette sauvegarde.
 - `suppressions` supprime à nouveau, dans la base restaurée, les comptes supprimés depuis la sauvegarde (étape 6 de la
   restauration). `--essai` annonce le bilan sans rien écrire. La commande n'affiche que des nombres.
+- `fermer-acces` retire, dans la copie restaurée, les accords « santé » et « récupération » et termine les suivis (étape 7
+  de la restauration). Rien n'est touché dans la sauvegarde ; la quarantaine reste.
 - `pg_dump` doit avoir la même version majeure que le serveur, et `pg_restore` une version au moins égale à celle de la
   sauvegarde. Le serveur cible doit être de même version majeure ou plus récent. Sinon, refus avant toute écriture.
   Sur une machine dont la distribution fournit une autre version, installer les outils de la bonne version depuis le
@@ -181,9 +185,14 @@ retaper le nom (`--base`), désignée par `RUNAX_RESTAURATION_DATABASE_URL`. Dan
    déjà absent est compté, pas retraité : la commande peut être relancée sans risque. Une ligne marquée mais illisible
    est signalée : l'examiner à la main avant la remise en service.
 
-7. Faire pointer `RUNAX_DATABASE_URL` vers la base restaurée et redémarrer : le serveur refuse de démarrer si le schéma
+7. Fermer les accès qui ont pu être retirés depuis la sauvegarde : `npm run sauvegarde:fermer-acces -- --base <nom> --essai`,
+   puis sans `--essai`. **La fréquence cardiaque, les bilans de récupération et les alertes de santé de tout le monde sont
+   effacés de la copie**, comme lors d'un retrait : rien n'indique qui a retiré son accord depuis. Les suivis et les
+   propositions se terminent. Chaque personne peut redonner son accord ; l'équipe propose de nouveau les suivis. Les
+   données effacées restent dans la sauvegarde chiffrée, jusqu'à sa rotation.
+8. Faire pointer `RUNAX_DATABASE_URL` vers la base restaurée et redémarrer : le serveur refuse de démarrer si le schéma
    n'est pas à la version du code.
-8. Consigner l'incident : heure, cause, données perdues (au plus 24 h). Évaluer s'il s'agit d'un incident de
+9. Consigner l'incident : heure, cause, données perdues (au plus 24 h). Évaluer s'il s'agit d'un incident de
    confidentialité au sens de la Loi 25 (perte de renseignements personnels) : registre, et avis si le risque est sérieux.
 
 Pour le stockage fichier : `--vers-dossier` restaure `donnees.json` dans un dossier qui n'en contient pas. On fait

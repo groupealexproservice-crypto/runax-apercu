@@ -349,6 +349,63 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
     }
   }, 90_000);
 
+  it('après une vraie restauration, les retraits inconnus sont fermés d’office et la quarantaine reste', async () => {
+    const source = await baseSource();
+    const ouverts = (url: string) =>
+      avecClient(url, async (client) => {
+        const { rows } = await client.query<Record<'accords' | 'suivis' | 'bilans' | 'fc' | 'sorties', number>>(`SELECT
+          (SELECT count(*)::int FROM consentements WHERE retire_le IS NULL
+            AND type_consentement IN ('sante', 'recuperation')) AS accords,
+          (SELECT count(*)::int FROM affectations WHERE statut IN ('active', 'proposee')) AS suivis,
+          (SELECT count(*)::int FROM bilans_recuperation) AS bilans,
+          (SELECT count(*)::int FROM sorties WHERE fc_moyenne IS NOT NULL OR fc_max IS NOT NULL) AS fc,
+          (SELECT count(*)::int FROM sorties) AS sorties`);
+        return rows[0]!;
+      });
+    const avant = await ouverts(source.url);
+    expect(Object.values(avant).every((nombre) => nombre > 0)).toBe(true);
+    const manifeste = await sauvegarderPostgres({ url: source.url, dossier, cle, raison: 'manuelle' });
+    const cible = await nouvelleBase();
+    await restaurerPostgres({
+      fichier: cheminSauvegarde(dossier, manifeste.nom),
+      url: cible.url,
+      baseConfirmee: cible.nom,
+      cles: [cle],
+    });
+    const lancer = (...args: string[]) => {
+      const resultat = spawnSync(
+        process.execPath,
+        ['--import', './scripts/chargeur-ts.mjs', 'scripts/sauvegarde.ts', 'fermer-acces', ...args],
+        {
+          env: {
+            PATH: process.env.PATH ?? '',
+            RUNAX_RESTAURATION_DATABASE_URL: cible.url,
+          } as unknown as NodeJS.ProcessEnv,
+          encoding: 'utf8',
+        },
+      );
+      return { code: resultat.status, sortie: `${resultat.stdout}${resultat.stderr}` };
+    };
+    expect(lancer('--base', 'autre_base')).toMatchObject({ code: 1 });
+    const essai = lancer('--base', cible.nom, '--essai');
+    expect(essai).toMatchObject({ code: 0, sortie: expect.stringContaining('Essai, rien n’est écrit') });
+    expect(await ouverts(cible.url)).toEqual(avant);
+    const reelle = lancer('--base', cible.nom);
+    expect(reelle.sortie).toContain(
+      `${avant.accords} accord(s) de santé ou de récupération et ${avant.suivis} suivi(s)`,
+    );
+    expect(reelle.code).toBe(0);
+    expect(await ouverts(cible.url)).toEqual({ accords: 0, suivis: 0, bilans: 0, fc: 0, sorties: avant.sorties });
+    expect(await ouverts(source.url)).toEqual(avant);
+    for (const { sortie } of [essai, reelle]) expect(sortie).not.toMatch(/example\.test|postgres(ql)?:\/\//);
+    const pool = creerPoolPostgres(cible.url, { nomApplication: 'runax-test-reprise' });
+    try {
+      await expect(creerStockagePostgres(pool).lire((d) => d.usagers.compter())).rejects.toThrow(/quarantaine/);
+    } finally {
+      await pool.end();
+    }
+  }, 90_000);
+
   it('refuse un pg_dump d’une autre version majeure, et nettoie après un pg_dump en échec', async () => {
     const source = await nouvelleBase();
     const outils = await mkdtemp(path.join(tmpdir(), 'runax-faux-pg-'));

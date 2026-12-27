@@ -34,6 +34,7 @@ import { creerEnvoiCourriel } from '@/lib/serveur/courriel';
 import { lireConfigurationCourriel } from '@/lib/serveur/courriel/configuration';
 import { lireCles } from '@/lib/serveur/sauvegarde/chiffrement';
 import { AGE_MAX_HEURES_PAR_DEFAUT, controlerSauvegardes, envoyerAlerte } from '@/lib/serveur/sauvegarde/controle';
+import { fermerAcces } from '@/lib/serveur/sauvegarde/fermeture';
 import { restaurerFichier, sauvegarderFichier } from '@/lib/serveur/sauvegarde/fichier';
 import {
   appliquerRotation,
@@ -247,8 +248,64 @@ async function restaurer(env: Env, lues: Map<string, string>): Promise<void> {
   console.log(`Durée totale : ${secondes(performance.now() - debut)}.`);
   if (rapport.manifeste.source === 'postgres') {
     console.log(
-      'Base PostgreSQL restaurée en quarantaine. La réconciliation des retraits et la preuve de complétude sont requises avant exposition ; aucune ouverture production n’est prévue par ce lot.',
+      'Base PostgreSQL restaurée en quarantaine. Réappliquez les suppressions de comptes (suppressions), puis fermez les accès qui ont pu être retirés (fermer-acces). Aucune commande ne lève la quarantaine.',
     );
+  }
+}
+
+/** Données restaurées à reprendre : dossier du stockage fichier, ou base en quarantaine dont le nom est retapé. */
+async function ouvrirReprise(
+  env: Env,
+  lues: Map<string, string>,
+): Promise<{ stockage: Stockage; fermer: () => Promise<void> }> {
+  const dossier = lues.get('dossier');
+  let stockage: Stockage;
+  let fermer = async () => {};
+  if (dossier) {
+    const dossierCible = path.resolve(dossier);
+    // Un dossier vide ou mal désigné ferait croire que tous les comptes sont déjà absents.
+    if (!existsSync(path.join(dossierCible, NOM_FICHIER))) {
+      throw new ErreurSauvegarde(
+        `Aucune donnée BENEX ATHLETIC dans ce dossier (${NOM_FICHIER} absent) : rien n'a été fait.`,
+        'cible',
+      );
+    }
+    stockage = creerStockageJson(creerMagasin(dossierCible));
+  } else {
+    const baseConfirmee = exigerBase(lues);
+    const pool = creerPoolPostgres(exigerVariable(env, 'RUNAX_RESTAURATION_DATABASE_URL'), {
+      nomApplication: 'runax-reprise',
+    });
+    fermer = () => pool.end();
+    const { rows } = await pool.query<{ base: string }>('SELECT current_database() AS base');
+    if (rows[0]?.base !== baseConfirmee) {
+      await fermer();
+      throw new ErreurSauvegarde(
+        `La connexion désigne la base « ${rows[0]?.base ?? '?'} », pas « ${baseConfirmee} » : rien n'a été fait.`,
+        'cible',
+      );
+    }
+    stockage = creerStockagePostgresPourReprise(pool);
+  }
+  return { stockage, fermer };
+}
+
+/**
+ * Étape 7 : retire, dans la copie restaurée, les accords de santé et les suivis qui ont pu prendre fin depuis la
+ * sauvegarde. N'affiche que des nombres, et ne lève pas la quarantaine.
+ */
+async function fermer(env: Env, lues: Map<string, string>): Promise<void> {
+  const essai = lues.has('essai');
+  const reprise = await ouvrirReprise(env, lues);
+  try {
+    const bilan = await fermerAcces(reprise.stockage, { essai });
+    console.log(
+      `${essai ? 'Essai, rien n’est écrit' : 'Accès fermés'} : ${bilan.comptes} compte(s) lu(s), ` +
+        `${bilan.accords} accord(s) de santé ou de récupération et ${bilan.suivis} suivi(s) ` +
+        `${essai ? 'à fermer' : 'fermé(s)'}. Chaque personne pourra les redonner.`,
+    );
+  } finally {
+    await reprise.fermer();
   }
 }
 
@@ -288,35 +345,7 @@ async function suppressions(env: Env, lues: Map<string, string>): Promise<void> 
     }
   }
 
-  const dossier = lues.get('dossier');
-  let stockage: Stockage;
-  let fermer = async () => {};
-  if (dossier) {
-    const dossierCible = path.resolve(dossier);
-    // Un dossier vide ou mal désigné ferait croire que tous les comptes sont déjà absents.
-    if (!existsSync(path.join(dossierCible, NOM_FICHIER))) {
-      throw new ErreurSauvegarde(
-        `Aucune donnée BENEX ATHLETIC dans ce dossier (${NOM_FICHIER} absent) : rien n'a été fait.`,
-        'cible',
-      );
-    }
-    stockage = creerStockageJson(creerMagasin(dossierCible));
-  } else {
-    const baseConfirmee = exigerBase(lues);
-    const pool = creerPoolPostgres(exigerVariable(env, 'RUNAX_RESTAURATION_DATABASE_URL'), {
-      nomApplication: 'runax-suppressions',
-    });
-    fermer = () => pool.end();
-    const { rows } = await pool.query<{ base: string }>('SELECT current_database() AS base');
-    if (rows[0]?.base !== baseConfirmee) {
-      await fermer();
-      throw new ErreurSauvegarde(
-        `La connexion désigne la base « ${rows[0]?.base ?? '?'} », pas « ${baseConfirmee} » : rien n'a été fait.`,
-        'cible',
-      );
-    }
-    stockage = creerStockagePostgresPourReprise(pool);
-  }
+  const { stockage, fermer } = await ouvrirReprise(env, lues);
   try {
     const bilan = await reappliquerSuppressions(stockage, fusionnerSuppressions(...sources), { essai });
     console.log(
@@ -356,9 +385,12 @@ try {
     case 'suppressions':
       await suppressions(process.env, lues);
       break;
+    case 'fermer-acces':
+      await fermer(process.env, lues);
+      break;
     default:
       throw new ErreurSauvegarde(
-        'Commande attendue : creer, controler, restaurer, lister ou suppressions (docs/sauvegardes.md).',
+        'Commande attendue : creer, controler, restaurer, lister, suppressions ou fermer-acces (docs/sauvegardes.md).',
         'configuration',
       );
   }

@@ -3510,6 +3510,20 @@ coach voyait pourtant une différence, par ce qui manquait :
 - **Limite** : un ancien journal partagé s'affiche chez le coach, mais n'entre pas dans ses alertes.
 - **Contrôle** : `tests/partages/confidentialite-charge.ts`, sur les deux stockages.
 
+## Restauration : fermer plutôt que se souvenir (27 décembre 2026)
+
+Une sauvegarde ne sait rien des accords retirés après elle. Jusqu'ici, la seule réponse prévue était une autorité durable et
+indépendante, donc un service de plus, à payer et à tenir. `npm run sauvegarde:fermer-acces` prend l'autre chemin : dans la
+copie restaurée, tous les accords de santé et de récupération sont retirés, et tous les suivis terminés. Un retrait oublié
+ne peut plus revenir ouvert.
+
+- **Prix, à confirmer** : après un sinistre, chacun redonne son accord et l'équipe propose de nouveau les suivis. Les
+  fréquences cardiaques et les bilans de tous sont effacés de la copie ; ils restent dans la sauvegarde chiffrée.
+- **Ce que cela ne règle pas** : un compte supprimé, une sortie rendue privée, un blocage ou un mot de passe changé après la
+  sauvegarde. Les comptes supprimés gardent leur commande et dépendent des journaux du serveur ; les autres reviennent.
+- **La quarantaine reste** : aucune commande ne la lève. SEC-P0-B reste ouvert, avec un reste plus petit et nommé.
+- **Contrôle** : `tests/partages/fermeture-reprise.ts` et `tests/postgres/sauvegarde.test.ts`.
+
 ## Coach déterministe : se taire devant un mot inconnu (27 décembre 2026)
 
 La liste de mots de santé ne sera jamais complète. Mesuré sur 26 préoccupations écrites sans ses mots (« Mon genou craque
