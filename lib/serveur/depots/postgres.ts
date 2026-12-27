@@ -523,6 +523,15 @@ export function depotsSurClient(client: Client): Depots {
       },
       parIds: (ids) => sortiesOu(client, 'id = ANY($1)', [[...ids]]),
       deAuteur: (auteurId) => sortiesOu(client, 'auteur_id = $1', [auteurId]),
+      pourRapportChargeVolumeDe: (auteurId) =>
+        lignes(
+          client,
+          `SELECT id, date_sortie::text AS date, debut_le AS "debutLe", distance_m AS "distanceM",
+             duree_s AS "dureeS", rpe, sport, origine, distincte,
+             empreinte_fichier AS "empreinteFichier", cree_le AS "creeLe"
+           FROM sorties WHERE auteur_id = $1 AND origine <> 'strava' ORDER BY ordre`,
+          [auteurId],
+        ),
       partagees: () => sortiesOu(client, "partage = 'membres' AND NOT masquee", []),
       distancesPartagees: (auteurIds, debut, fin) =>
         lignes(

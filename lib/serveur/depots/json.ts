@@ -259,6 +259,23 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
       async deAuteur(auteurId) {
         return d.sorties.filter((s) => s.auteurId === auteurId).map(copie);
       },
+      async pourRapportChargeVolumeDe(auteurId) {
+        return d.sorties
+          .filter((s) => s.auteurId === auteurId && s.origine !== 'strava')
+          .map((s) => ({
+            id: s.id,
+            date: s.date,
+            debutLe: s.debutLe,
+            distanceM: s.distanceM,
+            dureeS: s.dureeS,
+            rpe: s.rpe,
+            sport: s.sport,
+            origine: s.origine,
+            distincte: s.distincte,
+            empreinteFichier: s.empreinteFichier ?? null,
+            creeLe: s.creeLe,
+          }));
+      },
       async partagees() {
         return d.sorties.filter((s) => s.partage === 'membres' && !s.masquee).map(copie);
       },

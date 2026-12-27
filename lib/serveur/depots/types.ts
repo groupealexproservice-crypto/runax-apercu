@@ -253,11 +253,21 @@ export interface DepotSessions {
   supprimerToutes(): Promise<number>;
 }
 
+/** Projection du seul rapport de charge/volume : grandeurs et métadonnées strictement nécessaires à la déduplication.
+ * La portée de compte est fixée par l'appelant serveur authentifié, jamais par le navigateur. */
+export type SortiePourRapportChargeVolume = Pick<
+  SortieStockee,
+  'id' | 'date' | 'debutLe' | 'distanceM' | 'dureeS' | 'rpe' | 'sport' | 'origine' | 'distincte' | 'creeLe'
+> & { empreinteFichier: string | null };
+
 /** Les sorties sont rendues complètes : bravos (identifiants) et commentaires, dans l'ordre d'ajout. */
 export interface DepotSorties {
   parId(id: string, options?: OptionsLecture): Promise<SortieStockee | null>;
   parIds(ids: readonly string[]): Promise<SortieStockee[]>;
   deAuteur(auteurId: string): Promise<SortieStockee[]>;
+  /** Grandeurs du rapport privé et clés techniques de déduplication uniquement, pour ce propriétaire.
+   * L'historique retenu précède le découpage en fenêtre ; aucune sortie Strava ni ligne complète. */
+  pourRapportChargeVolumeDe(auteurId: string): Promise<SortiePourRapportChargeVolume[]>;
   /** Sorties partagées avec les membres et non masquées : les seules qui peuvent entrer dans le fil. */
   partagees(): Promise<SortieStockee[]>;
   /**
