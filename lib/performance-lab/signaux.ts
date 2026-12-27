@@ -23,7 +23,7 @@ export interface EntreeSignaux {
 const HAUSSE = 1.3;
 
 function chargeConnue(valeur: number | null): valeur is number {
-  return valeur !== null && Number.isFinite(valeur);
+  return valeur !== null && Number.isFinite(valeur) && valeur >= 0;
 }
 
 export function signauxPrudents(entree: EntreeSignaux): SignalPrudent[] {

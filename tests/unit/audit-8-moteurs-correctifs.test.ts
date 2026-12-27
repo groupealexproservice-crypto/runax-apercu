@@ -253,4 +253,192 @@ describe('correctifs d’audit des huit moteurs', () => {
       ),
     ).toBeNull();
   });
+
+  it('refuse les charges négatives, infinies ou absentes, sans inventer une hausse', () => {
+    const base = {
+      seancesRpeEleve: 0,
+      fatigueDeclaree: null,
+      joursJournal: 40,
+      allureRalentie: false as boolean | null,
+    };
+    expect(
+      signauxPrudents({ ...base, chargeRecente: null, chargePrecedente: 200 }).map((signal) => signal.code),
+    ).toEqual([]);
+    expect(
+      signauxPrudents({ ...base, chargeRecente: 400, chargePrecedente: null }).map((signal) => signal.code),
+    ).toEqual([]);
+    expect(
+      signauxPrudents({ ...base, chargeRecente: -10, chargePrecedente: 200 }).map((signal) => signal.code),
+    ).toEqual([]);
+    expect(signauxPrudents({ ...base, chargeRecente: 400, chargePrecedente: -1 }).map((signal) => signal.code)).toEqual(
+      [],
+    );
+    expect(
+      signauxPrudents({ ...base, chargeRecente: Number.POSITIVE_INFINITY, chargePrecedente: 200 }).map(
+        (signal) => signal.code,
+      ),
+    ).toEqual([]);
+    expect(signauxPrudents({ ...base, chargeRecente: 0, chargePrecedente: 0 }).map((signal) => signal.code)).toEqual(
+      [],
+    );
+    expect(
+      signauxPrudents({ ...base, chargeRecente: 400, chargePrecedente: 200 }).map((signal) => signal.code),
+    ).toEqual(['charge-hausse']);
+  });
+
+  it('ignore une fatigue NaN, négative ou absente, et un bilan hors fenêtre', () => {
+    const invalides = [
+      { date: '2026-12-20', fatigue: Number.NaN, sommeilMin: 450, qualiteSommeil: 4, note: null },
+      { date: '2026-12-21', fatigue: -2, sommeilMin: 440, qualiteSommeil: 4, note: null },
+      { date: '2026-12-22', fatigue: null, sommeilMin: 420, qualiteSommeil: 3, note: null },
+      { date: '2026-11-01', fatigue: 2, sommeilMin: 420, qualiteSommeil: 3, note: null },
+      { date: '2026-12-26', fatigue: 2, sommeilMin: 420, qualiteSommeil: 3, note: null },
+    ];
+    expect(indiceRecuperation(invalides, JOUR).indice).toBeNull();
+    expect(indiceRecuperation(invalides, JOUR).bilansUtilises).toBe(0);
+  });
+
+  it('ne change pas le score contrat quand un doublon ou une sortie Strava s’ajoute', () => {
+    const base = [
+      { date: '2026-12-10', distanceM: 8_000, rpe: 4, doublonDe: null, sport: 'course' },
+      { date: '2026-12-14', distanceM: 16_000, rpe: 5, doublonDe: null, sport: 'course' },
+      { date: '2026-12-18', distanceM: 10_000, rpe: 6, doublonDe: null, sport: 'course' },
+      { date: '2026-12-22', distanceM: 12_000, rpe: 5, doublonDe: null, sport: 'course' },
+    ];
+    const avecDoublon = [...base, { date: '2026-12-22', distanceM: 12_000, rpe: 5, doublonDe: 'x', sport: 'course' }];
+    expect(scorePerformance(avecDoublon, JOUR).score).toBe(scorePerformance(base, JOUR).score);
+    const lectureSans = assemblerIntelligence({
+      aujourdhui: JOUR,
+      effort: null,
+      distanceCibleM: null,
+      chargeRecente: null,
+      chargePrecedente: null,
+      seancesRpeEleve: 0,
+      fatigueDeclaree: null,
+      joursJournal: 40,
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      sorties: base.map((seance) => ({ ...seance, origine: 'saisie' as const })),
+      tests: [],
+      bilans: [],
+      joursSansSeance: 3,
+      seancesManquees: 0,
+    });
+    const lectureAvecStrava = assemblerIntelligence({
+      aujourdhui: JOUR,
+      effort: null,
+      distanceCibleM: null,
+      chargeRecente: null,
+      chargePrecedente: null,
+      seancesRpeEleve: 0,
+      fatigueDeclaree: null,
+      joursJournal: 40,
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      sorties: [
+        ...base.map((seance) => ({ ...seance, origine: 'saisie' as const })),
+        {
+          date: '2026-12-23',
+          distanceM: 21_000,
+          rpe: 8,
+          sport: 'course',
+          origine: 'strava',
+          doublonDe: null,
+        },
+      ],
+      tests: [],
+      bilans: [],
+      joursSansSeance: 3,
+      seancesManquees: 0,
+    });
+    expect(lectureAvecStrava.performanceScore.score).toBe(lectureSans.performanceScore.score);
+    expect(lectureAvecStrava.intelligence.stravaExclues).toBe(1);
+    expect(lectureAvecStrava.dataHub.lecture.seances).toBe(lectureSans.dataHub.lecture.seances);
+  });
+
+  it('garde saisie, fichier, direct et connecteur dans le hub et l’athlète, hors Strava', () => {
+    const lecture = assemblerIntelligence({
+      aujourdhui: JOUR,
+      effort: null,
+      distanceCibleM: null,
+      chargeRecente: null,
+      chargePrecedente: null,
+      seancesRpeEleve: 0,
+      fatigueDeclaree: null,
+      joursJournal: 40,
+      discipline: 'route',
+      objectif: '10 km',
+      versionProfil: 1,
+      sorties: [
+        {
+          date: '2026-12-20',
+          distanceM: 5_000,
+          rpe: 4,
+          sport: 'course',
+          origine: 'saisie',
+          doublonDe: null,
+        },
+        {
+          date: '2026-12-21',
+          distanceM: 6_000,
+          rpe: 4,
+          sport: 'course',
+          origine: 'fichier',
+          doublonDe: null,
+        },
+        {
+          date: '2026-12-22',
+          distanceM: 7_000,
+          rpe: 4,
+          sport: 'course',
+          origine: 'direct',
+          doublonDe: null,
+        },
+        {
+          date: '2026-12-23',
+          distanceM: 8_000,
+          rpe: 4,
+          sport: 'course',
+          origine: 'connecteur',
+          doublonDe: null,
+        },
+        {
+          date: '2026-12-24',
+          distanceM: 21_000,
+          rpe: 5,
+          sport: 'course',
+          origine: 'strava',
+          doublonDe: null,
+        },
+      ],
+      tests: [],
+      bilans: [],
+      joursSansSeance: 1,
+      seancesManquees: 0,
+    });
+    expect(lecture.intelligence.stravaExclues).toBe(1);
+    expect(lecture.dataHub.lecture.seances).toBe(4);
+    expect(lecture.dataHub.lecture.sources).toEqual({ saisie: 1, fichier: 1, autre: 2 });
+    expect(lecture.digitalAthlete.lecture.seancesJournal).toBe(4);
+    expect(lecture.digitalAthlete.lecture.metresConnus).toBe(26_000);
+  });
+
+  it('écarte une distance non finie ou négative de l’athlète, sans retirer une distance nulle réelle', () => {
+    const athlete = assemblerAthleteNumerique({
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      seances: [
+        { distanceM: 10_000, doublonDe: null, sport: 'course', origine: 'saisie' },
+        { distanceM: Number.NaN, doublonDe: null, sport: 'course', origine: 'fichier' },
+        { distanceM: -100, doublonDe: null, sport: 'course', origine: 'direct' },
+        { distanceM: 0, doublonDe: null, sport: 'course', origine: 'connecteur' },
+      ],
+      tests: [],
+    });
+    expect(athlete.seancesJournal).toBe(2);
+    expect(athlete.metresConnus).toBe(10_000);
+  });
 });

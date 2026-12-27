@@ -23,6 +23,8 @@ export function assemblerAthleteNumerique(entree: {
   const retenues = entree.seances.filter(
     (seance) =>
       seance.doublonDe === null &&
+      Number.isFinite(seance.distanceM) &&
+      seance.distanceM >= 0 &&
       (seance.sport === undefined || seance.sport === 'course') &&
       (seance.origine === undefined || seance.origine !== 'strava'),
   );
