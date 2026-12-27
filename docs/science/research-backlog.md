@@ -33,3 +33,11 @@ console.log(predireRiegel(4800,16,NaN),predireRiegel(4800,16,Infinity));
 JS
 } | node --input-type=module-typescript
 ```
+
+## Actualisation des cas et nouveaux travaux — 27 décembre 2026
+
+- SCI-01/B et ENG-01 : réparations indépendantes vérifiées en CI ([PR49](https://github.com/groupealexproservice-crypto/runax-apercu/pull/49), [PR48](https://github.com/groupealexproservice-crypto/runax-apercu/pull/48)). SCI-03 : douze scénarios exécutables réels sur PG et JSON ([PR52](https://github.com/groupealexproservice-crypto/runax-apercu/pull/52)). Aucune calibration clinique ou empirique déduite.
+- SCI-04 (récupération), SCI-05 (innovation), design E06 : contributions attendues de ChatGPT, vérifier prise en charge réelle au registre avant de doubler les travaux. Ne pas présumer une réception.
+- [Rapport charge/volume](https://github.com/groupealexproservice-crypto/runax-apercu/blob/0a491c2c23b937421f35a463625bd15e1c24dbed/docs/science/reports-mvp01-charge-volume.md) : provenance et abstention, tests synthétiques ; minimisation SQL dans PR60, limite lecture JSON complète documentée.
+- [Race Strategy](https://github.com/groupealexproservice-crypto/runax-apercu/blob/003af1a80a6857114d09ae40c960683ffede8400/docs/strategy/race-mvp01-splits.md) : passages arithmétiques pour durée déclarée, aucun pronostic d'aptitude ni prescription.
+- Digital Twin, biomécanique, prédictions, Risk Monitor : données synthétiques et contrôles d'invariants d'abord, limites épistémiques et validité empirique ensuite ; pas de mesures inventées ni annonces médicales. Toute nouvelle formule doit être sourcée, versionnée et reproductible, avec abstention explicite et comparaison aux mesures observables.
