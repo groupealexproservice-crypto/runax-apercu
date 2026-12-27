@@ -10,6 +10,9 @@ il permet de reprendre le travail sans l'historique des conversations. Il est mi
 > suivi est resserré, et cinq défauts de calcul ou de lecture de fichiers sont corrigés, repris des branches `codex/…`
 > avec leurs tests (`docs/decisions.md`, deux dernières sections).
 >
+> **Réconciliation avec le candidat intégré** (`937bbe3`, schéma 0028) : essayée sur une copie locale seulement.
+> Conflits, preuves, défauts trouvés, état des huit espaces et ordre proposé : `docs/plan-de-reconciliation.md`.
+>
 > **Module Challenges et récapitulatif** (demandé le 24 décembre) : il se construit à part, sur la branche
 > `feature/challenges-and-recap`, partie de celle-ci. Les migrations à partir de la 0021 lui sont réservées tant que cette
 > branche n'est pas réunie : ne pas en écrire une autre ici.
