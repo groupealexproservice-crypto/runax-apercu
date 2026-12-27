@@ -14,10 +14,12 @@ Direction : Alexandre Ben Amor, Founder & CEO. Coordination : Dot/Codex. Date du
 | --- | --- | --- | --- | --- | --- |
 | [#41](https://github.com/groupealexproservice-crypto/runax-apercu/pull/41) parcours & sécurité | c7fc6d7e | 2050, vert | 556 | 404/420 (+18/+2 exclusions techniques) | Vert |
 | [#39](https://github.com/groupealexproservice-crypto/runax-apercu/pull/39) Scientific Core & 0028 | c8cf19c5 | 2117, vert | 556 | 400/416 (+18/+2 exclusions techniques) | Vert |
-| [#43](https://github.com/groupealexproservice-crypto/runax-apercu/pull/43) huit moteurs | a2958a1 | 2063, vert | En cours | 400 (+18 exclusions)/en cours | Vert |
+| [#43](https://github.com/groupealexproservice-crypto/runax-apercu/pull/43) huit moteurs | a2958a1 | 2063, vert | 549 | 400/416 (+18/+2 exclusions techniques) | Vert |
 | Combinaison 9681441 | 9681441 | Local 2138 déclaré sur prédécesseur; non réexécuté CI sur cette tête | 556 déclarés sur prédécesseur | Non attesté sur ce SHA | Vert |
 
 Journaux : [#41 qualité/parcours/PG](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52035142176), [#41 Docker](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52035142268), [#39 qualité/parcours/PG](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52035702978), [#39 migration/restauration](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52035702917), [#43 qualité/parcours/PG](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52036767306), [#43 Docker](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52036767345), [combinaison Docker log](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52037202646/job/160897343371).
+
+**12/12 contrôles CI des trois PR autonomes verts** au 26 décembre, 20 h 38 HNE. [Journal PostgreSQL #43](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52036767306/job/160895933649) : 32 fichiers/549 tests PG, 416 parcours réussis, 2 exclusions ; fin 01:38:04 UTC. Aucun verdict sur le SHA commun.
 
 La CI Docker de 9681441 prouve la présence exacte des migrations 0001-0028 avant et après restauration, 67 tables/32 lignes restaurées, santé healthy, les quatre drapeaux faux, deux webhooks 404, 1 smoke navigateur réussi et retour arrière à blanc. Elle ne prouve pas les parcours complets ni la cohérence à trois têtes.
 
