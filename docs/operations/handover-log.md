@@ -13,6 +13,47 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-27 — Mission 3 — validation combinée sur `c8cf19c5`
+
+- SHA : base `e2ec3f66`, PR nº 39 `c8cf19c517ae05f21623db3653404b59e2b07fba` (contient `7a3d4272`), PR nº 43 `8890ddc38ab69e14247bb7d35455a861d313a189`.
+- Branche temporaire `cursor/validation-combinee-pr39-pr43`, sans pull request.
+- Jeu identique : score 78, Foster 150, récupération page 45 / contrat 67, athlète 5 séances / 55 000 m, hub 7, prédiction 2917 s.
+- Contrôles combinés : 2138 tests, 556 tests PostgreSQL, `schema_migrations=0028`.
+- Aucun moteur déclaré scientifiquement validé. Aucune fusion.
+
+### 2026-12-27 — Mission 3 — distinction des deux lectures de récupération
+
+- 45 et 67 ne mesurent pas le même indicateur. Aucune fusion vers la valeur la plus favorable.
+- Contrat : `recuperation.ts` expose `appellation: 'Indice de fatigue déclarée'`. Page : indice composite du dernier bilan, fichiers d’interface réservés à la PR nº 39.
+- Adaptation : ni 45 ni 67 ; fatigue brute seulement ; sans accord, fatigue forcée à `null` dans l’assemblage.
+- PR nº 39 : commit `0028` `7a3d4272c05e73665ea1ff209b299435238ec041` poussé ; combinaison faite sur la tête suivante `c8cf19c517ae05f21623db3653404b59e2b07fba`. Aucun moteur déclaré scientifiquement validé. Aucune fusion.
+
+### 2026-12-27 — Mission 3 — validation combinée PR nº 39 + PR nº 43
+
+- SHA lus : base `e2ec3f66`, PR nº 39 `78b9c605ad5209fd55d7043effd7a22beb786c26`, PR nº 43 `95bd51dde20f022791ca46d07471b9de44178ad1`.
+- Branche temporaire locale `cursor/validation-combinee-pr39-pr43`, sans pull request et sans poussée.
+- Jeu identique : score 78, Foster 150 pour 30 min × RPE 5, athlète 5 séances / 55 000 m, hub 7 séances, Strava exclu, origines légitimes conservées.
+- Contrôles combinés : 2122 tests, 551 tests PostgreSQL, `schema_migrations=0028`.
+- Aucun moteur déclaré scientifiquement validé. Aucune fusion.
+
+### 2026-12-27 — Mission 3 — audit des huit moteurs
+
+- Branche : `cursor/phase2-audit-8-moteurs-841a`, départ `feature/challenges-and-recap` à `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af`.
+- Lecture seule : PR nº 39, `cursor/phase2-scientific-core-moteurs` à `f5b06a31b50ce6f1e0295ab32d9187d016a3f1be`. Les 23 fichiers de réconciliation n’ont pas été modifiés.
+- Livré : `docs/science/matrice-validation-8-moteurs.md`, `docs/operations/etat-phase2-audit-8-moteurs.md`.
+- Correctifs hors des 23 fichiers : hub contrat sans Strava, score contrat sans renormalisation, récupération contrat avec accord, athlète numérique sans marche ni Strava si sport/origine connus, signaux sans charge non finie.
+- Contrôles locaux : lint, typecheck, format:check, verif, 2051 tests, build. CI GitHub à lire sur la tête poussée.
+- Aucun moteur déclaré terminé. Aucune fusion. Verrou Shopify/Stripe conservé.
+
+### 2026-12-27 — Pôle A — réconciliation scientifique de la PR nº 39
+
+- Branche : `cursor/phase2-scientific-core-moteurs`. Référence lue : `feature/challenges-and-recap` à `e2ec3f66`.
+- Conservé : contrat à 4 états, Foster, score non renormalisé, convergence Intelligence / Lab, corrections PR nº 22, verrou Shopify/Stripe.
+- Migration préparée : `0028_synthese_charge_nullable`. Aucun zéro historique converti en `null`.
+- Codex : lecture seule de `codex/benex-donnees-absentes` (`f7bc620`). Aucune écriture `codex/*`.
+- Aucun moteur n’est déclaré scientifiquement terminé. Détail : `docs/operations/reconciliation-pr39.md`.
+- Aucune fusion.
+
 ### 2026-12-26 18 h 15 HNE — Cellule centrale — Phase II, réconciliation v2
 
 - Branche : `cursor/phase2-reconciliation-v2`, départ `6190cc40809c54796b56ace68c22ec04eadc32fc` (PR nº 38).

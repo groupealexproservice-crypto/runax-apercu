@@ -27,9 +27,9 @@ const SANTE =
 export function intentionDe(question: string): IntentionCoach {
   const q = question.toLocaleLowerCase('fr-CA');
   if (SANTE.test(q)) return 'sante';
+  if (/(chrono|pr[eé]di|race|10 ?km|marathon|semi)/.test(q)) return 'prediction';
   if (/(volume|kilom|km|semaine|week)/.test(q)) return 'volume';
   if (/(derni[eè]re|last run|derniere sortie)/.test(q)) return 'derniere';
-  if (/(chrono|pr[eé]di|race|10 ?km|marathon|semi)/.test(q)) return 'prediction';
   if (/(r[eé]cup|sommeil|fatigue|sleep|recover)/.test(q)) return 'recuperation';
   if (/(score|progression|indice)/.test(q)) return 'score';
   if (/(risque|signal|charge|risk)/.test(q)) return 'risque';
@@ -105,8 +105,8 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
         version: 1,
         intention,
         texte: fr
-          ? 'Pas assez d’effort autorisé pour estimer un chrono. Une estimation n’est pas une promesse de résultat.'
-          : 'Not enough authorized effort to estimate a time. An estimate is not a promised result.',
+          ? 'Estimation indisponible : effort autorisé, distance cible ou fourchette manquante. Une estimation n’est pas une promesse de résultat.'
+          : 'Estimate unavailable: authorized effort, target distance or range missing. An estimate is not a promised result.',
         sources,
         fournisseur: 'regles',
         diagnostic: false,
@@ -142,8 +142,8 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
       version: 1,
       intention,
       texte: fr
-        ? `Indice de récupération estimé : ${instantane.recuperation.valeur}/100, confiance ${instantane.recuperation.confiance}. Ce n’est pas un avis médical.`
-        : `Estimated recovery index: ${instantane.recuperation.valeur}/100, confidence ${instantane.recuperation.confiance}. This is not medical advice.`,
+        ? `Indice de récupération estimé : ${instantane.recuperation.valeur}/100, confiance ${instantane.recuperation.confiance}. Bilan du ${instantane.recuperation.dateBilan ?? 'jour non renseigné'} et charge récente si disponible : ce n’est ni une mesure physiologique du jour ni un avis médical.`
+        : `Estimated recovery index: ${instantane.recuperation.valeur}/100, confidence ${instantane.recuperation.confiance}. Check-in dated ${instantane.recuperation.dateBilan ?? 'unknown'} and recent load when available: not a physiological measurement today or medical advice.`,
       sources,
       fournisseur: 'regles',
       diagnostic: false,
@@ -157,8 +157,8 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
         version: 1,
         intention,
         texte: fr
-          ? 'Le score de progression demande au moins trois séances de course autorisées sur 28 jours.'
-          : 'The progress score needs at least three authorized runs over 28 days.',
+          ? 'Le score de progression est indisponible : journal trop court ou donnée manquante.'
+          : 'The progress score is unavailable: log too short or missing data.',
         sources,
         fournisseur: 'regles',
         diagnostic: false,
@@ -193,7 +193,7 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
     return {
       version: 1,
       intention,
-      texte: instantane.signaux.map((s) => s.texte).join(' '),
+      texte: instantane.signaux.map((s) => (fr ? s.texte : s.texteEn)).join(' '),
       sources,
       fournisseur: 'regles',
       diagnostic: false,
@@ -205,7 +205,7 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
     return {
       version: 1,
       intention,
-      texte: instantane.adaptation.texte,
+      texte: fr ? instantane.adaptation.texte : instantane.adaptation.texteEn,
       sources,
       fournisseur: 'regles',
       diagnostic: false,

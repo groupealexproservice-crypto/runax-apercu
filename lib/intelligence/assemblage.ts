@@ -9,11 +9,12 @@ import { assemblerAthleteNumerique, type AthleteNumerique } from '@/lib/performa
 import { lireHub, type LectureHub } from '@/lib/performance-lab/hub';
 import { predireCourse, type EffortSource, type PredictionCourse } from '@/lib/performance-lab/prediction';
 import { passagesObjectif } from '@/lib/performance-lab/race';
-import { signauxPrudents, type SignalPrudent } from '@/lib/performance-lab/signaux';
+import { allureRalentie, signauxPrudents, type SignalPrudent } from '@/lib/performance-lab/signaux';
 import { entrainementAdaptatif, type EntrainementAdaptatif } from './adaptatif';
 import { moteurCentral, type MoteurCentral } from './central';
 import type { FicheMoteur } from './contrat';
 import { indiceRecuperation, type IndiceRecuperation } from './recuperation';
+import { fatigueDeclareeDuJour } from './recovery-index';
 import { scorePerformance, type ScorePerformance } from './score';
 
 export interface AthleteMoteur extends FicheMoteur {
@@ -56,6 +57,7 @@ export interface LectureIntelligence {
 export function assemblerIntelligence(entree: {
   aujourdhui: string;
   effort: EffortSource | null;
+  sourcePrediction?: 'test-valide' | 'effort-journal';
   distanceCibleM: number | null;
   chargeRecente: number | null;
   chargePrecedente: number | null;
@@ -68,6 +70,7 @@ export function assemblerIntelligence(entree: {
   sorties: readonly {
     date: string;
     distanceM: number;
+    dureeS?: number;
     rpe: number | null;
     sport: string;
     origine: OrigineSortie;
@@ -75,19 +78,38 @@ export function assemblerIntelligence(entree: {
   }[];
   tests: readonly { protocole: string; date: string; distanceM: number; dureeS: number; valideHumain: boolean }[];
   bilans: readonly BilanRecuperation[];
+  accordRecuperation?: boolean;
   joursSansSeance: number | null;
   seancesManquees: number;
 }): LectureIntelligence {
   const utilisables = entree.sorties.filter((sortie) => usageIaAutorise(sortie.origine));
   const stravaExclues = entree.sorties.length - utilisables.length;
-  const hub = lireHub(entree.sorties);
-  const prediction = predireCourse(entree.effort, entree.distanceCibleM, entree.aujourdhui);
+  const courses = utilisables.filter((sortie) => sortie.doublonDe === null && sortie.sport === 'course');
+  const hub = lireHub(utilisables);
+  const prediction = predireCourse(entree.effort, entree.distanceCibleM, entree.aujourdhui, {
+    source: entree.sourcePrediction,
+    joursSansSeance: entree.joursSansSeance,
+  });
+  const allureComparable = courses.every((sortie) => sortie.dureeS !== undefined)
+    ? allureRalentie(
+        courses.map((sortie) => ({
+          date: sortie.date,
+          distanceM: sortie.distanceM,
+          dureeS: sortie.dureeS ?? 0,
+        })),
+        entree.aujourdhui,
+      )
+    : null;
+  // Un accord explicite est nécessaire pour toute dérivée du bilan, y compris le moniteur de risque.
+  const accord = entree.accordRecuperation === true;
+  const fatigueAutorisee = fatigueDeclareeDuJour(entree.bilans, entree.aujourdhui, accord);
   const signaux = signauxPrudents({
     chargeRecente: entree.chargeRecente,
     chargePrecedente: entree.chargePrecedente,
     seancesRpeEleve: entree.seancesRpeEleve,
-    fatigueDeclaree: entree.fatigueDeclaree,
+    fatigueDeclaree: fatigueAutorisee,
     joursJournal: entree.joursJournal,
+    allureRalentie: allureComparable,
   });
   const athlete = assemblerAthleteNumerique({
     discipline: entree.discipline,
@@ -96,11 +118,12 @@ export function assemblerIntelligence(entree: {
     seances: utilisables,
     tests: entree.tests,
   });
-  const recuperation = indiceRecuperation(entree.bilans, entree.aujourdhui);
+  const recuperation = indiceRecuperation(entree.bilans, entree.aujourdhui, accord);
+  // L’adaptation lit la fatigue déclarée brute, jamais l’indice composite ni l’indice de fatigue déclarée.
   const adaptation = entrainementAdaptatif({
     chargeRecente: entree.chargeRecente,
     chargePrecedente: entree.chargePrecedente,
-    fatigueDeclaree: entree.fatigueDeclaree,
+    fatigueDeclaree: fatigueAutorisee,
     joursSansSeance: entree.joursSansSeance,
     seancesManquees: entree.seancesManquees,
   });

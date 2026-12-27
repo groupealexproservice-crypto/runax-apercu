@@ -5,7 +5,7 @@
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { accorder, type Formes } from '@/lib/i18n/remplir';
-import { alertesFatigue, chargeSeance, type SeanceCharge } from './charge';
+import { alertesFatigue, chargeCumulee, type SeanceCharge } from './charge';
 import { uneFois } from './comptage';
 import { ajouterJoursIso } from './validation';
 
@@ -63,8 +63,14 @@ export interface SeancePilotage extends SeanceCharge {
 export interface SyntheseHebdo {
   fin: string;
   seancesRpe: number;
+  /**
+   * Charge Foster de la semaine, ou `null` si elle n’est pas comparable.
+   * Les lignes historiques déjà stockées à `0` restent `0` : aucune conversion automatique.
+   * L’affichage n’utilise la charge que si `suffisant` est vrai.
+   */
   charge: number | null;
   suffisant: boolean;
+  chargeEtat: 'complete' | 'partielle' | 'indisponible' | 'vide';
 }
 
 export interface SignalPilotage {
@@ -84,20 +90,15 @@ function dansFenetre(date: string, aujourdhui: string): boolean {
 
 /** Synthèse des 7 derniers jours. Moins de deux efforts notés : rien n'est estimé. */
 export function syntheseHebdo(seances: readonly SeancePilotage[], aujourdhui: string): SyntheseHebdo {
-  const recentes = uneFois(seances).filter((seance) => dansFenetre(seance.date, aujourdhui) && seance.rpe !== null);
-  let charge = 0;
-  let complete = true;
-  for (const seance of recentes) {
-    const valeur = chargeSeance(seance.rpe, seance.dureeS);
-    if (valeur === null) complete = false;
-    else charge += valeur;
-  }
-  const suffisant = recentes.length >= SEANCES_RPE_MIN && complete;
+  const recentes = uneFois(seances).filter((seance) => dansFenetre(seance.date, aujourdhui));
+  const lecture = chargeCumulee(recentes);
+  const suffisant = lecture.etat === 'complete' && lecture.connues >= SEANCES_RPE_MIN;
   return {
     fin: aujourdhui,
-    seancesRpe: recentes.length,
-    charge: suffisant ? charge : null,
+    seancesRpe: lecture.connues,
+    charge: suffisant && lecture.valeur !== null ? lecture.valeur : null,
     suffisant,
+    chargeEtat: lecture.etat,
   };
 }
 

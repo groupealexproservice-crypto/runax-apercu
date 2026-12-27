@@ -1,10 +1,13 @@
 /**
- * BENEX Recovery Index — estimation de récupération, version 1.
+ * BENEX Recovery Index — estimation de récupération, version 3.
  *
  * Références personnelles : la moyenne des bilans déjà saisis, pas un seuil universel.
  * Sans accord « recuperation », aucune donnée de santé n'entre ici et l'indice reste vide.
- * Ce n'est pas un avis médical.
+ * Ce n'est pas un avis médical. Une reprise après interruption n'est pas une promesse de guérison.
  */
+
+import { expliquerFacteurs, type FacteurExplique } from './facteurs';
+import { estDateIso } from './dates';
 
 export interface BilanIndex {
   date: string;
@@ -14,13 +17,57 @@ export interface BilanIndex {
 }
 
 export interface IndiceRecuperation {
-  version: 1;
+  version: 5;
   valeur: number | null;
+  /** Date du bilan qui entre dans cette estimation, jamais celle d’un bilan non consenti. */
+  dateBilan: string | null;
   confiance: 'insuffisante' | 'moyenne' | 'elevee';
   reference: 'personnelle' | 'aucune';
   facteurs: string[];
+  explications: FacteurExplique[];
   nature: 'estimation';
   diagnostic: false;
+}
+
+function fatigueValide(valeur: number | null): valeur is number {
+  return valeur !== null && Number.isFinite(valeur) && valeur >= 1 && valeur <= 5;
+}
+
+/**
+ * Convention produit pour un conseil de la journée : uniquement le bilan consenti de cette date.
+ * Les anciennes mesures restent utilisables pour l’indice historique, pas pour une fatigue actuelle.
+ * Ce délai calendaire n’est pas un seuil physiologique validé.
+ */
+export function fatigueDeclareeDuJour(
+  bilans: readonly Pick<BilanIndex, 'date' | 'fatigue'>[],
+  aujourdhui: string,
+  accord: boolean,
+): number | null {
+  if (!accord || !estDateIso(aujourdhui)) return null;
+  const fatigue = bilans.find((bilan) => bilan.date === aujourdhui)?.fatigue ?? null;
+  return fatigueValide(fatigue) && Number.isInteger(fatigue) ? fatigue : null;
+}
+
+function sommeilValide(valeur: number | null): valeur is number {
+  return valeur !== null && Number.isFinite(valeur) && valeur > 0 && valeur <= 24 * 60;
+}
+
+function qualiteValide(valeur: number | null): valeur is number {
+  return valeur !== null && Number.isFinite(valeur) && valeur >= 1 && valeur <= 5;
+}
+
+function vide(facteurs: string[], dateBilan: string | null = null): IndiceRecuperation {
+  return {
+    version: 5,
+    valeur: null,
+    dateBilan,
+    confiance: 'insuffisante',
+    reference: 'aucune',
+    facteurs,
+    explications: expliquerFacteurs(facteurs),
+    nature: 'estimation',
+    diagnostic: false,
+  };
 }
 
 export function indiceRecuperation(entree: {
@@ -30,24 +77,16 @@ export function indiceRecuperation(entree: {
   chargeRecente: number | null;
   chargePrecedente: number | null;
 }): IndiceRecuperation {
-  const vide: IndiceRecuperation = {
-    version: 1,
-    valeur: null,
-    confiance: 'insuffisante',
-    reference: 'aucune',
-    facteurs: [],
-    nature: 'estimation',
-    diagnostic: false,
-  };
   if (!entree.accord) {
-    return { ...vide, facteurs: ['accord-recuperation-absent'] };
+    return vide(['accord-recuperation-absent']);
   }
-  const tries = [...entree.bilans].sort((a, b) => b.date.localeCompare(a.date));
-  const dernier = tries.find((b) => b.date <= entree.aujourdhui) ?? null;
-  if (!dernier) return { ...vide, facteurs: ['aucun-bilan'] };
-  if (dernier.fatigue === null && dernier.sommeilMin === null && dernier.qualiteSommeil === null) {
-    return { ...vide, facteurs: ['bilan-sans-mesure'] };
-  }
+  if (!estDateIso(entree.aujourdhui)) return vide(['aucun-bilan']);
+
+  const tries = [...entree.bilans]
+    .filter((b) => estDateIso(b.date) && b.date <= entree.aujourdhui)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const dernier = tries[0] ?? null;
+  if (!dernier) return vide(['aucun-bilan']);
 
   const historiques = tries.filter((b) => b.date < dernier.date);
   const moyenne = (lire: (b: BilanIndex) => number | null) => {
@@ -58,12 +97,23 @@ export function indiceRecuperation(entree: {
 
   let points = 50;
   const facteurs: string[] = [];
-  if (dernier.fatigue !== null) {
-    const ref = moyenne((b) => b.fatigue);
-    if (ref !== null && dernier.fatigue > ref + 0.5) {
+  const fatigue = fatigueValide(dernier.fatigue) ? dernier.fatigue : null;
+  const sommeil = sommeilValide(dernier.sommeilMin) ? dernier.sommeilMin : null;
+  const qualite = qualiteValide(dernier.qualiteSommeil) ? dernier.qualiteSommeil : null;
+
+  if (fatigue === null && sommeil === null && qualite === null) {
+    return vide(['bilan-sans-mesure'], dernier.date);
+  }
+  if (fatigue === null || sommeil === null || qualite === null) {
+    return vide(['donnees-recuperation-partielles'], dernier.date);
+  }
+
+  if (fatigue !== null) {
+    const ref = moyenne((b) => (fatigueValide(b.fatigue) ? b.fatigue : null));
+    if (ref !== null && fatigue > ref + 0.5) {
       points -= 15;
       facteurs.push('fatigue-au-dessus-de-la-reference');
-    } else if (dernier.fatigue >= 4) {
+    } else if (fatigue >= 4) {
       points -= 12;
       facteurs.push('fatigue-declaree-forte');
     } else {
@@ -71,19 +121,22 @@ export function indiceRecuperation(entree: {
       facteurs.push('fatigue-dans-la-reference');
     }
   }
-  if (dernier.sommeilMin !== null) {
-    const ref = moyenne((b) => b.sommeilMin);
-    if (ref !== null && dernier.sommeilMin + 30 < ref) {
+  if (sommeil !== null) {
+    const ref = moyenne((b) => (sommeilValide(b.sommeilMin) ? b.sommeilMin : null));
+    if (ref !== null && sommeil + 30 < ref) {
       points -= 12;
       facteurs.push('sommeil-sous-la-reference');
-    } else if (dernier.sommeilMin >= 420) {
+    } else if (sommeil >= 420) {
       points += 10;
       facteurs.push('sommeil-suffisant');
     }
   }
-  if (dernier.qualiteSommeil !== null && dernier.qualiteSommeil <= 2) {
+  if (qualite !== null && qualite <= 2) {
     points -= 8;
     facteurs.push('qualite-sommeil-faible');
+  } else if (qualite !== null && qualite >= 4) {
+    points += 4;
+    facteurs.push('qualite-sommeil-bonne');
   }
   if (
     entree.chargeRecente !== null &&
@@ -96,12 +149,16 @@ export function indiceRecuperation(entree: {
   }
 
   const valeur = Math.max(0, Math.min(100, Math.round(points)));
+  const chargesCompletes = entree.chargeRecente !== null && entree.chargePrecedente !== null;
+  const confianceBrute = historiques.length >= 5 ? 'elevee' : historiques.length >= 2 ? 'moyenne' : 'insuffisante';
   return {
-    version: 1,
+    version: 5,
     valeur,
-    confiance: historiques.length >= 5 ? 'elevee' : historiques.length >= 2 ? 'moyenne' : 'insuffisante',
+    dateBilan: dernier.date,
+    confiance: !chargesCompletes && confianceBrute === 'elevee' ? 'moyenne' : confianceBrute,
     reference: historiques.length > 0 ? 'personnelle' : 'aucune',
     facteurs,
+    explications: expliquerFacteurs(facteurs),
     nature: 'estimation',
     diagnostic: false,
   };

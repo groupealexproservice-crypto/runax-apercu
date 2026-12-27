@@ -61,6 +61,7 @@ export async function retirerAccordSante(_etat: EtatForm, _formData: FormData): 
 function rafraichirRecuperation(): void {
   revalidatePath('/mon-espace/confidentialite');
   revalidatePath('/mon-espace');
+  revalidatePath('/mon-espace/intelligence');
   revalidatePath('/mon-espace/pilotage');
 }
 

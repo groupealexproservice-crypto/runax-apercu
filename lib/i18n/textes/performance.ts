@@ -52,10 +52,22 @@ interface TextesPerformance {
   };
   /** Marques « {km7} » et « {km28} ». */
   distances: string;
-  monotonie: { 'peu-de-jours': string; 'sans-variation': string; 'charge-incomplete': string; calculee: string };
+  monotonie: {
+    'peu-de-jours': string;
+    'sans-variation': string;
+    calculee: string;
+    'donnees-incompletes': string;
+    'charge-incomplete': string;
+  };
   /** Marques « {monotonie} » et « {contrainte} ». */
   monotonieValeurs: string;
-  acwr: { 'historique-court': string; 'chronique-nulle': string; 'charge-incomplete': string; calcule: string };
+  acwr: {
+    'historique-court': string;
+    'chronique-nulle': string;
+    calcule: string;
+    'donnees-incompletes': string;
+    'charge-incomplete': string;
+  };
   /** Marque « {valeur} ». */
   acwrValeur: string;
   zones: string;
@@ -160,7 +172,8 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     kmParJour: 'Kilomètres par jour',
     kmParSemaine: 'Kilomètres par semaine',
     kmParMois: 'Kilomètres par mois',
-    chargeJauge: 'Charge des 7 derniers jours : {charge}. Semaine précédente : {precedente}.',
+    chargeJauge:
+      'Charge des 7 derniers jours : {charge}. Semaine précédente : {precedente}. Sommes enregistrées dans le journal.',
     chargeJaugeAria: 'Charge {charge} sur {plafond}',
     chargeAbsente: 'indisponible',
     reperes:
@@ -182,13 +195,15 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     monotonie: {
       'peu-de-jours': 'Moins de 3 jours avec une charge notée. La monotonie n’est pas calculée.',
       'sans-variation': 'Les charges de la semaine ne varient pas. La monotonie n’est pas calculée.',
+      'donnees-incompletes': 'Des charges quotidiennes sont absentes ou incomplètes. La monotonie n’est pas calculée.',
       'charge-incomplete': 'Une séance de la semaine n’a pas d’effort ressenti. La monotonie n’est pas calculée.',
       calculee: 'Monotonie et contrainte calculées sur les 7 charges quotidiennes notées.',
     },
     monotonieValeurs: 'Monotonie : {monotonie}. Contrainte : {contrainte}.',
     acwr: {
-      'historique-court': 'Il faut 28 jours de journal réel avant de comparer la semaine à la moyenne.',
+      'historique-court': 'Il faut 28 jours de journal avant de comparer la semaine à la moyenne.',
       'chronique-nulle': 'La charge des 28 jours est nulle. Le rapport n’est pas calculé.',
+      'donnees-incompletes': 'Des charges quotidiennes sont absentes ou incomplètes. Le rapport n’est pas calculé.',
       'charge-incomplete': 'Une séance des 28 jours n’a pas d’effort ressenti. Le rapport n’est pas calculé.',
       calcule: 'Semaine comparée à la semaine moyenne des 28 jours.',
     },
@@ -220,7 +235,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     recordAbsent: '{distance} : aucune course entre la distance et 2 % de plus',
     tableauLibelle: 'Tableau des fenêtres de 7 jours',
     tableauLegende:
-      'Chaque ligne est une fenêtre de 7 jours. La charge est l’effort ressenti multiplié par les minutes. La distance est celle des courses. Si une séance n’a pas d’effort noté, la charge de la fenêtre reste indisponible.',
+      'Chaque ligne est une fenêtre de 7 jours. La charge est l’effort ressenti multiplié par les minutes. La distance est celle des courses ; une charge partielle ou indisponible est signalée.',
     colonnes: {
       fin: 'Fin de fenêtre',
       seances: 'Séances',
@@ -297,7 +312,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     kmParJour: 'Kilometres per day',
     kmParSemaine: 'Kilometres per week',
     kmParMois: 'Kilometres per month',
-    chargeJauge: 'Load over the last 7 days: {charge}. Previous week: {precedente}.',
+    chargeJauge: 'Load over the last 7 days: {charge}. Previous week: {precedente}. Logged totals.',
     chargeJaugeAria: 'Load {charge} out of {plafond}',
     chargeAbsente: 'unavailable',
     reperes: 'Indicative training markers, which do not replace medical advice. They change nothing in your plan.',
@@ -317,13 +332,15 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     monotonie: {
       'peu-de-jours': 'Fewer than 3 days with a logged load. Monotony is not calculated.',
       'sans-variation': 'The week’s loads do not vary. Monotony is not calculated.',
+      'donnees-incompletes': 'Daily loads are missing or incomplete. Monotony is not calculated.',
       'charge-incomplete': 'A session this week has no perceived effort. Monotony is not calculated.',
       calculee: 'Monotony and strain calculated from the 7 logged daily loads.',
     },
     monotonieValeurs: 'Monotony: {monotonie}. Strain: {contrainte}.',
     acwr: {
-      'historique-court': 'It takes 28 days of real log before comparing the week to the average.',
+      'historique-court': 'At least 28 days of log are needed before comparing the week to the average.',
       'chronique-nulle': 'The 28-day load is zero. The ratio is not calculated.',
+      'donnees-incompletes': 'Daily loads are missing or incomplete. The ratio is not calculated.',
       'charge-incomplete': 'A session in the last 28 days has no perceived effort. The ratio is not calculated.',
       calcule: 'Week compared with the average week of the last 28 days.',
     },
@@ -354,7 +371,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     recordAbsent: '{distance}: no run between the distance and 2% more',
     tableauLibelle: 'Table of 7-day windows',
     tableauLegende:
-      'Each row is a 7-day window. Load is perceived effort multiplied by minutes. Distance comes from runs. If a session has no effort rating, the window load stays unavailable.',
+      'Each row is a 7-day window. Load is perceived effort multiplied by minutes. Distance comes from runs; partial or unavailable load is labelled.',
     colonnes: {
       fin: 'Window end',
       seances: 'Sessions',

@@ -42,7 +42,7 @@ export default async function Page() {
       <section className="sec">
         <div className="wrap pile">
           <h2>{t.syntheseTitre}</h2>
-          {poste.synthese.suffisant ? (
+          {poste.synthese.suffisant && poste.synthese.charge !== null ? (
             <p>
               {remplir(t.synthese, {
                 n: poste.synthese.seancesRpe,

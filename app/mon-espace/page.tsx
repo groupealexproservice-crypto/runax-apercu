@@ -236,7 +236,7 @@ export default async function Page() {
                 ? remplir(t.volume.avecObjectif, { minutes, vise })
                 : remplir(t.volume.sansObjectif, { minutes })}{' '}
               {accorder(t.volume.courses, semaine?.courses ?? 0, langue)}{' '}
-              {synthese.suffisant
+              {synthese.suffisant && synthese.charge !== null
                 ? remplir(t.volume.synthese, {
                     n: synthese.seancesRpe,
                     charge: formaterEntier(synthese.charge, langue),

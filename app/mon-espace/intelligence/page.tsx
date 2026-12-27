@@ -3,11 +3,13 @@ import { BoutonEffacerMemoire, FormulaireCoachIa } from '@/components/espace/For
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterKm } from '@/lib/domain/formats';
+import { formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesIntelligence } from '@/lib/i18n/textes/intelligence';
+import { libelleChargeEtat, libelleScoreEtat } from '@/lib/science';
 import { lireIntelligenceDe, memoireCoachDe } from '@/lib/serveur/intelligence';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -49,10 +51,18 @@ export default async function Page() {
 
           <article className="seance-jour pile">
             <h2>{t.scoreTitre}</h2>
-            <p>
-              {score.valeur === null
-                ? t.scoreVide
-                : remplir(t.scoreValeur, { n: score.valeur, confiance: score.confiance })}
+            <p data-testid="score-etat" data-etat={score.etat}>
+              {libelleScoreEtat(score.valeur, score.etat, score.confiance, langue)}
+            </p>
+          </article>
+
+          <article className="seance-jour pile">
+            <h2>{t.chargeTitre}</h2>
+            <p data-testid="charge-etat" data-etat={instantane.charge7Etat}>
+              {remplir(t.chargeTexte, {
+                charge: libelleChargeEtat(instantane.charge7, instantane.charge7Etat, langue),
+                etat: instantane.charge7Etat,
+              })}
             </p>
             {score.valeur === null ? null : (
               <p className="small">
@@ -77,6 +87,11 @@ export default async function Page() {
                   : t.recuperationVide
                 : remplir(t.recuperationValeur, { n: recuperation.valeur, confiance: recuperation.confiance })}
             </p>
+            {recuperation.valeur === null || recuperation.dateBilan === null ? null : (
+              <p className="small">
+                {remplir(t.recuperationDateBilan, { date: formaterDateLongue(recuperation.dateBilan, langue) })}
+              </p>
+            )}
             {recuperation.facteurs.length === 0 ? null : (
               <p className="small">{remplir(t.recuperationFacteurs, { facteurs: recuperation.facteurs.join(', ') })}</p>
             )}

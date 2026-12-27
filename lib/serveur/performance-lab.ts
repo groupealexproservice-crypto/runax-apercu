@@ -6,8 +6,13 @@
 import { randomUUID } from 'node:crypto';
 import { assemblerLab, type SortieLab } from '@/lib/performance-lab/assemblage';
 import { assemblerMoteurs, type MoteursLab } from '@/lib/performance-lab/moteurs';
-import { chargeSeance, RPE_ELEVE } from '@/lib/domain/charge';
+import { RPE_ELEVE } from '@/lib/domain/charge';
+import { usageIaAutorise } from '@/lib/domain/sorties';
 import { ajouterJoursIso } from '@/lib/domain/validation';
+import { chargeFenetre } from '@/lib/intelligence/charge-interne';
+import { choisirEffortPrediction } from '@/lib/intelligence/prediction-course';
+import { joursEntre as joursCivilsEntre } from '@/lib/intelligence/dates';
+import { seancesAutorisees } from '@/lib/intelligence/filtres';
 import { planApplicable, validerTexteAvis } from '@/lib/performance-lab/coaching';
 import type { LabV1 } from '@/lib/performance-lab/contrat';
 import { validerResultatTest } from '@/lib/performance-lab/essais';
@@ -15,7 +20,7 @@ import { passagesObjectif } from '@/lib/performance-lab/race';
 import { dateDuJour, estDateIso } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import { versJournal } from './journal';
+import { versJournal, versJournalPourIa } from './journal';
 import type {
   LabAvisStocke,
   LabCourseStockee,
@@ -63,43 +68,71 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
   return stockageDe(options).lire(async (d) => {
     const usager = await d.usagers.parId(usagerId);
     if (!usager) throw new ErreurMetier(REFUS);
-    const sorties = versJournal(await d.sorties.deAuteur(usagerId));
-    const retenues = sorties.filter((s) => s.doublonDe === null && s.sport === 'course');
-    const effort = retenues[0]
-      ? { distanceM: retenues[0].distanceM, dureeS: retenues[0].dureeS, date: retenues[0].date }
-      : null;
+    const sorties = versJournalPourIa(await d.sorties.deAuteur(usagerId));
+    const autorisees = sorties.filter((s) => usageIaAutorise(s.origine) && s.date <= aujourdhui);
+    const retenues = autorisees.filter((s) => s.doublonDe === null && s.sport === 'course');
     const course = await d.labCourses.trouver({ usagerId });
     const profil = await d.labProfils.trouver({ usagerId });
     const tests = await d.labTests.liste({ usagerId });
+    const choix = choisirEffortPrediction(
+      retenues.map((s) => ({
+        distanceM: s.distanceM,
+        dureeS: s.dureeS,
+        date: s.date,
+        origine: s.origine,
+        doublonDe: s.doublonDe,
+        sport: s.sport,
+        deniveleM: s.deniveleM,
+      })),
+      tests.map((t) => ({
+        protocole: t.protocole,
+        date: t.date,
+        distanceM: t.distanceM,
+        dureeS: t.dureeS,
+        valideHumain: t.valideHumain,
+      })),
+      aujourdhui,
+    );
+    const effort = choix
+      ? {
+          distanceM: choix.effort.distanceM,
+          dureeS: choix.effort.dureeS,
+          date: choix.effort.date,
+          deniveleM: choix.effort.deniveleM,
+        }
+      : null;
     const veille = ajouterJoursIso(aujourdhui, -7);
     const quinzaine = ajouterJoursIso(aujourdhui, -14);
     const recentes = retenues.filter((s) => s.date > veille && s.date <= aujourdhui);
     const precedentes = retenues.filter((s) => s.date > quinzaine && s.date <= veille);
-    const chargeFenetre = (liste: typeof retenues) => {
-      if (liste.length === 0) return null;
-      const charges = liste.map((s) => chargeSeance(s.rpe, s.dureeS));
-      if (charges.some((charge) => charge === null)) return null;
-      let total = 0;
-      for (const charge of charges) {
-        if (charge === null) return null;
-        total += charge;
-      }
-      return total;
-    };
-    const dates = sorties.map((s) => s.date).sort();
+    const dates = retenues.map((s) => s.date).sort();
+    // L'interruption de la prédiction suit exactement le filtre Intelligence et n'est pas l'âge de l'effort choisi.
+    // Elle vaut zéro pour une course autorisée le jour même, contrairement au compteur inclusif joursJournal.
+    const derniereDate = seancesAutorisees(retenues, aujourdhui)
+      .map((s) => s.date)
+      .sort()
+      .at(-1);
+    const joursSansSeance = derniereDate === undefined ? null : joursCivilsEntre(derniereDate, aujourdhui);
     return assemblerMoteurs({
       aujourdhui,
       effort,
+      sourcePrediction: choix?.source,
+      joursSansSeance,
       distanceCibleM: course?.distanceM ?? null,
       chargeRecente: chargeFenetre(recentes),
       chargePrecedente: chargeFenetre(precedentes),
       seancesRpeEleve: recentes.filter((s) => s.rpe !== null && s.rpe >= RPE_ELEVE).length,
       fatigueDeclaree: null,
-      joursJournal: dates[0] ? joursEntre(dates[0], aujourdhui) : null,
+      joursJournal: dates[0] ? joursEntre(dates[0], aujourdhui) : 0,
       discipline: profil?.discipline ?? null,
       objectif: profil?.objectif ?? null,
       versionProfil: profil?.version ?? null,
-      sorties: sorties.map((s) => ({ distanceM: s.distanceM, origine: s.origine, doublonDe: s.doublonDe })),
+      sorties: autorisees.map((s) => ({
+        distanceM: s.distanceM,
+        origine: s.origine,
+        doublonDe: s.doublonDe,
+        sport: s.sport,
+      })),
       tests: tests.map((t) => ({
         protocole: t.protocole,
         date: t.date,

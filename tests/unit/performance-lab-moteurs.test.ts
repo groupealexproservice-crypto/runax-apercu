@@ -22,21 +22,18 @@ describe('méthodes, prédiction, signaux, athlète et hub', () => {
 
   it('prédit avec la formule de Riegel, une fourchette et une confiance, sans promettre le chrono', () => {
     const effort = { distanceM: 10_000, dureeS: 2400, date: '2026-12-21' };
-    const prediction = predireCourse(effort, 10_000, '2026-12-25');
+    const prediction = predireCourse(effort, 10_000, '2026-12-25', { joursSansSeance: 4 });
     expect(prediction.estimeS).toBe(Math.round(predireRiegel(2400, 10, 10)));
     expect(prediction.nature).toBe('estimation');
     expect(prediction.confiance).toBe('elevee');
+    expect(predireCourse(effort, 10_000, '2026-12-25').confiance).toBe('moyenne');
     expect(prediction.basS).toBe(Math.round(2400 * 0.97));
     expect(prediction.hautS).toBe(Math.round(2400 * 1.03));
     expect(margePrediction(5_000, 42_195)).toBe(0.06);
     expect(predireCourse(null, 10_000, '2026-12-25').confiance).toBe('insuffisante');
+    expect(predireCourse(effort, 10_000, '2026-12-25').estimeS).not.toBeNull();
     expect(predireCourse(effort, null, '2026-12-25').estimeS).toBeNull();
     expect(predireCourse(effort, null, '2026-12-25').distanceCibleM).toBeNull();
-    expect(predireCourse(effort, 10_000, '2026-12-25').estimeS).not.toBeNull();
-    const avecDenivele = predireCourse({ ...effort, deniveleM: 120 }, 10_000, '2026-12-25');
-    expect(avecDenivele.estimeS).toBe(prediction.estimeS);
-    expect(avecDenivele.confiance).toBe('moyenne');
-    expect(avecDenivele.hypotheses).toMatch(/120 m/);
   });
 
   it('signale une hausse de charge sans poser de diagnostic', () => {
@@ -85,9 +82,9 @@ describe('méthodes, prédiction, signaux, athlète et hub', () => {
       uniteDistance: 'm',
       uniteDuree: 's',
       fuseau: 'America/Montreal',
-      seances: 3,
+      seances: 2,
       doublons: 1,
-      sources: { saisie: 1, fichier: 1, autre: 1 },
+      sources: { saisie: 1, fichier: 1, autre: 0 },
     });
   });
 
