@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { assemblerLab, type SortieLab } from '@/lib/performance-lab/assemblage';
 import { assemblerMoteurs, type MoteursLab } from '@/lib/performance-lab/moteurs';
-import { RPE_ELEVE } from '@/lib/domain/charge';
+import { rpeEleve } from '@/lib/domain/charge';
 import { usageIaAutorise } from '@/lib/domain/sorties';
 import { ajouterJoursIso } from '@/lib/domain/validation';
 import { chargeFenetre } from '@/lib/intelligence/charge-interne';
@@ -121,7 +121,7 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
       distanceCibleM: course?.distanceM ?? null,
       chargeRecente: chargeFenetre(recentes),
       chargePrecedente: chargeFenetre(precedentes),
-      seancesRpeEleve: recentes.filter((s) => s.rpe !== null && s.rpe >= RPE_ELEVE).length,
+      seancesRpeEleve: recentes.filter((s) => rpeEleve(s.rpe)).length,
       fatigueDeclaree: null,
       joursJournal: dates[0] ? joursEntre(dates[0], aujourdhui) : 0,
       discipline: profil?.discipline ?? null,
