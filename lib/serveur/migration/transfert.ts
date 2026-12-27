@@ -20,7 +20,7 @@ import { descriptionDe, NOMS_DECRITS, type DepotTable } from '../depots/decrites
 import { depotsSurDonnees } from '../depots/json';
 import { depotsSurClient, lireToutesLesDonnees } from '../depots/postgres';
 import type { Depots } from '../depots/types';
-import { reprendreAncienFichier, type Donnees } from '../modele';
+import { reprendreAncienFichier, type Donnees, type UsagerStocke } from '../modele';
 import { rattacherAuxSuivis } from '../rattachement';
 import { creerMagasin, NOM_FICHIER } from '../stockage';
 import { analyserDonnees, type RapportAnalyse } from './analyse';
@@ -86,7 +86,9 @@ export const MESSAGE_DONNEES_REELLES =
   "Ces données contiennent des comptes qui ne sont pas marqués comme fictifs (courriel en @example.test et pseudo en « test- »). La migration de données réelles n'est pas autorisée à ce stade (porte G5 du lot A) : rien n'a été écrit.";
 
 /** Vrai si chaque compte porte les deux marques des comptes de test. */
-export function comptesTousFictifs(donnees: Donnees): boolean {
+export function comptesTousFictifs(donnees: {
+  usagers: readonly Pick<UsagerStocke, 'courriel' | 'pseudo'>[];
+}): boolean {
   return donnees.usagers.every((u) => u.courriel.endsWith(DOMAINE_FICTIF) && u.pseudo.startsWith(PREFIXE_FICTIF));
 }
 
