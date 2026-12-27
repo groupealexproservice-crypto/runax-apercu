@@ -1,0 +1,58 @@
+# BENEX ATHLETIC — dossier candidat Phase II (provisoire)
+
+Direction : Alexandre Ben Amor, Founder & CEO. Coordination : Dot/Codex. Date du relevé : 26 décembre 2026, Montréal. **Dossier de validation, pas de mise en production. Verdict actuel : NO-GO tant que les preuves communes et les correctifs restants ne sont pas validés.**
+
+## 1. Périmètre gelé et sauvegardes
+
+- Intégration : `feature/challenges-and-recap` à `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af`.
+- Cinq références de sauvegarde vérifiées par nom et SHA intégral : [inventaire et passation](./handover-chatgpt-codex.md#9-sauvegarde-complète-vérifiée--26-décembre-2026-20-h-22-hne). Aucune perte de commit constatée. Les archives restent intactes.
+- [Combinaison 9681441](https://github.com/groupealexproservice-crypto/runax-apercu/commit/9681441382ba3ea9c6e865d9cdcdf84f33a0cfa8) contient #39/#43, **pas #41**. Ne pas confondre cette branche de travail sauvegardée avec le candidat des trois PR.
+
+## 2. Preuves CI exactes (avant intégration)
+
+| Lot | Tête | Qualité/unitaires | PG | Playwright JSON/PG | Docker |
+| --- | --- | --- | --- | --- | --- |
+| [#41](https://github.com/groupealexproservice-crypto/runax-apercu/pull/41) parcours & sécurité | c7fc6d7e | 2050, vert | 556 | 404/420 (+18/+2 exclusions techniques) | Vert |
+| [#39](https://github.com/groupealexproservice-crypto/runax-apercu/pull/39) Scientific Core & 0028 | c8cf19c5 | 2117, vert | 556 | 400/416 (+18/+2 exclusions techniques) | Vert |
+| [#43](https://github.com/groupealexproservice-crypto/runax-apercu/pull/43) huit moteurs | a2958a1 | 2063, vert | En cours | 400 (+18 exclusions)/en cours | Vert |
+| Combinaison 9681441 | 9681441 | Local 2138 déclaré sur prédécesseur; non réexécuté CI sur cette tête | 556 déclarés sur prédécesseur | Non attesté sur ce SHA | Vert |
+
+Journaux : [#41 qualité/parcours/PG](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52035142176), [#41 Docker](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52035142268), [#39 qualité/parcours/PG](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52035702978), [#39 migration/restauration](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52035702917), [#43 qualité/parcours/PG](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52036767306), [#43 Docker](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52036767345), [combinaison Docker log](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52037202646/job/160897343371).
+
+La CI Docker de 9681441 prouve la présence exacte des migrations 0001-0028 avant et après restauration, 67 tables/32 lignes restaurées, santé healthy, les quatre drapeaux faux, deux webhooks 404, 1 smoke navigateur réussi et retour arrière à blanc. Elle ne prouve pas les parcours complets ni la cohérence à trois têtes.
+
+## 3. Correctifs Codex hors branches Grok
+
+| Périmètre | Base | Publication | Tests réellement exécutés | Validation manquante |
+| --- | --- | --- | --- | --- |
+| Consentement, garde serveur, dérivées, cache, séances manquées | 9681441 | [1242ef84](https://github.com/groupealexproservice-crypto/runax-apercu/commit/1242ef84d58eecf67a06a8c8946e58a1398fd41b) | 36 ciblés; 2146 unités; typecheck/lint/verif | Browser/Postgres réel, test concurrent retrait et accès |
+| Couverture de charge, null/repos et monotonie/ACWR | 9681441 | [3178671](https://github.com/groupealexproservice-crypto/runax-apercu/commit/3178671da061322e36a2ae85884ba49933f0f913) | 200 ciblés; 2142 unités; typecheck/lint ciblé/format | Tests communs sur candidat |
+| Dédoublonnage Strava avant calcul IA | 1242ef84 | En cours | Rouge reproduit 6 échecs sur base consentement; vert 11/11 ciblé rapporté | Commit, full suite, PG |
+| Fraîcheur bilan | 3178671 | En cours | Rouge 3/1 puis 4/4 rapporté | Commit, full suite et parité contrat |
+| Consentement E2E réel | 1242ef84 | En cours | Préparation test navigateur direct, absence/refus/autorisation/retrait/isolement | Exécution réelle et preuve |
+
+Tests locaux exécutés sur clones isolés, aucune prétention de CI pour les commits marqués `[skip ci]`. Pas d'activation commerciale, fusion, dépense ni suppression de branche.
+
+## 4. Direction scientifique et critères
+
+Les huit moteurs sont maintenus : intelligence sportive, score performance, récupération, entraînement adaptatif, athlète numérique, prédicteur de course, moniteur de risque, hub de données. Aucun n'est certifié scientifiquement par les seuls tests.
+
+- 45 = indice composite du dernier bilan, 67 = score inversé de fatigue déclarée ; modèles distincts, sans unité, non calibrés. Aucun arbitrage vers la valeur favorable, ni moyenne entre eux. Le conseil utilise fatigue brute autorisée et pertinente dans le temps. Un consentement absent, refusé, périmé ou retiré doit empêcher lecture ou utilisation des dérivées.
+- Foster : RPE × minutes, charge partielle/inconnue non comparable, valeur nulle mesurée distincte de l'absence de saisie. Monotonie/strain non calculés si couverture quotidienne inconnue. ACWR descriptif uniquement avec données nécessaires; pas prédiction individuelle de blessure.
+- Même entrées autorisées, même calcul, indépendamment des doublons Strava; conserver journal propriétaire et export. Un ancien bilan historique ne déclenche pas conseil de fatigue actuelle.
+- Réserve de parité du prédicteur : divergence de confiance/marges entre Lab et Intelligence selon âge de l'effort et interruption. Harmonisation à vérifier sans inventer de calibration des intervalles.
+- Voir [matrice et sources scientifiques](https://github.com/groupealexproservice-crypto/runax-apercu/blob/9681441382ba3ea9c6e865d9cdcdf84f33a0cfa8/docs/science/matrice-validation-8-moteurs.md) et passation pour références, tests et limites.
+
+## 5. Procédure séquentielle (aucune exécution de fusion autorisée à ce stade)
+
+1. Figer SHA de la base et des trois PR + correctifs. Exiger les preuves CI exactes. Conserver cinq archives. Demander autorisation explicite du fondateur avant intégration.
+2. Candidat dédié après approbation : #41 → #39 → #43 ; préserver graphe responsive et charge scientifique de #41/#39, filtre Strava et distance finie/non négative + deux journaux/backlog #39/#43. Porter ensuite les correctifs indépendants à partir de leur diff contrôlé; dédoublonner les commits ancestraux, ne pas fusionner archive ou branche de travail entière sans revue. Ne pas mélanger d'autres PR.
+3. Sur un SHA candidat commun : workflows versionnés `.github/workflows/plateforme-ci.yml` et `.github/workflows/preproduction-compose.yml` ; Node22/Postgres16, npm ci, lint/typecheck/format/test/verif/build ; migration deux fois et exact-set, test:postgres, sauvegarde:exercice, donnees:repetition, Playwright Chromium bureau/mobile JSON et PostgreSQL avec données fictives et exclusions justifiées. Tests négatifs de consentement via actions réelles, isolation A/B, retrait, cache; vérifier aucune recommandation dérivée et aucune fuite. Aucune donnée réelle.
+4. Compose nom/port jetables, 4 flags faux, santé, paiement 404, noindex, navigateur, backup/restauration base jetable distincte, manifeste et ensemble migrations exact, rollback dry-run, arrêter pile jetable. Aucune production.
+5. Rapporter résultat des quatre jobs et des tests supplémentaires sur SHA commun, toutes erreurs réelles, anomalies et incertitudes, puis décision de préproduction. Validation clinique et terrain séparée. Ne pas annoncer version finale sans preuve.
+
+## 6. Restrictions et décision
+
+Aucune fusion (même locale candidat) ni mise en production, activation Shopify/Stripe, encaissement, dépense, suppression de branche, force push ou réactivation auto-merge sans autorisation explicite. Ne pas solliciter Grok sauf nécessité technique. Le verrou commercial reste fermé.
+
+Le dossier est actualisé en fonction des preuves vérifiées ; le fondateur n'est sollicité que lorsqu'une décision réelle est nécessaire.
