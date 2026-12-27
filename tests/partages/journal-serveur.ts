@@ -125,7 +125,11 @@ export function suiteJournalServeur(fabrique: FabriqueStockage): void {
     it('la synthèse de l’effort ne lit la séance qu’une fois', async () => {
       await courir('ana', { distanceM: 5030, dureeS: 1520 });
       await courir('ana', {}, 'fichier', { depart: DEPART });
-      expect((await posteDe('ana', options())).synthese).toMatchObject({ seancesRpe: 1, suffisant: false });
+      expect((await posteDe('ana', options())).synthese).toMatchObject({
+        seancesRpe: 1,
+        suffisant: false,
+        charge: null,
+      });
       await courir('ana', { sport: 'autre', distanceM: 20_000, dureeS: 3600, rpe: 4 });
       // Une activité à vélo fatigue aussi : elle compte dans la charge.
       expect((await posteDe('ana', options())).synthese).toMatchObject({ seancesRpe: 2, charge: 150 + 240 });

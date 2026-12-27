@@ -419,12 +419,12 @@ export interface MessageCoachStocke {
   alerteCode: CodeAlerte | null;
 }
 
-/** Synthèse des 7 jours, écrite par la tâche ou à l'ouverture du poste. `charge` vaut 0 si les données manquent. */
+/** Synthèse des 7 jours, écrite par la tâche ou à l'ouverture du poste. `charge` est nulle si les données manquent. Les zéros historiques restent des zéros. */
 export interface SyntheseHebdoStockee {
   usagerId: string;
   fin: string;
   seancesRpe: number;
-  charge: number;
+  charge: number | null;
   suffisant: boolean;
   calculeLe: string;
 }

@@ -48,16 +48,21 @@ describe('score de progression', () => {
     const scoreSans = scorePerformance(sansRpe, JOUR);
     const scoreZero = scorePerformance(rpeZero, JOUR);
     expect(scorePerformance(avecRpe, JOUR).composantes.tolerance).not.toBeNull();
-    expect(scoreSans.valeur).not.toBeNull();
+    expect(scoreSans.valeur).toBeNull();
+    expect(scoreSans.etat).toBe('indisponible');
+    expect(scoreSans.confiance).toBe('insuffisante');
     expect(scoreSans.composantes.tolerance).toBeNull();
-    expect(scoreZero.composantes.tolerance).toBe(0.7);
-    expect(scoreSans.composantes.tolerance).not.toBe(scoreZero.composantes.tolerance);
+    expect(scoreZero.valeur).toBeNull();
+    expect(scoreZero.composantes.tolerance).toBeNull();
+    expect(scoreSans.composantes.tolerance).toBe(scoreZero.composantes.tolerance);
   });
 
   it('laisse la progression indisponible sans volume sur les 14 jours d’avant', () => {
     const seances = ['2026-12-20', '2026-12-22', '2026-12-24'].map((date) => seance(date, 8000));
     const score = scorePerformance(seances, JOUR);
-    expect(score.valeur).not.toBeNull();
+    expect(score.valeur).toBeNull();
+    expect(score.etat).toBe('indisponible');
+    expect(score.confiance).toBe('insuffisante');
     expect(score.composantes.progression).toBeNull();
   });
 });
@@ -190,7 +195,7 @@ describe('adaptation et coach', () => {
       tests: [],
       seancesManquees: 0,
     });
-    expect(instantane.adaptation.code).toBe('aucune');
+    expect(instantane.adaptation.code).toBe('indisponible');
     expect(instantane.prediction.estimeS).toBeNull();
     expect(instantane.prediction.distanceCibleM).toBeNull();
     expect(instantane.signaux.some((signal) => signal.code === 'charge-hausse')).toBe(false);

@@ -27,25 +27,56 @@ export interface AlerteFatigue {
   valeurs: { seances?: number; rpe?: number; recente?: number; precedente?: number };
 }
 
-/** Charge de séance, en points. Null sans RPE. */
+/** Charge de séance, en points. Null sans RPE ou durée valide. */
 export function chargeSeance(rpe: number | null, dureeS: number): number | null {
-  if (rpe === null || rpe < RPE_MIN || rpe > RPE_MAX || dureeS <= 0) return null;
+  if (
+    rpe === null ||
+    !Number.isFinite(rpe) ||
+    rpe < RPE_MIN ||
+    rpe > RPE_MAX ||
+    !Number.isFinite(dureeS) ||
+    dureeS <= 0
+  ) {
+    return null;
+  }
   return Math.round((rpe * dureeS) / 60);
+}
+
+export interface ChargeCumulee {
+  /** Somme des séances mesurables ; null si aucune, y compris un journal vide. */
+  valeur: number | null;
+  etat: 'complete' | 'partielle' | 'indisponible' | 'vide';
+  connues: number;
+  inconnues: number;
+}
+
+/** Distingue charge complète, partielle, indisponible et vide. Une durée absente n’est jamais un RPE seul. */
+export function chargeCumulee(seances: readonly { rpe: number | null; dureeS?: number }[]): ChargeCumulee {
+  let somme = 0;
+  let connues = 0;
+  for (const seance of seances) {
+    const charge = seance.dureeS === undefined ? null : chargeSeance(seance.rpe, seance.dureeS);
+    if (charge === null) continue;
+    somme += charge;
+    connues += 1;
+  }
+  const inconnues = seances.length - connues;
+  return {
+    valeur: connues === 0 ? null : somme,
+    etat: seances.length === 0 ? 'vide' : inconnues === 0 ? 'complete' : connues === 0 ? 'indisponible' : 'partielle',
+    connues,
+    inconnues,
+  };
+}
+
+/** Une mesure partielle n’entre jamais dans une comparaison entre périodes. */
+export function chargeComparable(seances: readonly { rpe: number | null; dureeS?: number }[]): number | null {
+  const charge = chargeCumulee(seances);
+  return charge.etat === 'complete' ? charge.valeur : null;
 }
 
 function dansFenetre(date: string, debutExclus: string, finIncluse: string): boolean {
   return date > debutExclus && date <= finIncluse;
-}
-
-function somme(seances: SeanceCharge[]): number | null {
-  if (seances.length === 0) return 0;
-  let total = 0;
-  for (const seance of seances) {
-    const charge = chargeSeance(seance.rpe, seance.dureeS);
-    if (charge === null) return null;
-    total += charge;
-  }
-  return total;
 }
 
 /**
@@ -67,13 +98,13 @@ export function alertesFatigue(seances: readonly SeanceCharge[], aujourdhui: str
       valeurs: { seances: elevees, rpe: RPE_ELEVE },
     });
   }
-  const chargeRecente = somme(recentes);
-  const chargePrecedente = somme(precedentes);
+  const chargeRecente = chargeComparable(recentes);
+  const chargePrecedente = chargeComparable(precedentes);
   const seancesNoteesAvant = precedentes.filter((s) => s.rpe !== null).length;
   if (
+    seancesNoteesAvant >= 2 &&
     chargeRecente !== null &&
     chargePrecedente !== null &&
-    seancesNoteesAvant >= 2 &&
     chargePrecedente > 0 &&
     chargeRecente > chargePrecedente * HAUSSE_CHARGE
   ) {

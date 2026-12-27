@@ -56,7 +56,14 @@ export function predireCourse(
     hypotheses,
     nature: 'estimation',
   };
-  if (!effort || effort.distanceM <= 0 || effort.dureeS <= 0 || distanceCibleM === null || distanceCibleM <= 0) {
+  if (
+    !effort ||
+    effort.distanceM <= 0 ||
+    effort.dureeS <= 0 ||
+    distanceCibleM === null ||
+    !Number.isFinite(distanceCibleM) ||
+    distanceCibleM <= 0
+  ) {
     return vide;
   }
   const estimeS = Math.round(predireRiegel(effort.dureeS, effort.distanceM / 1000, distanceCibleM / 1000));

@@ -104,6 +104,9 @@ function verifier() {
   if (!workflow.includes('preprod:retour')) {
     erreurs.push('Le workflow de préproduction doit rappeler le retour arrière, sans déploiement.');
   }
+  if (!workflow.includes('verifier-schema-migrations.mjs')) {
+    erreurs.push('Le workflow de préproduction doit contrôler l’ensemble des migrations, pas seulement MAX(version).');
+  }
   const image = readFileSync(join(racine, 'infra/preproduction/Dockerfile'), 'utf8');
   if (!image.includes('postgresql-client-16')) {
     erreurs.push('L’image de préproduction doit installer postgresql-client-16 pour les sauvegardes.');

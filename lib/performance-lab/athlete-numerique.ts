@@ -26,7 +26,7 @@ export function assemblerAthleteNumerique(entree: {
       Number.isFinite(seance.distanceM) &&
       seance.distanceM >= 0 &&
       (seance.sport === undefined || seance.sport === 'course') &&
-      (seance.origine === undefined || seance.origine !== 'strava'),
+      seance.origine !== 'strava',
   );
   const tests = [...entree.tests]
     .filter((test) => test.valideHumain)
