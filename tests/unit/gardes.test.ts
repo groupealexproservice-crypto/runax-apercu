@@ -103,7 +103,7 @@ describe('pages', () => {
 
 describe('adresses de l’API', () => {
   /** Ce qui protège chaque adresse. Une adresse nouvelle doit dire ici ce qui la garde. */
-  const ADRESSES: Record<string, 'publique' | 'session' | 'signature'> = {
+  const ADRESSES: Record<string, 'publique' | 'session' | 'signature' | 'session-post'> = {
     'app/api/challenges/[slug]/moi/route.ts': 'session',
     'app/api/challenges/[slug]/progression/route.ts': 'publique',
     'app/api/challenges/[slug]/route.ts': 'publique',
@@ -111,6 +111,7 @@ describe('adresses de l’API', () => {
     'app/api/clubs/[slug]/evenements/route.ts': 'publique',
     'app/api/integrations/[fournisseur]/webhook/route.ts': 'signature',
     'app/api/recaps/[periode]/route.ts': 'session',
+    'app/api/rapport-charge-volume/route.ts': 'session-post',
     'app/api/sante/route.ts': 'publique',
     'app/api/shopify/webhook/route.ts': 'signature',
     'app/api/stripe/webhook/route.ts': 'signature',
@@ -121,9 +122,17 @@ describe('adresses de l’API', () => {
     for (const [chemin, garde] of Object.entries(ADRESSES)) {
       const source = lire(chemin);
       const methodes = [...source.matchAll(/^export async function ([A-Z]+)/gm)].map(([, methode]) => methode);
-      expect(methodes, chemin).toEqual([garde === 'signature' ? 'POST' : 'GET']);
+      expect(methodes, chemin).toEqual([garde === 'signature' || garde === 'session-post' ? 'POST' : 'GET']);
       if (garde === 'session') expect(source, chemin).toMatch(/refuser\('connexion', 401\)/);
       if (garde === 'signature') expect(source, chemin).toMatch(/signature/i);
+      if (garde === 'session-post') {
+        expect(source, chemin).toMatch(/await usagerCourant\(\)/);
+        expect(source, chemin).toMatch(/erreur\('connexion', 401\)/);
+        expect(source, chemin).toMatch(/headers.get\('origin'\) !== origine/);
+        expect(source, chemin).toMatch(/headers.get\('sec-fetch-site'\) !== 'same-origin'/);
+        expect(source, chemin).toMatch(/'Cache-Control': 'private, no-store'/);
+        expect(source, chemin).toMatch(/if \(!rapportsEssaiActifs\(\)\) return erreur\('indisponible', 404\)/);
+      }
     }
   });
 });

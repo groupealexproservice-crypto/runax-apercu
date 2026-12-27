@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Lien } from '@/components/i18n/Langue';
+import { RapportChargeVolumePrive } from '@/components/recap/RapportChargeVolumePrive';
 import { titreDePeriode } from '@/components/recap/libelles';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterKm } from '@/lib/domain/formats';
@@ -9,6 +10,7 @@ import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesRecap } from '@/lib/i18n/textes/recap';
+import { compteRapportEssai } from '@/lib/serveur/rapport-charge-volume-prive';
 import { lirePeriodes } from '@/lib/serveur/recap';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -38,6 +40,7 @@ export default async function Page() {
       />
       <section className="sec">
         <div className="wrap pile">
+          {compteRapportEssai(usager.courriel) ? <RapportChargeVolumePrive langue={langue} /> : null}
           {annees.length === 0 ? (
             <>
               <p>{t.vide}</p>
