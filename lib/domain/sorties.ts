@@ -284,7 +284,9 @@ export interface Indicateurs {
 /** Allure moyenne et vitesse. Une distance ou une durée nulles donnent « — ». */
 export function indicateurs(distanceM: number, dureeS: number): Indicateurs {
   if (distanceM <= 0 || dureeS <= 0) return { allureSKm: null, allure: '—', vitesseKmh: null };
-  const allureSKm = dureeS / (distanceM / 1000);
+  // Multiplier avant de diviser évite de perdre une demi-seconde exacte en convertissant les mètres en km.
+  const numerateur = dureeS * 1000;
+  const allureSKm = Number.isFinite(numerateur) ? numerateur / distanceM : dureeS / (distanceM / 1000);
   return { allureSKm, allure: formaterAllure(allureSKm), vitesseKmh: vitesseKmh(allureSKm) };
 }
 
