@@ -16,7 +16,7 @@ import {
 import type { Locale } from '@/lib/i18n/locales';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import { versJournal } from './journal';
+import { versJournalPourIa } from './journal';
 import { autoriser } from './limitation';
 import type { CoachEchangeStocke } from './modele-decrit';
 
@@ -42,7 +42,7 @@ async function lireIntelligenceEtContratDans(
 ): Promise<IntelligenceEtContrat> {
   const usager = await d.usagers.parId(usagerId);
   if (!usager) throw new ErreurMetier(REFUS);
-  const sorties = versJournal(await d.sorties.deAuteur(usagerId));
+  const sorties = versJournalPourIa(await d.sorties.deAuteur(usagerId));
   const accords = await d.consentements.de(usagerId);
   const accord = accordEnCours(accords, 'recuperation') !== null;
   const bilans = accord

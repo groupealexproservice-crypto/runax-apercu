@@ -18,7 +18,7 @@ import { passagesObjectif } from '@/lib/performance-lab/race';
 import { dateDuJour, estDateIso } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import { versJournal } from './journal';
+import { versJournal, versJournalPourIa } from './journal';
 import type {
   LabAvisStocke,
   LabCourseStockee,
@@ -66,7 +66,7 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
   return stockageDe(options).lire(async (d) => {
     const usager = await d.usagers.parId(usagerId);
     if (!usager) throw new ErreurMetier(REFUS);
-    const sorties = versJournal(await d.sorties.deAuteur(usagerId));
+    const sorties = versJournalPourIa(await d.sorties.deAuteur(usagerId));
     const autorisees = sorties.filter((s) => usageIaAutorise(s.origine) && s.date <= aujourdhui);
     const retenues = autorisees.filter((s) => s.doublonDe === null && s.sport === 'course');
     const course = await d.labCourses.trouver({ usagerId });
