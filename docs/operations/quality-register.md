@@ -239,3 +239,8 @@ Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm 
 ## Règle
 
 Aucune mise en production avec une ligne bloquante encore ouverte. L’intégration d’une pull request exige les contrôles obligatoires de `integration-rules.md`. Un contrôle en cours n’autorise pas l’intégration.
+
+
+## Contrôles autonomes — complément 27 décembre 2026, 01 h 39 HNE
+
+Les diagnostics PR56, 59, 62, 63, 64 et 65 ont chacun passé leurs quatre contrôles CI, têtes exactes et merge-ref à diff nul. [Registre de preuves par SHA](https://github.com/groupealexproservice-crypto/runax-apercu/blob/4a7c997ae623005ce6f0347ff4f280d3dca516ee/docs/operations/validation-candidat-phase2-codex.md), dernière section. Six défauts de concurrence prouvés par PR61 (écriture après révocation) corrigés en PR65 : 14/14 ciblés PostgreSQL, 615/39 au total. PR61 demeure historique rouge ; PR58/60/57 diagnostics navigateur historiques conservés, correctifs sélecteurs PR62/63 test-only. Rapports : SQL 11 colonnes, lecture physique JSON non minimisée. UX tablette : scénarios essentiels uniquement, pas audit complet. Tous les prototypes sont fermés hors essai. Ne pas additionner comme tests d'un même SHA ni assimiler les verts à une preuve de raccord ou de production. Production NO-GO, candidat 937bbe30 et PR45 préservés.
