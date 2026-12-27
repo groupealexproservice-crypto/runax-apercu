@@ -13,6 +13,14 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-27 — Mission 3 — validation combinée PR nº 39 + PR nº 43
+
+- SHA lus : base `e2ec3f66`, PR nº 39 `78b9c605ad5209fd55d7043effd7a22beb786c26`, PR nº 43 `95bd51dde20f022791ca46d07471b9de44178ad1`.
+- Branche temporaire locale `cursor/validation-combinee-pr39-pr43`, sans pull request et sans poussée.
+- Jeu identique : score 78, Foster 150 pour 30 min × RPE 5, athlète 5 séances / 55 000 m, hub 7 séances, Strava exclu, origines légitimes conservées.
+- Contrôles combinés : 2122 tests, 551 tests PostgreSQL, `schema_migrations=0028`.
+- Aucun moteur déclaré scientifiquement validé. Aucune fusion.
+
 ### 2026-12-27 — Mission 3 — audit des huit moteurs
 
 - Branche : `cursor/phase2-audit-8-moteurs-841a`, départ `feature/challenges-and-recap` à `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af`.
