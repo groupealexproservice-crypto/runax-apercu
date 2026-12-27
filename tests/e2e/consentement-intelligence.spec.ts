@@ -70,12 +70,12 @@ test('intelligence : accord de récupération, retrait, rejeu serveur et isolati
     await expect(page.getByRole('status').filter({ hasText: 'Bilan du jour enregistré.' })).toBeVisible();
 
     await page.goto(INTELLIGENCE);
-    await expect(carte(page, 'Indice de récupération')).toContainText(/Indice estimé : \d+\/100/);
+    await expect(carte(page, 'Indice de récupération')).toContainText(/Indice estimé[ \u00a0]: \d+\/100/);
     await expect(carte(page, 'Signaux prudents')).toContainText(SIGNAL_FATIGUE);
     await page.getByLabel('Votre question').fill(QUESTION);
     await page.getByRole('button', { name: 'Demander', exact: true }).click();
     await expect(carte(page, 'Mémoire du coach')).toContainText(QUESTION);
-    await expect(carte(page, 'Mémoire du coach')).toContainText(/Indice de récupération estimé : \d+\/100/);
+    await expect(carte(page, 'Mémoire du coach')).toContainText(/Indice de récupération estimé[ \u00a0]: \d+\/100/);
     const donneesA = await exportDuCompte(page);
     expect(donneesA.compte.pseudo).toBe(a.pseudo);
     expect(donneesA.bilansRecuperation).toEqual([
