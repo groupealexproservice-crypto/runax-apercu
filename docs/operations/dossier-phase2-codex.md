@@ -27,11 +27,11 @@ La CI Docker de 9681441 prouve la présence exacte des migrations 0001-0028 avan
 | --- | --- | --- | --- | --- |
 | Consentement, garde serveur, dérivées, cache, séances manquées | 9681441 | [1242ef84](https://github.com/groupealexproservice-crypto/runax-apercu/commit/1242ef84d58eecf67a06a8c8946e58a1398fd41b) | 36 ciblés; 2146 unités; typecheck/lint/verif | Browser/Postgres réel, test concurrent retrait et accès |
 | Couverture de charge, null/repos et monotonie/ACWR | 9681441 | [3178671](https://github.com/groupealexproservice-crypto/runax-apercu/commit/3178671da061322e36a2ae85884ba49933f0f913) | 200 ciblés; 2142 unités; typecheck/lint ciblé/format | Tests communs sur candidat |
-| Dédoublonnage Strava avant calcul IA | 1242ef84 | En cours | Rouge reproduit 6 échecs sur base consentement; vert 11/11 ciblé rapporté | Commit, full suite, PG |
-| Fraîcheur bilan | 3178671 | En cours | Rouge 3/1 puis 4/4 rapporté | Commit, full suite et parité contrat |
+| Dédoublonnage Strava avant calcul IA | 1242ef84 | [68d275d](https://github.com/groupealexproservice-crypto/runax-apercu/commit/68d275d15adf9a7a4f45c03913a0c2b9cc64fed3) | 6 rouges, 11/11 ciblés, 2157 unitaires, typecheck/lint/format | PG réel / candidat |
+| Fraîcheur bilan | 3178671 | [49c57dc](https://github.com/groupealexproservice-crypto/runax-apercu/commit/49c57dc79f296e8cccf4a5f817761da1fe3fe6cf) | 3 rouges, 142 ciblés, 2147 unitaires, typecheck/lint | Second assembleur et candidat |
 | Consentement E2E réel | 1242ef84 | En cours | Préparation test navigateur direct, absence/refus/autorisation/retrait/isolement | Exécution réelle et preuve |
 
-Tests locaux exécutés sur clones isolés, aucune prétention de CI pour les commits marqués `[skip ci]`. Pas d'activation commerciale, fusion, dépense ni suppression de branche.
+Les deux branches 68d275d et 49c57dc contiennent respectivement 1242ef84 et 3178671 dans leur historique. Ne pas les porter deux fois. Tests locaux exécutés sur clones isolés, aucune prétention de CI pour les commits marqués `[skip ci]`. Pas d'activation commerciale, fusion, dépense ni suppression de branche.
 
 ## 4. Direction scientifique et critères
 
