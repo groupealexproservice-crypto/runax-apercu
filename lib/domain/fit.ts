@@ -127,12 +127,21 @@ function lireValeur(vue: DataView, offset: number, base: number, grand: boolean)
 }
 
 /** Lit les champs d'un message de données. Les tableaux sont réduits à leur premier élément. */
-function lireChamps(vue: DataView, offset: number, def: Definition): { valeurs: Map<number, Valeur>; fin: number } {
+function lireChamps(
+  vue: DataView,
+  offset: number,
+  def: Definition,
+  limite: number,
+): { valeurs: Map<number, Valeur>; fin: number } {
+  // L'en-tête annonce une zone de données ; le CRC ou d'autres octets après
+  // cette zone ne sont jamais les octets manquants d'un message.
+  const taille = def.champs.reduce((somme, champ) => somme + champ.taille, def.tailleDev);
+  if (offset + taille > limite) throw new RangeError('Message FIT tronqué.');
   const valeurs = new Map<number, Valeur>();
   let pos = offset;
   for (const champ of def.champs) {
     const elem = TAILLE_TYPE[champ.base & 0x1f] ?? 0;
-    const lisible = elem > 0 && champ.taille >= elem && pos + elem <= vue.byteLength;
+    const lisible = elem > 0 && champ.taille >= elem && pos + elem <= limite;
     valeurs.set(champ.num, lisible ? lireValeur(vue, pos, champ.base, def.grand) : undefined);
     pos += champ.taille;
   }
@@ -146,7 +155,8 @@ export function parserFit(octets: Uint8Array): ResultatFit {
   const signature = String.fromCharCode(octets[8] ?? 0, octets[9] ?? 0, octets[10] ?? 0, octets[11] ?? 0);
   if (tailleEnTete < 12 || signature !== '.FIT') throw new RangeError("Ce fichier n'est pas un fichier FIT.");
   const tailleDonnees = vue.getUint32(4, true);
-  const fin = Math.min(octets.length, tailleEnTete + tailleDonnees);
+  const fin = tailleEnTete + tailleDonnees;
+  if (tailleEnTete > octets.length || fin > octets.length) throw new RangeError('Fichier FIT tronqué.');
 
   const definitions = new Map<number, Definition>();
   const points: PointTrace[] = [];
@@ -200,7 +210,7 @@ export function parserFit(octets: Uint8Array): ResultatFit {
       // En-tête compressé : type local sur les bits 5-6, décalage d'horodatage sur les bits 0-4.
       const def = definitions.get((entete >> 5) & 0x03);
       if (!def) break;
-      const { valeurs, fin: suite } = lireChamps(vue, pos, def);
+      const { valeurs, fin: suite } = lireChamps(vue, pos, def, fin);
       const decalage = entete & 0x1f;
       if (dernierTs !== undefined) {
         const bas = dernierTs & 0x1f;
@@ -214,19 +224,23 @@ export function parserFit(octets: Uint8Array): ResultatFit {
     const local = entete & 0x0f;
     if (entete & 0x40) {
       // Définition : réservé, architecture (1 = gros-boutiste), numéro global, champs, puis champs de développeur.
+      if (pos + 5 > fin) throw new RangeError('Définition FIT tronquée.');
       const grand = octets[pos + 1] === 1;
       const globale = grand ? vue.getUint16(pos + 2, false) : vue.getUint16(pos + 2, true);
       const nombreChamps = octets[pos + 4] ?? 0;
       const champs: ChampDef[] = [];
       let p = pos + 5;
+      if (p + nombreChamps * 3 > fin) throw new RangeError('Définition FIT tronquée.');
       for (let i = 0; i < nombreChamps; i++) {
         champs.push({ num: octets[p] ?? 0, taille: octets[p + 1] ?? 0, base: octets[p + 2] ?? 0 });
         p += 3;
       }
       let tailleDev = 0;
       if (entete & 0x20) {
+        if (p >= fin) throw new RangeError('Définition développeur FIT tronquée.');
         const nombreDev = octets[p] ?? 0;
         p++;
+        if (p + nombreDev * 3 > fin) throw new RangeError('Définition développeur FIT tronquée.');
         for (let i = 0; i < nombreDev; i++) {
           tailleDev += octets[p + 1] ?? 0;
           p += 3;
@@ -237,7 +251,7 @@ export function parserFit(octets: Uint8Array): ResultatFit {
     } else {
       const def = definitions.get(local);
       if (!def) break;
-      const { valeurs, fin: suite } = lireChamps(vue, pos, def);
+      const { valeurs, fin: suite } = lireChamps(vue, pos, def, fin);
       traiter(def, valeurs);
       pos = suite;
     }

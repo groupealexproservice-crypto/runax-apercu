@@ -60,6 +60,37 @@ test('le calculateur d’allure donne une allure et des estimations', async ({ p
   await page.getByLabel('Temps réalisé').fill('25:00');
   await expect(page.locator('.outil__resultat').first()).toHaveText('5:00 /km');
   await expect(page.getByRole('table')).toContainText('Marathon');
+  const temps = page.getByLabel('Temps réalisé');
+  for (const invalide of ['9'.repeat(309), '9'.repeat(307), '72:00:01', '0']) {
+    await temps.fill(invalide);
+    await expect(page.locator('main [role="alert"]')).toContainText('1 seconde à 72 heures');
+    await expect(temps).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('.outil__resultat')).toHaveCount(0);
+    await expect(page.getByRole('table')).toHaveCount(0);
+  }
+  await temps.fill('25:00');
+  await expect(page.locator('main [role="alert"]')).toHaveCount(0);
+  await expect(page.locator('.outil__resultat').first()).toHaveText('5:00 /km');
+  await expect(page.getByRole('table')).toContainText('Marathon');
+  const distance = page.getByLabel('Distance réalisée');
+  await expect(distance.locator('option')).toHaveCount(8);
+  await distance.selectOption('10km');
+  await expect(page.locator('.outil__resultat').first()).toHaveText('2:30 /km');
+  // Une valeur hors de la liste, injectée dans le contrôle, ne doit pas sélectionner silencieusement le 5 km.
+  await distance.evaluate((element) => {
+    const option = document.createElement('option');
+    option.value = 'Infinity';
+    option.textContent = 'Distance corrompue';
+    element.append(option);
+  });
+  await distance.selectOption('Infinity');
+  await expect(page.locator('main [role="alert"]')).toHaveText('Choisissez une distance dans la liste.');
+  await expect(distance).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('.outil__resultat')).toHaveCount(0);
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await distance.selectOption('5km');
+  await expect(page.locator('main [role="alert"]')).toHaveCount(0);
+  await expect(page.locator('.outil__resultat').first()).toHaveText('5:00 /km');
 });
 
 test('le générateur de plan affiche la mention « Exemple » et le plan', async ({ page }) => {

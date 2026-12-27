@@ -7,9 +7,13 @@ import type { Locale } from '@/lib/i18n/locales';
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
+/** Bornes de saisie du calculateur public, alignées sur la durée positive à la seconde et le maximum du journal. */
+export const DUREE_MIN_CALCUL_S = 1;
+export const DUREE_MAX_CALCUL_S = 72 * 3600;
+
 /**
  * Lit un temps saisi par l'utilisateur : « 45:12 », « 1:23:45 », « 45 » (secondes), virgule ou point.
- * Retourne null si la saisie est invalide (minutes ou secondes à 60 et plus, texte, valeur négative).
+ * Retourne null pour une saisie invalide ou une durée hors bornes (1 seconde à 72 heures), y compris non finie.
  */
 export function parseTemps(saisie: string): number | null {
   const texte = saisie.trim().replace(',', '.');
@@ -21,7 +25,8 @@ export function parseTemps(saisie: string): number | null {
   const dernier = nombres[nombres.length - 1] ?? 0;
   if (parties.length >= 2 && dernier >= 60) return null;
   if (parties.length === 3 && (nombres[1] ?? 0) >= 60) return null;
-  return nombres.reduce((total, n) => total * 60 + n, 0);
+  const total = nombres.reduce((somme, n) => somme * 60 + n, 0);
+  return Number.isFinite(total) && total >= DUREE_MIN_CALCUL_S && total <= DUREE_MAX_CALCUL_S ? total : null;
 }
 
 /** « 1:23:45 » ou « 45:12 ». Les secondes sont arrondies à l'unité la plus proche. */

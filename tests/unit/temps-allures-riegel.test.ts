@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   allureDepuisTemps,
+  DUREE_MAX_CALCUL_S,
+  DUREE_MIN_CALCUL_S,
   formaterAllure,
   formaterTemps,
   parseTemps,
@@ -8,7 +10,8 @@ import {
   tempsDepuisAllure,
   vitesseKmh,
 } from '@/lib/domain/temps';
-import { predireRiegel } from '@/lib/domain/riegel';
+import { DISTANCES_CALCUL, predireRiegel } from '@/lib/domain/riegel';
+import { DUREE_MAX_S } from '@/lib/domain/sorties';
 
 describe('temps et allures', () => {
   it('lit les temps usuels et refuse les saisies invalides', () => {
@@ -20,6 +23,19 @@ describe('temps et allures', () => {
     expect(parseTemps('12:xx')).toBeNull();
     expect(parseTemps('')).toBeNull();
     expect(parseTemps('1:2:3:4')).toBeNull();
+  });
+
+  it('refuse les saisies qui débordent vers une durée non finie', () => {
+    expect(parseTemps('9'.repeat(309))).toBeNull();
+    expect(parseTemps(`${'9'.repeat(309)}:00:00`)).toBeNull();
+    expect(parseTemps('9'.repeat(307))).toBeNull();
+    expect(parseTemps('0')).toBeNull();
+    expect(parseTemps('0,9')).toBeNull();
+    expect(parseTemps('1')).toBe(1);
+    expect(parseTemps('72:00:00')).toBe(259200);
+    expect(parseTemps('72:00:01')).toBeNull();
+    expect(parseTemps('259200')).toBe(259200);
+    expect(parseTemps('259201')).toBeNull();
   });
 
   it('affiche les temps arrondis à la seconde', () => {
@@ -52,6 +68,20 @@ describe('temps et allures', () => {
 });
 
 describe('prédiction de Riegel (estimation)', () => {
+  it('garde les bornes numériques du calculateur et toutes les distances de son catalogue représentables', () => {
+    expect(DUREE_MAX_CALCUL_S).toBe(DUREE_MAX_S);
+    for (const duree of [DUREE_MIN_CALCUL_S, DUREE_MAX_CALCUL_S]) {
+      for (const source of DISTANCES_CALCUL) {
+        for (const cible of DISTANCES_CALCUL) {
+          const temps = predireRiegel(duree, source.km, cible.km);
+          expect(temps).toBeGreaterThan(0);
+          expect(Number.isSafeInteger(Math.round(temps))).toBe(true);
+          expect(Number.isFinite(temps / cible.km)).toBe(true);
+        }
+      }
+    }
+  });
+
   it('reste identique sur la même distance', () => {
     expect(predireRiegel(2400, 10, 10)).toBe(2400);
   });
@@ -66,6 +96,14 @@ describe('prédiction de Riegel (estimation)', () => {
     const t = predireRiegel(2400, 10, 42.195);
     expect(t).toBeGreaterThan(11030);
     expect(t).toBeLessThan(11055);
+  });
+
+  it('refuse les entrées non finies dans les trois paramètres', () => {
+    for (const invalide of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(() => predireRiegel(invalide, 10, 5)).toThrow(RangeError);
+      expect(() => predireRiegel(2400, invalide, 5)).toThrow(RangeError);
+      expect(() => predireRiegel(2400, 10, invalide)).toThrow(RangeError);
+    }
   });
 
   it('refuse les valeurs non positives', () => {
