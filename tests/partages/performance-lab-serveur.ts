@@ -21,6 +21,9 @@ import {
   selectionPourCoach,
   supprimerMesureLab,
   corrigerMesureLab,
+  coursePourCoach,
+  testsPourCoach,
+  validerTestLab,
 } from '@/lib/serveur/performance-lab';
 import { exporterDonnees, supprimerCompte } from '@/lib/serveur/comptes';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
@@ -196,6 +199,44 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
         le('2026-12-21'),
       ),
     ).rejects.toBeInstanceOf(ErreurMetier);
+  });
+
+  it('le coach d’un suivi actif valide un test ; un autre compte et l’athlète sont refusés', async () => {
+    const test = await enregistrerTestLab(
+      'ana',
+      {
+        protocole: '10km',
+        contexte: 'Piste fictive',
+        date: '2026-12-14',
+        distanceM: 10_000,
+        dureeS: 2520,
+        valideHumain: false,
+      },
+      le('2026-12-14'),
+    );
+    expect(test.valideHumain).toBe(false);
+    expect(await testsPourCoach('coach', 'ana', le('2026-12-15'))).toEqual([
+      expect.objectContaining({ id: test.id, valideHumain: false }),
+    ]);
+    await expect(validerTestLab('ana', 'ana', test.id, le('2026-12-15'))).rejects.toBeInstanceOf(ErreurMetier);
+    await expect(validerTestLab('tiers', 'ana', test.id, le('2026-12-15'))).rejects.toBeInstanceOf(ErreurMetier);
+    const valide = await validerTestLab('coach', 'ana', test.id, le('2026-12-15'));
+    expect(valide.valideHumain).toBe(true);
+    expect(await validerTestLab('coach', 'ana', test.id, le('2026-12-16'))).toMatchObject({ valideHumain: true });
+    expect((await testsPourCoach('coach', 'ana', le('2026-12-16')))[0]?.valideHumain).toBe(true);
+  });
+
+  it('le coach d’un suivi actif lit la course visée ; un autre compte ne la voit pas', async () => {
+    await enregistrerCourseLab(
+      'ana',
+      { date: '2026-12-28', distanceM: 10_000, objectifS: 3000, resultatS: null },
+      le('2026-12-20'),
+    );
+    const course = await coursePourCoach('coach', 'ana', le('2026-12-21'));
+    expect(course).toMatchObject({ usagerId: 'ana', distanceM: 10_000, objectifS: 3000 });
+    expect(course?.passages).toMatchObject({ nature: 'estimation' });
+    expect(await coursePourCoach('tiers', 'ana', le('2026-12-21'))).toBeNull();
+    expect(await coursePourCoach('ana', 'ana', le('2026-12-21'))).toBeNull();
   });
 
   it('partage seulement la sélection, et suit correction, export et suppression du compte', async () => {

@@ -26,8 +26,11 @@ import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
+import { AtelierLab } from '@/components/performance/AtelierLab';
 import { lireLab, lireMoteursLab } from '@/lib/performance-lab/lecture';
+import { coachingDeAthlete } from '@/lib/serveur/coaching';
 import { journalDe } from '@/lib/serveur/journal';
+import { atelierLabDe } from '@/lib/serveur/performance-lab';
 import { profilCoureurDe } from '@/lib/serveur/suivi';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -57,6 +60,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const sorties = await journalDe(usager.id);
   const lab = await lireLab();
   const moteurs = await lireMoteursLab();
+  const atelier = await atelierLabDe(usager.id);
+  const { actifs } = await coachingDeAthlete(usager.id);
   const profil = await profilCoureurDe(usager.id);
   const aujourdhui = dateDuJour(new Date());
   const semaines = semainesDe(sorties, aujourdhui);
@@ -398,6 +403,22 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
               <li key={methode.id}>{t.labMethode[methode.id as keyof typeof t.labMethode]}</li>
             ))}
           </ul>
+          <AtelierLab
+            aujourdhui={aujourdhui}
+            prevus={atelier.prevus}
+            course={atelier.course}
+            tests={atelier.tests}
+            selection={atelier.selection}
+            sorties={comptees
+              .filter((sortie) => sortie.origine !== 'strava')
+              .map((sortie) => ({
+                id: sortie.id,
+                date: sortie.date,
+                titre: sortie.titre,
+                distanceM: sortie.distanceM,
+              }))}
+            suiviActif={actifs.length > 0}
+          />
         </div>
       </section>
     </>

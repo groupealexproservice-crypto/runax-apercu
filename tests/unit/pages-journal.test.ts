@@ -36,6 +36,18 @@ vi.mock('@/lib/serveur/journal', () => ({
   },
 }));
 vi.mock('@/lib/serveur/suivi', () => ({ profilCoureurDe: async () => ({ volumeHebdoMin: 120 }) }));
+vi.mock('@/lib/serveur/performance-lab', () => ({
+  atelierLabDe: async () => ({ prevus: [], course: null, tests: [], selection: [] }),
+}));
+vi.mock('@/lib/serveur/coaching', () => ({
+  coachingDeAthlete: async () => ({ propositions: [], actifs: [] }),
+}));
+vi.mock('@/lib/actions/performance-lab', () => ({
+  enregistrerPrevuAthlete: async () => ({}),
+  enregistrerCourseAthlete: async () => ({}),
+  enregistrerTestAthlete: async () => ({}),
+  enregistrerSelectionAthlete: async () => ({}),
+}));
 vi.mock('@/lib/performance-lab/lecture', () => ({
   lireLab: async () => ({
     version: 1,
@@ -260,6 +272,7 @@ describe('totaux', () => {
     expect(lus).toContain('Autre · 1 séance · 0 km');
     expect(lus.join(' ')).toContain('Les kilomètres, les allures et les records viennent de vos courses à pied.');
     expect(lus).toContain('Laboratoire de performance');
+    expect(lus).toContain('Saisir le laboratoire');
     expect(lus.join(' ')).toContain('Aucun signal ne remplace un avis médical.');
     const anglais = await rendre('en', ouvrirPerformance());
     verifierAnglais(anglais);
