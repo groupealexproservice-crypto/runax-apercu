@@ -15,3 +15,9 @@ Les vrais écarts (890/4400 et 892/4400), limites, doublons, autres sports, reco
 Le formatage d'allure de la sortie ancienne reste celui de la base figée (3:22 /km) : ALLURE-ARRONDI-01 est une correction indépendante en PR68, non incorporée ici. Aucun changement des données enregistrées, GPX, charge, volume, moteurs, formule de calcul d'allure, autres classements ou candidat.
 
 Validation réelle PostgreSQL et navigateur via CI standard gratuite sur PR brouillon et base diagnostique isolée. Pas de conclusion de réussite avant résultats exacts de cette CI.
+
+## Reprise du test navigateur (PR69 historique conservée)
+
+CI du commit `c1dd0b419340b8acac6010badbfa19b86dbdc740`, workflow 52103579047 : JSON job 161109945511, PG job 161109945980, chacun 2 échecs du nouveau scénario (desktop/mobile et retry), 406/422 autres parcours réussis. Qualité verte. Les huit contextes d'erreur (artefacts 17973774138 et 17975145113) montrent tous la liste « Allure la plus rapide, à partir de 1 km : 3:23 /km, Deux km récent » ainsi que les records de distance et durée de la sortie ancienne. Les deux badges ont passé avant l'erreur ligne 33. Les snapshots DOM des deux stockages montrent les espaces insécables exacts dans « 1\u00a0km\u00a0: 3:23\u00a0/km », expliquant le regex erroné. Ce n'est pas une anomalie du classement ni du rendu.
+
+Correction limitée au scénario : sélectionner l'unique élément de liste de l'allure, vérifier son texte entier (normalisation des espaces Playwright), puis sa visibilité. Aucun relâchement du titre, du chrono ou des badges. Aucun code produit changé. Nouvelle branche et base diagnostique au parent exact, PR69 inchangée. Les résultats de la nouvelle CI devront être constatés au SHA exact.
