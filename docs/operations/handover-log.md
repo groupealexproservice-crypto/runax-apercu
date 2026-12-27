@@ -13,12 +13,20 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-27 — Mission 3 — validation combinée sur `c8cf19c5`
+
+- SHA : base `e2ec3f66`, PR nº 39 `c8cf19c517ae05f21623db3653404b59e2b07fba` (contient `7a3d4272`), PR nº 43 `8890ddc38ab69e14247bb7d35455a861d313a189`.
+- Branche temporaire `cursor/validation-combinee-pr39-pr43`, sans pull request.
+- Jeu identique : score 78, Foster 150, récupération page 45 / contrat 67, athlète 5 séances / 55 000 m, hub 7, prédiction 2917 s.
+- Contrôles combinés : 2138 tests, 556 tests PostgreSQL, `schema_migrations=0028`.
+- Aucun moteur déclaré scientifiquement validé. Aucune fusion.
+
 ### 2026-12-27 — Mission 3 — distinction des deux lectures de récupération
 
 - 45 et 67 ne mesurent pas le même indicateur. Aucune fusion vers la valeur la plus favorable.
 - Contrat : `recuperation.ts` expose `appellation: 'Indice de fatigue déclarée'`. Page : indice composite du dernier bilan, fichiers d’interface réservés à la PR nº 39.
 - Adaptation : ni 45 ni 67 ; fatigue brute seulement ; sans accord, fatigue forcée à `null` dans l’assemblage.
-- PR nº 39 lue à `7a3d4272c05e73665ea1ff209b299435238ec041`. Aucun moteur déclaré scientifiquement validé. Aucune fusion.
+- PR nº 39 : commit `0028` `7a3d4272c05e73665ea1ff209b299435238ec041` poussé ; combinaison faite sur la tête suivante `c8cf19c517ae05f21623db3653404b59e2b07fba`. Aucun moteur déclaré scientifiquement validé. Aucune fusion.
 
 ### 2026-12-27 — Mission 3 — validation combinée PR nº 39 + PR nº 43
 

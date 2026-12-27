@@ -1,6 +1,6 @@
 # Matrice de validation technique et scientifique des huit moteurs
 
-Relevé : 27 décembre 2026. Branche d’audit : `cursor/phase2-audit-8-moteurs-841a`. Référence opérationnelle : `feature/challenges-and-recap` à `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af`. PR nº 39 lue en lecture seule : `origin/cursor/phase2-scientific-core-moteurs` à `7a3d4272c05e73665ea1ff209b299435238ec041`.
+Relevé : 27 décembre 2026. Branche d’audit : `cursor/phase2-audit-8-moteurs-841a`. Référence opérationnelle : `feature/challenges-and-recap` à `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af`. PR nº 39 lue en lecture seule : `origin/cursor/phase2-scientific-core-moteurs` à `c8cf19c517ae05f21623db3653404b59e2b07fba`, qui contient le commit migration `0028` `7a3d4272c05e73665ea1ff209b299435238ec041`.
 
 Aucun moteur n’est déclaré terminé. `termine: false` reste le contrat (`lib/intelligence/contrat.ts`, lignes 21-26). Une fonctionnalité n’est opérationnelle que si le code et un test exécuté la prouvent.
 
@@ -182,7 +182,7 @@ L’identifiant de fiche reste `recovery-index` pour le contrat des huit moteurs
 
 ### Formule de la page — indice composite du dernier bilan
 
-Référence lue : PR nº 39 à `7a3d4272`, `recovery-index.ts` version 5. Sur `e2ec3f66`, la version 1 utilise les mêmes ajustements principaux ; la version 5 refuse en plus un bilan partiel et ajoute +4 si la qualité est ≥ 4.
+Référence lue : PR nº 39 à `c8cf19c5` (contient `7a3d4272`), `recovery-index.ts` version 5. Sur `e2ec3f66`, la version 1 utilise les mêmes ajustements principaux ; la version 5 refuse en plus un bilan partiel et ajoute +4 si la qualité est ≥ 4.
 
 Variables : dernier bilan à date ≤ aujourd’hui ; historiques = bilans strictement antérieurs ; `points` part de 50.
 
@@ -238,7 +238,7 @@ Domaine de validité : lecture de fatigue déclarée seulement. Elle ignore somm
 
 | Gravité | Fichier                                      | Constat                                                                              | Correctif spécifié                                                                                      | Statut                                                               |
 | ------- | -------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Haute   | `recovery-index.ts` version 1 sur `e2ec3f66` | Un bilan partiel peut encore produire un indice.                                     | Refuser les données partielles.                                                                         | PR nº 39 à `7a3d4272` refuse déjà `donnees-recuperation-partielles`. |
+| Haute   | `recovery-index.ts` version 1 sur `e2ec3f66` | Un bilan partiel peut encore produire un indice.                                     | Refuser les données partielles.                                                                         | PR nº 39 à `c8cf19c5` refuse déjà `donnees-recuperation-partielles`. |
 | Haute   | `recovery-index.ts`                          | Base 50 même sans historique.                                                        | Envisager `valeur = null` sans référence personnelle.                                                   | Réservé PR nº 39.                                                    |
 | Moyenne | Deux formules                                | 45 et 67 ne sont pas le même indicateur.                                             | Distinguer appellations, finalités, interprétations. Ne pas fusionner vers la valeur la plus favorable. | Fait dans le contrat. Titre de page réservé aux 23 fichiers.         |
 | Moyenne | Interface                                    | La page affiche encore « Indice de récupération » pour l’indice composite seulement. | Renommer le titre de page en « Indice composite du dernier bilan » après intégration de la PR nº 39.    | Documenté. Fichiers d’interface non modifiés ici.                    |

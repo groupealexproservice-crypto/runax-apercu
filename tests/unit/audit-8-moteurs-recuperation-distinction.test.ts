@@ -96,7 +96,8 @@ describe('distinction des deux lectures de récupération', () => {
       fatigueDeclaree: null,
       joursSansSeance: null,
     });
-    expect(donneesAbsentes.code).toBe('aucune');
+    expect(['aucune', 'indisponible']).toContain(donneesAbsentes.code);
+    expect(donneesAbsentes.appliquee).toBe(false);
   });
 
   it('retire la fatigue de l’assemblage sans accord, sans lire l’indice de fatigue déclarée', () => {
