@@ -19,6 +19,8 @@ export interface BilanIndex {
 export interface IndiceRecuperation {
   version: 5;
   valeur: number | null;
+  /** Date du bilan qui entre dans cette estimation, jamais celle d’un bilan non consenti. */
+  dateBilan: string | null;
   confiance: 'insuffisante' | 'moyenne' | 'elevee';
   reference: 'personnelle' | 'aucune';
   facteurs: string[];
@@ -31,6 +33,21 @@ function fatigueValide(valeur: number | null): valeur is number {
   return valeur !== null && Number.isFinite(valeur) && valeur >= 1 && valeur <= 5;
 }
 
+/**
+ * Convention produit pour un conseil de la journée : uniquement le bilan consenti de cette date.
+ * Les anciennes mesures restent utilisables pour l’indice historique, pas pour une fatigue actuelle.
+ * Ce délai calendaire n’est pas un seuil physiologique validé.
+ */
+export function fatigueDeclareeDuJour(
+  bilans: readonly Pick<BilanIndex, 'date' | 'fatigue'>[],
+  aujourdhui: string,
+  accord: boolean,
+): number | null {
+  if (!accord || !estDateIso(aujourdhui)) return null;
+  const fatigue = bilans.find((bilan) => bilan.date === aujourdhui)?.fatigue ?? null;
+  return fatigueValide(fatigue) && Number.isInteger(fatigue) ? fatigue : null;
+}
+
 function sommeilValide(valeur: number | null): valeur is number {
   return valeur !== null && Number.isFinite(valeur) && valeur > 0 && valeur <= 24 * 60;
 }
@@ -39,10 +56,11 @@ function qualiteValide(valeur: number | null): valeur is number {
   return valeur !== null && Number.isFinite(valeur) && valeur >= 1 && valeur <= 5;
 }
 
-function vide(facteurs: string[]): IndiceRecuperation {
+function vide(facteurs: string[], dateBilan: string | null = null): IndiceRecuperation {
   return {
     version: 5,
     valeur: null,
+    dateBilan,
     confiance: 'insuffisante',
     reference: 'aucune',
     facteurs,
@@ -84,10 +102,10 @@ export function indiceRecuperation(entree: {
   const qualite = qualiteValide(dernier.qualiteSommeil) ? dernier.qualiteSommeil : null;
 
   if (fatigue === null && sommeil === null && qualite === null) {
-    return vide(['bilan-sans-mesure']);
+    return vide(['bilan-sans-mesure'], dernier.date);
   }
   if (fatigue === null || sommeil === null || qualite === null) {
-    return vide(['donnees-recuperation-partielles']);
+    return vide(['donnees-recuperation-partielles'], dernier.date);
   }
 
   if (fatigue !== null) {
@@ -136,6 +154,7 @@ export function indiceRecuperation(entree: {
   return {
     version: 5,
     valeur,
+    dateBilan: dernier.date,
     confiance: !chargesCompletes && confianceBrute === 'elevee' ? 'moyenne' : confianceBrute,
     reference: historiques.length > 0 ? 'personnelle' : 'aucune',
     facteurs,

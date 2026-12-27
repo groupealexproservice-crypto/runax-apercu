@@ -3,6 +3,7 @@ import { BoutonEffacerMemoire, FormulaireCoachIa } from '@/components/espace/For
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterKm } from '@/lib/domain/formats';
+import { formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -86,6 +87,11 @@ export default async function Page() {
                   : t.recuperationVide
                 : remplir(t.recuperationValeur, { n: recuperation.valeur, confiance: recuperation.confiance })}
             </p>
+            {recuperation.valeur === null || recuperation.dateBilan === null ? null : (
+              <p className="small">
+                {remplir(t.recuperationDateBilan, { date: formaterDateLongue(recuperation.dateBilan, langue) })}
+              </p>
+            )}
             {recuperation.facteurs.length === 0 ? null : (
               <p className="small">{remplir(t.recuperationFacteurs, { facteurs: recuperation.facteurs.join(', ') })}</p>
             )}

@@ -22,6 +22,7 @@ interface TextesIntelligence {
   recuperationVide: string;
   recuperationSansMesure: string;
   recuperationValeur: string;
+  recuperationDateBilan: string;
   recuperationFacteurs: string;
   predictionTitre: string;
   predictionVide: string;
@@ -79,6 +80,8 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     scoreComposanteAbsente: 'indisponible',
     recuperationSansMesure: 'Indice indisponible : le dernier bilan n’a ni fatigue, ni sommeil, ni qualité de sommeil.',
     recuperationValeur: 'Indice estimé : {n}/100. Confiance : {confiance}.',
+    recuperationDateBilan:
+      'Estimation fondée sur le bilan du {date} et la charge récente si disponible, pas une mesure physiologique du jour.',
     recuperationFacteurs: 'Facteurs lus : {facteurs}.',
     predictionTitre: 'Estimation de course',
     predictionVide: 'Estimation indisponible : effort autorisé, distance cible ou fourchette manquante.',
@@ -135,6 +138,8 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     scoreComposanteAbsente: 'unavailable',
     recuperationSansMesure: 'Index unavailable: the latest check-in has no fatigue, sleep, or sleep quality.',
     recuperationValeur: 'Estimated index: {n}/100. Confidence: {confiance}.',
+    recuperationDateBilan:
+      'Estimate based on the {date} check-in and recent load when available, not a physiological measurement today.',
     recuperationFacteurs: 'Factors read: {facteurs}.',
     predictionTitre: 'Race estimate',
     predictionVide: 'Estimate unavailable: authorized effort, target distance or range missing.',

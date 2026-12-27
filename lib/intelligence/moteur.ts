@@ -22,7 +22,7 @@ import { seancesAutorisees } from './filtres';
 import { lireHub, type LectureHub } from './hub';
 import { scorePerformance, type ScorePerformance } from './performance-score';
 import { choisirEffortPrediction, predireCourseIntelligence, type PredictionCourse } from './prediction-course';
-import { indiceRecuperation, type BilanIndex, type IndiceRecuperation } from './recovery-index';
+import { fatigueDeclareeDuJour, indiceRecuperation, type BilanIndex, type IndiceRecuperation } from './recovery-index';
 import { allureRalentie } from '@/lib/performance-lab/signaux';
 import { signauxPrudents, type SignalPrudent } from './risque';
 import { VERSIONS_MOTEURS } from './version';
@@ -125,9 +125,7 @@ export function assemblerIntelligence(entree: {
   const dernierJour = dates.at(-1);
   const joursSansSeance = dernierJour === undefined ? null : joursEntre(dernierJour, entree.aujourdhui);
   const bilans = entree.accordRecuperation ? bilansUtiles(entree.bilans, entree.aujourdhui) : [];
-  const fatigue = entree.accordRecuperation
-    ? ([...bilans].sort((a, b) => b.date.localeCompare(a.date))[0]?.fatigue ?? null)
-    : null;
+  const fatigue = fatigueDeclareeDuJour(bilans, entree.aujourdhui, entree.accordRecuperation);
   const charges28 = chargesQuotidiennes(mois, entree.aujourdhui, 28);
   // Les sommes enregistrées restent visibles. Le ratio exige en plus une charge pour chaque journée.
   const acwr =
