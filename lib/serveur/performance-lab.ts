@@ -425,11 +425,14 @@ export async function selectionPourCoach(
   options?: OptionsStockage,
 ): Promise<Array<{ id: string; date: string; metres: number; dureeS: number }> | null> {
   return stockageDe(options).lire(async (d) => {
-    if (!(await coachSuitAthlete(d, coachId, athleteId))) return null;
+    const suivi = await suiviActifDe(d, coachId, athleteId);
+    if (!suivi) return null;
     const ids = new Set((await d.labSelection.liste({ usagerId: athleteId })).map((s) => s.sortieId));
-    // Même règle que journalPourCoach : Strava d'abord écarté, puis dédoublonnage sur le reste.
-    const visibles = (await d.sorties.deAuteur(athleteId)).filter((s) => s.origine !== 'strava');
-    return versJournal(visibles)
+    // Même règle que journalPourCoach : Strava d'abord écarté, puis dédoublonnage sur ce que le coach peut lire. Une copie
+    // que l'athlète n'a pas partagée ne fait pas disparaître la séance choisie : son absence la trahirait.
+    const sorties = (await d.sorties.deAuteur(athleteId)).filter((s) => s.origine !== 'strava');
+    const lisibles = new Set((await lisiblesParCoach(d, suivi, 'journal', sorties)).map((s) => s.id));
+    return versJournal(sorties.filter((s) => ids.has(s.id) || lisibles.has(s.id)))
       .filter((s) => ids.has(s.id) && s.doublonDe === null)
       .map((s) => ({ id: s.id, date: s.date, metres: s.distanceM, dureeS: s.dureeS }));
   });

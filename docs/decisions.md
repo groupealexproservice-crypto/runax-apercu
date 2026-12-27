@@ -3489,6 +3489,21 @@ Ce qui en découle :
   gardé ; ni objectif, ni limite, ni conseil. Une valeur absente reste inconnue, jamais zéro. Garder un historique
   demanderait un accord particulier et une personne qualifiée.
 
+## Une sortie privée ne se devine plus par la charge (27 décembre 2026)
+
+Deux athlètes montrent les mêmes données à leur coach ; un seul a en plus une ancienne sortie qu'il ne partage pas. Le
+coach voyait pourtant une différence, par ce qui manquait :
+
+- **Alertes** : une alerte du suivi n'était rendue que si le journal complet la confirmait. Une sortie privée pouvait la
+  faire disparaître. Les alertes du coach se calculent maintenant sur les seules données de son suivi.
+- **Séances choisies pour le laboratoire** : une copie privée de la même course, venue d'une montre, faisait disparaître la
+  séance choisie. Le dédoublonnage ne compare plus que ce que le coach peut lire.
+- **Prix accepté** : au début d'un suivi, le coach attend. La hausse de charge ne lui parvient qu'après 14 jours de suivi, le
+  silence après 7, car une semaine entamée passerait pour une semaine calme. L'athlète, lui, garde ces deux signaux
+  aussitôt, sur tout son journal. Aucune formule ni aucun seuil n'a changé.
+- **Limite** : un ancien journal partagé s'affiche chez le coach, mais n'entre pas dans ses alertes.
+- **Contrôle** : `tests/partages/confidentialite-charge.ts`, sur les deux stockages.
+
 ## Coach déterministe : se taire devant un mot inconnu (27 décembre 2026)
 
 La liste de mots de santé ne sera jamais complète. Mesuré sur 26 préoccupations écrites sans ses mots (« Mon genou craque

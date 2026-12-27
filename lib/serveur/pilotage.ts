@@ -4,7 +4,7 @@
  * - Une décision de coach change le statut de l'alerte et peut écrire dans le fil. Elle ne change aucun programme.
  */
 
-import { coachSuitAthlete, duSuivi, instantDuSuivi, suiviActifDe, suiviEnCours } from './acces-coach';
+import { coachSuitAthlete, debutDuSuivi, duSuivi, instantDuSuivi, suiviActifDe, suiviEnCours } from './acces-coach';
 import { randomUUID } from 'node:crypto';
 import { doublonsParmi } from '@/lib/domain/doublons';
 import { validerMessage } from '@/lib/domain/messages-coach';
@@ -71,12 +71,22 @@ type Signal = Pick<SignalPilotage, 'code' | 'detail'>;
 /** Signal du jour, et le suivi dont il relève : null quand il vient au moins en partie de données d'avant. */
 type SignalDuJour = Signal & { affectationId: string | null };
 
+/** Jours que lit un signal qui dépend aussi de l'absence de séances ou d'une comparaison entre deux semaines. */
+const JOURS_COUVERTS: Partial<Record<Signal['code'], number>> = { 'charge-hausse': 14, silence: 7 };
+
+/** Le suivi a commencé avant le premier jour lu : une semaine entamée passerait sinon pour une semaine calme. */
+function suiviCouvre(suivi: AffectationStockee, code: Signal['code'], aujourdhui: string): boolean {
+  const jours = JOURS_COUVERTS[code];
+  return jours === undefined || dateDuJour(new Date(debutDuSuivi(suivi))) <= ajouterJoursIso(aujourdhui, -jours);
+}
+
 /**
  * Signaux du jour : ceux des séances, et ceux de santé seulement avec l'accord « recuperation » en cours. Après un
  * renouvellement, les bilans et les textes d'avant n'en ouvrent plus : l'alerte serait nouvelle, pas ce qu'elle révèle.
  *
- * Avec un coach, seuls lui reviennent les signaux que les données de son suivi suffisent à ouvrir, et que le journal
- * complet confirme : sans lui, une première semaine de suivi passerait pour une hausse. Les autres restent à la personne.
+ * Avec un coach, lui reviennent les signaux tirés des seules données de son suivi. Le journal complet n'y ajoute ni n'y
+ * retire rien : sa sortie privée se devinerait à une alerte absente. Un signal qui compare des semaines ou constate un
+ * silence attend que le suivi les couvre (JOURS_COUVERTS). Les autres signaux du journal complet restent à la personne.
  */
 async function signauxDuJour(
   d: Depots,
@@ -94,24 +104,33 @@ async function signauxDuJour(
   const texte = (sortie: SortieStockee, champ: 'ressenti' | 'notes') =>
     renouvele && sortie.accordsNotes?.[champ] !== accord.id ? '' : sortie[champ];
 
-  const calculer = (retenue: (ligne: { affectationId?: string | null }) => boolean): Signal[] => {
+  const calculer = (
+    retenue: (ligne: { affectationId?: string | null }) => boolean,
+    couvert: (signal: Signal) => boolean = () => true,
+  ): Signal[] => {
     const seances = seancesDe(
       sorties
         .filter(retenue)
         .map((sortie) => ({ ...sortie, ressenti: texte(sortie, 'ressenti'), notes: texte(sortie, 'notes') })),
     );
-    const signaux = signauxDeSuivi(seances, aujourdhui, publie);
+    const signaux: Signal[] = signauxDeSuivi(seances, aujourdhui, publie).filter(couvert);
     if (!accord) return signaux.filter((signal) => !CODES_ALERTE_SANTE.includes(signal.code));
     const codes = signaux.map((signal) => signal.code);
     return [...signaux, ...signauxRecuperation(bilans.filter(retenue).map(versBilan), aujourdhui, codes)];
   };
 
-  const complets = calculer(() => true);
-  const propres = suivi ? calculer((ligne) => duSuivi(suivi, ligne)) : [];
-  return complets.map((signal) => {
-    const propre = propres.find((p) => p.code === signal.code);
-    return { ...(propre ?? signal), affectationId: propre && suivi ? suivi.id : null };
-  });
+  const propres = suivi
+    ? calculer(
+        (ligne) => duSuivi(suivi, ligne),
+        ({ code }) => suiviCouvre(suivi, code, aujourdhui),
+      )
+    : [];
+  return [
+    ...propres.map((signal) => ({ ...signal, affectationId: suivi?.id ?? null })),
+    ...calculer(() => true)
+      .filter(({ code }) => !propres.some((propre) => propre.code === code))
+      .map((signal) => ({ ...signal, affectationId: null })),
+  ];
 }
 
 /** Recalcule la synthèse, ouvre les alertes manquantes et le rappel dû. N'écrit aucun programme. */
