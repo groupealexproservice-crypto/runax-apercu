@@ -37,20 +37,33 @@ export function nomDeDistance(id: DistanceRecord, langue: Locale): string {
   return langue === 'en' && 'labelEn' in distance ? distance.labelEn : distance.label;
 }
 
+/** Comparaison stricte : à égalité, la première sortie du journal reste le record. */
+function allurePlusRapide(a: SortieRecord, b: SortieRecord): boolean {
+  const gauche = a.dureeS * b.distanceM;
+  const droite = b.dureeS * a.distanceM;
+  // Les mètres et secondes entiers validés (300 km, 72 h) donnent des produits entiers exacts.
+  if ([a.dureeS, a.distanceM, b.dureeS, b.distanceM, gauche, droite].every(Number.isSafeInteger)) {
+    return gauche < droite;
+  }
+  // Garder le domaine historique des nombres finis hors de la saisie validée (fractionnaires ou très grands).
+  return a.dureeS / (a.distanceM / 1000) < b.dureeS / (b.distanceM / 1000);
+}
+
 export function recordsDuJournal(sorties: readonly SortieRecord[]): RecordsJournal {
   let distance: SortieRecord | null = null;
   let duree: SortieRecord | null = null;
   let allure: SortieRecord | null = null;
-  let meilleurRythme = Number.POSITIVE_INFINITY;
   for (const sortie of courses(sorties)) {
     if (!distance || sortie.distanceM > distance.distanceM) distance = sortie;
     if (!duree || sortie.dureeS > duree.dureeS) duree = sortie;
-    if (sortie.distanceM >= 1000 && sortie.dureeS > 0) {
-      const rythme = sortie.dureeS / (sortie.distanceM / 1000);
-      if (rythme < meilleurRythme) {
-        meilleurRythme = rythme;
-        allure = sortie;
-      }
+    if (
+      Number.isFinite(sortie.distanceM) &&
+      Number.isFinite(sortie.dureeS) &&
+      sortie.distanceM >= 1000 &&
+      sortie.dureeS > 0 &&
+      (!allure || allurePlusRapide(sortie, allure))
+    ) {
+      allure = sortie;
     }
   }
   return { distance, duree, allure };
