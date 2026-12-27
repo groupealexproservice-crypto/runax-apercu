@@ -2,7 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { proposerAffectation, repondreAProposition, terminerMonCoaching } from '@/lib/serveur/coaching';
 import type { Stockage } from '@/lib/serveur/depots';
-import { proposerAvisLab, publierAvisLab } from '@/lib/serveur/performance-lab';
+import {
+  avisLabPourCoach,
+  enregistrerTestLab,
+  proposerAvisLab,
+  publierAvisLab,
+  validerTestLab,
+} from '@/lib/serveur/performance-lab';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const ATHLETE = 'lab-athlete';
@@ -73,6 +79,8 @@ export function suiteLabFinDeSuivi(fabrique: FabriqueStockage, coursesReelles = 
       await suivre('suivi-2', 23);
       await expect(publierAvisLab(COACH, ancien.id, le(24))).rejects.toMatchObject({ name: 'ErreurMetier' });
       expect(await avis()).toEqual([ancien]);
+      // Gardé en base et dans l'export du coach, mais absent de la fiche du nouveau suivi.
+      expect(await avisLabPourCoach(COACH, ATHLETE, le(24))).toEqual([]);
       const nouveau = await proposerAvisLab(COACH, ATHLETE, TEXTE, '2026-12-24', le(24));
       expect((await publierAvisLab(COACH, nouveau.id, le(24, 16))).statut).toBe('publie');
     });
@@ -96,6 +104,26 @@ export function suiteLabFinDeSuivi(fabrique: FabriqueStockage, coursesReelles = 
           proposerAvisLab(COACH, ATHLETE, TEXTE, '2026-12-21', le(21, 15, finPendantLaLecture())),
         ).rejects.toMatchObject({ name: 'ErreurMetier' });
         expect(await avis()).toEqual([]);
+      });
+
+      it('suivi terminé pendant la validation d’un test : le test reste non validé', async () => {
+        const test = await enregistrerTestLab(
+          ATHLETE,
+          {
+            protocole: '10 km',
+            contexte: 'fictif',
+            date: '2026-12-20',
+            distanceM: 10_000,
+            dureeS: 3000,
+            valideHumain: false,
+          },
+          le(21),
+        );
+        await expect(validerTestLab(COACH, ATHLETE, test.id, le(21, 16, finPendantLaLecture()))).rejects.toMatchObject({
+          name: 'ErreurMetier',
+        });
+        const lus = await stockage.lire((d) => d.labTests.liste({ usagerId: ATHLETE }));
+        expect(lus.map((t) => t.valideHumain)).toEqual([false]);
       });
 
       it('suivi terminé pendant la publication : le brouillon reste un brouillon', async () => {

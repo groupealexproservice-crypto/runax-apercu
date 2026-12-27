@@ -693,5 +693,21 @@
     "rateLimited": "Too many changes in a short time. Try again in an hour.",
     "requestLimited": "Too many requests came from this connection. Try again in an hour.",
     "requestSent": "Your request has been saved. The team will read it and reply to the address you gave."
+  },
+  "lab": {
+    "invalidDate": "Enter a date as year-month-day.",
+    "invalidTime": "Enter a time, for example 45:12 or 1:23:45.",
+    "invalidDistance": "Enter a distance in kilometres, greater than zero.",
+    "invalidRace": "Choose 10 km, the half marathon or the marathon.",
+    "invalidProtocol": "Choose a test protocol.",
+    "emptyNote": "Write the note before saving it.",
+    "followUpMissing": "This coaching cannot be found or is no longer active.",
+    "plannedSaved": "Planned session saved. It stays separate from the log.",
+    "raceSaved": "Race goal saved. Calculated splits stay an estimate.",
+    "testSaved": "Test saved. It enters the readings only after a person validates it.",
+    "shareSaved": "Sessions shared with the coach have been updated.",
+    "noteDrafted": "Note saved as a draft. The athlete cannot see it yet.",
+    "notePublished": "Note published. The athlete sees it on the Performance page.",
+    "testValidated": "Test validated. It can now enter the readings."
   }
 }

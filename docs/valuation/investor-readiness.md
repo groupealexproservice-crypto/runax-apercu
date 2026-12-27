@@ -6,16 +6,17 @@ Date : 26 décembre 2026.
 
 Ce dossier permet de lire ce qui est construit. Il ne permet pas de présenter 500 000 $ CA comme une valeur de marché.
 
-| Question                    | Réponse vérifiable                 |
-| --------------------------- | ---------------------------------- |
-| Valeur cible                | 500 000 $ CA, objectif stratégique |
-| Coût de remplacement estimé | 125 000 $ CA, estimation interne   |
-| Revenus                     | 0 $                                |
-| Utilisateurs payants        | aucun vérifié                      |
-| Titulaire des droits        | non établi                         |
-| Audit indépendant           | aucun                              |
-| Produit en production       | non                                |
-| Paiement                    | fermé                              |
+| Question                    | Réponse vérifiable                       |
+| --------------------------- | ---------------------------------------- |
+| Valeur cible                | 500 000 $ CA, objectif stratégique       |
+| Coût de remplacement estimé | 125 000 $ CA, estimation interne         |
+| Autre estimation interne    | 213 750 $ CA, distincte, non additionnée |
+| Revenus                     | 0 $                                      |
+| Utilisateurs payants        | aucun vérifié                            |
+| Titulaire des droits        | non établi                               |
+| Audit indépendant           | aucun                                    |
+| Produit en production       | non                                      |
+| Paiement                    | fermé                                    |
 
 ## SBOM résumé
 
