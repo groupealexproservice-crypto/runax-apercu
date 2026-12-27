@@ -43,7 +43,7 @@ export function suiteSecP0aConsentementAlertes(fabrique: FabriqueStockage): void
     let nonSante: string;
     let texteAuto: string;
     const le = (jour = 26, heure = 15) => ({ stockage, maintenant: new Date(`2026-12-${jour}T${heure}:00:00.000Z`) });
-    const codesSante = (lignes: readonly { code: (typeof CODES_ALERTE_SANTE)[number] }[]) =>
+    const codesSante = <T extends { code: (typeof CODES_ALERTE_SANTE)[number] }>(lignes: readonly T[]): T[] =>
       lignes.filter((a) => CODES_ALERTE_SANTE.includes(a.code));
     const alertes = (id = A) => stockage.lire((d) => d.alertesSuivi.deAthlete(id));
     const messages = () => stockage.lire((d) => d.messagesCoach.duFil(A, C));
@@ -160,6 +160,41 @@ export function suiteSecP0aConsentementAlertes(fabrique: FabriqueStockage): void
       await expect(deciderAlerte(C, ouverte, 'validee', '', le(27, 16))).rejects.toMatchObject({
         name: 'ErreurMetier',
       });
+    });
+
+    it('un réaccord le même jour ne réveille pas les anciens identifiants ni ne heurte l’unicité', async () => {
+      await perimer();
+      await accorderConsentement(A, 'recuperation', 'fr', le(26, 17));
+      expect(codesSante((await posteDe(A, le(26, 18))).alertes)).toEqual([]);
+      expect((await alertesDesAthletes(C, le(26, 18))).get(AFF)?.map((a) => a.id)).not.toContain(ouverte);
+      await expect(deciderAlerte(C, ouverte, 'validee', '', le(26, 18))).rejects.toMatchObject({
+        cle: 'coaching.alert.notFound',
+      });
+      // Une nouvelle lecture après un bilan de la nouvelle période ne réutilise pas les anciens identifiants.
+      await enregistrerBilanDuJour(A, BILAN, le(27));
+      const nouveau = await posteDe(A, le(27, 16));
+      const nouvelles = codesSante(nouveau.alertes);
+      expect(nouvelles.length).toBeGreaterThan(0);
+      expect(
+        nouvelles.every(
+          (a) => a.id !== ouverte && a.id !== validee && a.detecteeLe >= le(26, 17).maintenant.toISOString(),
+        ),
+      ).toBe(true);
+      expect((await messages()).map((m) => m.texte)).toContain(texteAuto); // propriété historique, non effacée
+      expect((await filPour(C, A, le(27, 16)))?.messages.map((m) => m.texte)).not.toContain(texteAuto);
+    });
+
+    it('décision et retrait concurrents ne laissent aucune alerte ni notification santé', async () => {
+      const [decision, retrait] = await Promise.allSettled([
+        deciderAlerte(C, ouverte, 'validee', '', le(26, 16)),
+        retirerConsentement(A, 'recuperation', le(26, 16)),
+      ]);
+      expect(retrait).toMatchObject({ status: 'fulfilled', value: true });
+      if (decision.status === 'rejected') expect(decision.reason).toMatchObject({ name: 'ErreurMetier' });
+      expect(codesSante(await alertes())).toEqual([]);
+      expect((await messages()).map((m) => m.texte)).toEqual([MANUEL]);
+      expect((await alertes()).map((a) => a.id)).toContain(nonSante);
+      expect((await lireIntelligenceDe(B, le(26))).recuperation.valeur).not.toBeNull();
     });
 
     it('retrait explicite puis réaccord : les anciennes alertes/messages restent effacés, autres données intactes', async () => {

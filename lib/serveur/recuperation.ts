@@ -6,12 +6,13 @@
  * alerte de santé n'est calculée et le coach ne lit rien. Avec lui, le coach ne lit que la durée du sommeil
  * (bilansPourCoach), jamais la fatigue, la qualité du sommeil ni la note. La personne relit toujours ses bilans gardés.
  */
-import { accordEnCours } from '@/lib/domain/consentements';
+import { accordEnCours, type Consentement } from '@/lib/domain/consentements';
+import { CODES_ALERTE_SANTE, type CodeAlerte } from '@/lib/domain/pilotage';
 import type { BilanRecuperation } from '@/lib/domain/recuperation';
 import { dateDuJour } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import type { BilanRecuperationStocke } from './modele';
+import type { BilanRecuperationStocke, ConsentementStocke } from './modele';
 
 export function versBilan(bilan: BilanRecuperationStocke): BilanRecuperation {
   return {
@@ -23,9 +24,23 @@ export function versBilan(bilan: BilanRecuperationStocke): BilanRecuperation {
   };
 }
 
+/** Accord de récupération à la version actuelle : sa date délimite aussi la période autorisée. */
+export async function accordRecuperationEnCours(d: Depots, usagerId: string): Promise<ConsentementStocke | null> {
+  return accordEnCours(await d.consentements.de(usagerId), 'recuperation');
+}
+
 /** L'accord « recuperation » est-il en cours, à la version actuelle du texte ? */
 export async function recuperationPermise(d: Depots, usagerId: string): Promise<boolean> {
-  return accordEnCours(await d.consentements.de(usagerId), 'recuperation') !== null;
+  return (await accordRecuperationEnCours(d, usagerId)) !== null;
+}
+
+/** Une alerte ou un message automatique de santé ancien ne redevient pas visible au réaccord. */
+export function deriveSanteVisible(accord: Consentement | null, code: CodeAlerte | null, creeLe: string): boolean {
+  if (code === null || !CODES_ALERTE_SANTE.includes(code)) return true;
+  if (!accord) return false;
+  const debut = Date.parse(accord.accordeLe);
+  const creation = Date.parse(creeLe);
+  return Number.isFinite(debut) && Number.isFinite(creation) && creation >= debut;
 }
 
 export async function bilansDe(usagerId: string, options?: OptionsStockage): Promise<BilanRecuperation[]> {
