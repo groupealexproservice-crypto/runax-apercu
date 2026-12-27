@@ -413,7 +413,7 @@ export const COLLECTIONS = {
       usagerId: texte,
       fin: { type: 'date' },
       seancesRpe: nombre,
-      charge: nombre,
+      charge: nombreOuNul,
       suffisant: booleen,
       calculeLe: horodatage,
     },
