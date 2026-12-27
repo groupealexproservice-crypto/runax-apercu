@@ -34,3 +34,18 @@ Cette section supersède les statuts initiaux ci-dessus, non les preuves histori
 | MASTER BLUEPRINT | VALIDÉ publication documentaire | ChatGPT/Dot | [Blueprint](https://github.com/groupealexproservice-crypto/runax-apercu/blob/0a64dfa3c8e3b64d3387b4b8a24a68e70b9a03bb/docs/strategy/BENEX-ATHLETIC-MASTER-BLUEPRINT-2027.md) ; [annexe vérifiable et backlog](https://github.com/groupealexproservice-crypto/runax-apercu/blob/bbeacc9b04671d9738c54fe6bce271c294bc08c2/docs/strategy/annexe-maturite-backlog-2027.md) |
 
 Tous les lots autonomes restent hors du candidat gelé. Les PR sont des diagnostics, non des autorisations de fusion.
+
+## Actualisation de 01 h 39 HNE — 27 décembre 2026
+
+| Mission | État actualisé | Preuve |
+| --- | --- | --- |
+| SEC-P1-C | VALIDÉ CI autonome | [PR56](https://github.com/groupealexproservice-crypto/runax-apercu/pull/56) b257c3eb, 601 PG, 422 E2E PG, 14 P1-C |
+| SEC-P1-D | VALIDÉ CI autonome après six rouges réels | [PR65](https://github.com/groupealexproservice-crypto/runax-apercu/pull/65) bcbdf51c, 615 PG, 14 P1-D, 422 E2E PG ; PR61 rouge préservée |
+| RACE-MVP02 | VALIDÉ CI autonome | [PR59](https://github.com/groupealexproservice-crypto/runax-apercu/pull/59) 9b62663e ; quatre FR/EN × 2 appareils en PG, 430 E2E |
+| REPORTS-MVP02/03 | VALIDÉ CI autonome | [PR62](https://github.com/groupealexproservice-crypto/runax-apercu/pull/62) b3c4f34 ; 607 PG, 424 E2E PG, requête SQL minimisée. Limite lecture JSON physique demeure. PR58/60 préservées |
+| CAREER-MVP02 | VALIDÉ CI autonome | [PR63](https://github.com/groupealexproservice-crypto/runax-apercu/pull/63) 4986b649 ; 8/8 nouveaux parcours JSON/PG FR/EN × appareils. PR57 préservée |
+| UX-E07 | VALIDÉ CI autonome | [PR64](https://github.com/groupealexproservice-crypto/runax-apercu/pull/64) 55562120 ; huit scénarios tablette essentiels sur 2 stockages |
+| API-MVP01 | VALIDÉ local, référence test-only | [4818f978](https://github.com/groupealexproservice-crypto/runax-apercu/blob/4818f978195a505e45e79e20a45b351259a564b1/docs/operations/api-mvp01-scopes.md), 98 nouveaux tests sans accès tiers |
+| RACCORD-2027-02 | EN COURS | [Réservation](https://github.com/groupealexproservice-crypto/runax-apercu/issues/46#issuecomment-8113981018) : cartographie, aucune fusion |
+
+[Dossier actuel de continuité](https://github.com/groupealexproservice-crypto/runax-apercu/blob/4a7c997ae623005ce6f0347ff4f280d3dca516ee/docs/operations/validation-candidat-phase2-codex.md). Le NO-GO production et toutes les restrictions demeurent. L'état des lots n'est pas l'état du futur candidat raccordé.
