@@ -3,6 +3,7 @@
  * appartient bien à la personne désignée par l'appelant.
  */
 
+import { coachSuitAthlete } from './acces-coach';
 import { randomUUID } from 'node:crypto';
 import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domain/consentements';
 import { chargeSeance } from '@/lib/domain/charge';
@@ -140,11 +141,7 @@ export async function sortiePourLecteur(
   const sortie = await stockage.lire((d) => d.sorties.parId(sortieId));
   if (!sortie) return null;
   if (sortie.auteurId === lecteur.id) return { sortie: versJournal(sortie), proprietaire: true };
-  const affecte = await stockage.lire(async (d) =>
-    (await d.affectations.deAthlete(sortie.auteurId)).some(
-      (affectation) => affectation.coachId === lecteur.id && affectation.statut === 'active',
-    ),
-  );
+  const affecte = await stockage.lire((d) => coachSuitAthlete(d, lecteur.id, sortie.auteurId));
   if (affecte) {
     if (sortie.origine === 'strava') return null;
     const vue = versJournal(sortie);
@@ -180,19 +177,13 @@ export async function journalPourCoach(
   athleteId: string,
   options?: OptionsStockage,
 ): Promise<SortieJournal[] | null> {
-  const stockage = stockageDe(options);
-  const affecte = await stockage.lire(async (d) =>
-    (await d.affectations.deAthlete(athleteId)).some(
-      (affectation) => affectation.coachId === coachId && affectation.statut === 'active',
-    ),
-  );
-  if (!affecte) return null;
-  const sorties = (await stockage.lire((d) => d.sorties.deAuteur(athleteId))).filter(
-    (sortie) => sortie.origine !== 'strava',
-  );
-  return sorties.sort(parDateDecroissante).map((sortie) => {
-    const vue = versJournal(sortie);
-    return { ...vue, fcMoyenne: null, fcMax: null, tours: toursSansFrequence(vue.tours), ressenti: '', notes: '' };
+  return stockageDe(options).lire(async (d) => {
+    if (!(await coachSuitAthlete(d, coachId, athleteId))) return null;
+    const sorties = (await d.sorties.deAuteur(athleteId)).filter((sortie) => sortie.origine !== 'strava');
+    return sorties.sort(parDateDecroissante).map((sortie) => {
+      const vue = versJournal(sortie);
+      return { ...vue, fcMoyenne: null, fcMax: null, tours: toursSansFrequence(vue.tours), ressenti: '', notes: '' };
+    });
   });
 }
 

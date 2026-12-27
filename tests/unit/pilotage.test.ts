@@ -215,6 +215,7 @@ describe('écriture du pilotage', () => {
     await stockage.transaction(async (d) => {
       await d.usagers.inserer(compte('athlete'));
       await d.usagers.inserer(compte('coach'));
+      await d.coachs.inserer({ usagerId: 'coach', accordeLe: '2026-12-18T15:00:00.000Z', accordeParId: 'coach' });
       await d.affectations.inserer(affectation('aff-1', 'coach', 'athlete', 'active'));
       await d.alertesSuivi.inserer(alerte('alerte-1', 'athlete', 'a_valider_coach'));
     });
@@ -228,6 +229,7 @@ describe('écriture du pilotage', () => {
     const { stockage } = stockageMemoire();
     await stockage.transaction(async (d) => {
       for (const id of ['coach', 'coach-2', 'athlete', 'athlete-2', 'athlete-3']) await d.usagers.inserer(compte(id));
+      await d.coachs.inserer({ usagerId: 'coach', accordeLe: '2026-12-18T15:00:00.000Z', accordeParId: 'coach' });
       await d.affectations.inserer(affectation('aff-1', 'coach', 'athlete', 'active'));
       await d.affectations.inserer(affectation('aff-2', 'coach', 'athlete-2', 'terminee'));
       await d.affectations.inserer(affectation('aff-3', 'coach-2', 'athlete-3', 'active'));
@@ -245,6 +247,7 @@ describe('écriture du pilotage', () => {
     const options = { stockage, maintenant: new Date('2026-12-18T15:00:00.000Z') };
     await stockage.transaction(async (d) => {
       for (const id of ['coach', 'coach-2', 'athlete']) await d.usagers.inserer(compte(id));
+      await d.coachs.inserer({ usagerId: 'coach', accordeLe: '2026-12-18T15:00:00.000Z', accordeParId: 'coach' });
       await d.affectations.inserer(affectation('aff-1', 'coach', 'athlete', 'active'));
       await d.alertesSuivi.inserer(alerte('alerte-1', 'athlete', 'a_valider_coach'));
     });
