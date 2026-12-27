@@ -1,6 +1,6 @@
 /** Lecture des fichiers GPX et TCX : des nœuds, leurs enfants et leur texte. Rien n'est converti ni interprété ici. */
 
-import { XMLParser } from 'fast-xml-parser';
+import { XMLParser, XMLValidator } from 'fast-xml-parser';
 
 export type Noeud = { [cle: string]: unknown };
 
@@ -20,7 +20,9 @@ export function xmlSansEntite(xml: string): boolean {
 }
 
 export function lireXml(xml: string): unknown {
-  if (!xmlSansEntite(xml)) throw new Error('xml refuse');
+  // Le parseur accepte certains préfixes XML tronqués. Valider la structure
+  // avant de restituer des points, totaux, tours ou métadonnées partiels.
+  if (!xmlSansEntite(xml) || XMLValidator.validate(xml) !== true) throw new Error('xml refuse');
   return parseur.parse(xml) as unknown;
 }
 
