@@ -10,7 +10,8 @@ import {
   rangerChaussure,
   supprimerChaussure,
 } from '@/lib/serveur/equipement';
-import { creerSortie, journalPourCoach, supprimerSortie } from '@/lib/serveur/journal';
+import { sortieCommunautaire } from '@/lib/serveur/communaute';
+import { creerSortie, journalPourCoach, modifierSortie, supprimerSortie } from '@/lib/serveur/journal';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const [A, B, C] = ['equipement-a', 'equipement-b', 'equipement-coach'] as const;
@@ -93,6 +94,42 @@ export function suiteEquipement(fabrique: FabriqueStockage): void {
       await expect(attribuerChaussure(B, [autre], x, options())).rejects.toThrow('introuvable');
       await expect(attribuerChaussure(A, [sienne, autre], x, options())).rejects.toThrow();
       expect(await paires(A)).toEqual([['X', 0, 0, false]]);
+    });
+
+    it('suit la distance corrigée d’une sortie, et ne compte pas deux fois la même course', async () => {
+      const x = await ajouterChaussure(A, { nom: 'X', distanceInitialeM: 0 }, options());
+      const s1 = await courir(A, '2026-12-20', 10_000);
+      await attribuerChaussure(A, [s1], x, options());
+      const corrigee = {
+        date: '2026-12-20',
+        type: 'facile' as const,
+        sport: 'course' as const,
+        terrain: null,
+        titre: 'Corrigée',
+        distanceM: 12_345,
+        dureeS: 3000,
+        deniveleM: null,
+        rpe: 4,
+        notes: '',
+        ressenti: '',
+      };
+      await modifierSortie(A, s1, corrigee, options());
+      expect(await paires(A)).toEqual([['X', 12_345, 1, false]]);
+      // La même course, reçue aussi d'un fichier : une des deux compte, quelle que soit celle qui porte la paire.
+      const copie = await creerSortie(A, corrigee, 'fichier', options());
+      await expect(attribuerChaussure(A, [s1, copie], x, options()).then(() => paires(A))).resolves.toEqual([
+        ['X', 12_345, 1, false],
+      ]);
+    });
+
+    it('la communauté voit la sortie partagée, jamais la paire', async () => {
+      const x = await ajouterChaussure(A, { nom: 'Paire-secrète', distanceInitialeM: 0 }, options());
+      const s1 = await courir(A, '2026-12-20', 10_000);
+      await attribuerChaussure(A, [s1], x, options());
+      await stockage.transaction((d) => d.sorties.definirPartage(s1, 'membres', options().maintenant.toISOString()));
+      const vue = await sortieCommunautaire({ usagerId: B, estAdmin: false }, s1, options());
+      expect(vue).not.toBeNull();
+      expect(JSON.stringify(vue)).not.toMatch(/Paire-secrète|chaussure/i);
     });
 
     it('refuse une sortie qui n’est pas à pied, et plus de paires que la borne', async () => {
