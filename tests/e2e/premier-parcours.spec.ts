@@ -23,7 +23,7 @@ const LIBELLES = {
     titreSortie: 'Titre',
     distance: 'Distance (km)',
     duree: 'Durée',
-    sauvegarderSortie: 'Enregistrer',
+    sauvegarderSortie: 'Enregistrer la sortie',
     profilAbsent: /Profil de coureur\s*: à renseigner\./,
     profilEnregistre: /Profil de coureur\s*: enregistré\./,
     sortieAbsente: /Première sortie\s*: à ajouter ou à importer\./,
@@ -115,7 +115,9 @@ async function enregistrerSortie(page: Page, langue: Langue, titre: string) {
   await page.getByLabel(t.titreSortie).fill(titre);
   await page.getByLabel(t.distance).fill(langue === 'fr' ? '5,5' : '5.5');
   await page.getByLabel(t.duree, { exact: true }).fill('30:00');
-  await page.getByRole('button', { name: t.sauvegarderSortie, exact: true }).click();
+  const sauvegarder = page.getByRole('button', { name: t.sauvegarderSortie, exact: true });
+  await expect(sauvegarder).toBeVisible();
+  await sauvegarder.click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(titre);
 }
 
