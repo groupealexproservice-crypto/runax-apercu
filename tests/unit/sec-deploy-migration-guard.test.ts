@@ -151,6 +151,10 @@ describe('garde SEC-DEPLOY-01', () => {
   it('startup : conserve le chemin positif aperçu explicite avec doubles', async () => {
     const connexion = vi.spyOn(pg.Client.prototype, 'connect').mockImplementation(() => Promise.resolve() as never);
     vi.spyOn(pg.Client.prototype, 'end').mockImplementation(() => Promise.resolve() as never);
+    // Double du contrôle de quarantaine (SEC-P0-B), fait avant toute migration : base sans marqueur.
+    vi.spyOn(pg.Client.prototype, 'query').mockImplementation(
+      () => Promise.resolve({ rows: [{ valeur: null, commentaire: null }] }) as never,
+    );
     const arreter = vi.fn();
     const journal = { error: vi.fn(), warn: vi.fn() };
     await migrerBaseHebergee({ ...HEBERGE, RUNAX_ENVIRONNEMENT: 'essai' }, arreter, journal);
