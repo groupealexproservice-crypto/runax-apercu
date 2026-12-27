@@ -4,7 +4,7 @@ import { ouvrirMembre } from './membres';
 test('durées cumulées à quatre chiffres : saisie et relecture du journal, plafond conservé', async ({
   browser,
 }, testInfo) => {
-  const { contexte, page } = await ouvrirMembre(browser, testInfo, 'chrono-minutes');
+  const { contexte, page } = await ouvrirMembre(browser, testInfo, 'chrono');
   try {
     for (const [date, titre, duree, affiche] of [
       ['2026-12-10', 'Chrono fictif seuil', '1000:00', '16:40:00'],
