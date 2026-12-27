@@ -195,8 +195,8 @@
   fill: var(--muted);
   font-size: 11px;
 }
-/* Au téléphone, un graphique de 720 unités s'affiche à moitié : ses libellés doublent, et un sur deux reste s'ils sont
-   nombreux. */
+/* Au téléphone, un graphique de 720 unités s'affiche à moitié : ses libellés doublent, et un sur deux reste dès
+   sept libellés, pour que les dates voisines ne se chevauchent pas. */
 @media (max-width: 640px) {
   .axe text {
     font-size: 22px;

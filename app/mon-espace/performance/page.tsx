@@ -466,12 +466,12 @@ function DonneesDuGraphique({ t, lignes }: { t: Textes; lignes: string[] }) {
 }
 
 /**
- * Libellés sous un graphique. Au téléphone, le dessin rétrécit : ils s'écrivent plus grands, et un sur deux s'ils sont
- * plus de sept (app/styles/produit.css).
+ * Libellés sous un graphique. Au téléphone, le dessin rétrécit : ils s'écrivent plus grands, et un sur deux dès
+ * sept libellés (app/styles/produit.css), pour que « 12 déc. » et « 19 déc. » ne se chevauchent pas.
  */
 function Axe({ libelles, y }: { libelles: { x: number; texte: string; ancre?: 'middle' | 'end' }[]; y: number }) {
   return (
-    <g className={libelles.length > 7 ? 'axe axe--dense' : 'axe'}>
+    <g className={libelles.length >= 7 ? 'axe axe--dense' : 'axe'}>
       {libelles.map(({ x, texte, ancre }) => (
         <text key={x} x={x} y={y} textAnchor={ancre}>
           {texte}
