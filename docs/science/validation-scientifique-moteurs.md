@@ -36,7 +36,7 @@ Cette validation est une vérification d’ingénierie et de cohérence avec des
 | Charge interne           | Foster C. et al. A new approach to monitoring exercise training. _J Strength Cond Res._ 2001. Session-RPE = RPE × durée en minutes.                                                                                        | Charge des fenêtres de 7, 14 et 28 jours. Une durée ou un RPE manquant rend la séance inconnue. Jamais une somme de RPE. Une comparaison n’utilise que l’état `complete`. |
 | Monotonie                | Foster C. Monitoring training in athletes with reference to overtraining syndrome. _Med Sci Sports Exerc._ 1998.                                                                                                           | Monotonie = moyenne / écart-type des 7 charges quotidiennes. Indicateur de régularité, pas une mesure de fatigue physiologique.                                           |
 | Modèle fitness-fatigue   | Banister EW. Modeling elite athletic performance. 1991.                                                                                                                                                                    | Cadre conceptuel : une charge aiguë se compare à une charge chronique. Le produit n’implémente pas le modèle impulsion-réponse complet.                                   |
-| Rapport aigu / chronique | Gabbett TJ. The training-injury prevention paradox. _Br J Sports Med._ 2016. Limites : Impellizzeri FM et al. Acute:chronic workload ratio. _Int J Sports Physiol Perform._ 2020 ; Lolli L et al. _Br J Sports Med._ 2019. | ACWR = charge 7 jours / (charge 28 jours / 4), seulement après 28 jours de journal. **Ce rapport n’est pas un prédicteur fiable de blessure.**                            |
+| Rapport aigu / chronique | Gabbett TJ. The training-injury prevention paradox. _Br J Sports Med._ 2016. Limites : Impellizzeri FM et al. Acute:chronic workload ratio. _Int J Sports Physiol Perform._ 2020 ; Lolli L et al. _Br J Sports Med._ 2019. | ACWR = charge 7 jours / (charge 28 jours / 4), seulement si 28 jours de charge quotidienne sont calculables. **Ce rapport n’est pas un prédicteur fiable de blessure.**   |
 | Prédiction de chrono     | Riegel PS. Athletic records and human endurance. _American Scientist._ 1981. T2 = T1 × (D2 / D1)^1,06.                                                                                                                     | Formule unique du Race Predictor.                                                                                                                                         |
 | Équivalent documenté     | Daniels J. _Daniels’ Running Formula._ VDOT, tables d’équivalence d’effort.                                                                                                                                                | Méthode équivalente reconnue, non affichée en parallèle, pour éviter deux chronos contradictoires.                                                                        |
 | Sommeil                  | National Sleep Foundation / ACSM : environ 7 h comme repère de population chez l’adulte.                                                                                                                                   | Seuil de 420 minutes seulement si aucune référence personnelle n’existe encore. La moyenne personnelle prime dès qu’elle existe.                                          |
@@ -89,24 +89,24 @@ Lit le journal en mètres, secondes, jour civil `America/Montreal`. Compte les s
 
 ## Cas de test vérifiés
 
-| Cas                                                   | Attendu                                                                 |
-| ----------------------------------------------------- | ----------------------------------------------------------------------- |
-| Moins de 3 courses sur 28 jours                       | Score `null`, confiance insuffisante                                    |
-| Sortie Strava mêlée au journal                        | Volume, hub, score et prédiction inchangés ; `stravaExclues` incrémenté |
-| Même entrée, deux assemblages                         | Instantanés égaux                                                       |
-| Accord récupération absent                            | Indice vide, facteur `accord-recuperation-absent`                       |
-| Dernier bilan sans fatigue, sommeil ni qualité        | Indice `null`, facteur `donnees-recuperation-partielles`                |
-| Bilan futur avec fatigue forte                        | Adaptation et signaux suivent le dernier bilan du jour ou d’avant       |
-| Jour d’entraînement sans RPE                          | Monotonie non calculée ; le jour n’est pas une charge nulle             |
-| Hub sans distance                                     | `metres` reste `null`                                                   |
-| Fatigue au-dessus de la moyenne personnelle           | Facteur `fatigue-au-dessus-de-la-reference`                             |
-| 10 km en 40:00 vers 10 km                             | Estimation 2 400 s, fourchette 3 %                                      |
-| Effort de 800 m                                       | Prédiction refusée                                                      |
-| Allure plus rapide que 2:30 / km                      | Prédiction refusée                                                      |
-| Test humain validé plus rapide que la dernière sortie | Source `test-valide`                                                    |
-| Plus de 10 jours sans séance                          | Adaptation `reprendre`, sans application automatique                    |
-| Question santé au coach                               | Orientation vers un professionnel, `diagnostic: false`                  |
-| Charge 7 j / charge 28 j après 28 jours               | ACWR calculé ; au-delà de 1,5, signal prudent                           |
+| Cas                                                                  | Attendu                                                                                       |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Moins de 3 courses sur 28 jours                                      | Score `null`, confiance insuffisante                                                          |
+| Sortie Strava mêlée au journal                                       | Volume, hub, score et prédiction inchangés ; `stravaExclues` incrémenté                       |
+| Même entrée, deux assemblages                                        | Instantanés égaux                                                                             |
+| Accord récupération absent                                           | Indice vide, facteur `accord-recuperation-absent`                                             |
+| Dernier bilan sans fatigue, sommeil ni qualité                       | Indice `null`, facteur `donnees-recuperation-partielles`                                      |
+| Bilan futur avec fatigue forte                                       | Adaptation et signaux suivent le dernier bilan du jour ou d’avant                             |
+| Jour d’entraînement sans RPE                                         | Monotonie non calculée ; le jour n’est pas une charge nulle                                   |
+| Hub sans distance                                                    | `metres` reste `null`                                                                         |
+| Fatigue au-dessus de la moyenne personnelle                          | Facteur `fatigue-au-dessus-de-la-reference`                                                   |
+| 10 km en 40:00 vers 10 km                                            | Estimation 2 400 s, fourchette 3 %                                                            |
+| Effort de 800 m                                                      | Prédiction refusée                                                                            |
+| Allure plus rapide que 2:30 / km                                     | Prédiction refusée                                                                            |
+| Test humain validé plus rapide que la dernière sortie                | Source `test-valide`                                                                          |
+| Plus de 10 jours sans séance                                         | Adaptation `reprendre`, sans application automatique                                          |
+| Question santé au coach                                              | Orientation vers un professionnel, `diagnostic: false`                                        |
+| Charge 7 j / charge 28 j : 28 jours de charge quotidienne calculable | ACWR calculé ; au-delà de 1,5, signal prudent. Si une journée est absente, ACWR indisponible. |
 
 ## Limites
 

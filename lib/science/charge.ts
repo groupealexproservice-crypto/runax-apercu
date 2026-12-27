@@ -124,7 +124,8 @@ export function lireChargeFoster(
 }
 
 /**
- * Charge d’un jour civil. Aucune séance : repos mesuré, valeur 0, état `complete`.
+ * Charge enregistrée d’un jour civil. Aucune séance retenue : `vide` et `null`.
+ * Le journal ne contient pas d’attestation de repos ; une journée vide n’en est pas la preuve.
  * Une séance sans charge calculable : `indisponible` ou `partielle`, jamais 0 inventé.
  */
 export function lireChargeQuotidienne(
@@ -137,18 +138,7 @@ export function lireChargeQuotidienne(
     finIncluse: jour,
     fuseau: 'America/Montreal',
   };
-  const lectureJour = lireChargeFoster(seances, { ...options, fenetre });
-  if (lectureJour.etat !== 'vide') return lectureJour;
-  const presentes = seances.filter((s) => s.date === jour);
-  if (presentes.length > 0) {
-    return { ...lectureJour, valeur: null, etat: 'indisponible' };
-  }
-  return {
-    ...lectureJour,
-    valeur: 0,
-    etat: 'complete',
-    methode: METHODE_CHARGE_FOSTER,
-  };
+  return lireChargeFoster(seances, { ...options, fenetre });
 }
 
 /** Volume des courses retenues. Fenêtre sans course : `vide` et `null`, distinct d’un zéro mesuré. */

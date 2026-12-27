@@ -76,12 +76,13 @@ describe('contrat BENEX SCIENTIFIC CORE', () => {
     );
     expect(zero).toMatchObject({ valeur: 0, etat: 'complete', connues: 1, inconnues: 0 });
 
-    const repos = lireChargeQuotidienne([], '2026-12-23', {
+    // Une date sans activité enregistrée ne prouve pas une journée de repos.
+    const sansSaisie = lireChargeQuotidienne([], '2026-12-23', {
       coursesSeulement: true,
       exclureStrava: true,
       provenance: { pile: 'core', fonction: 'lireChargeQuotidienne' },
     });
-    expect(repos).toMatchObject({ valeur: 0, etat: 'complete' });
+    expect(sansSaisie).toMatchObject({ valeur: null, etat: 'vide', connues: 0, inconnues: 0 });
   });
 
   it('garde une charge partielle sans transformer l’inconnue en zéro', () => {

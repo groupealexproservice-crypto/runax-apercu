@@ -70,7 +70,8 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     scoreVideJournal: 'Score vide : aucune course autorisée sur 28 jours.',
     scoreValeur: 'Score estimé : {n}/100. Confiance : {confiance}.',
     chargeTitre: 'Charge des 7 derniers jours',
-    chargeTexte: 'Charge : {charge}. État : {etat}. Une charge partielle n’entre pas dans les comparaisons.',
+    chargeTexte:
+      'Charge enregistrée : {charge}. État : {etat}. Une journée sans saisie ne prouve pas un repos. Une charge partielle n’entre pas dans les comparaisons.',
     recuperationTitre: 'Indice de récupération',
     recuperationVide: 'Indice indisponible : accord de récupération, bilan manquant ou bilan incomplet.',
     scoreComposantes:
@@ -125,7 +126,8 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     scoreVideJournal: 'Empty score: no authorized run over 28 days.',
     scoreValeur: 'Estimated score: {n}/100. Confidence: {confiance}.',
     chargeTitre: 'Load over the last 7 days',
-    chargeTexte: 'Load: {charge}. State: {etat}. A partial load is not used in comparisons.',
+    chargeTexte:
+      'Logged load: {charge}. State: {etat}. A day without logs does not establish a rest day. A partial load is not used in comparisons.',
     recuperationTitre: 'Recovery index',
     recuperationVide: 'Index unavailable: recovery consent, check-in missing or check-in incomplete.',
     scoreComposantes:

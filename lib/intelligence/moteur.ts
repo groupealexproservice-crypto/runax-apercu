@@ -69,16 +69,17 @@ export interface IntelligenceEtContrat {
   contrat: LecturesCanoniques & { score: LectureScientifique };
 }
 
-function chargesQuotidiennes7(seances: readonly SortieIntelligence[], aujourdhui: string): number[] | null {
+/** Un jour sans course autorisée enregistrée n’atteste pas un repos. */
+function chargesQuotidiennes(
+  seances: readonly SortieIntelligence[],
+  aujourdhui: string,
+  jours: number,
+): number[] | null {
   const charges: number[] = [];
-  for (let index = 0; index < 7; index += 1) {
-    const jour = joursAvant(aujourdhui, 6 - index);
+  for (let index = 0; index < jours; index += 1) {
+    const jour = joursAvant(aujourdhui, jours - 1 - index);
     const duJour = seances.filter((s) => s.date === jour);
     const lecture = lireChargeFenetre(duJour);
-    if (lecture.etat === 'vide') {
-      charges.push(0);
-      continue;
-    }
     if (lecture.etat !== 'complete' || lecture.comparable === null) return null;
     charges.push(lecture.comparable);
   }
@@ -127,8 +128,11 @@ export function assemblerIntelligence(entree: {
   const fatigue = entree.accordRecuperation
     ? ([...bilans].sort((a, b) => b.date.localeCompare(a.date))[0]?.fatigue ?? null)
     : null;
-  const acwr = rapportChargeAigueChronique(charge7Comparable, charge28Comparable, joursJournal);
-  const charges7 = chargesQuotidiennes7(retenues, entree.aujourdhui);
+  const charges28 = chargesQuotidiennes(mois, entree.aujourdhui, 28);
+  // Les sommes enregistrées restent visibles. Le ratio exige en plus une charge pour chaque journée.
+  const acwr =
+    charges28 === null ? null : rapportChargeAigueChronique(charge7Comparable, charge28Comparable, joursJournal);
+  const charges7 = chargesQuotidiennes(recentes, entree.aujourdhui, 7);
   const monotonie = charges7 === null ? null : monotonieFoster(charges7);
   const scoreNatif = scorePerformance(autorisees, entree.aujourdhui);
   const scoreLecture = envelopperScore(scoreNatif, entree.aujourdhui);

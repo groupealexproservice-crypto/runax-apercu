@@ -1,3 +1,4 @@
+import { ajouterJoursIso } from '@/lib/domain/validation';
 import { describe, expect, it } from 'vitest';
 import { alluresDepuisReference, referenceDuJournal } from '@/lib/domain/allures';
 import { alertesFatigue } from '@/lib/domain/charge';
@@ -85,11 +86,15 @@ describe('ce que le journal additionne', () => {
   });
 
   it('monotonie, rapport de charge et alertes : une sortie répétée ne double pas l’effort', () => {
-    const jours = [0, 1, 2, 3].map((n) => sortie(5000, { date: `2026-12-2${n}`, dureeS: 1800 + n * 600 }));
+    // Toutes les 28 journées sont renseignées : l’égalité ne peut être obtenue par deux résultats nuls.
+    const jours = Array.from({ length: 28 }, (_, n) =>
+      sortie(5000, { id: `jour-${n}`, date: ajouterJoursIso(JOUR, n - 27), dureeS: 1800 + n * 60 }),
+    );
     const avecDoublons = [...jours, ...jours.map((s) => ({ ...s, id: `${s.id}-bis`, doublonDe: s.id }))];
+    expect(monotonieDe(jours, JOUR).monotonie).not.toBeNull();
     expect(monotonieDe(avecDoublons, JOUR)).toEqual(monotonieDe(jours, JOUR));
-    const anciennes = sortie(5000, { date: '2026-11-20' });
-    expect(acwrDe([anciennes, ...avecDoublons], JOUR)).toEqual(acwrDe([anciennes, ...jours], JOUR));
+    expect(acwrDe(jours, JOUR).valeur).not.toBeNull();
+    expect(acwrDe(avecDoublons, JOUR)).toEqual(acwrDe(jours, JOUR));
     const dures = [sortie(8000, { rpe: 9 })];
     const dureEtDoublon = [...dures, { ...dures[0]!, id: 'bis', doublonDe: dures[0]!.id }];
     // Deux efforts à 8 ou plus alertent ; la même séance lue deux fois n'en fait pas deux.
