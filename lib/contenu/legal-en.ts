@@ -237,7 +237,22 @@ export const legalEn: ContenuPage[] = [
       },
       {
         titre: 'Fonts',
-        paragraphes: ['Barlow Condensed and Inter, distributed under the SIL Open Font License 1.1.'],
+        paragraphes: [
+          'Barlow Condensed and Inter are used under the SIL Open Font License 1.1. The original English notices include copyright statements and the licence text.',
+          'File sources: @fontsource/barlow-condensed (5.3.1) and @fontsource-variable/inter (5.3.2).',
+        ],
+        liens: [
+          {
+            href: '/licences/barlow-condensed-OFL-1.1.txt',
+            texte: 'Barlow Condensed: original OFL 1.1 notice (English, text file)',
+            hrefLang: 'en',
+          },
+          {
+            href: '/licences/inter-OFL-1.1.txt',
+            texte: 'Inter: original OFL 1.1 notice (English, text file)',
+            hrefLang: 'en',
+          },
+        ],
       },
       {
         titre: 'Images and videos',
