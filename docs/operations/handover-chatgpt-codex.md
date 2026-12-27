@@ -135,3 +135,41 @@ Ces trois objets ne sont pas sauvegardés à distance : leur inventaire est sauv
 - #43 : **nouvelle tête a2958a1ed686583e6bab317457927dd79974b190**, base e2ec3f66, fusionnable individuellement. Le [diff du commit](https://github.com/groupealexproservice-crypto/runax-apercu/commit/a2958a1ed686583e6bab317457927dd79974b190) consigne une combinaison **locale rapportée** de e2ec3f66 + PR39 c8cf19c5 + PR43 8890ddc3 (pas PR41 c7fc6d7e) : 168 fichiers/2 138 tests, 33/556 PostgreSQL, build 103 pages, lint/types/format/verif, migration 0028, deux conflits déjà résolus et 45/67 distincts, adaptation aucune. Ce n'est pas une preuve d'exécution des trois dernières têtes réunies. Nouvelle CI de a2958a1 : [52036767306](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52036767306) en cours ; [Docker 52036767345](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52036767345) en file. Ne pas transférer les verts antérieurs. Le diff modifie l'assertion des données absentes du test adaptation, de `aucune` à `aucune | indisponible` avec `appliquee:false`. Ne pas prétendre que les deux états sont identiques : lors de validation combinée, vérifier l'état exact imposé par le contrat retenu, sans affaiblir les assertions.
 
 **Priorité inchangée :** obtenir une sauvegarde vérifiable des quatre références locales et les conclusions CI des têtes exactes ; dossier d'intégration soumis à autorisation explicite. Aucun nouveau développement, fusion, déploiement, paiement ou dépense.
+
+
+## 8. Reprise de direction Dot — 26 décembre 2026, 20 h 20 HNE
+
+Mandat actualisé par Alexandre : continuer la validation technique, scientifique et sécuritaire de la Phase II, reprendre les chantiers inachevés après la passation, sans duplication ni conflit. Maintenir le gel de toute fusion (y compris intégration locale), production, activation commerciale ou dépense sans approbation explicite. Les rapports ci-dessous distinguent preuves GitHub, résultats déclarés par Grok et validations restant à exécuter.
+
+### Sauvegarde effective
+
+La branche [cursor/validation-combinee-pr39-pr43](https://github.com/groupealexproservice-crypto/runax-apercu/tree/cursor/validation-combinee-pr39-pr43) est désormais publiée à [9681441382ba3ea9c6e865d9cdcdf84f33a0cfa8](https://github.com/groupealexproservice-crypto/runax-apercu/commit/9681441382ba3ea9c6e865d9cdcdf84f33a0cfa8). Comparaisons GitHub : #39 c8cf19c5 ancêtre (7 commits en avance, 0 en retard), #43 a2958a1 ancêtre (18 en avance, 0 en retard), #41 c7fc6d7e divergente (23 en avance, 6 en retard, base commune e2ec3f66). La combinaison contient donc les dernières têtes 39/43, mais pas 41. Sur la base e2ec3f66 : 23 commits, 92 fichiers. Les deux résolutions constatées préservent exclusion Strava et distance finie/non négative, les deux journaux de passation et leur historique. L'objet historique 0a2a041 reste introuvable, **remplacé opérationnellement** par la nouvelle branche publiée ; ne pas confondre sauvegarde exacte de l'ancien SHA et sauvegarde de la combinaison actualisée.
+
+Les trois autres branches et SHA historiques demeurent inaccessibles (API 422 à ce relevé) : feat/ia-fondations 91f475431ce5948b2d565be5aaf2fabce2e85442 ; veille/benex-nocturne-20261224 8f4da43be9ef78786a0412f672342a8ab7fdde0a ; veille/benex-nocturne-20261223 3714da7598ed3b5fccb89996da52d7b936e18792. Ne pas les reconstituer artificiellement. Conserver les références originales sur l'environnement source, puis vérifier leur publication.
+
+CI de la combinaison publiée : [Docker préproduction 52037202646](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52037202646) en cours. Aucun run qualité déclenché par PR sur 9681441. Le document de Grok rapporte 168 fichiers/2 138 tests unitaires, 33 fichiers/556 tests PostgreSQL, 103 pages, lint/typecheck/format/verif et migration 0028 nullable pour la combinaison antérieure c8cf19c5+8890ddc3 ; ce ne sont pas des tests indépendamment réexécutés sur 9681441.
+
+### Tableau décisionnel Phase II — preuves CI lues dans les journaux GitHub
+
+| PR / SHA | Qualité | Parcours JSON | PostgreSQL | Docker préprod |
+| --- | --- | --- | --- | --- |
+| #41 / c7fc6d7e | 158 fichiers, 2 050 tests, succès | 404 réussis / 18 ignorés, succès | En cours | Succès, 0027 |
+| #39 / c8cf19c5 | 165 fichiers, 2 117 tests, succès | 400 réussis / 18 ignorés, succès | En cours | Succès |
+| #43 / a2958a1 | 159 fichiers, 2 063 tests, succès | En cours | En cours | Succès, 0027 |
+| Combinaison 9681441 | Pas de CI qualité attestée | Non attesté | Non attesté | En cours |
+
+Sources : [#41](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52035142176), [#39](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52035702978), [#43](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52036767306). Journaux de jobs exacts #41 parcours 160890663501, #39 qualité 160892488175/parcours 160892488450, #43 qualité 160895933965/Docker 160895934851. Le Docker #43 seul confirme les quatre drapeaux false et un smoke navigateur réussi ; il restaure 0027, **pas 0028**, qui appartient à #39.
+
+### Décision scientifique : récupération 45 versus 67
+
+Le changement moteur appartient à 8890ddc3 ; a2958a1 ajoute quatre fichiers documentaires et un test ajusté (aucun code de moteur). 45 = indice composite du dernier bilan, départ 50, ajustements sommeil/fatigue/qualité, dans le jeu documenté 50 - 15 + 10 ; 67 = score inversé de fatigue déclarée, 100 - ((7/3 - 1)/4) × 100 arrondi. Ce sont des barèmes heuristiques sans calibration physiologique démontrée. Les deux scores sont sans unité et ne doivent pas être comparés, moyennés, substitués ou présentés comme mesures réelles. Score de fatigue élevé = fatigue déclarée plus faible ; l'appellation du contrat doit être accompagnée de cette orientation. Le titre de page du composite demeure à clarifier dans le candidat. Sans consentement, les deux résultats sont null ; l'adaptation ne lit aucun des deux indices, mais la fatigue brute autorisée.
+
+Réserve de validation : a2958a1 accepte `aucune | indisponible` pour entrées manquantes et `appliquee:false`. Ce test de compatibilité n'est pas suffisant pour le candidat final. Retenir le contrat v4 de la combinaison : données toutes absentes (charge récente/précédente, jours, fatigue) => `indisponible`, `appliquee:false`, `diagnostic:false` ; données connues (525/700, fatigue 3, jours 1, séances manquées 0) => `aucune`. Le test final doit distinguer ces états strictement, et confirmer le null sans consentement. Aucun moteur déclaré scientifiquement validé sur la base du code ou des suites de tests.
+
+### Portes de clôture du dossier Phase II
+
+1. Vérifier les CI des trois SHA exacts, y compris les parcours PostgreSQL et la partition légitime des 20 exclusions #41. En cas d'échec, diagnostiquer sans affaiblir les assertions, et réserver une branche indépendante si un correctif non concurrent est requis.
+2. Vérifier le Docker de 9681441 et les résultats 0028 exact set, restaurations, verrou commercial et smoke. Vérifier les trois autres sauvegardes historiques dès disponibilité ; documenter explicitement le blocage si l'environnement source reste inaccessible.
+3. Soumettre au fondateur le dossier avec liens de preuve, risque scientifique résiduel, base et têtes gelées, conflits à préserver et ordre #41 → #39 → #43. **Ne pas fusionner sans autorisation.** La préproduction intégrée des trois têtes reste à faire après cette autorisation, y compris matrices de tests d'acceptation strictes.
+4. Après autorisation seulement, validation intégrée sur branche candidate séparée : commandes et critères section précédente, sans toucher main/gh-pages/runax.ca, sans checkout réel, sans dépense. Les validations terrain, calibration scientifique et consentement restent des conditions distinctes de l'intégration informatique.
+
