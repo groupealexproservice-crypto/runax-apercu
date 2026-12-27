@@ -3023,3 +3023,15 @@ restées à la version du 13 décembre, ne disaient plus ce que fait le site.
 
 - `tests/unit/juridique.test.ts` : la liste du coach dans les conditions, et les six contenus nommés dans les brouillons
   comme sur la page publiée.
+
+## Protection des données : alertes de santé et ancien texte d'accord (27 décembre 2026)
+
+Contrôle des six étapes contre le plan de reprise. Un écart trouvé dans #140, corrigé à partir d'un test qui échouait.
+
+- **Choix** : le coach ne lit et ne décide une alerte de santé qu'avec l'accord « récupération » en cours, à la version
+  actuelle du texte (`lisibleParCoach`, `lib/serveur/pilotage.ts`), comme pour la durée du sommeil. Les alertes de charge
+  ne changent pas. La personne voit toujours les siennes, et un nouvel accord les rend au coach.
+- **Raison** : après un changement du texte, le sommeil disparaissait de la page du coach, mais les alertes de santé déjà
+  gardées y restaient, et les confirmer écrivait un message qui les citait. Le texte actuel est le premier publié : le cas
+  ne pouvait se produire qu'au prochain changement.
+- **Contrôle** : `tests/partages/protection-donnees.ts`, sur les deux stockages. Aucune migration.

@@ -23,7 +23,7 @@ import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 import { espaceCoachPour } from '@/lib/serveur/coaching';
-import { posteDe } from '@/lib/serveur/pilotage';
+import { alertesDesAthletes, posteDe } from '@/lib/serveur/pilotage';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -52,8 +52,10 @@ export default async function Page({
   const { avis } = await searchParams;
   const avisTexte = avisCoaching(avis, langue);
   const date = (instant: string) => formaterJour(instant, langue);
-  const poste = await posteDe(suivi.athleteId);
-  const ouvertes = poste.alertes.filter((alerte) => alerteOuverte(alerte.statut));
+  // Le poste est remis à jour, puis relu comme le coach peut le lire (accord « recuperation » de l'athlète).
+  await posteDe(suivi.athleteId);
+  const alertes = (await alertesDesAthletes(usager.id)).get(id) ?? [];
+  const ouvertes = alertes.filter((alerte) => alerteOuverte(alerte.statut));
   const plans = await plansPourCoach(usager.id, id);
 
   return (

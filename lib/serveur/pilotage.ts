@@ -64,6 +64,15 @@ async function signauxDuJour(d: Depots, usagerId: string, seances: readonly Sean
   return [...signaux, ...signauxRecuperation(bilans, aujourdhui, codes)];
 }
 
+/**
+ * Le coach peut-il lire et décider cette alerte ? Une alerte de santé demande l'accord « recuperation » à la version
+ * actuelle du texte, comme la durée du sommeil (bilansPourCoach) : une alerte gardée sous un texte plus ancien reste
+ * visible pour la personne seulement, jusqu'à son nouvel accord.
+ */
+function lisibleParCoach(alerte: AlerteSuiviStockee, recuperation: boolean): boolean {
+  return recuperation || !CODES_ALERTE_SANTE.includes(alerte.code);
+}
+
 /** Recalcule la synthèse, ouvre les alertes manquantes et le rappel dû. N'écrit aucun programme. */
 export async function actualiserCompte(
   d: Depots,
@@ -208,7 +217,8 @@ export async function marquerRappelLu(usagerId: string, rappelId: string, option
 }
 
 /**
- * Alertes à examiner de chaque personne suivie par ce coach, par affectation active. Lecture seule : le calcul se fait
+ * Alertes à examiner de chaque personne suivie par ce coach, par affectation active, sans celles de santé quand
+ * l'accord « recuperation » n'est pas en cours (lisibleParCoach). Lecture seule : le calcul se fait
  * à l'ouverture d'un suivi (posteDe) et par la tâche planifiée.
  */
 export async function alertesDesAthletes(
@@ -220,9 +230,10 @@ export async function alertesDesAthletes(
     for (const affectation of await d.affectations.deCoach(coachId)) {
       if (affectation.statut !== 'active') continue;
       const alertes = await d.alertesSuivi.deAthlete(affectation.athleteId);
+      const recuperation = await recuperationPermise(d, affectation.athleteId);
       parAffectation.set(
         affectation.id,
-        alertes.filter((alerte) => alerteOuverte(alerte.statut)),
+        alertes.filter((alerte) => alerteOuverte(alerte.statut) && lisibleParCoach(alerte, recuperation)),
       );
     }
     return parAffectation;
@@ -257,6 +268,9 @@ export async function deciderAlerte(
       (candidat) => candidat.coachId === coachId && candidat.statut === 'active',
     );
     if (!affectation) throw ErreurMetier.traduite('coaching.alert.notYours');
+    if (!lisibleParCoach(courante, await recuperationPermise(d, courante.athleteId))) {
+      throw ErreurMetier.traduite('coaching.alert.notFound');
+    }
     if (!alerteOuverte(courante.statut)) throw ErreurMetier.traduite('coaching.alert.alreadyDecided');
     const suivi = { affectationId: affectation.id, athleteId: courante.athleteId };
     const statut =

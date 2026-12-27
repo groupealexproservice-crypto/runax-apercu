@@ -1007,9 +1007,10 @@ describe('espace coach, dans chaque langue', () => {
     expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune alerte à examiner');
     expect(textes(await rendre('en', ouvrir()))).toContain('No alerts to review');
     // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
-    expect(etat.appels.slice(-3)).toEqual([
+    expect(etat.appels.slice(-4)).toEqual([
       ['espace', 'compte-test', 'affectation-test'],
       ['poste', 'compte-athlete'],
+      ['alertes', 'compte-test'],
       ['plans', 'compte-test', 'affectation-test'],
     ]);
   });

@@ -32,7 +32,13 @@ import {
   supprimerClubCree,
 } from '@/lib/serveur/social';
 import { accorderConsentement, retirerConsentement } from '@/lib/serveur/consentements';
-import { actualiserPilotage, deciderAlerte, definirPreferenceRappel, posteDe } from '@/lib/serveur/pilotage';
+import {
+  actualiserPilotage,
+  alertesDesAthletes,
+  deciderAlerte,
+  definirPreferenceRappel,
+  posteDe,
+} from '@/lib/serveur/pilotage';
 import { bilansDe, bilansPourCoach, enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
 import { envoyerMessage, envoyerMessageEquipe, filPour, filPourEquipe } from '@/lib/serveur/suivi';
 import { purgerDonneesExpirees } from '@/lib/serveur/taches';
@@ -397,6 +403,46 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       });
       expect(await refus(enregistrerBilanDuJour('membre', BILAN_LOURD, options()))).toBe('recovery.consentRequired');
       expect((await bilansDe('membre', options())).map((b) => b.date)).toEqual(['2026-12-01']);
+    });
+
+    it('un accord donné sur un texte plus ancien ne montre plus les alertes de santé au coach, qui ne les décide plus', async () => {
+      await suivi();
+      await stockage.transaction(async (d) => {
+        await d.consentements.inserer({
+          id: 'accord-ancien',
+          usagerId: 'membre',
+          type: 'recuperation',
+          version: '2020-01-01',
+          langue: 'fr',
+          accordeLe: MAINTENANT.toISOString(),
+          retireLe: null,
+        });
+        for (const code of ['fatigue-elevee', 'charge-hausse'] as const) {
+          await d.alertesSuivi.inserer({
+            id: `alerte-${code}`,
+            athleteId: 'membre',
+            code,
+            statut: 'a_valider_coach',
+            fenetreFin: '2026-12-23',
+            detail: `Alerte ${code}.`,
+            detecteeLe: MAINTENANT.toISOString(),
+            decideeLe: null,
+            motifDecision: null,
+          });
+        }
+      });
+      const lues = async () =>
+        [...(await alertesDesAthletes('createur', options())).values()].flat().map((alerte) => alerte.code);
+      expect(await lues()).toEqual(['charge-hausse']);
+      expect(await refus(deciderAlerte('createur', 'alerte-fatigue-elevee', 'validee', '', options()))).toBe(
+        'coaching.alert.notFound',
+      );
+      expect(await stockage.lire((d) => d.messagesCoach.duFil('membre', 'createur'))).toEqual([]);
+      // La personne lit toujours son alerte ; un nouvel accord la rend de nouveau au coach.
+      expect((await posteDe('membre', options())).alertes.map((alerte) => alerte.code)).toContain('fatigue-elevee');
+      await accorderConsentement('membre', 'recuperation', 'fr', options());
+      expect((await lues()).sort()).toEqual(['charge-hausse', 'fatigue-elevee']);
+      await deciderAlerte('createur', 'alerte-fatigue-elevee', 'validee', '', options());
     });
 
     it('sans coach, une alerte urgente reste détectée : personne ne pourrait la valider', async () => {
