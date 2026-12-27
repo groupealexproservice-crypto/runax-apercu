@@ -12,6 +12,11 @@
  */
 
 import pg from 'pg';
+import {
+  exigerBaseOuverte,
+  exigerRepriseIntegre,
+  exigerVerrouLectureReprise,
+} from '../sauvegarde/quarantaine-postgres';
 import type { EvenementAudit } from '@/lib/domain/audit';
 import type {
   AffectationStockee,
@@ -1762,6 +1767,15 @@ async function annuler(client: pg.PoolClient): Promise<boolean> {
 
 /** Stockage PostgreSQL sur un pool de connexions. */
 export function creerStockagePostgres(pool: pg.Pool): Stockage {
+  return construireStockagePostgres(pool, exigerBaseOuverte);
+}
+
+/** Usage de reprise uniquement : ne donne aucun accès à l'application, ni à une base ordinaire. */
+export function creerStockagePostgresPourReprise(pool: pg.Pool, sha256?: string): Stockage {
+  return construireStockagePostgres(pool, (client) => exigerRepriseIntegre(client, sha256));
+}
+
+function construireStockagePostgres(pool: pg.Pool, verifier: (client: pg.PoolClient) => Promise<void>): Stockage {
   return {
     type: 'postgres',
     async lire(action) {
@@ -1769,6 +1783,8 @@ export function creerStockagePostgres(pool: pg.Pool): Stockage {
       let saine = true;
       try {
         await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+        await exigerVerrouLectureReprise(client);
+        await verifier(client);
         const resultat = await action(depotsSurClient(client));
         await client.query('COMMIT');
         return resultat;
@@ -1785,6 +1801,8 @@ export function creerStockagePostgres(pool: pg.Pool): Stockage {
         let saine = true;
         try {
           await client.query('BEGIN');
+          await exigerVerrouLectureReprise(client);
+          await verifier(client);
           const resultat = await action(depotsSurClient(client));
           await client.query('COMMIT');
           return resultat;

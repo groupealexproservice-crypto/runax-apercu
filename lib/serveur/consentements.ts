@@ -70,18 +70,26 @@ export async function retirerConsentement(
   type: TypeConsentement,
   options?: OptionsStockage,
 ): Promise<boolean> {
-  const instant = maintenantDe(options).toISOString();
-  return stockageDe(options).transaction(async (d) => {
-    if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('account.errors.accountNotFound');
-    const retires = await d.consentements.retirer(usagerId, type, instant);
-    if (type === 'sante') await d.sorties.effacerDonneesSante(usagerId);
-    if (type === 'recuperation') {
-      await d.bilansRecuperation.supprimerDe(usagerId);
-      await d.alertesSuivi.supprimerCodes(usagerId, CODES_ALERTE_SANTE);
-      await d.messagesCoach.supprimerAutomatiques(usagerId, CODES_ALERTE_SANTE);
-    }
-    return retires > 0;
-  });
+  const instant = maintenantDe(options);
+  return stockageDe(options).transaction((d) => retirerConsentementDans(d, usagerId, type, instant));
+}
+
+/** Même retrait, avec verrou et purge dans une transaction déjà ouverte (reprise contrôlée comprise). */
+export async function retirerConsentementDans(
+  d: Depots,
+  usagerId: string,
+  type: TypeConsentement,
+  maintenant: Date,
+): Promise<boolean> {
+  if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('account.errors.accountNotFound');
+  const retires = await d.consentements.retirer(usagerId, type, maintenant.toISOString());
+  if (type === 'sante') await d.sorties.effacerDonneesSante(usagerId);
+  if (type === 'recuperation') {
+    await d.bilansRecuperation.supprimerDe(usagerId);
+    await d.alertesSuivi.supprimerCodes(usagerId, CODES_ALERTE_SANTE);
+    await d.messagesCoach.supprimerAutomatiques(usagerId, CODES_ALERTE_SANTE);
+  }
+  return retires > 0;
 }
 
 /** Historique des accords de cette personne, dans l'ordre où ils ont été donnés. */
