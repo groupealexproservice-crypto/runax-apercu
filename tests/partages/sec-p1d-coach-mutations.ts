@@ -60,10 +60,10 @@ export function suiteSecP1dCoachMutations(fabrique: FabriqueStockage, testerCour
     const programme = (id = programmeId) => stockage.lire((d) => d.programmes.parId(id));
     const plan = (id = planId, sujet = A) => planDe(sujet, id, options());
     const affectation = () => stockage.lire((d) => d.affectations.parId(AFF));
-    const retirer = (mode: Retrait) =>
+    const retirer = (mode: Retrait, autre = stockage) =>
       mode === 'affectation'
-        ? terminerMonCoaching(A, AFF, options(T2))
-        : retirerRoleCoach({ usagerId: E, estAdmin: true }, C, options(T2));
+        ? terminerMonCoaching(A, AFF, options(T2, autre))
+        : retirerRoleCoach({ usagerId: E, estAdmin: true }, C, options(T2, autre));
 
     beforeEach(async () => {
       base = await fabrique();
@@ -253,6 +253,89 @@ export function suiteSecP1dCoachMutations(fabrique: FabriqueStockage, testerCour
             15000,
           );
         }
+      // Cas positif : la mutation a pris le lien en premier. La révocation essaie de prendre cette même ligne,
+      // mais on ne l'attend pas depuis le verrou détenu ; le programme publié est édité puis archivé par le retrait.
+      for (const mode of RETRAITS) {
+        it(
+          'PG sérialisation positive : édition publiée puis retrait ' + mode + ' (ordre lien → programme)',
+          async () => {
+            const versionPubliee = String(await executer('publication'));
+            let annoncer!: () => void;
+            const retraitArrive = new Promise<void>((resolve) => {
+              annoncer = resolve;
+            });
+            let retraitPromis: Promise<void> | undefined;
+            let prise = false;
+            const stockageRetrait: Stockage = {
+              ...stockage,
+              transaction: (faire) =>
+                stockage.transaction(async (d) => {
+                  const ancien = d.affectations;
+                  return faire({
+                    ...d,
+                    affectations: {
+                      ...ancien,
+                      parId: async (id, opt) => {
+                        if (mode === 'affectation' && id === AFF && opt?.verrouiller) annoncer();
+                        return ancien.parId(id, opt);
+                      },
+                      modifier: async (id, champs) => {
+                        if (mode === 'role' && id === AFF && champs.statut === 'terminee') annoncer();
+                        return ancien.modifier(id, champs);
+                      },
+                    },
+                  });
+                }),
+            };
+            const stockageMutation: Stockage = {
+              ...stockage,
+              transaction: (faire) =>
+                stockage.transaction(async (d) => {
+                  const ancien = d.affectations;
+                  return faire({
+                    ...d,
+                    affectations: {
+                      ...ancien,
+                      parId: async (id, opt) => {
+                        const resultat = await ancien.parId(id, opt);
+                        if (id === AFF && opt?.verrouiller && !prise) {
+                          prise = true;
+                          retraitPromis = retirer(mode, stockageRetrait);
+                          // Le retrait est arrivé à l'opération qui prend la ligne, sinon le test échoue.
+                          // Ne jamais attendre son COMMIT dans cette transaction.
+                          await Promise.race([
+                            retraitArrive,
+                            retraitPromis.then(() => {
+                              throw new Error('Le retrait a fini avant la barrière attendue.');
+                            }),
+                          ]);
+                        }
+                        return resultat;
+                      },
+                    },
+                  });
+                }),
+            };
+            try {
+              await executer('edition', stockageMutation, C, versionPubliee);
+              expect(prise).toBe(true);
+              expect(retraitPromis).toBeDefined();
+            } finally {
+              await retraitPromis;
+            }
+            expect((await affectation())?.statut).toBe('terminee');
+            expect(await programme()).toMatchObject({
+              statut: 'archive',
+              titre: MODIF.titre,
+              contenu: MODIF.contenu,
+              modifieLe: T2.toISOString(),
+            });
+            expect(await programmesPubliesPour(A, options())).toEqual([]);
+            await controlesTemoin();
+          },
+          15000,
+        );
+      }
     } else {
       // JSON mono-processus : la deuxième transaction attend la première. Ne jamais l'attendre depuis le hook.
       for (const action of ['publication', 'allure'] as const) {
