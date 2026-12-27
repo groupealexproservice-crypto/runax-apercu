@@ -34,8 +34,8 @@ export function libelleDistance(distance: DistanceCalcul, langue: Locale = 'fr')
 
 /** Temps estimé (s) sur une distance cible, à partir d'un temps réalisé (s) sur une distance source (km). */
 export function predireRiegel(tempsSourceSec: number, distanceSourceKm: number, distanceCibleKm: number): number {
-  if (tempsSourceSec <= 0 || distanceSourceKm <= 0 || distanceCibleKm <= 0) {
-    throw new RangeError('Temps et distances doivent être strictement positifs.');
+  if (![tempsSourceSec, distanceSourceKm, distanceCibleKm].every((valeur) => Number.isFinite(valeur) && valeur > 0)) {
+    throw new RangeError('Temps et distances doivent être finis et strictement positifs.');
   }
   return tempsSourceSec * Math.pow(distanceCibleKm / distanceSourceKm, EXPOSANT_RIEGEL);
 }
