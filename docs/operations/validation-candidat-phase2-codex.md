@@ -1,0 +1,44 @@
+# BENEX ATHLETIC — dossier de validation du candidat intégré
+
+Autorisation du fondateur du 26 décembre 2026 à 21 h 53 HNE : construction et validation isolées, jamais intégration officielle ni production. **Statut : construction en cours, aucun SHA commun final ni verdict n'est encore attesté.**
+
+## Périmètre et branches
+
+- Base initiale officielle gelée : `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af`.
+- Branche de construction unique : `codex/phase2-candidat-integre`.
+- Base diagnostique isolée : `codex/phase2-candidat-base` créée à e2ec3f66. La future PR diagnostique ne sera jamais fusionnée.
+- Têtes originales vérifiées : #41 c7fc6d7e43c29177fc97d008a0af6bba50957d90 ; #39 c8cf19c517ae05f21623db3653404b59e2b07fba ; #43 a2958a1ed686583e6bab317457927dd79974b190 ; #44 27624a5bcf892f5a7cbe4fc4040c249f61d257ed. #44 reste brouillon, base archive 9681441, jamais fusion sur archive.
+- Appliquer corrections dédupliquées et aligner second assembleur selon [matrice décision](https://github.com/groupealexproservice-crypto/runax-apercu/blob/925474d1f097e39043a447ba9c3fb840b2b47137/docs/operations/matrice-decision-phase2-codex.md).
+- Écrivain unique : Codex, clone isolé. Contrôles indépendants scientifiques et QA en parallèle. Pas de nouvelle fonctionnalité.
+
+## Critères et comparaison attendue (inventaire, pas résultats)
+
+| Contrôle | Référence autonome | Attendu candidat avant tests supplémentaires | Résultat commun |
+| --- | --- | --- | --- |
+| Unitaires qualité | #44 2146/169 | 2188/176, plus tests d'alignement/régression | À exécuter |
+| PostgreSQL | #44 556/33 | 581/36, plus tests de régression | À exécuter |
+| Parcours JSON | #44 402/18 exclus, #41 404/18 | 406/18, 0 échec | À exécuter |
+| Parcours PG | #44 418/2, #41 420/2 | 422/2, 0 échec | À exécuter |
+| Huit espaces | #41 32 checks route 200 / WCAG, FR/EN, desktop/mobile | 32/32 | À exécuter |
+| Consentement | #44 nouveau parcours 4/4 | 4/4 ; absence/refus/autorisation/retrait/réaccord, rejeu serveur, export 401/no-store, isolation A/B | À exécuter |
+| Autorisation et TOTP | #41 quatre comptes, récap 401/0, accès 404, rôle et affectation | Rejouer scénarios desktop/mobile × JSON/PG, faux TOTP refusé | À exécuter |
+| Docker/restore | Docker 9681441 et #44 verts | exact 0001–0028 avant/après, manifestes/lignes concordants, santé, noindex, 4 flags false, deux webhooks 404, smoke, rollback dry-run | À exécuter |
+
+Comptes attendus calculés par inventaire des tests distincts, non des résultats combinés. 2188 = #44 2146 +8 #41 +11 Strava +4 couverture +5 fraîcheur +6 prédicteur +8 raccord. PG 581 = 556 +7 RBAC +11 non-interférence +7 parité services. Les tests ajoutés pour correction de régression peuvent augmenter les comptes ; expliquer tout écart, ne pas supprimer/affaiblir. Exclusions 18/2 sont la partition de stockage documentée (9+1 scénarios × deux navigateurs). Contrôler présence exacte des suites migration-0028, verifier-schema-migrations, consentement-intelligence, parcours-espaces, isolation-rbac, non-interference-strava-ia, couverture-charge, fraicheur-bilan, prediction-parite, parite-prediction-services, tests risque/cache.
+
+## Risques et critères scientifiques
+
+- Préserver distinction 45 composite vs 67 fatigue déclarée; consentement obligatoire et date du jour pour recommandation de fatigue. Second assembleur test-only aligné sur contrat du jour; aucune fusion de valeurs. Pas de preuve clinique.
+- Charge Foster RPE×minutes, états vide/indisponible/partiel/complet, zéro réellement mesuré préservé, absence de journée pas repos : monotonie et ACWR seulement couverture suffisante, pas prédiction clinique de blessure.
+- Exclusion Strava avant dédoublonnage autorisé ; préserver journal propriétaire et vérifier non-interférence sur lectures natives **et canoniques**, tests réels. Risque détecté : `lib/serveur/science.ts` lit peut-être `versJournal` avant filtre; corriger seulement si reproduit dans candidat/test, projection IA uniquement.
+- Riegel version commune avec source réelle et jours sans séance exclusifs ; marges 3/6/8 % heuristiques, pas probabilité/diagnostic; parité deux services sur JSON, PG et candidat.
+- Migration 0028 : vierge et transition 0027→0028, zéro/positif historique intact, NULL ≠ 0, trou 0027 détecté même MAX 0028, sauvegarde/restaure 0/NULL/>0. Aucun accès aux données réelles.
+- Lancer build dans environnement sans DATABASE_URL/RUNAX_DATABASE_URL ou secret de prod ; workflow contient script migration hébergement, la préproduction CI ne vise que bases fictives.
+
+## Protocole final de preuves
+
+Conserver le SHA candidat et arbre exact, comparaison des têtes/parents/deltas, conflits résolus. Pour CI PR draft, checkout peut être merge-ref GitHub virtuel ; si base ancêtre, arbre de la tête et arbre testé doivent être identiques, vérifier et consigner. Aucun merge effectif de la PR diagnostique. Sur dépôt public GitHub runners Ubuntu standard gratuits (sans ressources payantes), exécuter 4 jobs existants et suivre les logs exacts. Rejouer restauration sur base distincte jetable, pas production. Vérifier les quatre drapeaux commerciaux, montant 35 CAD HT, webhooks refusés. Toute anomalie réellement reproduite doit être corrigée, nouveau SHA et reprise intégrale CI. Les validations autonomes précédentes ne remplacent pas la preuve finale intégrée.
+
+Référence : [matrice d'autorisation](./matrice-decision-phase2-codex.md) ; [dossier Phase II](./dossier-phase2-codex.md) ; [passation](./handover-chatgpt-codex.md).
+
+**Décision actuelle : pas encore de GO technique du candidat, NO-GO absolu production.** Une fois preuves sur arbre commun, recommandation d'intégration officielle soumise à nouvelle autorisation expresse.
