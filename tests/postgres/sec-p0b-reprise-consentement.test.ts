@@ -363,8 +363,12 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       // Aucune fonction/commande d'ouverture production n'est livrée. Base randomisée locale uniquement.
       expect(cible.nom).toMatch(/^runax_p0b_[a-f0-9]{12}_test$/);
       await administrer(`ALTER DATABASE ${cible.nom} RESET runax.reprise_quarantaine`);
+      // Enlever une seule trace, même après preuve, ne peut pas ouvrir la base.
+      await expect(etat(restauree, A)).rejects.toThrow(/quarantaine/);
+      await administrer(`COMMENT ON DATABASE ${cible.nom} IS NULL`);
       const clientRepris = await poolCible.connect();
       try {
+        expect(await etatReprisePostgres(clientRepris)).toBeNull();
         expect(await etatBasePostgres(clientRepris)).toBeNull();
       } finally {
         clientRepris.release();
