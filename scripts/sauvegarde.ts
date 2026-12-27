@@ -23,7 +23,11 @@ import pg from 'pg';
 import type { Stockage } from '@/lib/serveur/depots';
 import { lireConfigurationStockage } from '@/lib/serveur/depots/configuration';
 import { creerStockageJson } from '@/lib/serveur/depots/json';
-import { creerPoolPostgres, creerStockagePostgres } from '@/lib/serveur/depots/postgres';
+import {
+  creerPoolPostgres,
+  creerStockagePostgres,
+  creerStockagePostgresPourReprise,
+} from '@/lib/serveur/depots/postgres';
 import { lireSuppressions, type SuppressionCompte } from '@/lib/serveur/journal-suppressions';
 import { creerMagasin, NOM_FICHIER } from '@/lib/serveur/stockage';
 import { creerEnvoiCourriel } from '@/lib/serveur/courriel';
@@ -238,7 +242,7 @@ async function restaurer(env: Env, lues: Map<string, string>): Promise<void> {
   console.log(`Durée totale : ${secondes(performance.now() - debut)}.`);
   if (rapport.manifeste.source === 'postgres') {
     console.log(
-      'Si le code déployé est plus récent que la sauvegarde, appliquez ensuite les migrations (npm run db:migrer).',
+      'Base PostgreSQL restaurée en quarantaine. La réconciliation des retraits et la preuve de complétude sont requises avant exposition ; aucune ouverture production n’est prévue par ce lot.',
     );
   }
 }
@@ -306,7 +310,7 @@ async function suppressions(env: Env, lues: Map<string, string>): Promise<void> 
         'cible',
       );
     }
-    stockage = creerStockagePostgres(pool);
+    stockage = creerStockagePostgresPourReprise(pool);
   }
   try {
     const bilan = await reappliquerSuppressions(stockage, fusionnerSuppressions(...sources), { essai });

@@ -25,6 +25,12 @@ import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import pg from 'pg';
+import {
+  exigerBaseOuverte,
+  exigerVerrouRestauration,
+  exigerVerrouSauvegarde,
+  marquerReprisePostgres,
+} from './quarantaine-postgres';
 import { chiffrerVersFichier, dechiffrerVersFichier, type CleSauvegarde } from './chiffrement';
 import {
   cheminSauvegarde,
@@ -162,6 +168,9 @@ export async function sauvegarderPostgres(options: OptionsSauvegardePostgres): P
   // Vrai entre le renommage du fichier chiffré et l'écriture de son manifeste.
   let fichierSansManifeste = false;
   try {
+    // Ne pas transformer une cible non réconciliée en une nouvelle sauvegarde ordinaire.
+    await exigerVerrouSauvegarde(client);
+    await exigerBaseOuverte(client);
     const { rows } = await client.query<{ base: string; encodage: string }>(
       "SELECT current_database() AS base, current_setting('server_encoding') AS encodage",
     );
@@ -351,6 +360,9 @@ export async function restaurerPostgres(options: OptionsRestaurationPostgres): P
         'version',
       );
     }
+    // Exclusivité avant contrôle du vide : aucune transaction applicative, sauvegarde ou restauration concurrente.
+    // Le verrou de session tient jusqu’au finally client.end(), sans dépendre de la connexion pg_restore.
+    await exigerVerrouRestauration(client);
     const objets = await objetsExistants(client);
     if (objets > 0) {
       throw new ErreurSauvegarde(
@@ -363,6 +375,8 @@ export async function restaurerPostgres(options: OptionsRestaurationPostgres): P
     await chronometrer(options.suivi, 'déchiffrement', () =>
       dechiffrerVersFichier(options.fichier, options.cles, archive),
     );
+    // Avant toute écriture pg_restore : la base reste inaccessible à l'application même si le processus s'interrompt.
+    await marquerReprisePostgres(client, base, 'restauration', manifeste.fichier.sha256);
     connexion = await preparerConnexionLibpq(options.url, 'runax-restauration', options.env);
     const env = connexion.env;
     await chronometrer(options.suivi, 'pg_restore', async () => {
@@ -406,6 +420,8 @@ export async function restaurerPostgres(options: OptionsRestaurationPostgres): P
         'verification',
       );
     }
+    // L'intégrité de l'instantané S ne prouve pas la réconciliation des retraits postérieurs. On reste fermé.
+    await marquerReprisePostgres(client, base, 'integrite', manifeste.fichier.sha256);
     const tables = Object.values(lues.tables);
     return { manifeste, tables: tables.length, lignes: tables.reduce((somme, t) => somme + t.lignes, 0) };
   } finally {

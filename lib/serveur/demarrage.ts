@@ -31,6 +31,7 @@ import { ErreurConfigurationCourriel, lireConfigurationCourriel, lireEnvironneme
 import { ErreurCleSecondFacteur, lireCleSecondFacteur } from './chiffrement-secret';
 import { ErreurConfigurationStockage, lireConfigurationStockage } from './depots/configuration';
 import { VERSION_SCHEMA } from './depots/postgres';
+import { etatReprisePostgres, exigerBaseOuverte } from './sauvegarde/quarantaine-postgres';
 import { choixMigrationApercu } from '../../scripts/choix-base-apercu.mjs';
 import { appliquerMigrations } from '../../scripts/moteur-migrations.mjs';
 
@@ -127,6 +128,7 @@ export function verifierDemarrage(
 
 /** Raison pour laquelle la base ne peut pas servir, ou null si elle est prête. */
 export async function etatBasePostgres(client: pg.ClientBase): Promise<string | null> {
+  if ((await etatReprisePostgres(client)) !== null) return 'base restaurée en quarantaine : ouverture interdite.';
   const suivi = await client.query<{ existe: boolean }>(
     "SELECT to_regclass('schema_migrations') IS NOT NULL AS existe",
   );
@@ -181,6 +183,7 @@ export async function migrerBaseHebergee(
   });
   try {
     await client.connect();
+    await exigerBaseOuverte(client);
     await appliquerMigrations(client, { dossier });
   } catch (erreur) {
     journal.error(

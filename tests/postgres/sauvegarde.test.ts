@@ -12,7 +12,11 @@ import path from 'node:path';
 import pg from 'pg';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { supprimerCompte } from '@/lib/serveur/comptes';
-import { creerPoolPostgres, creerStockagePostgres } from '@/lib/serveur/depots/postgres';
+import {
+  creerPoolPostgres,
+  creerStockagePostgres,
+  creerStockagePostgresPourReprise,
+} from '@/lib/serveur/depots/postgres';
 import { migrerVersPostgres } from '@/lib/serveur/migration/transfert';
 import { identifiantCle, type CleSauvegarde } from '@/lib/serveur/sauvegarde/chiffrement';
 import { cheminSauvegarde, listerSauvegardes } from '@/lib/serveur/sauvegarde/manifeste';
@@ -313,7 +317,11 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
 
     const poolCible = creerPoolPostgres(cible.url, { nomApplication: 'runax-test-suppressions' });
     try {
-      const restauree = creerStockagePostgres(poolCible);
+      // La suppression reste possible en maintenance, mais ne lève pas la quarantaine.
+      await expect(creerStockagePostgres(poolCible).lire((d) => d.usagers.parId(supprimes[0] ?? ''))).rejects.toThrow(
+        /quarantaine/,
+      );
+      const restauree = creerStockagePostgresPourReprise(poolCible, manifeste.fichier.sha256);
       for (const id of supprimes) expect(await restauree.lire((d) => d.usagers.parId(id))).toBeNull();
       // Chaque suppression retrouve son entrée d'origine : même identifiant, même date, même ordre.
       expect(await restauree.lire((d) => d.audit.suppressionsDeComptes())).toEqual(entreesSource);
