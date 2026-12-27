@@ -43,6 +43,7 @@ vi.mock('@/lib/serveur/coaching', () => ({
   coachingDeAthlete: async () => ({ propositions: [], actifs: [] }),
 }));
 vi.mock('@/lib/actions/performance-lab', () => ({
+  retirerSaisieAthlete: async () => ({}),
   enregistrerPrevuAthlete: async () => ({}),
   enregistrerCourseAthlete: async () => ({}),
   enregistrerTestAthlete: async () => ({}),
