@@ -77,6 +77,23 @@ vi.mock('@/lib/serveur/performance-lab', () => ({
   selectionPourCoach: serveur('selectionLab', () => [
     { id: 'sortie-lab', date: '2026-06-10', metres: 10_000, dureeS: 2400 },
   ]),
+  avisLabPourCoach: serveur('avisLab', () => []),
+  coursePourCoach: serveur('courseLab', () => null),
+  testsPourCoach: serveur('testsLab', () => [
+    {
+      id: 'test-lab',
+      date: '2026-06-10',
+      protocole: '10km',
+      distanceM: 10_000,
+      dureeS: 2520,
+      valideHumain: false,
+    },
+  ]),
+}));
+vi.mock('@/lib/actions/performance-lab', () => ({
+  proposerAvisCoachLab: async () => ({}),
+  publierAvisCoachLab: async () => ({}),
+  validerTestCoachLab: async () => ({}),
 }));
 vi.mock('@/lib/serveur/recuperation', () => ({
   bilansDe: serveur('bilans', () => etat.bilans),
@@ -987,6 +1004,9 @@ describe('espace coach, dans chaque langue', () => {
           'Alertes à examiner',
           'Proposer un écart d’allure',
           'Séances partagées pour le laboratoire',
+          'Course visée par l’athlète',
+          'Tests saisis par l’athlète',
+          'Avis du laboratoire',
           'Nouveau programme',
           'Programmes',
         ],
@@ -1003,7 +1023,16 @@ describe('espace coach, dans chaque langue', () => {
       ],
       [
         'en',
-        ['Alerts to review', 'Suggest a pace change', 'Sessions shared for the lab', 'New program', 'Programs'],
+        [
+          'Alerts to review',
+          'Suggest a pace change',
+          'Sessions shared for the lab',
+          'Race targeted by the athlete',
+          'Tests entered by the athlete',
+          'Lab note',
+          'New program',
+          'Programs',
+        ],
         ['No session in 7 days while a program is published.', 'Confirm', 'Adjust', 'Ignore'],
         'No alerts to review',
         [
@@ -1037,12 +1066,19 @@ describe('espace coach, dans chaque langue', () => {
     etat.alertes = new Map();
     expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune alerte à examiner');
     expect(textes(await rendre('en', ouvrir()))).toContain('No alerts to review');
+    expect(textes(await rendre('fr', ouvrir()))).toContain('Valider ce test');
+    expect(textes(await rendre('en', ouvrir()))).toContain('Validate this test');
+    expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune course visée enregistrée.');
+    expect(textes(await rendre('en', ouvrir()))).toContain('No target race saved.');
     // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
-    expect(etat.appels.slice(-4)).toEqual([
+    expect(etat.appels.slice(-7)).toEqual([
       ['espace', 'compte-test', 'affectation-test'],
       ['poste', 'compte-athlete'],
       ['plans', 'compte-test', 'affectation-test'],
       ['selectionLab', 'compte-test', 'compte-athlete'],
+      ['avisLab', 'compte-test', 'compte-athlete'],
+      ['testsLab', 'compte-test', 'compte-athlete'],
+      ['courseLab', 'compte-test', 'compte-athlete'],
     ]);
   });
 

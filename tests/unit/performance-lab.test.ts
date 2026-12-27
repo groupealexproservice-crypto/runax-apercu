@@ -4,7 +4,7 @@ import { ecartPrevuRealise, prevuDuJour, seancesCompatibles, tempsEcouleS } from
 import { avisVisibleAthlete, planApplicable } from '@/lib/performance-lab/coaching';
 import { aucunFournisseurConnecte, MATRICE_CONNECTEURS } from '@/lib/performance-lab/connecteurs-matrice';
 import { testUtilisable, validerResultatTest } from '@/lib/performance-lab/essais';
-import { comparerResultat, DISTANCES_RACE, passagesObjectif } from '@/lib/performance-lab/race';
+import { comparerResultat, DISTANCES_RACE, lirePassagesStockes, passagesObjectif } from '@/lib/performance-lab/race';
 import { ecartPourcent, fenetreSemaine } from '@/lib/performance-lab/semaine';
 import { allureSecParKm, depuisMetres, metresDepuis } from '@/lib/performance-lab/unites';
 import { jourDans } from '@/lib/domain/fuseaux';
@@ -183,6 +183,10 @@ describe('analyse, Race Lab, tests et coach', () => {
       deltaS: 60,
       natureResultat: 'mesure',
     });
+    expect(dix).not.toBeNull();
+    expect(lirePassagesStockes({ v: 1, nature: 'estimation', items: dix ?? [] })).toEqual(dix);
+    expect(lirePassagesStockes({ items: [{ km: '10', tempsCumule: 2400 }] })).toEqual([]);
+    expect(lirePassagesStockes(null)).toEqual([]);
   });
 
   it('exige une validation humaine avant d’utiliser un test', () => {

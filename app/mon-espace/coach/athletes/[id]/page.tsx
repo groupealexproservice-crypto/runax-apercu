@@ -19,14 +19,17 @@ import { alerteOuverte, libelleAlerte } from '@/lib/domain/pilotage';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
 import { formaterKm } from '@/lib/domain/formats';
 import { formaterTemps } from '@/lib/domain/temps';
-import { formaterJour } from '@/lib/domain/validation';
+import { dateDuJour, formaterDateLongue, formaterJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 import { espaceCoachPour } from '@/lib/serveur/coaching';
 import { posteDe } from '@/lib/serveur/pilotage';
-import { selectionPourCoach } from '@/lib/serveur/performance-lab';
+import { AvisLabCoach } from '@/components/performance/AvisLabCoach';
+import { TestsLabCoach } from '@/components/performance/TestsLabCoach';
+import { avisLabPourCoach, coursePourCoach, selectionPourCoach, testsPourCoach } from '@/lib/serveur/performance-lab';
+import { lirePassagesStockes } from '@/lib/performance-lab/race';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -59,6 +62,11 @@ export default async function Page({
   const ouvertes = poste.alertes.filter((alerte) => alerteOuverte(alerte.statut));
   const plans = await plansPourCoach(usager.id, id);
   const seancesLab = (await selectionPourCoach(usager.id, suivi.athleteId)) ?? [];
+  const avisLab = await avisLabPourCoach(usager.id, suivi.athleteId);
+  const testsLab = await testsPourCoach(usager.id, suivi.athleteId);
+  const courseLab = await coursePourCoach(usager.id, suivi.athleteId);
+  const passagesCourse = courseLab ? lirePassagesStockes(courseLab.passages) : [];
+  const aujourdhui = dateDuJour(new Date());
 
   return (
     <>
@@ -120,6 +128,51 @@ export default async function Page({
               ))}
             </ul>
           )}
+
+          <h2>{t.courseLab}</h2>
+          <p>{t.courseLabLead}</p>
+          {courseLab ? (
+            <>
+              <p>
+                {formaterDateLongue(courseLab.date, langue)} · {formaterKm(courseLab.distanceM, langue)} km
+                {courseLab.objectifS === null ? null : ` · ${formaterTemps(courseLab.objectifS)}`}
+              </p>
+              {passagesCourse.length === 0 ? null : (
+                <ul>
+                  {passagesCourse.map((passage) => (
+                    <li key={passage.km}>
+                      {formaterKm(passage.km * 1000, langue)} km · {formaterTemps(passage.tempsCumule)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : (
+            <p>{t.aucuneCourseLab}</p>
+          )}
+
+          <TestsLabCoach
+            affectationId={id}
+            tests={testsLab.map((test) => ({
+              id: test.id,
+              date: test.date,
+              protocole: test.protocole,
+              distanceM: test.distanceM,
+              dureeS: test.dureeS,
+              valideHumain: test.valideHumain,
+            }))}
+          />
+
+          <AvisLabCoach
+            affectationId={id}
+            aujourdhui={aujourdhui}
+            avis={avisLab.map((avis) => ({
+              id: avis.id,
+              texte: avis.texte,
+              date: avis.date,
+              statut: avis.statut,
+            }))}
+          />
 
           <h2>{t.nouveau}</h2>
           <FormulaireProgramme affectationId={id} />
