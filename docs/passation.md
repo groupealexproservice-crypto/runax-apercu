@@ -158,6 +158,9 @@ décrit dans `README.md` et `docs/feuille-de-route.md`.
 
 ## 5. Tests et résultats (dernière mesure : 24 décembre 2026, commit `8ad2aca`)
 
+Les tests unitaires et PostgreSQL du tableau ont été rejoués le 27 décembre, après les correctifs de cette date ; pour les
+parcours navigateur, la CI du dernier commit fait foi.
+
 Séries jouées sur le commit `8ad2aca` : contrôles rapides, base et construction en local, puis la CI complète (deux séries
 navigateur, démarrage, répétition et exercice). Un parcours sur 370 est resté bloqué une fois en local : le contrôle
 d'accessibilité attendait une transition de couleur que Chromium ne terminait pas. Le contrôle est corrigé et rejoué 120
@@ -166,8 +169,8 @@ fois sans blocage (`docs/decisions.md` ne change pas : le site n'était pas en c
 | Suite                                                    | Résultat                                                                                                                                                                                                                        |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                                                       |
-| Tests unitaires (`npm test`)                             | 1 227 réussis, 82 fichiers                                                                                                                                                                                                      |
-| Tests PostgreSQL (`npm run test:postgres`)               | 306 réussis, 26 fichiers (PostgreSQL 16 local et CI), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                                               |
+| Tests unitaires (`npm test`)                             | 1 229 réussis, 83 fichiers                                                                                                                                                                                                      |
+| Tests PostgreSQL (`npm run test:postgres`)               | 310 réussis, 27 fichiers (PostgreSQL 16 local et CI), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                                               |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0020), dont trois cas de langue                                                                                                                                        |
 | Parcours navigateur (`npm run e2e`)                      | 370 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 356 sur le fichier JSON, où huit parcours propres à PostgreSQL (16 essais) sont sautés ; second serveur avec `fr,en` (CI)                      |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée)                                                                                  |

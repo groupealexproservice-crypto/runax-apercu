@@ -253,6 +253,9 @@ export async function envoyerMessage(
   await stockageDe(options).transaction(async (d) => {
     const suivi = await suiviEntre(d, auteurId, correspondantId);
     if (!suivi?.active) throw ErreurMetier.traduite('coaching.thread.closed');
+    // Relu sous verrou, celui que prend aussi la fin du suivi : un suivi terminé entre-temps ferme le fil.
+    const courante = await d.affectations.parId(suivi.affectationId, { verrouiller: true });
+    if (courante?.statut !== 'active') throw ErreurMetier.traduite('coaching.thread.closed');
     const { athleteId, coachId } = suivi;
     await d.messagesCoach.inserer({ id: randomUUID(), athleteId, coachId, auteurId, texte, creeLe, alerteCode: null });
   });

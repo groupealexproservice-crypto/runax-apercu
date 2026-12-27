@@ -3039,6 +3039,8 @@ avant lui. Le défaut a été relevé par la revue de ChatGPT (registre n° 46).
 - **Fin de suivi** : le rôle du coach et le suivi sont relus dans la même lecture que les données
   (`lib/serveur/acces-coach.ts`), et une modification de programme, d'allure ou d'alerte verrouille le suivi avant
   d'écrire : elle ne peut plus aboutir après un retrait arrivé entre-temps.
+- **Messages** : l'envoi d'un message verrouille lui aussi le suivi. Ajouté ici : SEC-P1-D le laissait hors périmètre, et
+  un message pouvait s'écrire juste après la fin du suivi (`tests/partages/messages-fin-de-suivi.ts`).
 - **Origine** : correctifs SEC-P0-A (`20b21b5`), SEC-P1-C (`b257c3e`) et SEC-P1-D (`bcbdf51`) des branches `codex/…`,
   repris sans variante, sauf ce qui touche au Performance Lab et au récapitulatif, absents d'ici.
 - **Contrôle** : `tests/partages/sec-p0a-…`, `sec-p1c-…`, `sec-p1d-…`, sur les deux stockages, et
