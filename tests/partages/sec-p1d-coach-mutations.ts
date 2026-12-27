@@ -29,6 +29,8 @@ const E = 'p1d-equipe';
 const AFF = 'p1d-aff';
 const AFF_B = 'p1d-aff-b';
 const T0 = new Date('2026-12-20T15:00:00Z');
+/** Création des programmes : une minute après le début du suivi, daté de T0. */
+const CREATION = new Date('2026-12-20T15:01:00Z');
 const T1 = new Date('2026-12-21T15:00:00Z');
 const T2 = new Date('2026-12-21T15:01:00Z');
 const CHAMPS = { titre: 'Programme fictif P1D', contenu: 'Texte synthétique de validation, sans conseil réel.' };
@@ -87,8 +89,8 @@ export function suiteSecP1dCoachMutations(fabrique: FabriqueStockage, testerCour
           });
         }
       });
-      programmeId = await enregistrerProgramme(C, AFF, CHAMPS, options(T0));
-      programmeBId = await enregistrerProgramme(D, AFF_B, CHAMPS, options(T0));
+      programmeId = await enregistrerProgramme(C, AFF, CHAMPS, options(CREATION));
+      programmeBId = await enregistrerProgramme(D, AFF_B, CHAMPS, options(CREATION));
       for (const id of [A, B]) {
         const p = await enregistrerPlanPour(id, PARAMETRES, options(T0));
         for (const localDay of ['2026-12-20', '2026-12-23']) {
@@ -107,7 +109,7 @@ export function suiteSecP1dCoachMutations(fabrique: FabriqueStockage, testerCour
     });
     afterEach(() => base.fermer());
 
-    async function executer(action: Action, autre = stockage, acteur = C, versionLue = T0.toISOString()) {
+    async function executer(action: Action, autre = stockage, acteur = C, versionLue = CREATION.toISOString()) {
       switch (action) {
         case 'publication':
           return changerStatutProgramme(acteur, programmeId, { statut: 'publie', versionLue }, options(T1, autre));

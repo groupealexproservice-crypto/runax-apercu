@@ -10,7 +10,7 @@
  * en français.
  */
 
-import { dateDuSuivi } from './acces-coach';
+import { dateDuSuivi, debutNouveauSuivi, instantApres, instantDuSuivi } from './acces-coach';
 import { randomUUID } from 'node:crypto';
 import {
   affectationOuverte,
@@ -179,17 +179,6 @@ async function programmeDuCoachActif(d: Depots, coachId: string, programmeId: st
 /** Refuse une écriture qui part d'une version périmée du programme. Appelée après le verrouillage du programme. */
 function exigerVersion(programme: ProgrammeStocke, versionLue: string): void {
   if (programme.modifieLe !== versionLue) throw ErreurMetier.traduite('coaching.program.changedMeanwhile');
-}
-
-/**
- * Date de la nouvelle version : l'instant présent, ou une milliseconde après la version précédente si l'horloge n'a
- * pas avancé. Chaque écriture change donc la version, même deux écritures dans la même milliseconde.
- */
-function instantSuivant(precedente: string, maintenant: Date): string {
-  const minimum = Date.parse(precedente) + 1;
-  return new Date(
-    Number.isFinite(minimum) ? Math.max(maintenant.getTime(), minimum) : maintenant.getTime(),
-  ).toISOString();
 }
 
 /**
@@ -364,7 +353,9 @@ export async function repondreAProposition(
     }
     await d.affectations.modifier(affectation.id, {
       statut: accepte ? 'active' : 'refusee',
-      repondueLe: maintenant.toISOString(),
+      repondueLe: accepte
+        ? await debutNouveauSuivi(d, affectation.coachId, athleteId, maintenant)
+        : maintenant.toISOString(),
     });
   });
 }
@@ -496,13 +487,14 @@ export async function enregistrerProgramme(
   options?: OptionsStockage,
 ): Promise<string> {
   const valeurs = champsValides(champs);
-  const instant = maintenantDe(options).toISOString();
+  const maintenant = maintenantDe(options);
   return stockageDe(options).transaction(async (d) => {
     await exigerCoach(d, coachId);
     const affectation = await d.affectations.parId(affectationId, { verrouiller: true });
     if (!affectation || affectation.coachId !== coachId || affectation.statut !== 'active') {
       throw ErreurMetier.traduite('coaching.program.notActive');
     }
+    const instant = instantDuSuivi(affectation, maintenant);
     const programme: ProgrammeStocke = {
       id: randomUUID(),
       coachId,
@@ -534,7 +526,8 @@ export async function modifierProgramme(
   return stockageDe(options).transaction(async (d) => {
     const programme = await programmeDuCoachActif(d, coachId, programmeId);
     exigerVersion(programme, champs.versionLue);
-    const instant = instantSuivant(programme.modifieLe, maintenant);
+    // Chaque écriture change la version, même deux dans la même milliseconde.
+    const instant = instantApres([programme.modifieLe], maintenant);
     await d.programmes.modifier(programme.id, { titre: valeurs.titre, contenu: valeurs.contenu, modifieLe: instant });
     return instant;
   });
@@ -556,7 +549,8 @@ export async function changerStatutProgramme(
   return stockageDe(options).transaction(async (d) => {
     const programme = await programmeDuCoachActif(d, coachId, programmeId);
     exigerVersion(programme, changement.versionLue);
-    const instant = instantSuivant(programme.modifieLe, maintenant);
+    // Chaque écriture change la version, même deux dans la même milliseconde.
+    const instant = instantApres([programme.modifieLe], maintenant);
     await d.programmes.modifier(programme.id, {
       statut,
       modifieLe: instant,
