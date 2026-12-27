@@ -45,7 +45,7 @@ describe('reprise d’un fichier JSON d’avant la migration 0029', () => {
   });
 
   it('ne change pas un identifiant déjà écrit, même nul, et supporte un fichier incomplet', () => {
-    const [, , , , , , actuel] = INSTANTS;
+    const actuel = INSTANTS.find(([id]) => id === 'suivi-2-accord-1')!;
     const fichier = {
       affectations: SUIVIS.map((s) => ({ ...s, athleteId: ATHLETE })),
       bilansRecuperation: [{ athleteId: ATHLETE, saisiLe: actuel[1], affectationId: null, consentementId: null }],

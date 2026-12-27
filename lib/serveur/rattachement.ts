@@ -1,6 +1,7 @@
 /**
  * Rattache les lignes écrites avant la migration 0029 à leur suivi et à leur accord « recuperation », comme elle : à la
- * période qui les contient strictement. Dans le doute, l'identifiant reste nul, et le coach ne lit pas la ligne.
+ * seule période qui les contient strictement. Aucune, ou plusieurs qui se chevauchent : l'identifiant reste nul, et le
+ * coach ne lit pas la ligne.
  * Appelée à la lecture d'un fichier JSON et avant un import : les objets peuvent donc être incomplets.
  */
 import { CODES_ALERTE_SANTE } from '@/lib/domain/pilotage';
@@ -13,6 +14,11 @@ interface Periode {
   coach: unknown;
   debut: number;
   fin: number;
+}
+
+/** La seule période retenue, ou null : entre deux, rien ne dit laquelle est la bonne. */
+function unique(periodes: Periode[]): string | null {
+  return periodes.length === 1 ? periodes[0]!.id : null;
 }
 
 const instant = (valeur: unknown): number => (typeof valeur === 'string' ? Date.parse(valeur) : Number.NaN);
@@ -61,12 +67,13 @@ export function rattacherAuxSuivis(donnees: object): void {
       const quand = regle.date === null ? Number.NaN : instant(ligne[regle.date]);
       const dans = (p: Periode) => p.personne === ligne[regle.personne] && quand > p.debut && quand < p.fin;
       if (ligne.affectationId === undefined) {
-        ligne.affectationId =
-          suivis.find((p) => dans(p) && (!('coach' in regle) || p.coach === ligne.coachId))?.id ?? null;
+        ligne.affectationId = unique(
+          suivis.filter((p) => dans(p) && (!('coach' in regle) || p.coach === ligne.coachId)),
+        );
       }
       if (!('code' in regle || 'sante' in regle) || ligne.consentementId !== undefined) continue;
       const sante = 'sante' in regle || (CODES_ALERTE_SANTE as readonly unknown[]).includes(ligne[regle.code]);
-      ligne.consentementId = (sante && accords.find(dans)?.id) || null;
+      ligne.consentementId = sante ? unique(accords.filter(dans)) : null;
     }
   }
   for (const sortie of collection('sorties')) sortie.accordsNotes ??= null;
