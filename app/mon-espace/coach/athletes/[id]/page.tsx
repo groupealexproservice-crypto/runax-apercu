@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { BoutonCoaching } from '@/components/coaching/BoutonCoaching';
 import { DecisionAlerte } from '@/components/coaching/DecisionAlerte';
 import { FormulaireProgramme } from '@/components/coaching/FormulaireProgramme';
@@ -22,11 +22,11 @@ import { formaterTemps } from '@/lib/domain/temps';
 import { dateDuJour, formaterDateLongue, formaterJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
-import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 import { espaceCoachPour } from '@/lib/serveur/coaching';
 import { postePourCoach } from '@/lib/serveur/pilotage';
-import { suiviCoachActif } from '@/lib/serveur/acces-coach';
+import { empreinteAcces } from '@/lib/serveur/acces-coach';
 import { AvisLabCoach } from '@/components/performance/AvisLabCoach';
 import { TestsLabCoach } from '@/components/performance/TestsLabCoach';
 import { avisLabPourCoach, coursePourCoach, selectionPourCoach, testsPourCoach } from '@/lib/serveur/performance-lab';
@@ -51,7 +51,8 @@ export default async function Page({
 }) {
   const { id } = await params;
   const usager = await exigerUsager(`/mon-espace/coach/athletes/${id}`);
-  const suivi = await espaceCoachPour(usager.id, id);
+  const acces = await empreinteAcces(usager.id, id);
+  const suivi = acces === null ? null : await espaceCoachPour(usager.id, id);
   // Hors d'un suivi actif de ce coach, la page n'existe pas.
   if (!suivi) notFound();
   const langue = await langueDeLaRequete();
@@ -69,8 +70,10 @@ export default async function Page({
   const courseLab = await coursePourCoach(usager.id, suivi.athleteId);
   const passagesCourse = courseLab ? lirePassagesStockes(courseLab.passages) : [];
   const aujourdhui = dateDuJour(new Date());
-  // Refus si le suivi a été retiré pendant la collecte, avant de rendre cette nouvelle réponse.
-  if (!(await suiviCoachActif(usager.id, id))) notFound();
+  // Dernière lecture, avant de répondre : suivi fini, refus ; partage ou accord changé entre-temps, tout est relu.
+  const accesFinal = await empreinteAcces(usager.id, id);
+  if (accesFinal === null) notFound();
+  if (accesFinal !== acces) redirect(await adresseDansLaLangue(`/mon-espace/coach/athletes/${encodeURIComponent(id)}`));
 
   return (
     <>

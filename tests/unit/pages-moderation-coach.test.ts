@@ -72,7 +72,7 @@ vi.mock('@/lib/serveur/pilotage', () => ({
     rappels: [],
   })),
 }));
-vi.mock('@/lib/serveur/acces-coach', () => ({ suiviCoachActif: serveur('suiviActif', () => true) }));
+vi.mock('@/lib/serveur/acces-coach', () => ({ empreinteAcces: serveur('acces', () => 'fixe') }));
 vi.mock('@/lib/serveur/journal', () => ({ journalPourCoach: serveur('journal', () => etat.sorties) }));
 vi.mock('@/lib/serveur/performance-lab', () => ({
   selectionPourCoach: serveur('selectionLab', () => [
@@ -809,9 +809,11 @@ describe('espace coach, dans chaque langue', () => {
         ['exiger', '/mon-espace/coach'],
         ['estCoach', 'compte-test'],
         ['athletes', 'compte-test'],
-        ['alertes', 'compte-test'],
+        ['acces', 'compte-test', 'affectation-deux'],
         ['journal', 'compte-test', 'compte-athlete'],
         ['bilans', 'compte-test', 'compte-athlete'],
+        ['alertes', 'compte-test'],
+        ['acces', 'compte-test', 'affectation-deux'],
         ['estCoach', 'compte-test'],
         ['athletes', 'compte-test'],
       ]);
@@ -1083,7 +1085,8 @@ describe('espace coach, dans chaque langue', () => {
     expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune course visée enregistrée.');
     expect(textes(await rendre('en', ouvrir()))).toContain('No target race saved.');
     // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
-    expect(etat.appels.slice(-8)).toEqual([
+    expect(etat.appels.slice(-9)).toEqual([
+      ['acces', 'compte-test', 'affectation-test'],
       ['espace', 'compte-test', 'affectation-test'],
       ['poste', 'compte-test', 'compte-athlete'],
       ['plans', 'compte-test', 'affectation-test'],
@@ -1091,7 +1094,7 @@ describe('espace coach, dans chaque langue', () => {
       ['avisLab', 'compte-test', 'compte-athlete'],
       ['testsLab', 'compte-test', 'compte-athlete'],
       ['courseLab', 'compte-test', 'compte-athlete'],
-      ['suiviActif', 'compte-test', 'affectation-test'],
+      ['acces', 'compte-test', 'affectation-test'],
     ]);
   });
 
@@ -1128,6 +1131,7 @@ describe('espace coach, dans chaque langue', () => {
     await introuvable(ouvrir());
     expect(etat.appels).toEqual([
       ['exiger', '/mon-espace/coach/athletes/affectation-test'],
+      ['acces', 'compte-test', 'affectation-test'],
       ['espace', 'compte-test', 'affectation-test'],
     ]);
   });

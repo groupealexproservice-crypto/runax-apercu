@@ -18,6 +18,8 @@ const SIGNAL = 'Le ressenti ou les notes citent une douleur, une blessure, une t
 const TITRE = 'Sortie fictive P1C A';
 const SOMMEIL = '7 h 13';
 const ABSENT = 'SEC-P1C-NOT-FOUND';
+const RECHARGE = 'SEC-P1C-RECHARGER';
+const ANCIENNE = 'Sortie fictive P1C d’avant le suivi';
 
 const etat = vi.hoisted(() => ({
   stockage: null as Stockage | null,
@@ -27,6 +29,7 @@ const etat = vi.hoisted(() => ({
   apresDetail: null as (() => Promise<void>) | null,
   apresBilans: null as (() => Promise<void>) | null,
   apresPoste: null as (() => Promise<void>) | null,
+  apresCourse: null as (() => Promise<void>) | null,
 }));
 
 // Les lectures et écritures métier restent réelles. Seuls le contexte de requête et les deux barrières sont injectés.
@@ -45,6 +48,9 @@ vi.mock('next/navigation', async (original) => ({
   usePathname: () => '/',
   notFound: () => {
     throw new Error('SEC-P1C-NOT-FOUND');
+  },
+  redirect: () => {
+    throw new Error('SEC-P1C-RECHARGER');
   },
 }));
 vi.mock('@/lib/serveur/depots', async (original) => {
@@ -102,12 +108,31 @@ vi.mock('@/lib/serveur/pilotage', async (original) => {
     },
   };
 });
+vi.mock('@/lib/serveur/performance-lab', async (original) => {
+  const reel = await original<typeof import('@/lib/serveur/performance-lab')>();
+  return {
+    ...reel,
+    coursePourCoach: async (...args: Parameters<typeof reel.coursePourCoach>) => {
+      const resultat = await reel.coursePourCoach(...args);
+      const suite = etat.apresCourse;
+      etat.apresCourse = null;
+      if (suite) await suite();
+      return resultat;
+    },
+  };
+});
 
 const { FournisseurLangue } = await import('@/components/i18n/Langue');
 const { default: Dashboard } = await import('@/app/mon-espace/coach/page');
 const { default: Detail } = await import('@/app/mon-espace/coach/athletes/[id]/page');
-const { athletesDeCoach, espaceCoachPour, terminerMonCoaching, retirerRoleCoach, enregistrerProgramme } =
-  await import('@/lib/serveur/coaching');
+const {
+  athletesDeCoach,
+  definirPartagesSuivi,
+  espaceCoachPour,
+  terminerMonCoaching,
+  retirerRoleCoach,
+  enregistrerProgramme,
+} = await import('@/lib/serveur/coaching');
 const { journalPourCoach, creerSortie, sortiePourLecteur } = await import('@/lib/serveur/journal');
 const { accorderConsentement, retirerConsentement } = await import('@/lib/serveur/consentements');
 const { enregistrerBilanDuJour, bilansPourCoach } = await import('@/lib/serveur/recuperation');
@@ -119,7 +144,7 @@ async function rendre(page: () => Promise<ReactNode>): Promise<string> {
       createElement(FournisseurLangue, { langue: 'fr', langues: ['fr', 'en'] }, await page()),
     ).replace(/[\u00a0\u202f]/g, ' ');
   } catch (erreur) {
-    if (erreur instanceof Error && erreur.message === ABSENT) return ABSENT;
+    if (erreur instanceof Error && [ABSENT, RECHARGE].includes(erreur.message)) return erreur.message;
     throw erreur;
   }
 }
@@ -146,7 +171,7 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
       etat.acteur = C;
       jour = dateDuJour(new Date());
       etat.maintenant = new Date(jour + 'T17:00:00.000Z');
-      etat.apresListe = etat.apresDetail = etat.apresBilans = etat.apresPoste = null;
+      etat.apresListe = etat.apresDetail = etat.apresBilans = etat.apresPoste = etat.apresCourse = null;
       await insererUsagers(stockage, ...[A, B, C, D, E].map((id) => usagerDeTest(id)));
       const avant = ajouterJoursIso(jour, -4) + 'T17:00:00.000Z';
       await stockage.transaction(async (d) => {
@@ -201,7 +226,7 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
     });
     afterEach(async () => {
       etat.stockage = null;
-      etat.apresListe = etat.apresDetail = etat.apresBilans = etat.apresPoste = null;
+      etat.apresListe = etat.apresDetail = etat.apresBilans = etat.apresPoste = etat.apresCourse = null;
       await base.fermer();
     });
 
@@ -287,6 +312,58 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
       etat.apresPoste = barriere;
       expect(await detail()).toBe(ABSENT);
       expect(barriere).toHaveBeenCalledOnce();
+    });
+    describe('un choix de l’athlète change pendant la consultation', () => {
+      const partager = (...categories: string[]) => definirPartagesSuivi(A, AFF, categories, opts());
+      const retirerAccord = async () => void (await retirerConsentement(A, 'recuperation', opts()));
+      const vue = { dashboard: () => dashboard(), detail: () => detail() };
+      /** Une sortie et un test d'avant ce suivi : lisibles seulement si l'athlète les partage. */
+      beforeEach(async () => {
+        await stockage.transaction(async (d) => {
+          const modele = (await d.sorties.deAuteur(A))[0]!;
+          await d.sorties.inserer({ ...modele, id: 'p1c-ancienne', titre: ANCIENNE, affectationId: null, notes: '' });
+          await d.labTests.inserer({
+            id: 'p1c-test-ancien',
+            usagerId: A,
+            protocole: '10km',
+            contexte: '',
+            date: ajouterJoursIso(jour, -30),
+            distanceM: 10_000,
+            dureeS: 3333,
+            valideHumain: false,
+            saisiLe: ajouterJoursIso(jour, -30) + 'T17:00:00.000Z',
+            affectationId: null,
+          });
+        });
+      });
+      const CAS = [
+        ['liste', 'dashboard', 'apresBilans', ['journal'], () => partager(), ANCIENNE],
+        ['liste', 'dashboard', 'apresBilans', [], retirerAccord, SOMMEIL],
+        ['suivi', 'detail', 'apresCourse', ['tests'], () => partager(), '55:33'],
+        ['suivi', 'detail', 'apresCourse', [], retirerAccord, SIGNAL],
+      ] as const;
+      for (const [page, rendu, moment, categories, retrait, secret] of CAS) {
+        it(`${page} : ${categories[0] ?? 'accord de récupération'} retiré après sa lecture, avant la réponse`, async () => {
+          await partager(...categories);
+          expect(await vue[rendu]()).toContain(secret);
+          const barriere = vi.fn(retrait);
+          etat[moment] = barriere;
+          expect(await vue[rendu]()).toBe(RECHARGE);
+          expect(barriere).toHaveBeenCalledOnce();
+          expect(await vue[rendu]()).not.toContain(secret);
+        });
+      }
+      it('partage donné puis retiré pendant la même consultation : rien n’en reste', async () => {
+        etat.apresListe = () => partager('journal');
+        etat.apresBilans = () => partager();
+        expect(await dashboard()).toBe(RECHARGE);
+        expect(await dashboard()).not.toContain(ANCIENNE);
+      });
+      it('sans changement, la page se rend normalement', async () => {
+        await partager('journal', 'tests');
+        expect(await dashboard()).toContain(ANCIENNE);
+        expect(await detail()).toContain('55:33');
+      });
     });
     it('acteur courant : sommeil minimal, poste autorisé, décision positive ; témoin et acteur croisé', async () => {
       expect((await bilansPourCoach(C, A, opts())).map((b) => b.sommeilMin)).toEqual([433, 433, 433]);

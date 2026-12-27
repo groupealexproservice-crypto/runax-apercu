@@ -87,15 +87,33 @@ export async function suiviActifDe(d: Depots, coachId: string, athleteId: string
   );
 }
 
-/** Dernière garde de réponse : vérifier le lien exact et le rôle après collecte. */
-export async function suiviCoachActif(
+/**
+ * Tout ce qui autorise une réponse au coach de ce suivi : son rôle, le suivi, les partages, l'accord « recuperation » et
+ * les séances choisies pour le laboratoire. Null si le suivi n'est pas le sien ou n'est plus en cours.
+ *
+ * Une page fait plusieurs lectures. Elle prend cette empreinte avant la première et la compare après la dernière : égale,
+ * chaque lecture s'est faite sous les mêmes autorisations, encore en vigueur à la fin. Différente, rien n'est rendu et la
+ * page se recharge. Les retraits gardent leur ligne : un partage donné puis retiré entre-temps change aussi l'empreinte.
+ */
+export async function empreinteAcces(
   coachId: string,
   affectationId: string,
   options?: OptionsStockage,
-): Promise<boolean> {
+): Promise<string | null> {
   return stockageDe(options).lire(async (d) => {
-    if (!(await d.coachs.parUsager(coachId))) return false;
-    const a = await d.affectations.parId(affectationId);
-    return a !== null && a.coachId === coachId && a.statut === 'active';
+    if (!(await d.coachs.parUsager(coachId))) return null;
+    const suivi = await d.affectations.parId(affectationId);
+    if (suivi === null || suivi.coachId !== coachId || suivi.statut !== 'active') return null;
+    const partages = await d.partagesSuivi.liste({ affectationId });
+    const accords = await d.consentements.de(suivi.athleteId);
+    const seances = await d.labSelection.liste({ usagerId: suivi.athleteId });
+    return JSON.stringify([
+      partages.map((p) => `${p.id} ${p.retireLe}`).sort(),
+      accords
+        .filter((c) => c.type === 'recuperation')
+        .map((c) => `${c.id} ${c.retireLe}`)
+        .sort(),
+      seances.map((s) => s.sortieId).sort(),
+    ]);
   });
 }
