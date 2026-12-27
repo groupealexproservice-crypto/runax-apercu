@@ -3,6 +3,7 @@
  * appartient bien à la personne désignée par l'appelant.
  */
 
+import { coachSuitAthlete } from './acces-coach';
 import { randomUUID } from 'node:crypto';
 import { chargeSeance } from '@/lib/domain/charge';
 import { estConnecteur } from '@/lib/domain/connecteurs';
@@ -208,11 +209,7 @@ export async function sortiePourLecteur(
   const sortie = await stockage.lire((d) => d.sorties.parId(sortieId));
   if (!sortie) return null;
   if (sortie.auteurId === lecteur.id) return { sortie: versDetail(sortie), proprietaire: true };
-  const affecte = await stockage.lire(async (d) =>
-    (await d.affectations.deAthlete(sortie.auteurId)).some(
-      (affectation) => affectation.coachId === lecteur.id && affectation.statut === 'active',
-    ),
-  );
+  const affecte = await stockage.lire((d) => coachSuitAthlete(d, lecteur.id, sortie.auteurId));
   if (affecte) {
     if (sortie.origine === 'strava') return null;
     return { sortie: pourAutrui(versDetail(sortie)), proprietaire: false };
@@ -240,17 +237,11 @@ export async function journalPourCoach(
   athleteId: string,
   options?: OptionsStockage,
 ): Promise<SortieJournal[] | null> {
-  const stockage = stockageDe(options);
-  const affecte = await stockage.lire(async (d) =>
-    (await d.affectations.deAthlete(athleteId)).some(
-      (affectation) => affectation.coachId === coachId && affectation.statut === 'active',
-    ),
-  );
-  if (!affecte) return null;
-  const sorties = (await stockage.lire((d) => d.sorties.deAuteur(athleteId))).filter(
-    (sortie) => sortie.origine !== 'strava',
-  );
-  return versJournal(sorties).map(pourAutrui);
+  return stockageDe(options).lire(async (d) => {
+    if (!(await coachSuitAthlete(d, coachId, athleteId))) return null;
+    const sorties = (await d.sorties.deAuteur(athleteId)).filter((sortie) => sortie.origine !== 'strava');
+    return versJournal(sorties).map(pourAutrui);
+  });
 }
 
 /** Une sortie privée qui n'a que ce que dit sa saisie : rien de ce qu'un fichier ou un connecteur peut ajouter. */

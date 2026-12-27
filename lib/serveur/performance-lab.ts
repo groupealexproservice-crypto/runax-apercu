@@ -3,6 +3,7 @@
  * Chaque écriture revérifie le compte, le coach et l'affectation active.
  */
 
+import { coachSuitAthlete, dateDuSuivi, suiviActifDe } from './acces-coach';
 import { randomUUID } from 'node:crypto';
 import { assemblerLab, type SortieLab } from '@/lib/performance-lab/assemblage';
 import { assemblerMoteurs, type MoteursLab } from '@/lib/performance-lab/moteurs';
@@ -21,6 +22,7 @@ import { dateDuJour, estDateIso } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import { versJournal, versJournalPourIa } from './journal';
+import type { AffectationStockee } from './modele';
 import type {
   LabAvisStocke,
   LabCourseStockee,
@@ -291,10 +293,12 @@ export async function definirSelectionLab(
   });
 }
 
-async function coachActif(d: Depots, coachId: string, athleteId: string): Promise<boolean> {
-  const coach = await d.coachs.parUsager(coachId);
-  if (!coach) return false;
-  return (await d.affectations.deAthlete(athleteId)).some((a) => a.coachId === coachId && a.statut === 'active');
+/** Suivi actif, relu sous le verrou que prend aussi sa fin : une écriture ne passe pas après un suivi terminé. */
+async function verrouillerSuivi(d: Depots, coachId: string, athleteId: string): Promise<AffectationStockee> {
+  const suivi = await suiviActifDe(d, coachId, athleteId);
+  const courant = suivi && (await d.affectations.parId(suivi.id, { verrouiller: true }));
+  if (courant?.statut !== 'active' || !(await d.coachs.parUsager(coachId))) throw new ErreurMetier(REFUS);
+  return courant;
 }
 
 export async function selectionPourCoach(
@@ -303,7 +307,7 @@ export async function selectionPourCoach(
   options?: OptionsStockage,
 ): Promise<Array<{ id: string; date: string; metres: number; dureeS: number }> | null> {
   return stockageDe(options).lire(async (d) => {
-    if (!(await coachActif(d, coachId, athleteId))) return null;
+    if (!(await coachSuitAthlete(d, coachId, athleteId))) return null;
     const ids = new Set((await d.labSelection.liste({ usagerId: athleteId })).map((s) => s.sortieId));
     // Même règle que journalPourCoach : Strava d'abord écarté, puis dédoublonnage sur le reste.
     const visibles = (await d.sorties.deAuteur(athleteId)).filter((s) => s.origine !== 'strava');
@@ -324,7 +328,7 @@ export async function proposerAvisLab(
   if (!propre || !estDateIso(date) || coachId === athleteId) throw new ErreurMetier(REFUS);
   const instant = maintenantDe(options).toISOString();
   return stockageDe(options).transaction(async (d) => {
-    if (!(await coachActif(d, coachId, athleteId))) throw new ErreurMetier(REFUS);
+    await verrouillerSuivi(d, coachId, athleteId);
     const ligne: LabAvisStocke = {
       id: randomUUID(),
       athleteId,
@@ -347,9 +351,12 @@ export async function publierAvisLab(
 ): Promise<LabAvisStocke> {
   const instant = maintenantDe(options).toISOString();
   return stockageDe(options).transaction(async (d) => {
+    const lu = await d.labAvis.trouver({ id: avisId });
+    if (!lu || lu.coachId !== coachId) throw new ErreurMetier(REFUS);
+    const suivi = await verrouillerSuivi(d, coachId, lu.athleteId);
     const avis = await d.labAvis.trouver({ id: avisId }, { verrouiller: true });
-    if (!avis || avis.coachId !== coachId) throw new ErreurMetier(REFUS);
-    if (!(await coachActif(d, coachId, avis.athleteId))) throw new ErreurMetier(REFUS);
+    // Un brouillon d'un suivi précédent ne revient pas avec un nouvel accord de la même personne.
+    if (!avis || !dateDuSuivi(suivi, avis.creeLe)) throw new ErreurMetier(REFUS);
     if (avis.statut === 'publie') return avis;
     const publie: LabAvisStocke = { ...avis, statut: 'publie', publieLe: instant };
     await d.labAvis.enregistrer(publie);

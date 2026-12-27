@@ -1,5 +1,15 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import { devices, expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
+import {
+  devices,
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Page,
+  type Request,
+  type TestInfo,
+} from '@playwright/test';
+import { dateDuJour } from '../../lib/domain/validation';
 import { refuserTemoins, verifierAccessibilite } from './controles';
 import { attendreCourriel, lienDe } from './courriels';
 
@@ -56,6 +66,20 @@ async function envoyerMessage(page: Page, texte: string): Promise<void> {
   await page.getByRole('button', { name: 'Envoyer', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Message envoyé.' })).toBeVisible();
   await expect(page.getByLabel('Message', { exact: true })).toHaveValue('');
+}
+
+/** Rejoue exactement l'action d'alerte capturée, avec la session du coach, sans endpoint inventé. */
+async function rejouerDecision(page: Page, originale: Request): Promise<void> {
+  const entetes = originale.headers();
+  const corps = originale.postDataBuffer();
+  expect(entetes['next-action']).toBeTruthy();
+  expect(corps).not.toBeNull();
+  const headers: Record<string, string> = { origin: new URL(originale.url()).origin };
+  for (const nom of ['next-action', 'next-router-state-tree', 'content-type', 'accept']) {
+    if (entetes[nom] !== undefined) headers[nom] = entetes[nom];
+  }
+  const resultat = await page.request.post(originale.url(), { headers, data: corps! });
+  expect(resultat.status()).toBeLessThan(500);
 }
 
 /** Ligne « auteur · date » d'un message du fil, retrouvé par son texte. */
@@ -255,6 +279,80 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
       await expect(adminSession.page.getByRole('heading', { level: 2, name: geste }).first()).toBeVisible();
     }
 
+    // SEC-P0-A : une alerte de santé et son message automatique disparaissent au retrait, même après rejeu serveur.
+    const pageAthlete = athleteSession.page;
+    const pageCoach = coachSession.page;
+    const cheminFilCoach = new URL(pageCoach.url()).pathname;
+    const signal = 'Le ressenti ou les notes citent une douleur, une blessure, une tendinite ou un épuisement.';
+    const autoSante = `${signal} Le coach confirme l’alerte. Le programme n’est pas modifié.`;
+    await pageAthlete.goto('/mon-espace');
+    await pageAthlete.getByLabel(/J’accepte que BENEX ATHLETIC garde mes bilans de récupération/).check();
+    await pageAthlete.getByRole('button', { name: 'Accepter les bilans de récupération' }).click();
+    await expect(pageAthlete.getByRole('status').filter({ hasText: 'Accord enregistré.' })).toBeVisible();
+    await pageAthlete.goto('/mon-espace/sorties/nouvelle');
+    await pageAthlete.getByLabel('Date').fill(dateDuJour(new Date()));
+    await pageAthlete.getByLabel('Titre').fill('Course fictive SEC-P0-A');
+    await pageAthlete.getByLabel('Distance (km)').fill('5,5');
+    await pageAthlete.getByLabel('Durée', { exact: true }).fill('30:00');
+    await pageAthlete.getByLabel('Notes (facultatif)').fill('Douleur synthétique de test.');
+    await pageAthlete.getByRole('button', { name: 'Enregistrer la sortie' }).click();
+    await expect(pageAthlete.getByRole('heading', { level: 1 })).toHaveText('Course fictive SEC-P0-A');
+    await pageAthlete.goto('/mon-espace/pilotage');
+    // Le poste athlète affiche le signal ET le statut dans le même élément de liste.
+    const alerteAthlete = pageAthlete.getByRole('listitem').filter({ hasText: signal });
+    await expect(alerteAthlete).toBeVisible();
+    await expect(alerteAthlete).toHaveText(`${signal} En attente de votre coach.`);
+    await pageCoach.goto('/mon-espace/coach');
+    await pageCoach.getByRole('link', { name: 'Ouvrir le suivi' }).click();
+    // La navigation se fait sans rechargement : sans cette attente, l'adresse lue serait encore celle de la liste.
+    await expect(pageCoach).toHaveURL(/\/mon-espace\/coach\/athletes\/[^/]+$/);
+    const cheminSuivi = new URL(pageCoach.url()).pathname;
+    const alerteSante = pageCoach.locator('li.callout--warn').filter({ hasText: signal });
+    await expect(alerteSante).toBeVisible();
+    const demandeDecision = pageCoach.waitForRequest(
+      (r) => r.method() === 'POST' && Boolean(r.headers()['next-action']),
+    );
+    await alerteSante.getByRole('button', { name: 'Valider', exact: true }).click();
+    const actionDecision = await demandeDecision;
+    await expect(pageCoach).toHaveURL(/avis=alerte-validee/);
+    await pageCoach.goto(cheminFilCoach);
+    await expect(pageCoach.getByText(autoSante, { exact: true })).toBeVisible();
+
+    await pageAthlete.goto('/mon-espace/confidentialite');
+    await pageAthlete.getByRole('button', { name: 'Retirer l’accord des bilans' }).click();
+    await expect(pageAthlete.getByRole('status').filter({ hasText: 'Accord retiré. Vos bilans' })).toBeVisible();
+    const verifierSansAutoSante = async () => {
+      await pageCoach.goto(cheminFilCoach);
+      await expect(pageCoach.getByText(autoSante, { exact: true })).toHaveCount(0);
+      await expect(messageAffiche(pageCoach, reponse)).toBeVisible();
+      const exportCoach = await pageCoach.request.get('/mon-espace/export');
+      expect(exportCoach.status()).toBe(200);
+      expect(exportCoach.headers()['cache-control']).toContain('no-store');
+      expect(JSON.stringify(await exportCoach.json())).not.toContain(autoSante);
+    };
+    await pageCoach.goto('/mon-espace/coach');
+    await expect(pageCoach.getByText(signal, { exact: true })).toHaveCount(0);
+    await pageCoach.goto(cheminSuivi);
+    await expect(pageCoach.getByText(signal, { exact: true })).toHaveCount(0);
+    await rejouerDecision(pageCoach, actionDecision);
+    await verifierSansAutoSante();
+
+    await pageAthlete.goto('/mon-espace');
+    await pageAthlete.getByLabel(/J’accepte que BENEX ATHLETIC garde mes bilans de récupération/).check();
+    await pageAthlete.getByRole('button', { name: 'Accepter les bilans de récupération' }).click();
+    await expect(pageAthlete.getByRole('status').filter({ hasText: 'Accord enregistré.' })).toBeVisible();
+    await rejouerDecision(pageCoach, actionDecision);
+    await verifierSansAutoSante();
+
+    // Nouvelle période d'accord : une nouvelle alerte se calcule, le coach la confirme et lit de nouveau le message.
+    await pageAthlete.goto('/mon-espace/pilotage');
+    await expect(alerteAthlete).toBeVisible();
+    await pageCoach.goto(cheminSuivi);
+    await alerteSante.getByRole('button', { name: 'Valider', exact: true }).click();
+    await expect(pageCoach).toHaveURL(/avis=alerte-validee/);
+    await pageCoach.goto(cheminFilCoach);
+    await expect(pageCoach.getByText(autoSante, { exact: true })).toBeVisible();
+
     // 6. Une personne sans suivi ne voit ni l'espace coach ni le programme.
     expect((await tiersSession.page.goto('/mon-espace/coach'))?.status()).toBe(404);
     await tiersSession.page.goto('/mon-espace/coaching');
@@ -281,6 +379,32 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await expect(athleteSession.page.getByText(/^Ce fil est en lecture/)).toBeVisible();
     await expect(athleteSession.page.getByLabel('Message', { exact: true })).toHaveCount(0);
     await verifierAccessibilite(athleteSession.page);
+
+    // 8. L'ancien coach ne lit plus le message de santé, dans le fil ni dans son export ; l'athlète garde le sien.
+    await verifierSansAutoSante();
+    await expect(pageAthlete.getByText(autoSante, { exact: true })).toBeVisible();
+    expect(JSON.stringify(await (await pageAthlete.request.get('/mon-espace/export')).json())).toContain(autoSante);
+
+    // 9. Nouveau suivi du même couple : ni l'ancien message de santé ni l'ancien programme ne reviennent.
+    await adminSession.page.goto('/administration/coachs');
+    await adminSession.page.getByLabel('Pseudo du compte').fill(coach.pseudo);
+    await adminSession.page.getByRole('button', { name: 'Accorder le rôle coach' }).click();
+    await expect(adminSession.page.getByRole('status').filter({ hasText: 'Rôle coach accordé' })).toBeVisible();
+    await adminSession.page.getByLabel('Pseudo du coach').fill(coach.pseudo);
+    await adminSession.page.getByLabel('Pseudo de l’athlète').fill(athlete.pseudo);
+    await adminSession.page.getByRole('button', { name: 'Proposer l’affectation' }).click();
+    await expect(adminSession.page.getByRole('status').filter({ hasText: 'Proposition envoyée' })).toBeVisible();
+    await pageAthlete.goto('/mon-espace/coaching');
+    await pageAthlete.getByLabel('J’ai lu cet avertissement et je l’accepte.').check();
+    await pageAthlete.getByRole('button', { name: 'Accepter' }).click();
+    await expect(pageAthlete.getByRole('status').filter({ hasText: 'Coaching accepté' })).toBeVisible();
+    await verifierSansAutoSante();
+    await pageCoach.goto('/mon-espace/coach');
+    await pageCoach.getByRole('link', { name: 'Ouvrir le suivi' }).click();
+    await expect(pageCoach.getByText(/^1\sprogramme d’un suivi précédent reste dans votre export/)).toBeVisible();
+    await expect(pageCoach.getByRole('heading', { name: titre })).toHaveCount(0);
+    await expect(pageCoach.getByRole('button', { name: 'Publier' })).toHaveCount(0);
+    await verifierAccessibilite(pageCoach);
   } finally {
     for (const session of [adminSession, coachSession, athleteSession, tiersSession]) {
       await session.contexte.close();

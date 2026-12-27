@@ -3,8 +3,7 @@
  * Les coordonnées restent dans le calcul local : cette fonction ne les écrit pas en base.
  */
 
-import { XMLParser } from 'fast-xml-parser';
-import { xmlSansEntite } from './xml';
+import { enfants, lireXml, texte as texteXml, xmlSansEntite, type Noeud } from './xml';
 
 export type PointFusion = [lat: number, lon: number, t: number];
 
@@ -19,7 +18,8 @@ export interface AnalyseFusion {
 /** Lit un temps `m:ss` ou `h:mm:ss`. */
 export function duration(texte: string): number {
   const propre = texte.trim();
-  if (!/^\d{1,3}:[0-5]\d(:[0-5]\d)?$/.test(propre)) throw new Error('Temps attendu en m:ss ou h:mm:ss.');
+  if (!/^(?:\d{1,4}:[0-5]\d|\d{1,3}:[0-5]\d:[0-5]\d)$/.test(propre))
+    throw new Error('Temps attendu en m:ss ou h:mm:ss.');
   const secondes = propre.split(':').reduce((total, partie) => total * 60 + Number(partie), 0);
   if (!secondes) throw new Error('Le temps doit être positif.');
   return secondes;
@@ -93,37 +93,14 @@ export function analyse(segments: readonly (readonly PointFusion[])[]): AnalyseF
   };
 }
 
-type Noeud = { [cle: string]: unknown };
-
-const parseur = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: '@_',
-  removeNSPrefix: true,
-  parseTagValue: false,
-  parseAttributeValue: false,
-  trimValues: true,
-  processEntities: false,
-});
-
-function enfants(noeud: unknown, cle: string): Noeud[] {
-  if (!noeud || typeof noeud !== 'object') return [];
-  const valeur = (noeud as Noeud)[cle];
-  if (valeur === undefined) return [];
-  return (Array.isArray(valeur) ? valeur : [valeur]).filter((x): x is Noeud => typeof x === 'object' && x !== null);
-}
-
 function texte(noeud: Noeud, cle: string): string {
-  const valeur = noeud[cle];
-  if (typeof valeur === 'string') return valeur;
-  if (typeof valeur === 'number') return String(valeur);
-  if (valeur && typeof valeur === 'object' && '#text' in valeur) return String((valeur as Noeud)['#text']);
-  return '';
+  return texteXml(noeud, cle) ?? '';
 }
 
 /** Lit un GPX : chaque point doit avoir une heure avec fuseau. Les déclarations XML sont refusées. */
 export function readGPX(xml: string): AnalyseFusion {
   if (!xmlSansEntite(xml)) throw new Error('Déclarations XML non prises en charge.');
-  const doc: unknown = parseur.parse(xml);
+  const doc: unknown = lireXml(xml);
   const segments: PointFusion[][] = [];
   for (const gpx of enfants(doc, 'gpx')) {
     for (const trk of enfants(gpx, 'trk')) {

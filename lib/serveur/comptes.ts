@@ -27,6 +27,7 @@ import { coachIaPourExport } from './intelligence';
 import { performanceLabPourExport } from './performance-lab';
 import { partenairesPourExport } from './partenaires';
 import { recompter, verrouillerChallengesDe } from './contributions';
+import { filtreMessagesDuCoach } from './recuperation';
 
 export interface ProfilComplet {
   id: string;
@@ -659,8 +660,11 @@ async function messagesExporte(d: Depots, usagerId: string): Promise<Record<stri
     if (vus.has(cle)) return;
     vus.add(cle);
     // L'équipe n'est pas partie du fil : son export ne contient que ses propres messages, pas ceux du couple.
+    // L'historique propre du sujet reste exportable. Les autres acteurs ne réobtiendront pas de message
+    // automatique santé d'une période terminée par une voie alternative (export au lieu de lecture du fil).
+    const lisible = role === 'athlete' ? () => true : await filtreMessagesDuCoach(d, coachId, athleteId);
     const messages = (await d.messagesCoach.duFil(athleteId, coachId)).filter(
-      (m) => role !== 'equipe' || m.auteurId === usagerId,
+      (m) => (role !== 'equipe' || m.auteurId === usagerId) && lisible(m),
     );
     fils.push({
       role,

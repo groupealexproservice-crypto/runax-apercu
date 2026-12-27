@@ -3381,3 +3381,46 @@ Référence du module : `docs/challenges.md`. Cette partie dit comment il est co
 - **Choix** : les moteurs nommés lisent le journal autorisé sur `/mon-espace/intelligence`. Le coach suit des règles écrites. La mémoire est dans `coach_echanges`. Le secret TOTP est chiffré dès qu’une clé est réglée.
 - **Raison** : une lecture sans persistance, ou un secret en clair, ne satisfait pas la définition d’une fonctionnalité terminée. Un modèle externe sans clé ni évaluation ne doit pas être présenté comme branché.
 - **Retour arrière** : retirer la page et la migration 0027 ; le second facteur redevient lisible seulement si la clé est retirée hors production.
+
+## Protection des données : alertes de santé et période de l'accord (27 décembre 2026)
+
+Remplace la règle posée le même jour par `b46e946`, qui rendait au coach, après un nouvel accord, les alertes calculées
+avant lui. Le défaut a été relevé par la revue de ChatGPT (registre n° 46).
+
+- **Choix** : le coach et l'équipe ne lisent une alerte de santé, ou le message automatique qui la cite, que si l'accord
+  « récupération » est en cours, à la version actuelle du texte, **et** si elle date de cet accord ou d'après
+  (`deriveSanteVisible`, `lib/serveur/recuperation.ts`). La règle vaut pour la liste, la fiche, la décision par
+  identifiant, le fil et l'export du coach. Les alertes de charge ne changent pas.
+- **Raison** : un accord ne vaut pas pour le passé.
+- **Pour la personne** : rien n'est effacé, son fil et son export gardent son historique. Les alertes de santé actives de
+  sa page de pilotage suivent la même règle. Une ancienne alerte masquée n'empêche pas une nouvelle alerte.
+- **Fin de suivi** : le rôle du coach et le suivi sont relus dans la même lecture que les données
+  (`lib/serveur/acces-coach.ts`), et une modification de programme, d'allure ou d'alerte verrouille le suivi avant
+  d'écrire : elle ne peut plus aboutir après un retrait arrivé entre-temps.
+- **Ancien coach** : après la fin du suivi, il ne lit plus aucun message automatique de santé, dans le fil ni dans son
+  export, même si l'accord de l'athlète est toujours en cours. Un nouveau suivi du même couple ne lui rend pas ceux du
+  précédent (`filtreMessagesDuCoach`). Les messages écrits à la main restent lisibles, puisque rien ne dit s'ils parlent
+  de santé. L'équipe suit l'accord, et chacune de ses lectures est inscrite au journal. Demandé le 27 décembre, après
+  l'audit de Dot (registre n° 46, point A).
+- **Anciens programmes** : un programme appartient au suivi pendant lequel il a été créé. Brouillon ou archivé, il ne se
+  lit plus sur la fiche, ne se modifie plus et ne se publie plus avec un nouveau suivi ; la fiche dit combien il y en a,
+  et le texte reste dans l'export du coach (point B). Le suivi se déduit des dates, sans nouvelle colonne : les
+  migrations 0021 et suivantes sont réservées.
+- **Messages** : l'envoi d'un message verrouille lui aussi le suivi. Ajouté ici : SEC-P1-D le laissait hors périmètre, et
+  un message pouvait s'écrire juste après la fin du suivi (`tests/partages/messages-fin-de-suivi.ts`).
+- **Origine** : correctifs SEC-P0-A (`20b21b5`), SEC-P1-C (`b257c3e`) et SEC-P1-D (`bcbdf51`) des branches `codex/…`,
+  repris sans variante, sauf ce qui touche au Performance Lab et au récapitulatif, absents d'ici.
+- **Contrôle** : `tests/partages/sec-p0a-…`, `sec-p1c-…`, `sec-p1d-…` et `apres-fin-de-suivi.ts`, sur les deux stockages, et
+  `tests/e2e/coaching.spec.ts`. Aucune migration.
+
+## Calculs et fichiers : cinq défauts communs aux deux branches (27 décembre 2026)
+
+Trouvés et corrigés sur les branches `codex/…`, présents aussi ici, repris avec leurs tests.
+
+- **Durée en minutes** : 1000:00 à 4320:00 est acceptée, la limite de 72 heures ne change pas (`aff3891`).
+- **Allure** : une demi-seconde exacte s'arrondit vers le haut, 4,4 km en 14:51 donnent 3:23 /km (`e1a5fd5`).
+- **Record d'allure** : à égalité, la sortie la plus récente le garde ; les allures se comparent en nombres entiers
+  (`c1dd0b4`).
+- **Fichier coupé** : un FIT, GPX ou TCX incomplet est refusé, au lieu de donner un résumé partiel (`72d9a79`). La lecture
+  XML, écrite trois fois ici, tient maintenant dans `lib/domain/xml.ts`, comme sur l'autre branche.
+- **Calculateur d'allure** : de 1 seconde à 72 heures, avec un message au-delà (`ba9e29e`).

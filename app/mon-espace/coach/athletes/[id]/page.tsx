@@ -21,12 +21,13 @@ import { formaterKm } from '@/lib/domain/formats';
 import { formaterTemps } from '@/lib/domain/temps';
 import { formaterJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
-import { remplir } from '@/lib/i18n/remplir';
+import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 import { espaceCoachPour } from '@/lib/serveur/coaching';
-import { posteDe } from '@/lib/serveur/pilotage';
 import { selectionPourCoach } from '@/lib/serveur/performance-lab';
+import { postePourCoach } from '@/lib/serveur/pilotage';
+import { suiviCoachActif } from '@/lib/serveur/acces-coach';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -55,10 +56,13 @@ export default async function Page({
   const { avis } = await searchParams;
   const avisTexte = avisCoaching(avis, langue);
   const date = (instant: string) => formaterJour(instant, langue);
-  const poste = await posteDe(suivi.athleteId);
+  const poste = await postePourCoach(usager.id, suivi.athleteId);
+  if (!poste) notFound();
   const ouvertes = poste.alertes.filter((alerte) => alerteOuverte(alerte.statut));
   const plans = await plansPourCoach(usager.id, id);
   const seancesLab = (await selectionPourCoach(usager.id, suivi.athleteId)) ?? [];
+  // Refus si le suivi a été retiré pendant la collecte, avant de rendre cette nouvelle réponse.
+  if (!(await suiviCoachActif(usager.id, id))) notFound();
 
   return (
     <>
@@ -125,6 +129,9 @@ export default async function Page({
           <FormulaireProgramme affectationId={id} />
 
           <h2>{t.programmes}</h2>
+          {suivi.programmesPrecedents > 0 ? (
+            <p className="small">{accorder(t.precedents, suivi.programmesPrecedents, langue)}</p>
+          ) : null}
           {suivi.programmes.length === 0 ? (
             <p className="callout">{t.aucun}</p>
           ) : (

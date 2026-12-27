@@ -6,7 +6,9 @@ il permet de reprendre le travail sans l'historique des conversations. Il est mi
 > **Avant de reprendre** : les six étapes du plan de reprise du 23 décembre sont faites et poussées. Un début de #140
 > resté sur une autre machine (`0019_protection_donnees.sql`) ne doit pas être commité : cette migration est écrite,
 > poussée et testée, et la suivante sera la 0021. Une seule session à la fois travaille sur cette branche ; commencer par
-> `git fetch`.
+> `git fetch`. Contrôle du 27 décembre contre ce plan : l'accès du coach aux alertes de santé et après la fin d'un
+> suivi est resserré, et cinq défauts de calcul ou de lecture de fichiers sont corrigés, repris des branches `codex/…`
+> avec leurs tests (`docs/decisions.md`, deux dernières sections).
 >
 > **Module Challenges et récapitulatif** (demandé le 24 décembre) : il se construit à part, sur la branche
 > `feature/challenges-and-recap`, partie de celle-ci. Les migrations à partir de la 0021 lui sont réservées tant que cette
@@ -157,6 +159,9 @@ décrit dans `README.md` et `docs/feuille-de-route.md`.
 
 ## 5. Tests et résultats (dernière mesure : 24 décembre 2026, commit `8ad2aca`)
 
+Les tests unitaires et PostgreSQL du tableau ont été rejoués le 27 décembre, après les correctifs de cette date ; pour les
+parcours navigateur, la CI du dernier commit fait foi.
+
 Séries jouées sur le commit `8ad2aca` : contrôles rapides, base et construction en local, puis la CI complète (deux séries
 navigateur, démarrage, répétition et exercice). Un parcours sur 370 est resté bloqué une fois en local : le contrôle
 d'accessibilité attendait une transition de couleur que Chromium ne terminait pas. Le contrôle est corrigé et rejoué 120
@@ -165,8 +170,8 @@ fois sans blocage (`docs/decisions.md` ne change pas : le site n'était pas en c
 | Suite                                                    | Résultat                                                                                                                                                                                                                        |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                                                       |
-| Tests unitaires (`npm test`)                             | 1 169 réussis, 75 fichiers                                                                                                                                                                                                      |
-| Tests PostgreSQL (`npm run test:postgres`)               | 259 réussis, 20 fichiers (PostgreSQL 16 local et CI), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                                               |
+| Tests unitaires (`npm test`)                             | 1 235 réussis, 84 fichiers                                                                                                                                                                                                      |
+| Tests PostgreSQL (`npm run test:postgres`)               | 316 réussis, 28 fichiers (PostgreSQL 16 local et CI), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                                               |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0020), dont trois cas de langue                                                                                                                                        |
 | Parcours navigateur (`npm run e2e`)                      | 370 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 356 sur le fichier JSON, où huit parcours propres à PostgreSQL (16 essais) sont sautés ; second serveur avec `fr,en` (CI)                      |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée)                                                                                  |

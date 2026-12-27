@@ -21,9 +21,11 @@ export function CalculAllure() {
   const [distanceId, setDistanceId] = useState('5km');
   const [saisie, setSaisie] = useState('');
 
-  const source = DISTANCES_CALCUL.find((d) => d.id === distanceId) ?? DISTANCES_CALCUL[4];
+  const source = DISTANCES_CALCUL.find((d) => d.id === distanceId);
   const tempsSec = useMemo(() => (saisie.trim() === '' ? null : parseTemps(saisie)), [saisie]);
-  const valide = source !== undefined && tempsSec !== null && tempsSec > 0;
+  const distanceValide = source !== undefined && Number.isFinite(source.km) && source.km > 0;
+  const tempsInvalide = saisie.trim() !== '' && tempsSec === null;
+  const valide = distanceValide && tempsSec !== null;
 
   const allure = valide && source ? allureDepuisTemps(source.km, tempsSec) : null;
   const predictions =
@@ -39,7 +41,13 @@ export function CalculAllure() {
       <div className="outil__grille">
         <label className="field" htmlFor={idDistance}>
           <span>{t.distance}</span>
-          <select id={idDistance} className="select" value={distanceId} onChange={(e) => setDistanceId(e.target.value)}>
+          <select
+            id={idDistance}
+            className="select"
+            value={distanceId}
+            onChange={(e) => setDistanceId(e.target.value)}
+            aria-invalid={!distanceValide}
+          >
             {DISTANCES_CALCUL.map((d) => (
               <option key={d.id} value={d.id}>
                 {libelleDistance(d, langue)}
@@ -57,7 +65,8 @@ export function CalculAllure() {
             placeholder={t.exemple}
             value={saisie}
             onChange={(e) => setSaisie(e.target.value)}
-            aria-describedby={`${idTemps}-aide`}
+            aria-describedby={`${idTemps}-aide${tempsInvalide ? ` ${idTemps}-erreur` : ''}`}
+            aria-invalid={tempsInvalide}
             autoComplete="off"
           />
         </label>
@@ -66,8 +75,14 @@ export function CalculAllure() {
         {t.format}
       </p>
 
-      {saisie.trim() !== '' && tempsSec === null ? (
+      {!distanceValide ? (
         <p className="form-status form-status--error" role="alert">
+          {t.distanceInvalide}
+        </p>
+      ) : null}
+
+      {tempsInvalide ? (
+        <p id={`${idTemps}-erreur`} className="form-status form-status--error" role="alert">
           {t.illisible}
         </p>
       ) : null}

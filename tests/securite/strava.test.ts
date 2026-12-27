@@ -44,6 +44,7 @@ beforeAll(async () => {
   await insererUsagers(stockageDe(), usagerDeTest('ana'), usagerDeTest('coach'), usagerDeTest('equipe'));
   sortieStrava = await creerSortie('ana', SORTIE, 'strava');
   await stockageDe().transaction(async (d) => {
+    await d.coachs.inserer({ usagerId: 'coach', accordeLe: '2026-12-01T12:00:00.000Z', accordeParId: 'equipe' });
     await d.affectations.inserer({
       id: 'aff-1',
       coachId: 'coach',

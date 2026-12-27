@@ -241,7 +241,17 @@ export async function proposerAllure(
       throw ErreurMetier.traduite('coaching.program.notActive');
     }
     await d.usagers.verrouiller(affectation.athleteId);
-    const cible = await d.plans.parIdDe(affectation.athleteId, planId);
+    // Même ordre compte → affectation que la décision d'alerte ; la fin de suivi prend la ligne du lien.
+    const courante = await d.affectations.parId(affectation.id, { verrouiller: true });
+    if (
+      !courante ||
+      courante.coachId !== coachId ||
+      courante.athleteId !== affectation.athleteId ||
+      courante.statut !== 'active'
+    )
+      throw ErreurMetier.traduite('coaching.program.notActive');
+    if ((await d.coachs.parUsager(coachId)) === null) throw ErreurMetier.traduite('coaching.notCoach');
+    const cible = await d.plans.parIdDe(courante.athleteId, planId);
     if (!cible) throw ErreurMetier.traduite('plan.notFound');
     if ((cible.plan.seancesStructurees ?? []).length === 0) {
       throw ErreurMetier.traduite('plan.sessions.none');

@@ -54,15 +54,26 @@ export default async function Page({
   const parametres = await searchParams;
   const langue = await langueDeLaRequete();
   const { espace, athletes: t } = textesEspaceCoach[langue];
-  const athletes = await athletesDeCoach(usager.id);
+  const listeInitiale = await athletesDeCoach(usager.id);
   const alertes = await alertesDesAthletes(usager.id);
   const recherche = unSeul(parametres.q).trim();
-  const visibles = athletes.filter((a) => a.athletePseudo.toLowerCase().includes(recherche.toLowerCase()));
-  const suivis = visibles.filter((a) => a.statut === 'active');
-  const choisi = suivis.find((a) => a.affectationId === unSeul(parametres.athlete)) ?? suivis[0];
-  const sorties = choisi ? ((await journalPourCoach(usager.id, choisi.athleteId)) ?? []) : [];
+  const suivis = listeInitiale.filter(
+    (a) => a.statut === 'active' && a.athletePseudo.toLowerCase().includes(recherche.toLowerCase()),
+  );
+  const choixInitial = suivis.find((a) => a.affectationId === unSeul(parametres.athlete)) ?? suivis[0];
+  const sorties = choixInitial ? ((await journalPourCoach(usager.id, choixInitial.athleteId)) ?? []) : [];
   // Le coach ne lit que la durée du sommeil, et rien sans l'accord « recuperation » de l'athlète.
-  const bilans = choisi ? await bilansPourCoach(choisi.athleteId) : [];
+  const bilans = choixInitial ? await bilansPourCoach(usager.id, choixInitial.athleteId) : [];
+  // Nouvelle projection de la liste après collecte : ne pas rendre un choix révoqué pendant la requête.
+  if (!(await estCoach(usager.id))) notFound();
+  const athletes = await athletesDeCoach(usager.id);
+  const visibles = athletes.filter((a) => a.athletePseudo.toLowerCase().includes(recherche.toLowerCase()));
+  const choisi = visibles.find(
+    (a) =>
+      a.statut === 'active' &&
+      a.affectationId === choixInitial?.affectationId &&
+      a.athleteId === choixInitial.athleteId,
+  );
   const adresse = (a: AthleteDeCoach) =>
     `/mon-espace/coach?${new URLSearchParams({ athlete: a.affectationId, ...(recherche ? { q: recherche } : {}) })}`;
 
