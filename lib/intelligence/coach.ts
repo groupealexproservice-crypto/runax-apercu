@@ -4,7 +4,10 @@
  * Les données Strava, la fréquence cardiaque et les bilans sans accord n'entrent jamais ici.
  */
 
+import { formaterKm } from '@/lib/domain/formats';
+import { formaterTemps } from '@/lib/domain/temps';
 import type { Locale } from '@/lib/i18n/locales';
+import { libelleConfiance } from '@/lib/science/libelles';
 import type { InstantaneIntelligence } from './moteur';
 
 export const QUESTION_MAX = 400;
@@ -21,19 +24,41 @@ export interface ReponseCoach {
   diagnostic: false;
 }
 
-const SANTE =
-  /\b(douleur|blessure|blessé|blesse|maladie|diagnostic|médicament|medicament|injury|pain|diagnos|illness)\b/i;
+/**
+ * Mots de santé, sans accents, au début d'un mot : pluriels, accords et formes voisines compris. Dans le doute, le coach
+ * renvoie vers un professionnel plutôt que de répondre sur l'entraînement.
+ */
+const SANTE = new RegExp(
+  '(?<![a-z])(?:' +
+    [
+      'douleur|douloureu|bless(?:e|ure)|malad|malaise|vertige|etourdi|evanou|enceinte|grossesse|fievre|grippe',
+      'medic|diagnos|tendinit|fractur|entorse|palpitation|infecti|chirurg|operation|poitrine',
+      '(?:ai|as|a|fait|font|faire|avoir) (?:tres |trop |si |un peu |encore |toujours )?mal(?! dormi)(?![a-z])',
+      'injur|hurt|sick|dizz|faint|fever|sprain|sore(?![a-z])|pregnan|illness|surger|chest',
+      '(?:pains?|painful|aches?|aching|ill)(?![a-z])',
+    ].join('|') +
+    ')',
+);
+
+/** Sans accents ni majuscules, apostrophes droites : les mêmes mots se reconnaissent, quel que soit le clavier. */
+function plier(texte: string): string {
+  return texte
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/’/g, "'")
+    .toLowerCase();
+}
 
 export function intentionDe(question: string): IntentionCoach {
-  const q = question.toLocaleLowerCase('fr-CA');
+  const q = plier(question);
   if (SANTE.test(q)) return 'sante';
-  if (/(chrono|pr[eé]di|race|10 ?km|marathon|semi)/.test(q)) return 'prediction';
+  if (/(chrono|predi|race|10 ?km|marathon|semi)/.test(q)) return 'prediction';
   if (/(volume|kilom|km|semaine|week)/.test(q)) return 'volume';
-  if (/(derni[eè]re|last run|derniere sortie)/.test(q)) return 'derniere';
-  if (/(r[eé]cup|sommeil|fatigue|sleep|recover)/.test(q)) return 'recuperation';
+  if (/(derniere|last run)/.test(q)) return 'derniere';
+  if (/(recup|sommeil|dormi|fatigue|sleep|recover)/.test(q)) return 'recuperation';
   if (/(score|progression|indice)/.test(q)) return 'score';
   if (/(risque|signal|charge|risk)/.test(q)) return 'risque';
-  if (/(plan|s[eé]ance|programme|workout)/.test(q)) return 'plan';
+  if (/(plan|seance|programme|workout)/.test(q)) return 'plan';
   return 'inconnue';
 }
 
@@ -116,8 +141,8 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
       version: 1,
       intention,
       texte: fr
-        ? `Estimation pour ${Math.round(p.distanceCibleM / 1000)} km : ${p.estimeS} s, fourchette ${p.basS}–${p.hautS} s, confiance ${p.confiance}. Ce n’est pas un chrono garanti.`
-        : `Estimate for ${Math.round(p.distanceCibleM / 1000)} km: ${p.estimeS} s, range ${p.basS}–${p.hautS} s, confidence ${p.confiance}. This is not a guaranteed time.`,
+        ? `Estimation pour ${formaterKm(p.distanceCibleM, langue)} km : ${formaterTemps(p.estimeS)}, fourchette ${formaterTemps(p.basS)} à ${formaterTemps(p.hautS)}, confiance ${libelleConfiance(p.confiance, langue)}. Ce n’est pas un chrono garanti.`
+        : `Estimate for ${formaterKm(p.distanceCibleM, langue)} km: ${formaterTemps(p.estimeS)}, range ${formaterTemps(p.basS)} to ${formaterTemps(p.hautS)}, confidence ${libelleConfiance(p.confiance, langue)}. This is not a guaranteed time.`,
       sources,
       fournisseur: 'regles',
       diagnostic: false,
@@ -142,8 +167,8 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
       version: 1,
       intention,
       texte: fr
-        ? `Indice de récupération estimé : ${instantane.recuperation.valeur}/100, confiance ${instantane.recuperation.confiance}. Bilan du ${instantane.recuperation.dateBilan ?? 'jour non renseigné'} et charge récente si disponible : ce n’est ni une mesure physiologique du jour ni un avis médical.`
-        : `Estimated recovery index: ${instantane.recuperation.valeur}/100, confidence ${instantane.recuperation.confiance}. Check-in dated ${instantane.recuperation.dateBilan ?? 'unknown'} and recent load when available: not a physiological measurement today or medical advice.`,
+        ? `Indice de récupération estimé : ${instantane.recuperation.valeur}/100, confiance ${libelleConfiance(instantane.recuperation.confiance, langue)}. Bilan du ${instantane.recuperation.dateBilan ?? 'jour non renseigné'} et charge récente si disponible : ce n’est ni une mesure physiologique du jour ni un avis médical.`
+        : `Estimated recovery index: ${instantane.recuperation.valeur}/100, confidence ${libelleConfiance(instantane.recuperation.confiance, langue)}. Check-in dated ${instantane.recuperation.dateBilan ?? 'unknown'} and recent load when available: not a physiological measurement today or medical advice.`,
       sources,
       fournisseur: 'regles',
       diagnostic: false,

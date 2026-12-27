@@ -5,6 +5,7 @@
  */
 
 import type { FicheMoteur } from './contrat';
+import { joursAvant } from './dates';
 
 export interface PropositionAdaptation {
   version: 4;
@@ -109,14 +110,18 @@ export interface EntrainementAdaptatif extends FicheMoteur {
   raison: string;
 }
 
-/** Une séance prévue avant aujourd’hui, sans sortie autorisée le même jour, compte comme manquée. */
+/**
+ * Une séance prévue avant aujourd’hui, sans sortie autorisée le même jour, compte comme manquée. Seuls les 14 derniers
+ * jours comptent, la période que comparent déjà les charges : une vieille séance manquée ne pèse plus des mois après.
+ */
 export function compterSeancesManquees(
   prevus: readonly { date: string }[],
   datesJournal: readonly string[],
   aujourdhui: string,
 ): number {
   const faites = new Set(datesJournal);
-  return prevus.filter((prevu) => prevu.date < aujourdhui && !faites.has(prevu.date)).length;
+  const debut = joursAvant(aujourdhui, 14);
+  return prevus.filter((prevu) => prevu.date > debut && prevu.date < aujourdhui && !faites.has(prevu.date)).length;
 }
 
 export function entrainementAdaptatif(entree: {

@@ -3,13 +3,14 @@ import { BoutonEffacerMemoire, FormulaireCoachIa } from '@/components/espace/For
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterKm } from '@/lib/domain/formats';
+import { formaterTemps } from '@/lib/domain/temps';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesIntelligence } from '@/lib/i18n/textes/intelligence';
-import { libelleChargeEtat, libelleScoreEtat } from '@/lib/science';
+import { libelleChargeEtat, libelleConfiance, libelleEtat, libelleScoreEtat } from '@/lib/science';
 import { lireIntelligenceDe, memoireCoachDe } from '@/lib/serveur/intelligence';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -61,7 +62,7 @@ export default async function Page() {
             <p data-testid="charge-etat" data-etat={instantane.charge7Etat}>
               {remplir(t.chargeTexte, {
                 charge: libelleChargeEtat(instantane.charge7, instantane.charge7Etat, langue),
-                etat: instantane.charge7Etat,
+                etat: libelleEtat(instantane.charge7Etat, langue),
               })}
             </p>
             {score.valeur === null ? null : (
@@ -85,7 +86,10 @@ export default async function Page() {
                 ? recuperation.facteurs.includes('bilan-sans-mesure')
                   ? t.recuperationSansMesure
                   : t.recuperationVide
-                : remplir(t.recuperationValeur, { n: recuperation.valeur, confiance: recuperation.confiance })}
+                : remplir(t.recuperationValeur, {
+                    n: recuperation.valeur,
+                    confiance: libelleConfiance(recuperation.confiance, langue),
+                  })}
             </p>
             {recuperation.valeur === null || recuperation.dateBilan === null ? null : (
               <p className="small">
@@ -93,20 +97,28 @@ export default async function Page() {
               </p>
             )}
             {recuperation.facteurs.length === 0 ? null : (
-              <p className="small">{remplir(t.recuperationFacteurs, { facteurs: recuperation.facteurs.join(', ') })}</p>
+              <p className="small">
+                {remplir(t.recuperationFacteurs, {
+                  facteurs: recuperation.explications.map((facteur) => facteur[langue]).join(' '),
+                })}
+              </p>
             )}
           </article>
 
           <article className="seance-jour pile">
             <h2>{t.predictionTitre}</h2>
             <p>
-              {prediction.estimeS === null || prediction.basS === null || prediction.hautS === null
+              {prediction.estimeS === null ||
+              prediction.basS === null ||
+              prediction.hautS === null ||
+              prediction.distanceCibleM === null
                 ? t.predictionVide
                 : remplir(t.predictionValeur, {
-                    estime: prediction.estimeS,
-                    bas: prediction.basS,
-                    haut: prediction.hautS,
-                    confiance: prediction.confiance,
+                    distance: formaterKm(prediction.distanceCibleM, langue),
+                    estime: formaterTemps(prediction.estimeS),
+                    bas: formaterTemps(prediction.basS),
+                    haut: formaterTemps(prediction.hautS),
+                    confiance: libelleConfiance(prediction.confiance, langue),
                   })}
             </p>
             {prediction.estimeS === null ? null : (
@@ -114,7 +126,9 @@ export default async function Page() {
                 {instantane.sourcePrediction === 'test-valide' ? t.predictionSourceTest : t.predictionSourceJournal}
               </p>
             )}
-            {prediction.estimeS === null ? null : <p className="small">{prediction.hypotheses}</p>}
+            {prediction.estimeS === null ? null : (
+              <p className="small">{langue === 'en' ? prediction.hypothesesEn : prediction.hypotheses}</p>
+            )}
             <p className="small">{t.predictionAbsents}</p>
           </article>
 
@@ -125,7 +139,7 @@ export default async function Page() {
             ) : (
               <ul>
                 {instantane.signaux.map((signal) => (
-                  <li key={signal.code}>{signal.texte}</li>
+                  <li key={signal.code}>{signal.explication[langue]}</li>
                 ))}
               </ul>
             )}
@@ -134,7 +148,7 @@ export default async function Page() {
 
           <article className="seance-jour pile">
             <h2>{t.adaptationTitre}</h2>
-            <p>{instantane.adaptation.texte}</p>
+            <p>{langue === 'en' ? instantane.adaptation.texteEn : instantane.adaptation.texte}</p>
           </article>
 
           <article className="seance-jour pile">
@@ -155,7 +169,7 @@ export default async function Page() {
               {instantane.athlete.dernierTestValide
                 ? remplir(t.athleteTest, {
                     protocole: instantane.athlete.dernierTestValide.protocole,
-                    date: instantane.athlete.dernierTestValide.date,
+                    date: formaterDateLongue(instantane.athlete.dernierTestValide.date, langue),
                   })
                 : t.athleteSansTest}
             </p>

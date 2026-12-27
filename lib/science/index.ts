@@ -33,5 +33,5 @@ export {
   type LecturesCanoniques,
 } from './adaptateurs';
 export { couvertureScore, envelopperScore, scoreComparable, METHODE_SCORE, type CouvertureScore } from './score';
-export { libelleChargeEtat, libelleChargeSemaine, libelleScoreEtat } from './libelles';
+export { libelleChargeEtat, libelleChargeSemaine, libelleConfiance, libelleEtat, libelleScoreEtat } from './libelles';
 export type { SeanceScientifique } from './seances';

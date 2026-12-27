@@ -1,0 +1,152 @@
+/** Page Intelligence et coach : renvoi vers un professionnel, langue de la page, chronos lisibles. Données fictives. */
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Locale } from '@/lib/i18n/locales';
+import { compterSeancesManquees } from '@/lib/intelligence/adaptatif';
+import { intentionDe, repondreCoach } from '@/lib/intelligence/coach';
+import { assemblerIntelligence, type InstantaneIntelligence } from '@/lib/intelligence/moteur';
+
+const etat = vi.hoisted(() => ({ langue: 'fr' as Locale, instantane: null as unknown }));
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/i18n/serveur', () => ({
+  langueDeLaRequete: async () => etat.langue,
+  adresseDansLaLangue: async (href: string) => href,
+}));
+vi.mock('@/lib/serveur/vue', () => ({ exigerUsager: async () => ({ id: 'compte-test' }) }));
+vi.mock('@/lib/serveur/intelligence', () => ({
+  lireIntelligenceDe: async () => etat.instantane,
+  memoireCoachDe: async () => [],
+}));
+vi.mock('@/components/espace/FormulaireCoachIa', () => ({
+  FormulaireCoachIa: () => null,
+  BoutonEffacerMemoire: () => null,
+}));
+
+const AUJOURDHUI = '2026-12-27';
+function instantane(): InstantaneIntelligence {
+  const sortie = (date: string, distanceM: number, dureeS: number, rpe: number | null, deniveleM: number | null) => ({
+    date,
+    distanceM,
+    dureeS,
+    rpe,
+    deniveleM,
+    doublonDe: null,
+    sport: 'course',
+    origine: 'saisie' as const,
+  });
+  return assemblerIntelligence({
+    aujourdhui: AUJOURDHUI,
+    // La plus récente n'est pas la meilleure : l'estimation part de la meilleure.
+    sorties: [
+      sortie('2026-12-10', 10_000, 3000, 5, 40),
+      sortie('2026-12-20', 8_000, 3200, 8, null),
+      sortie('2026-12-26', 6_000, 2400, 8, null),
+    ],
+    accordRecuperation: true,
+    bilans: [{ date: AUJOURDHUI, fatigue: 5, sommeilMin: 480, qualiteSommeil: 2 }],
+    distanceCibleM: 21_097.5,
+    discipline: null,
+    objectif: null,
+    versionProfil: null,
+    tests: [{ protocole: 'Test fictif', date: '2026-11-03', distanceM: 1000, dureeS: 240, valideHumain: true }],
+    seancesManquees: 0,
+  });
+}
+
+async function rendre(langue: Locale): Promise<string> {
+  etat.langue = langue;
+  const { default: Page } = await import('@/app/mon-espace/intelligence/page');
+  return renderToStaticMarkup(createElement('div', null, await Page()))
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#x27;/g, "'")
+    .replace(/\u00a0|\u202f/g, ' ')
+    .replace(/\s+/g, ' ');
+}
+
+describe('coach : une question de santé ne reçoit jamais de conseil d’entraînement', () => {
+  it.each([
+    'J’ai des douleurs au genou, puis-je courir mon 10 km ?',
+    'Je suis blessé, quel plan suivre ?',
+    'Je suis blessée, quel plan suivre ?',
+    'Mes blessures m’empêchent de courir cette semaine',
+    'J’ai mal au genou, quelle séance ?',
+    'Mon tendon me fait mal pendant ma dernière sortie',
+    'J’ai un malaise pendant ma séance',
+    'Un vertige à ma dernière sortie',
+    'Je suis enceinte, quel volume ?',
+    'What is my diagnosis?',
+    'I am injured, what plan?',
+    'I feel sick this week',
+    'I have pains before my marathon',
+    'Chest hurts on my last run',
+    'My knee aches, which workout?',
+  ])('%s', (question) => {
+    expect(intentionDe(question)).toBe('sante');
+    const reponse = repondreCoach(question, instantane(), 'fr');
+    expect(reponse.texte).toContain('professionnel de la santé');
+    expect(reponse.sources).toEqual([]);
+  });
+
+  it.each([
+    ['Quel est mon volume cette semaine ?', 'volume'],
+    ['Mon semi-marathon en combien ?', 'prediction'],
+    ['J’ai mal dormi, quel est mon indice de récupération ?', 'recuperation'],
+    ['Je veux acheter des souliers : quel plan ?', 'plan'],
+    ['What is my last run?', 'derniere'],
+    ['What pace for my race?', 'prediction'],
+  ])('question ordinaire inchangée : %s', (question, intention) => {
+    expect(intentionDe(question)).toBe(intention);
+  });
+});
+
+describe('page Intelligence : la langue de la page, sans code interne ni secondes brutes', () => {
+  beforeEach(() => {
+    etat.instantane = instantane();
+  });
+
+  it('en anglais : signaux, adaptation, hypothèses, confiance et facteurs en anglais', async () => {
+    const page = await rendre('en');
+    const lu = instantane();
+    for (const signal of lu.signaux) {
+      expect(page).toContain(signal.texteEn);
+      expect(page).not.toContain(signal.texte);
+    }
+    expect(page).toContain(lu.adaptation.texteEn);
+    expect(page).not.toContain(lu.adaptation.texte);
+    expect(page).toContain(lu.prediction.hypothesesEn);
+    expect(page).not.toMatch(/\b(insuffisante|moyenne|elevee|partielle)\b/);
+  });
+
+  it.each(['fr', 'en'] as const)('%s : facteurs expliqués, chrono et distance lisibles', async (langue) => {
+    const page = await rendre(langue);
+    const { recuperation, prediction } = instantane();
+    expect(recuperation.facteurs.length).toBeGreaterThan(0);
+    for (const explication of recuperation.explications) {
+      expect(page).toContain(explication[langue]);
+      expect(page).not.toContain(explication.code);
+    }
+    expect(prediction.estimeS).toBeGreaterThan(3600);
+    expect(page).not.toContain(`${prediction.estimeS} s`);
+    expect(page).toMatch(/1:5\d:\d\d/);
+    expect(page).toContain(langue === 'fr' ? '21,1 km' : '21.1 km');
+    expect(page).not.toContain('elevee');
+    expect(page).toContain(langue === 'fr' ? 'meilleure sortie comparable' : 'best comparable run');
+  });
+
+  it('le coach donne le même chrono lisible', () => {
+    const { texte } = repondreCoach('Mon semi en combien ?', instantane(), 'fr');
+    expect(texte).toMatch(/1:5\d:\d\d/);
+    expect(texte).not.toMatch(/\d{4} s/);
+  });
+});
+
+describe('séances prévues sans sortie', () => {
+  it('une vieille séance manquée ne propose plus d’alléger des mois après', () => {
+    const vieilles = [{ date: '2026-05-01' }, { date: '2026-05-03' }];
+    expect(compterSeancesManquees(vieilles, [], AUJOURDHUI)).toBe(0);
+    const recentes = [{ date: '2026-12-13' }, { date: '2026-12-14' }, { date: '2026-12-20' }, { date: AUJOURDHUI }];
+    expect(compterSeancesManquees(recentes, [], AUJOURDHUI)).toBe(2);
+    expect(compterSeancesManquees(recentes, ['2026-12-20'], AUJOURDHUI)).toBe(1);
+  });
+});
