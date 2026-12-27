@@ -2,6 +2,21 @@
 
 Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 17 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
 
+## Mission 3 — audit des huit moteurs, 27 décembre 2026
+
+Branche `cursor/phase2-audit-8-moteurs-841a`. Contrôles locaux après correctifs, distincts de la CI GitHub.
+
+| Commande               | Résultat lu                                  |
+| ---------------------- | -------------------------------------------- |
+| `npm run lint`         | code 0                                       |
+| `npm run typecheck`    | code 0                                       |
+| `npm run format:check` | `All matched files use Prettier code style!` |
+| `npm test`             | 157 fichiers, 2051 tests réussis             |
+| `npm run verif`        | `Vérifications de marque : OK.`              |
+| `npm run build`        | `Compiled successfully`                      |
+
+Anomalie encore ouverte sur la référence : le score affiché renormalise (`performance-score.ts`). La fiche contrat ne renormalise plus. Détail : `docs/science/matrice-validation-8-moteurs.md`.
+
 ## Réconciliation v2 — contrôles locaux du 26 décembre 2026 vers 18 h 15 HNE
 
 Tête de code : `2c47cb6254fe9a8368d1465e9cf93f1ef321a343`. Ces chiffres sont des exécutions locales, distinctes de la CI GitHub.

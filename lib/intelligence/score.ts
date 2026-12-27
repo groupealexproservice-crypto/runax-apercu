@@ -1,7 +1,8 @@
 /**
  * Fiche du moteur de score pour le contrat des huit moteurs.
- * Le calcul reste celui de `performance-score.ts`, fusionné avec la PR #24.
+ * Les composantes restent celles de `performance-score.ts`, fusionné avec la PR #24.
  * Sans trois courses dédoublonnées sur 28 jours, le score reste nul.
+ * Une composante absente n’est pas renormalisée : le score comparable reste nul.
  * Ce n’est ni un diagnostic ni une prédiction de blessure.
  */
 
@@ -26,21 +27,34 @@ export interface ScorePerformance extends FicheMoteur {
   raison: string;
 }
 
+function composantesCompletes(composantes: ScoreLu['composantes']): boolean {
+  return (
+    composantes.regularite !== null &&
+    composantes.progression !== null &&
+    composantes.performance !== null &&
+    composantes.endurance !== null &&
+    composantes.qualite !== null &&
+    composantes.tolerance !== null
+  );
+}
+
 export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: string): ScorePerformance {
   const lu = scoreLu(seances, aujourdhui);
+  const comparable = lu.valeur !== null && composantesCompletes(lu.composantes);
   return {
     id: 'performance-score',
     version: 1,
-    etat: lu.valeur === null ? 'insuffisant' : 'incomplet',
+    etat: comparable ? 'incomplet' : 'insuffisant',
     termine: false,
-    score: lu.valeur,
-    confiance: lu.confiance,
+    score: comparable ? lu.valeur : null,
+    confiance: comparable ? lu.confiance : 'insuffisante',
     composantes: lu.composantes,
     ponderation: lu.ponderation,
     nature: 'estimation',
-    raison:
-      lu.valeur === null
+    raison: comparable
+      ? 'Indice de progression sur le journal. Les tests validés et la discipline ne sont pas encore dans la pondération.'
+      : lu.valeur === null
         ? 'Moins de trois courses dédoublonnées sur 28 jours. Aucun score n’est inventé.'
-        : 'Indice de progression sur le journal. Les tests validés et la discipline ne sont pas encore dans la pondération.',
+        : 'Une composante manque. Le score n’est pas renormalisé et reste indisponible.',
   };
 }

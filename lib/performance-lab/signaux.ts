@@ -22,6 +22,10 @@ export interface EntreeSignaux {
 
 const HAUSSE = 1.3;
 
+function chargeConnue(valeur: number | null): valeur is number {
+  return valeur !== null && Number.isFinite(valeur);
+}
+
 export function signauxPrudents(entree: EntreeSignaux): SignalPrudent[] {
   const signaux: SignalPrudent[] = [];
   if (entree.joursJournal === null || entree.joursJournal < 28) {
@@ -32,8 +36,8 @@ export function signauxPrudents(entree: EntreeSignaux): SignalPrudent[] {
     });
   }
   if (
-    entree.chargeRecente !== null &&
-    entree.chargePrecedente !== null &&
+    chargeConnue(entree.chargeRecente) &&
+    chargeConnue(entree.chargePrecedente) &&
     entree.chargePrecedente > 0 &&
     entree.chargeRecente > entree.chargePrecedente * HAUSSE
   ) {
@@ -57,7 +61,7 @@ export function signauxPrudents(entree: EntreeSignaux): SignalPrudent[] {
       diagnostic: false,
     });
   }
-  if (entree.allureRalentie) {
+  if (entree.allureRalentie === true) {
     signaux.push({
       code: 'allure-ralentie',
       texte:
@@ -91,7 +95,9 @@ export function allureRalentie(
     return new Date(instant).toISOString().slice(0, 10);
   };
   const allure = (s: { distanceM: number; dureeS: number }) =>
-    s.distanceM > 0 && s.dureeS > 0 ? s.dureeS / s.distanceM : null;
+    Number.isFinite(s.distanceM) && Number.isFinite(s.dureeS) && s.distanceM > 0 && s.dureeS > 0
+      ? s.dureeS / s.distanceM
+      : null;
   const recentes = seances
     .filter((s) => s.date > jour(7) && s.date <= aujourdhui)
     .map(allure)

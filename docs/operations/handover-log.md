@@ -13,6 +13,15 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-27 — Mission 3 — audit des huit moteurs
+
+- Branche : `cursor/phase2-audit-8-moteurs-841a`, départ `feature/challenges-and-recap` à `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af`.
+- Lecture seule : PR nº 39, `cursor/phase2-scientific-core-moteurs` à `f5b06a31b50ce6f1e0295ab32d9187d016a3f1be`. Les 23 fichiers de réconciliation n’ont pas été modifiés.
+- Livré : `docs/science/matrice-validation-8-moteurs.md`, `docs/operations/etat-phase2-audit-8-moteurs.md`.
+- Correctifs hors des 23 fichiers : hub contrat sans Strava, score contrat sans renormalisation, récupération contrat avec accord, athlète numérique sans marche ni Strava si sport/origine connus, signaux sans charge non finie.
+- Contrôles locaux : lint, typecheck, format:check, verif, 2051 tests, build. CI GitHub à lire sur la tête poussée.
+- Aucun moteur déclaré terminé. Aucune fusion. Verrou Shopify/Stripe conservé.
+
 ### 2026-12-26 18 h 15 HNE — Cellule centrale — Phase II, réconciliation v2
 
 - Branche : `cursor/phase2-reconciliation-v2`, départ `6190cc40809c54796b56ace68c22ec04eadc32fc` (PR nº 38).
