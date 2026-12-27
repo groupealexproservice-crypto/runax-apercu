@@ -33,8 +33,11 @@ jobs:
           docker compose -f infra/preproduction/compose.yml logs migrate --no-color
           version=$(docker compose -f infra/preproduction/compose.yml exec -T postgres \
             psql -U runax -d runax_preprod -tAc "SELECT max(version) FROM schema_migrations")
+          attendue=$(basename "$(ls db/migrations/*.sql | sort | tail -n 1)" | cut -c1-4)
           echo "schema_migrations=$version"
-          test "$version" = "0027"
+          echo "schema_attendue=$attendue"
+          test -n "$attendue"
+          test "$version" = "$attendue"
 
       - name: Healthcheck et santé applicative
         run: |
@@ -98,8 +101,11 @@ jobs:
             app npm run preprod:restaurer -- --fichier "$fichier" --base runax_preprod_restore
           version=$(docker compose -f infra/preproduction/compose.yml exec -T postgres \
             psql -U runax -d runax_preprod_restore -tAc "SELECT max(version) FROM schema_migrations")
+          attendue=$(basename "$(ls db/migrations/*.sql | sort | tail -n 1)" | cut -c1-4)
           echo "restore_schema_migrations=$version"
-          test "$version" = "0027"
+          echo "schema_attendue=$attendue"
+          test -n "$attendue"
+          test "$version" = "$attendue"
 
       - name: Retour arrière à blanc, sans déploiement
         run: |

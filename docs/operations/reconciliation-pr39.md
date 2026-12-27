@@ -20,6 +20,7 @@ Aucun moteur n’est déclaré scientifiquement terminé.
 ## Migration `0028_synthese_charge_nullable`
 
 - `syntheses_hebdo.charge` passe de `INTEGER NOT NULL` à `INTEGER NULL`.
+- Le contrôle compose compare `schema_migrations` à la dernière migration présente dans `db/migrations/`, aujourd’hui `0028`.
 - Les nouvelles semaines non comparables s’écrivent `charge: null`, `suffisant: false`.
 - Aucun `UPDATE` ne convertit un zéro historique en `null`.
 - Compatibilité ascendante : un ancien lecteur qui n’affiche la charge que si `suffisant` est vrai continue de masquer les semaines insuffisantes, que le zéro historique soit encore `0` ou qu’une nouvelle ligne soit `null`.
