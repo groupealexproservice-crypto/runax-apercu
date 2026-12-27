@@ -68,7 +68,8 @@ describe('ce que le journal additionne', () => {
       dureeCourseS: 1800,
       seances: 3,
       dureeS: 1800 + 3600 + 4200,
-      charge: null,
+      charge: 150 + 300,
+      chargeEtat: 'partielle',
       sansRpe: 1,
     });
     expect(chargeRecente(JOURNAL, JOUR)).toBeNull();

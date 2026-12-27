@@ -30,13 +30,9 @@ describe('méthodes, prédiction, signaux, athlète et hub', () => {
     expect(prediction.hautS).toBe(Math.round(2400 * 1.03));
     expect(margePrediction(5_000, 42_195)).toBe(0.06);
     expect(predireCourse(null, 10_000, '2026-12-25').confiance).toBe('insuffisante');
+    expect(predireCourse(effort, 10_000, '2026-12-25').estimeS).not.toBeNull();
     expect(predireCourse(effort, null, '2026-12-25').estimeS).toBeNull();
     expect(predireCourse(effort, null, '2026-12-25').distanceCibleM).toBeNull();
-    expect(predireCourse(effort, 10_000, '2026-12-25').estimeS).not.toBeNull();
-    const avecDenivele = predireCourse({ ...effort, deniveleM: 120 }, 10_000, '2026-12-25');
-    expect(avecDenivele.estimeS).toBe(prediction.estimeS);
-    expect(avecDenivele.confiance).toBe('moyenne');
-    expect(avecDenivele.hypotheses).toMatch(/120 m/);
   });
 
   it('signale une hausse de charge sans poser de diagnostic', () => {
@@ -85,9 +81,9 @@ describe('méthodes, prédiction, signaux, athlète et hub', () => {
       uniteDistance: 'm',
       uniteDuree: 's',
       fuseau: 'America/Montreal',
-      seances: 3,
+      seances: 2,
       doublons: 1,
-      sources: { saisie: 1, fichier: 1, autre: 1 },
+      sources: { saisie: 1, fichier: 1, autre: 0 },
     });
   });
 

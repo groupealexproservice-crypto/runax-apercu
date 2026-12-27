@@ -6,7 +6,11 @@ import { accordActif } from '@/lib/domain/consentements';
 import { dateDuJour } from '@/lib/domain/validation';
 import { QUESTION_MAX, fournisseurCoach, repondreCoach, type ReponseCoach } from '@/lib/intelligence/coach';
 import { compterSeancesManquees } from '@/lib/intelligence/adaptatif';
-import { assemblerIntelligence, type InstantaneIntelligence } from '@/lib/intelligence/moteur';
+import {
+  assemblerIntelligenceEtContrat,
+  type InstantaneIntelligence,
+  type IntelligenceEtContrat,
+} from '@/lib/intelligence/moteur';
 import type { Locale } from '@/lib/i18n/locales';
 import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
@@ -18,6 +22,13 @@ const REFUS = 'Accès refusé.';
 const MEMOIRE_MAX = 40;
 
 export async function lireIntelligenceDe(usagerId: string, options?: OptionsStockage): Promise<InstantaneIntelligence> {
+  return (await lireIntelligenceEtContratDe(usagerId, options)).instantane;
+}
+
+export async function lireIntelligenceEtContratDe(
+  usagerId: string,
+  options?: OptionsStockage,
+): Promise<IntelligenceEtContrat> {
   const aujourdhui = dateDuJour(maintenantDe(options));
   return stockageDe(options).lire(async (d) => {
     const usager = await d.usagers.parId(usagerId);
@@ -38,7 +49,7 @@ export async function lireIntelligenceDe(usagerId: string, options?: OptionsStoc
     const course = await d.labCourses.trouver({ usagerId });
     const prevus = await d.labPrevus.liste({ usagerId });
     const datesJournal = sorties.filter((s) => s.doublonDe === null && s.sport === 'course').map((s) => s.date);
-    return assemblerIntelligence({
+    return assemblerIntelligenceEtContrat({
       aujourdhui,
       sorties: sorties.map((s) => ({
         date: s.date,

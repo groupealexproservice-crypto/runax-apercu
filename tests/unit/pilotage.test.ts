@@ -211,6 +211,27 @@ describe('écriture du pilotage', () => {
     });
   });
 
+  it('enregistre une charge nulle quand la semaine est insuffisante, sans écrire 0', async () => {
+    const { stockage } = stockageMemoire();
+    await stockage.transaction(async (d) => {
+      await d.usagers.inserer(compte('athlete'));
+      await d.sorties.inserer(sortie('s1', '2026-12-18', 6));
+      await actualiserCompte(d, 'athlete', '2026-12-18', '2026-12-18T15:00:00.000Z');
+      expect(await d.synthesesHebdo.de('athlete', '2026-12-18')).toMatchObject({
+        seancesRpe: 1,
+        charge: null,
+        suffisant: false,
+      });
+      await d.sorties.inserer(sortie('s2', '2026-12-17', 4));
+      await actualiserCompte(d, 'athlete', '2026-12-18', '2026-12-18T16:00:00.000Z');
+      expect(await d.synthesesHebdo.de('athlete', '2026-12-18')).toMatchObject({
+        seancesRpe: 2,
+        charge: 6 * 30 + 4 * 30,
+        suffisant: true,
+      });
+    });
+  });
+
   it('refuse une seconde décision et n’écrit qu’un message', async () => {
     const { stockage } = stockageMemoire();
     const options = { stockage, maintenant: new Date('2026-12-18T15:00:00.000Z') };
@@ -318,7 +339,7 @@ describe('lectures de charge', () => {
     ];
     const lecture = monotonieDe(seances, JOUR);
     expect(lecture.ok).toBe(false);
-    expect(lecture.code).toBe('charge-incomplete');
+    expect(lecture.code).toBe('donnees-incompletes');
     expect(lecture.monotonie).toBeNull();
   });
 });

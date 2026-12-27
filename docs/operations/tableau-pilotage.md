@@ -2,6 +2,10 @@
 
 Section 14 de la directive Phase II. Relevé vérifié le 26 décembre 2026 vers 18 h 15 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Un job en file ou en cours n’est pas un succès.
 
+## Réconciliation PR nº 39 × `e2ec3f66`
+
+Branche de travail : `cursor/phase2-scientific-core-moteurs`. Référence opérationnelle lue : `feature/challenges-and-recap` à `e2ec3f66`. La PR nº 22 est conservée. Le score n’est pas renormalisé. La migration `0028` rend `syntheses_hebdo.charge` nullable sans réécrire les zéros historiques. Les quatre drapeaux commerciaux restent à `false`. Aucun moteur n’est déclaré terminé. Voir `docs/operations/reconciliation-pr39.md`.
+
 Branche de ce lot : `cursor/phase2-reconciliation-v2`. Point de départ : `feature/benex-reconciliation` à `6190cc40809c54796b56ace68c22ec04eadc32fc` (PR nº 38). Base de la pull request : `feature/challenges-and-recap` à `e40afc761d842e08488c746cfd5a69bbeefda728`.
 
 ## Agents et responsabilités
