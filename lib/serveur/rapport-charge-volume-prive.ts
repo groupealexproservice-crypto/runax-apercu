@@ -37,9 +37,9 @@ export async function lireRapportChargeVolumePrive(jeton: string | undefined): P
     const usager = await d.usagers.parId(session.usagerId);
     if (!usager || politiqueAAccepter(usager.politiqueVersion) || !compteRapportEssai(usager.courriel)) return null;
 
-    // Le dépôt historique charge des sorties complètes ; seule cette projection sportive est utilisée.
-    // Strava est éliminé AVANT dédoublonnage : ne peut pas effacer une sortie autorisée.
-    const autorisees = (await d.sorties.deAuteur(usager.id)).filter((s) => usageIaAutorise(s.origine));
+    // Projection de dépôt dédiée, sans ligne complète. Strava est éliminé au dépôt AVANT
+    // dédoublonnage ; la règle canonique est également appliquée ici en défense supplémentaire.
+    const autorisees = (await d.sorties.pourRapportChargeVolumeDe(usager.id)).filter((s) => usageIaAutorise(s.origine));
     const doublons = doublonsParmi(autorisees);
     const seances = autorisees.map((s) => ({
       date: s.date,
