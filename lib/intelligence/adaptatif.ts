@@ -74,8 +74,8 @@ export function proposerAdaptation(entree: {
   if (manquees !== null && manquees >= 2) {
     return proposition(
       'alleger',
-      'Plusieurs séances prévues n’ont pas de sortie correspondante. Le volume suivant n’est pas augmenté.',
-      'Several planned sessions have no matching run. The next volume is not increased.',
+      'Plusieurs séances prévues n’ont pas de sortie correspondante ; les sorties Strava ne sont pas comptées. Le volume suivant n’est pas augmenté.',
+      'Several planned sessions have no matching run; Strava runs are not counted. The next volume is not increased.',
     );
   }
   if (jours === null || manquees === null) {

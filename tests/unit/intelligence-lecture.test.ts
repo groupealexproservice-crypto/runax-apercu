@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Locale } from '@/lib/i18n/locales';
-import { compterSeancesManquees } from '@/lib/intelligence/adaptatif';
+import { compterSeancesManquees, proposerAdaptation } from '@/lib/intelligence/adaptatif';
 import { intentionDe, repondreCoach } from '@/lib/intelligence/coach';
 import { assemblerIntelligence, type InstantaneIntelligence } from '@/lib/intelligence/moteur';
 
@@ -180,5 +180,18 @@ describe('séances prévues sans sortie', () => {
     const recentes = [{ date: '2026-12-13' }, { date: '2026-12-14' }, { date: '2026-12-20' }, { date: AUJOURDHUI }];
     expect(compterSeancesManquees(recentes, [], AUJOURDHUI)).toBe(2);
     expect(compterSeancesManquees(recentes, ['2026-12-20'], AUJOURDHUI)).toBe(1);
+  });
+
+  it('« sans sortie correspondante » dit aussi que Strava n’est pas compté : la séance a pu être faite', () => {
+    const lue = proposerAdaptation({
+      seancesManquees: 2,
+      chargeRecente: 100,
+      chargePrecedente: 100,
+      fatigueDeclaree: null,
+      joursSansSeance: 1,
+    });
+    expect(lue.code).toBe('alleger');
+    expect(lue.texte).toContain('les sorties Strava ne sont pas comptées');
+    expect(lue.texteEn).toContain('Strava runs are not counted');
   });
 });

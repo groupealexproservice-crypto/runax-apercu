@@ -105,8 +105,7 @@ Les moteurs ont trois validations distinctes :
 
 Les huit moteurs (Intelligence, Digital Athlete, Race Predictor, Performance Score, Recovery Index, Risk Monitor,
 Adaptive Training, Data Hub) restent donc `termine: false`. Performance Score ne donne aucun score, faute de pondération
-documentée. Une séance prévue faite seulement sur Strava compte encore comme manquée, parce que Strava est exclu de ces
-calculs.
+documentée. Une séance prévue faite seulement sur Strava compte encore comme manquée, parce que Strava est exclu de ces calculs ; la phrase affichée le dit.
 
 ## 7. Ordre proposé, avec votre accord
 
