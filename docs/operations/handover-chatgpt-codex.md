@@ -109,3 +109,29 @@ Dot coordonne, lit l'état réel et tient cette mémoire ; Codex intervient uniq
 
 **Décision suivante :** récupérer la branche locale non poussée auprès de son propriétaire si elle existe ; obtenir résultats CI des trois têtes exactes ; demander l'autorisation explicite d'intégration de la séquence #41 → #39 → #43 sur candidate dédiée. Aucun développement supplémentaire n'est engagé dans cette passation.
 
+
+## 7. Addendum de reprise — 26 décembre 2026, 20 h 16 HNE
+
+### Passation de Grok désormais publiée
+
+[Document original de Grok, commit 8f4b2c7803f9c87b7120322ee89653300905f003](https://github.com/groupealexproservice-crypto/runax-apercu/blob/8f4b2c7803f9c87b7120322ee89653300905f003/docs/operations/handover-chatgpt-codex.md), branche `cursor/handover-chatgpt-codex-630c`. Vérifié par lecture GitHub au commit complet et à la tête de branche. Ne pas écraser cette publication : le présent document Dot/Codex sert de complément d'audit et relevé actualisé. Le document de Grok consigne un instantané à 6d3967f3 pour #43, qui est maintenant dépassé.
+
+### Trois autres commits locaux signalés par Grok
+
+Selon la section 4 du document de Grok (inventaire de sa machine, pas un accès direct de Dot), working trees propres et aucun stash. Trois références hors Phase II, non poussées ; interrogations GitHub de chaque branche et de chaque SHA complet renvoyant 422 « No commit found » au 20 h 16 :
+
+| Branche locale | SHA exact | Contenu rapporté |
+|---|---|---|
+| `feat/ia-fondations` | `91f475431ce5948b2d565be5aaf2fabce2e85442` | F1/F2 déterministes et garde-fous santé, fournisseur désactivé ; 6 fichiers, +833 lignes. |
+| `veille/benex-nocturne-20261224` | `8f4da43be9ef78786a0412f672342a8ab7fdde0a` | Titre onglet /contact FR/EN ; 3 fichiers, +47/-1 ; ahead 1 sur claude/runax-audit-dev-8k40nr. |
+| `veille/benex-nocturne-20261223` | `3714da7598ed3b5fccb89996da52d7b936e18792` | Version FR antérieure du correctif contact ; 2 fichiers, +26/-1. |
+
+Ces trois objets ne sont pas sauvegardés à distance : leur inventaire est sauvegardé, pas leur contenu. Le propriétaire Grok doit les pousser sur leurs branches dédiées ou transmettre un bundle Git après vérification des secrets et données sensibles ; aucune fusion. Le 24 décembre est une évolution du correctif du 23 : ne pas les empiler automatiquement. Les conserver hors périmètre Phase II jusqu'à décision du fondateur. La branche locale combinée `cursor/validation-combinee-pr39-pr43` et ancien SHA 0a2a041818108ce8cebbf4957c9b2693e6c69944 restent eux aussi non accessibles. Le document original indique que le propriétaire a reçu instruction de pousser sa combinaison sans PR ; attendre preuve GitHub, ne pas recréer ou écraser cette branche.
+
+### Têtes et nouvelles preuves de tests
+
+- #41 : c7fc6d7e, base e2ec3f66, qualité et Docker verts, parcours/PostgreSQL en cours ([plateforme](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52035142176), [compose](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52035142268)).
+- #39 : c8cf19c5, base e2ec3f66, qualité et Docker verts, parcours/PostgreSQL en cours ([plateforme](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52035702978), [compose](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52035702917)). Confirmation du rapport local 2 117/556 reçue du fondateur ; pas de réexécution par Dot.
+- #43 : **nouvelle tête a2958a1ed686583e6bab317457927dd79974b190**, base e2ec3f66, fusionnable individuellement. Le [diff du commit](https://github.com/groupealexproservice-crypto/runax-apercu/commit/a2958a1ed686583e6bab317457927dd79974b190) consigne une combinaison **locale rapportée** de e2ec3f66 + PR39 c8cf19c5 + PR43 8890ddc3 (pas PR41 c7fc6d7e) : 168 fichiers/2 138 tests, 33/556 PostgreSQL, build 103 pages, lint/types/format/verif, migration 0028, deux conflits déjà résolus et 45/67 distincts, adaptation aucune. Ce n'est pas une preuve d'exécution des trois dernières têtes réunies. Nouvelle CI de a2958a1 : [52036767306](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52036767306) en cours ; [Docker 52036767345](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52036767345) en file. Ne pas transférer les verts antérieurs. Le diff modifie l'assertion des données absentes du test adaptation, de `aucune` à `aucune | indisponible` avec `appliquee:false`. Ne pas prétendre que les deux états sont identiques : lors de validation combinée, vérifier l'état exact imposé par le contrat retenu, sans affaiblir les assertions.
+
+**Priorité inchangée :** obtenir une sauvegarde vérifiable des quatre références locales et les conclusions CI des têtes exactes ; dossier d'intégration soumis à autorisation explicite. Aucun nouveau développement, fusion, déploiement, paiement ou dépense.
