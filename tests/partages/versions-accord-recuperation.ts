@@ -27,7 +27,7 @@ export function suiteVersionsAccord(fabrique: FabriqueStockage): void {
       maintenant: new Date(Date.UTC(2026, 11, jour, heure, minute)),
     });
     type Quand = ReturnType<typeof le>;
-    const courir = (id: string, jour: number, ressenti: string, quand: Quand) =>
+    const courir = (id: string, jour: number, ressenti: string, quand: Quand, distanceM = 5000) =>
       stockage.transaction((d) =>
         d.sorties.inserer({
           id,
@@ -35,7 +35,7 @@ export function suiteVersionsAccord(fabrique: FabriqueStockage): void {
           date: `2026-12-${jour}`,
           type: 'course',
           titre: 'Sortie fictive',
-          distanceM: 5000,
+          distanceM,
           dureeS: 1500,
           deniveleM: null,
           notes: '',
@@ -177,7 +177,7 @@ export function suiteVersionsAccord(fabrique: FabriqueStockage): void {
 
     it('même jour, même code encore ouvert : l’index retient le nouveau signal, sans montrer l’ancien', async () => {
       await accorder(le(22, 16));
-      await courir('note-du-jour', 22, 'Une autre douleur.', le(22, 17));
+      await courir('note-du-jour', 22, 'Une autre douleur.', le(22, 17), 7000);
       expect(await santeLue(le(22, 18))).toEqual(RIEN);
       const demain = (await postePourCoach(COACH, ATHLETE, le(23)))?.alertes ?? [];
       expect(demain.map((a) => a.code)).toEqual(['mots-cles']);

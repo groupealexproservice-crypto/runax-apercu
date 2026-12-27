@@ -2,7 +2,7 @@
 
 _27 décembre 2026. Ce document propose, il n'autorise rien : ni fusion, ni migration d'une vraie base, ni mise en ligne.
 Le candidat `codex/phase2-candidat-integre` (`937bbe3`) n'a pas été modifié. L'essai vit dans une copie locale, sans
-lien avec GitHub (tête `5a4f409`)._
+lien avec GitHub (tête `83ab402`)._
 
 ## 1. Point de départ
 
@@ -49,26 +49,29 @@ plus stricte l'emporte : suivi en cours, relu sous verrou, à date égale refus�
 Ces défauts sont dans le candidat, pas ici : ils touchent des fichiers que cette branche n'a pas. Chaque correction a
 son test, rouge avant.
 
-| Défaut du candidat                                                                                     | Correction dans l'essai                                      |
-| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
-| Un avis du laboratoire écrit pendant un ancien suivi se publiait pendant le nouveau                    | Refusé ; la fin du suivi est relue sous verrou               |
-| 9 questions de santé sur 13 essayées recevaient un conseil d'entraînement                              | Reconnues ; la réponse renvoie vers une personne qualifiée   |
-| Page Intelligence en anglais avec des textes français, des codes internes et des secondes brutes       | Textes dans la langue de la page, temps lisibles             |
-| Les séances manquées étaient comptées sans limite de temps                                             | 14 derniers jours seulement                                  |
-| Le laboratoire enregistrait des données, mais aucun écran ne permettait de les saisir                  | Écrans de la demande n° 34, repris par le lot 3 et raccordés |
-| Ces écrans, une fois repris : brouillons d'un ancien suivi visibles ; validation d'un test sans verrou | Même règle de suivi que le reste                             |
-| Séances cochées pour un coach encore visibles du coach suivant                                         | Le choix s'efface quand un nouveau suivi est accepté         |
-| Aucune façon de retirer une saisie ; distance sans limite et test daté dans le futur acceptés          | Bouton « Retirer » ; mêmes bornes que le journal             |
+| Défaut du candidat                                                                                       | Correction dans l'essai                                                                   |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Un avis du laboratoire écrit pendant un ancien suivi se publiait pendant le nouveau                      | Refusé ; la fin du suivi est relue sous verrou                                            |
+| 13 questions de santé sur 16 essayées recevaient une réponse d'entraînement, et une aucune réponse utile | 16 sur 16 reconnues, puis 12 autres tournures ajoutées. La liste de mots reste incomplète |
+| Page Intelligence en anglais avec des textes français, des codes internes et des secondes brutes         | Textes dans la langue de la page, temps lisibles                                          |
+| Les séances manquées étaient comptées sans limite de temps                                               | 14 derniers jours seulement                                                               |
+| Le laboratoire enregistrait des données, mais aucun écran ne permettait de les saisir                    | Écrans de la demande n° 34, repris par le lot 3 et raccordés                              |
+| Ces écrans, une fois repris : brouillons d'un ancien suivi visibles ; validation d'un test sans verrou   | Même règle de suivi que le reste                                                          |
+| Séances cochées pour un coach encore visibles du coach suivant                                           | Le choix s'efface quand un nouveau suivi est accepté                                      |
+| Aucune façon de retirer une saisie ; distance sans limite et test daté dans le futur acceptés            | Bouton « Retirer » ; mêmes bornes que le journal                                          |
+
+L'accord de récupération renouvelé (registre n° 46, CLAUDE-P0-04) est corrigé sur cette branche et reporté dans l'essai :
+le candidat a le même défaut.
 
 ## 5. Preuves
 
-| Contrôle                   | Résultat                                                                                                                                                                             |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Cette branche, `6bb0888`   | CI `52129272940` verte, trois jobs                                                                                                                                                   |
-| Essai, tests unitaires     | 2 303 réussis, 189 fichiers                                                                                                                                                          |
-| Essai, tests PostgreSQL    | 658 réussis, 45 fichiers, schéma 0028                                                                                                                                                |
-| Essai, parcours navigateur | PostgreSQL 432 réussis, 2 ignorés ; JSON 416 réussis, 18 ignorés (série complète avant la dernière correction du laboratoire) ; 10 parcours touchés rejoués ensuite en JSON, réussis |
-| Essai, CI                  | Aucune : la copie n'est pas poussée                                                                                                                                                  |
+| Contrôle                   | Résultat                                                                                                                                 |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Cette branche, `6c0ba3b`   | CI `52134093986` verte, trois jobs                                                                                                       |
+| Essai, tests unitaires     | 2 332 réussis, 191 fichiers                                                                                                              |
+| Essai, tests PostgreSQL    | 672 réussis, 47 fichiers, schéma 0028                                                                                                    |
+| Essai, parcours navigateur | Série complète sur `7077a57` : PostgreSQL 432 réussis, 2 ignorés ; JSON 416 réussis, 18 ignorés. Ensuite, seulement les parcours touchés |
+| Essai, CI                  | Aucune : la copie n'est pas poussée                                                                                                      |
 
 ## 6. Les huit espaces et les huit moteurs
 
