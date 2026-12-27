@@ -170,8 +170,7 @@
       "partial": "données partielles, {n} sur 7 jours",
       "average": "{duration} par nuit en moyenne, sur {n} nuits saisies en 7 jours"
     },
-    "consentRequired": "Donnez d’abord votre accord pour les bilans de récupération : sans lui, aucun bilan n’est gardé.",
-    "consentTooSoon": "L’accord n’a pas été enregistré : réessayez dans un instant."
+    "consentRequired": "Donnez d’abord votre accord pour les bilans de récupération : sans lui, aucun bilan n’est gardé."
   },
   "plan": {
     "errors": {
@@ -489,6 +488,8 @@
     "proposalNotFound": "Cette proposition est introuvable ou n’est plus en attente.",
     "notCoach": "Ce compte n’a pas le rôle coach.",
     "followUpNotFound": "Ce suivi est introuvable ou déjà terminé.",
+    "shareUnknown": "Ce choix de partage n’existe pas. Rechargez la page.",
+    "shareSaved": "Vos choix sont enregistrés. Votre coach ne lit plus ce que vous avez décoché.",
     "program": {
       "updated": "Programme modifié. S’il est publié, l’athlète voit tout de suite la nouvelle version.",
       "saved": "Programme enregistré en brouillon. Publiez-le quand il est prêt.",

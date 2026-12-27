@@ -8,6 +8,7 @@
  * ne le traduit pas. « Mon coaching », la page de l'athlète, a ses textes dans coaching.ts. Traduction à relire
  * (docs/a-confirmer.md, point 7).
  */
+import type { CategoriePartage } from '@/lib/domain/partages-suivi';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { Formes } from '@/lib/i18n/remplir';
 import { textesParLangue } from '@/lib/i18n/typographie';
@@ -58,6 +59,10 @@ interface TextesEspaceCoach {
     /** Marque « {pseudo} ». */
     titre: string;
     lead: string;
+    /** Ce que le coach lit d'avant le suivi ; marque « {liste} ». */
+    avantSuivi: string;
+    avantSuiviPartage: string;
+    categories: Record<CategoriePartage, string>;
     nouveau: string;
     programmes: string;
     aucun: string;
@@ -139,6 +144,17 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       metaTitre: 'Suivi athlète',
       titre: 'Suivi de {pseudo}',
       lead: 'Rédigez un programme, puis publiez-le quand il est prêt. L’athlète ne le voit qu’une fois publié, tant que le suivi est actif.',
+      avantSuivi:
+        'Vous lisez ce qui date de ce suivi. L’athlète n’a rien partagé d’avant : une absence ici ne veut pas dire que la donnée n’existe pas.',
+      avantSuiviPartage:
+        'L’athlète vous montre aussi, d’avant ce suivi : {liste}. Ce choix peut être retiré à tout moment.',
+      categories: {
+        journal: 'ses sorties',
+        plans: 'ses plans',
+        tests: 'ses tests',
+        objectif: 'sa course visée',
+        sommeil: 'la durée de son sommeil',
+      },
       nouveau: 'Nouveau programme',
       programmes: 'Programmes',
       aucun: 'Aucun programme pour l’instant.',
@@ -225,6 +241,17 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       metaTitre: 'Athlete coaching',
       titre: 'Coaching for {pseudo}',
       lead: 'Write a program, then publish it when it is ready. The athlete sees it only once it is published, while the coaching is active.',
+      avantSuivi:
+        'You see what dates from this follow-up. The athlete has shared nothing from before: a gap here does not mean the data does not exist.',
+      avantSuiviPartage:
+        'The athlete also shows you, from before this follow-up: {liste}. This choice can be withdrawn at any time.',
+      categories: {
+        journal: 'their runs',
+        plans: 'their plans',
+        tests: 'their tests',
+        objectif: 'their target race',
+        sommeil: 'their sleep duration',
+      },
       nouveau: 'New program',
       programmes: 'Programs',
       aucun: 'No programs yet.',

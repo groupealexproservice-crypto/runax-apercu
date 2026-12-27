@@ -26,6 +26,13 @@ const LIMITE_CLES = 10000;
  */
 const CLE_TENTATIVES = Symbol.for('runax.limitation.tentatives');
 
+/** Un identifiant absent s'écrit null, comme en base : une ligne nouvelle n'est jamais rattachée après coup par sa date. */
+const suiviDe = (ligne: { affectationId?: string | null }) => ({ affectationId: ligne.affectationId ?? null });
+const suiviEtAccordDe = (ligne: { affectationId?: string | null; consentementId?: string | null }) => ({
+  ...suiviDe(ligne),
+  consentementId: ligne.consentementId ?? null,
+});
+
 function tentativesDuFichier(chemin: string): Map<string, number[]> {
   const porteur = globalThis as unknown as Record<symbol, Map<string, Map<string, number[]>> | undefined>;
   porteur[CLE_TENTATIVES] ??= new Map();
@@ -349,7 +356,7 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
             throw new ErreurConflit('sorties_source_externe_idx');
           }
         }
-        d.sorties.push(copie(nouvelle));
+        d.sorties.push({ ...copie(nouvelle), ...suiviDe(nouvelle), accordsNotes: nouvelle.accordsNotes ?? null });
       },
       async modifier(id, champs) {
         const s = sortie(id);
@@ -561,7 +568,7 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         return plans.filter((p) => p.usagerId === usagerId).length;
       },
       async inserer(plan) {
-        plans.push(copie(plan));
+        plans.push({ ...copie(plan), ...suiviDe(plan) });
       },
       async modifier(id, champs) {
         const plan = plans.find((p) => p.id === id);
@@ -654,7 +661,7 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         return programmes.filter((p) => p.coachId === usagerId || p.athleteId === usagerId).map(copie);
       },
       async inserer(programme) {
-        programmes.push(copie(programme));
+        programmes.push({ ...copie(programme), ...suiviDe(programme) });
       },
       async modifier(id, champs) {
         const programme = programmes.find((p) => p.id === id);
@@ -1093,7 +1100,7 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
       async inserer(message) {
         const liste = d.messagesCoach ?? [];
         if (liste.some((m) => m.id === message.id)) throw new ErreurConflit('messages_coach_pkey');
-        liste.push(copie(message));
+        liste.push({ ...copie(message), ...suiviEtAccordDe(message) });
         d.messagesCoach = liste;
       },
       async supprimerAutomatiques(athleteId, codes) {
@@ -1168,10 +1175,12 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
             a.athleteId === alerte.athleteId &&
             a.code === alerte.code &&
             a.fenetreFin === alerte.fenetreFin &&
+            (a.affectationId ?? null) === (alerte.affectationId ?? null) &&
+            (a.consentementId ?? null) === (alerte.consentementId ?? null) &&
             (a.statut === 'detectee' || a.statut === 'a_valider_coach'),
         );
         if (liste.some((a) => a.id === alerte.id) || ouverte) throw new ErreurConflit('alertes_suivi_ouverte_key');
-        liste.push(copie(alerte));
+        liste.push({ ...copie(alerte), ...suiviEtAccordDe(alerte) });
         d.alertesSuivi = liste;
       },
       async decider(id, statut, decideeLe, motifDecision = null) {
@@ -1260,8 +1269,8 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
       async enregistrer(bilan) {
         const liste = d.bilansRecuperation ?? [];
         const index = liste.findIndex((b) => b.athleteId === bilan.athleteId && b.dateBilan === bilan.dateBilan);
-        if (index >= 0) liste[index] = copie(bilan);
-        else liste.push(copie(bilan));
+        if (index >= 0) liste[index] = { ...copie(bilan), ...suiviEtAccordDe(bilan) };
+        else liste.push({ ...copie(bilan), ...suiviEtAccordDe(bilan) });
         d.bilansRecuperation = liste;
       },
       async supprimerDe(athleteId) {

@@ -42,6 +42,7 @@ import { decrireSiPostgres, URL_TEST } from './aide';
 
 const A = 'p0b-a';
 const B = 'p0b-b';
+const COACH = 'p0b-coach';
 const ACCORD = new Date('2026-12-25T15:00:00.000Z');
 const SORTIE: SortieValidee = {
   ...COURSE,
@@ -118,8 +119,8 @@ async function etat(stockage: Stockage, compte: string) {
     sorties: sorties.length,
     sortiesAvecFc: sorties.filter((s) => s.fcMoyenne !== null || s.fcMax !== null).length,
     bilans: (await bilansDe(compte, options)).length,
-    // Projection de service après accord, pas une preuve d'autorisation d'un coach particulier.
-    projectionsCoach: (await bilansPourCoach(compte, options)).length,
+    // Ce que lit le coach d'un suivi actif, après accord.
+    projectionsCoach: (await bilansPourCoach(COACH, compte, options)).length,
   };
 }
 
@@ -152,7 +153,23 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
         await client.end();
       }
       const enService = creerStockagePostgres(poolDeBase(source.url));
-      await insererUsagers(enService, usagerDeTest(A), usagerDeTest(B));
+      await insererUsagers(enService, usagerDeTest(A), usagerDeTest(B), usagerDeTest(COACH));
+      await enService.transaction(async (d) => {
+        const debut = '2026-12-20T10:00:00.000Z';
+        await d.coachs.inserer({ usagerId: COACH, accordeLe: debut, accordeParId: COACH });
+        for (const athleteId of [A, B]) {
+          await d.affectations.inserer({
+            id: `suivi-${athleteId}`,
+            coachId: COACH,
+            athleteId,
+            statut: 'active',
+            proposeeLe: debut,
+            proposeeParId: COACH,
+            repondueLe: debut,
+            termineeLe: null,
+          });
+        }
+      });
       for (const compte of [A, B]) {
         const options = { stockage: enService, maintenant: ACCORD };
         await accorderConsentement(compte, 'sante', 'fr', options);
@@ -166,7 +183,7 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       const brute = randomBytes(32);
       const cle = { id: identifiantCle(brute), cle: brute };
       const manifeste = await sauvegarderPostgres({ url: source.url, dossier, cle, raison: 'manuelle' });
-      expect(manifeste.tables['public.usagers']?.lignes).toBe(2);
+      expect(manifeste.tables['public.usagers']?.lignes).toBe(3);
       expect(manifeste.tables['public.consentements']?.lignes).toBe(4);
       expect(manifeste.tables['public.sorties']?.lignes).toBe(2);
       expect(manifeste.tables['public.bilans_recuperation']?.lignes).toBe(2);

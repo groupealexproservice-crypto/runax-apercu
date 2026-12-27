@@ -17,6 +17,7 @@ import { ErreurMetier } from '@/lib/serveur/erreurs';
 import {
   accorderRoleCoach,
   changerStatutProgramme,
+  definirPartagesSuivi,
   enregistrerProgramme,
   modifierProgramme,
   proposerAffectation,
@@ -25,6 +26,7 @@ import {
   terminerAffectationParEquipe,
   terminerMonCoaching,
 } from '@/lib/serveur/coaching';
+import { CATEGORIES_PARTAGE } from '@/lib/domain/partages-suivi';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, texteDe, type EtatForm } from './formulaire';
 
@@ -156,6 +158,23 @@ export async function repondreProposition(_etat: EtatForm, formData: FormData): 
   if (!etat.reussi) return etat;
   const avis = adresseAvis('/mon-espace/coaching', accepte ? 'proposition-acceptee' : 'proposition-refusee');
   redirect(await adresseDansLaLangue(avis));
+}
+
+/** L'athlète choisit ce que son coach lit d'avant leur suivi. Une case décochée retire le partage aussitôt. */
+export async function definirPartages(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const usager = await usagerCourant();
+  if (!usager) return { message: getT(langue)('coaching.signIn') };
+  return executer(
+    async () => {
+      const categories = CATEGORIES_PARTAGE.filter((categorie) => caseCochee(formData, categorie));
+      await definirPartagesSuivi(usager.id, texteDe(formData, 'affectationId'), categories);
+      rafraichir('/mon-espace/coaching', '/mon-espace/coach');
+      return { reussi: true, message: getT(langue)('coaching.shareSaved') };
+    },
+    undefined,
+    langue,
+  );
 }
 
 /**

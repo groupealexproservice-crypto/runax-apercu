@@ -10,7 +10,8 @@
  * en français.
  */
 
-import { dateDuSuivi, debutNouveauSuivi, instantApres, instantDuSuivi } from './acces-coach';
+import { debutNouveauSuivi, duSuivi, instantApres, instantDuSuivi, partagesDuSuivi } from './acces-coach';
+import { estCategoriePartage, type CategoriePartage } from '@/lib/domain/partages-suivi';
 import { randomUUID } from 'node:crypto';
 import {
   affectationOuverte,
@@ -53,6 +54,11 @@ export interface CoachingAthlete {
   proposeeLe: string;
 }
 
+/** Suivi actif, avec ce que l'athlète montre d'avant son début. */
+export interface SuiviAthlete extends CoachingAthlete {
+  partages: CategoriePartage[];
+}
+
 export interface ProgrammeAthlete {
   id: string;
   titre: string;
@@ -88,6 +94,8 @@ export interface EspaceCoach {
   programmes: ProgrammeCoach[];
   /** Nombre de programmes d'un suivi précédent : gardés dans l'export du coach, ni modifiables ni publiables. */
   programmesPrecedents: number;
+  /** Ce que l'athlète montre d'avant ce suivi. */
+  partages: CategoriePartage[];
 }
 
 export interface CoachEquipe {
@@ -138,6 +146,7 @@ async function terminerAffectation(d: Depots, affectation: AffectationStockee, m
   const instant = maintenant.toISOString();
   await d.affectations.modifier(affectation.id, { statut: 'terminee', termineeLe: instant });
   await d.programmes.archiverPubliesDePaire(affectation.coachId, affectation.athleteId, instant);
+  await d.partagesSuivi.modifier({ affectationId: affectation.id, retireLe: null }, { retireLe: instant });
 }
 
 /** Retrouve un programme du coach et verrouille son lien actif AVANT le programme (même ordre que la fin de suivi). */
@@ -165,7 +174,7 @@ async function programmeDuCoachActif(d: Depots, coachId: string, programmeId: st
     throw ErreurMetier.traduite('coaching.program.notFound');
   }
   // Un programme d'un suivi précédent ne revient pas avec un nouvel accord de la même personne.
-  if (!dateDuSuivi(courante, programme.creeLe)) throw ErreurMetier.traduite('coaching.program.ended');
+  if (!duSuivi(courante, programme)) throw ErreurMetier.traduite('coaching.program.ended');
   return programme;
 }
 
@@ -371,11 +380,46 @@ export async function terminerMonCoaching(
   });
 }
 
+/**
+ * L'athlète choisit ce que son coach lit d'avant leur suivi. La liste remplace la précédente : une catégorie absente est
+ * retirée aussitôt. Chaque choix garde sa ligne et ses dates.
+ */
+export async function definirPartagesSuivi(
+  athleteId: string,
+  affectationId: string,
+  categories: readonly string[],
+  options?: OptionsStockage,
+): Promise<void> {
+  if (!categories.every(estCategoriePartage)) throw ErreurMetier.traduite('coaching.shareUnknown');
+  const instant = maintenantDe(options).toISOString();
+  await stockageDe(options).transaction(async (d) => {
+    // Même verrou que la fin du suivi : un choix ne s'écrit pas après elle.
+    const affectation = await d.affectations.parId(affectationId, { verrouiller: true });
+    if (!affectation || affectation.athleteId !== athleteId || affectation.statut !== 'active') {
+      throw ErreurMetier.traduite('coaching.followUpNotFound');
+    }
+    const actuels = await partagesDuSuivi(d, affectation);
+    for (const categorie of actuels.filter((c) => !categories.includes(c))) {
+      await d.partagesSuivi.modifier({ affectationId, categorie, retireLe: null }, { retireLe: instant });
+    }
+    for (const categorie of new Set(categories.filter((c) => !actuels.includes(c)))) {
+      await d.partagesSuivi.inserer({
+        id: randomUUID(),
+        usagerId: athleteId,
+        affectationId,
+        categorie,
+        accordeLe: instant,
+        retireLe: null,
+      });
+    }
+  });
+}
+
 /** Ce que l'athlète voit de son coaching : propositions en attente et suivis actifs. */
 export async function coachingDeAthlete(
   athleteId: string,
   options?: OptionsStockage,
-): Promise<{ propositions: CoachingAthlete[]; actifs: CoachingAthlete[] }> {
+): Promise<{ propositions: CoachingAthlete[]; actifs: SuiviAthlete[] }> {
   return stockageDe(options).lire(async (d) => {
     const ouvertesStockees = (await d.affectations.deAthlete(athleteId)).filter((a) => affectationOuverte(a.statut));
     const pseudoDe = await pseudosDe(
@@ -386,9 +430,14 @@ export async function coachingDeAthlete(
     const ouvertes = ouvertesStockees
       .map((a) => ({ id: a.id, coachPseudo: pseudoDe(a.coachId), statut: a.statut, proposeeLe: a.proposeeLe }))
       .sort((x, y) => y.proposeeLe.localeCompare(x.proposeeLe));
+    const actifs: SuiviAthlete[] = [];
+    for (const stockee of ouvertesStockees) {
+      const suivi = ouvertes.find((a) => a.id === stockee.id && a.statut === 'active');
+      if (suivi) actifs.push({ ...suivi, partages: await partagesDuSuivi(d, stockee) });
+    }
     return {
       propositions: ouvertes.filter((a) => a.statut === 'proposee'),
-      actifs: ouvertes.filter((a) => a.statut === 'active'),
+      actifs,
     };
   });
 }
@@ -452,8 +501,8 @@ export async function espaceCoachPour(
     const affectation = await d.affectations.parId(affectationId);
     if (!affectation || affectation.coachId !== coachId || affectation.statut !== 'active') return null;
     const dePaire = await d.programmes.dePaire(coachId, affectation.athleteId);
-    const duSuivi = dePaire.filter((p) => dateDuSuivi(affectation, p.creeLe));
-    const programmes = duSuivi
+    const courants = dePaire.filter((p) => duSuivi(affectation, p));
+    const programmes = courants
       .map((p) => ({
         id: p.id,
         titre: p.titre,
@@ -469,7 +518,8 @@ export async function espaceCoachPour(
       athleteId: affectation.athleteId,
       athletePseudo: pseudoDe(affectation.athleteId),
       programmes,
-      programmesPrecedents: dePaire.length - duSuivi.length,
+      programmesPrecedents: dePaire.length - courants.length,
+      partages: await partagesDuSuivi(d, affectation),
     };
   });
 }
@@ -500,6 +550,7 @@ export async function enregistrerProgramme(
       creeLe: instant,
       modifieLe: instant,
       publieLe: null,
+      affectationId: affectation.id,
     };
     await d.programmes.inserer(programme);
     return programme.id;

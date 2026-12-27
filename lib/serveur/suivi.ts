@@ -116,7 +116,7 @@ async function filtreDuFil(
   if (lecteur === 'athlete') return () => true;
   if (lecteur === 'coach') return filtreMessagesDuCoach(d, coachId, athleteId);
   const accord = await accordRecuperationEnCours(d, athleteId);
-  return (m) => deriveSanteVisible(accord, m.alerteCode, m.creeLe);
+  return (m) => deriveSanteVisible(accord, m.alerteCode, m);
 }
 
 async function filDuSuivi(
@@ -269,7 +269,16 @@ export async function envoyerMessage(
     const courante = await d.affectations.parId(suivi.affectationId, { verrouiller: true });
     if (courante?.statut !== 'active') throw ErreurMetier.traduite('coaching.thread.closed');
     const { athleteId, coachId } = suivi;
-    await d.messagesCoach.inserer({ id: randomUUID(), athleteId, coachId, auteurId, texte, creeLe, alerteCode: null });
+    await d.messagesCoach.inserer({
+      id: randomUUID(),
+      athleteId,
+      coachId,
+      auteurId,
+      texte,
+      creeLe,
+      alerteCode: null,
+      affectationId: suivi.affectationId,
+    });
   });
 }
 
@@ -287,7 +296,16 @@ export async function envoyerMessageEquipe(
   await stockageDe(options).transaction(async (d) => {
     const suivi = estAdmin ? await suiviDe(d, athleteId, coachId) : null;
     if (!suivi) throw ErreurMetier.traduite('coaching.thread.closed');
-    await d.messagesCoach.inserer({ id: randomUUID(), athleteId, coachId, auteurId, texte, creeLe, alerteCode: null });
+    await d.messagesCoach.inserer({
+      id: randomUUID(),
+      athleteId,
+      coachId,
+      auteurId,
+      texte,
+      creeLe,
+      alerteCode: null,
+      affectationId: suivi.active ? suivi.affectationId : null,
+    });
     await noterAccesEquipe(d, 'fil.ecrire', auteurId, suivi, maintenant);
   });
 }

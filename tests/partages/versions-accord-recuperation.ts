@@ -6,10 +6,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { exporterDonnees } from '@/lib/serveur/comptes';
 import { accorderConsentement, retirerConsentement } from '@/lib/serveur/consentements';
 import type { Stockage } from '@/lib/serveur/depots';
+import { creerSortie } from '@/lib/serveur/journal';
 import { alertesDesAthletes, deciderAlerte, posteDe, postePourCoach } from '@/lib/serveur/pilotage';
 import { bilansDe, bilansPourCoach, enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
 import { envoyerMessage, filPour } from '@/lib/serveur/suivi';
-import { insererUsagers, SAISIE_MAIN, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
+import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const ATHLETE = 'version-athlete';
 const COACH = 'version-coach';
@@ -27,14 +28,14 @@ export function suiteVersionsAccord(fabrique: FabriqueStockage): void {
       maintenant: new Date(Date.UTC(2026, 11, jour, heure, minute)),
     });
     type Quand = ReturnType<typeof le>;
-    const courir = (id: string, jour: number, ressenti: string, quand: Quand, distanceM = 5000) =>
-      stockage.transaction((d) =>
-        d.sorties.inserer({
-          id,
-          auteurId: ATHLETE,
+    const courir = (jour: number, ressenti: string, quand: Quand, distanceM = 5000) =>
+      creerSortie(
+        ATHLETE,
+        {
           date: `2026-12-${jour}`,
-          type: 'course',
-          ...SAISIE_MAIN,
+          type: 'facile',
+          sport: 'course',
+          terrain: null,
           titre: 'Sortie fictive',
           distanceM,
           dureeS: 1500,
@@ -42,17 +43,9 @@ export function suiteVersionsAccord(fabrique: FabriqueStockage): void {
           notes: '',
           ressenti,
           rpe: null,
-          fcMoyenne: null,
-          fcMax: null,
-          origine: 'saisie',
-          partage: 'prive',
-          partageLe: null,
-          bravos: [],
-          commentaires: [],
-          masquee: false,
-          creeLe: quand.maintenant.toISOString(),
-          modifieLe: quand.maintenant.toISOString(),
-        }),
+        },
+        'saisie',
+        quand,
       );
     const accorder = (quand: Quand) => accorderConsentement(ATHLETE, 'recuperation', 'fr', quand);
     /** Le texte change : l'accord donné le 20 porte désormais une version ancienne. */
@@ -104,7 +97,7 @@ export function suiteVersionsAccord(fabrique: FabriqueStockage): void {
       // Sous l'ancienne version : deux bilans, une note, une alerte décidée avec son message, une alerte ouverte.
       await accorder(le(20, 11));
       for (const jour of [21, 22]) await enregistrerBilanDuJour(ATHLETE, BILAN, le(jour, 9));
-      await courir('ancienne-note', 22, 'Une douleur au mollet.', le(22, 10));
+      await courir(22, 'Une douleur au mollet.', le(22, 10));
       await envoyerMessage(ATHLETE, COACH, MANUEL, le(22, 11));
       const alertes = (await postePourCoach(COACH, ATHLETE, le(22)))?.alertes ?? [];
       const id = (code: string) => alertes.find((a) => a.code === code)?.id ?? '';
@@ -124,9 +117,9 @@ export function suiteVersionsAccord(fabrique: FabriqueStockage): void {
       ['horloge fixe', () => le(22)],
       ['horloge reculée d’une heure', () => le(22, 14)],
     ] as const) {
-      it(`${nom} : le renouvellement est refusé, l’ancien accord reste tel quel, rien ne revient`, async () => {
-        await expect(accorder(quand())).rejects.toMatchObject({ cle: 'recovery.consentTooSoon' });
-        expect(await accordActif()).toMatchObject({ id: 'accord-ancien', retireLe: null });
+      it(`${nom} : le renouvellement est accepté, à la date de l’horloge, et rien ne revient`, async () => {
+        await accorder(quand());
+        expect(await accordActif()).toMatchObject({ accordeLe: quand().maintenant.toISOString() });
         expect(await santeLue(quand())).toEqual(RIEN);
       });
     }
@@ -165,7 +158,7 @@ export function suiteVersionsAccord(fabrique: FabriqueStockage): void {
       // Un seul nouveau bilan : la règle en demande deux. Les anciens ne complètent pas le compte.
       expect(await santeLue(le(23))).toEqual({ ...RIEN, sommeil: ['2026-12-23'] });
       await enregistrerBilanDuJour(ATHLETE, BILAN, le(24, 9));
-      await courir('nouvelle-note', 24, 'Encore une douleur.', le(24, 10));
+      await courir(24, 'Encore une douleur.', le(24, 10));
       const alertes = (await postePourCoach(COACH, ATHLETE, le(24)))?.alertes ?? [];
       expect(alertes.map((a) => a.code).sort()).toEqual(expect.arrayContaining(['fatigue-elevee', 'mots-cles']));
       const nouvelle = alertes.find((a) => a.code === 'fatigue-elevee')?.id ?? '';
@@ -176,13 +169,12 @@ export function suiteVersionsAccord(fabrique: FabriqueStockage): void {
       expect(lue.fil).toHaveLength(2);
     });
 
-    it('même jour, même code encore ouvert : l’index retient le nouveau signal, sans montrer l’ancien', async () => {
+    it('même jour, même code encore ouvert : le nouveau signal s’ouvre aussitôt, sans montrer l’ancien', async () => {
       await accorder(le(22, 16));
-      await courir('note-du-jour', 22, 'Une autre douleur.', le(22, 17), 7000);
-      expect(await santeLue(le(22, 18))).toEqual(RIEN);
-      const demain = (await postePourCoach(COACH, ATHLETE, le(23)))?.alertes ?? [];
-      expect(demain.map((a) => a.code)).toEqual(['mots-cles']);
-      expect(demain[0]?.id).not.toBe(ouverte);
+      await courir(22, 'Une autre douleur.', le(22, 17), 7000);
+      const alertes = (await postePourCoach(COACH, ATHLETE, le(22, 18)))?.alertes ?? [];
+      expect(alertes.map((a) => a.code)).toEqual(['mots-cles']);
+      expect(alertes[0]?.id).not.toBe(ouverte);
     });
 
     it('retrait explicite puis nouvel accord : tout est effacé, et une ancienne note n’ouvre pas d’alerte', async () => {

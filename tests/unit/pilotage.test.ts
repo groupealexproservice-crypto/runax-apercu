@@ -240,7 +240,7 @@ describe('écriture du pilotage', () => {
       await d.usagers.inserer(compte('coach'));
       await d.coachs.inserer({ usagerId: 'coach', accordeLe: '2026-12-18T15:00:00.000Z', accordeParId: 'coach' });
       await d.affectations.inserer(affectation('aff-1', 'coach', 'athlete', 'active'));
-      await d.alertesSuivi.inserer(alerte('alerte-1', 'athlete', 'a_valider_coach'));
+      await d.alertesSuivi.inserer({ ...alerte('alerte-1', 'athlete', 'a_valider_coach'), affectationId: 'aff-1' });
     });
     await deciderAlerte('coach', 'alerte-1', 'validee_envoyee', '', options);
     await expect(deciderAlerte('coach', 'alerte-1', 'ignoree', 'Hors sujet', options)).rejects.toThrow(/déjà décidée/);
@@ -256,10 +256,16 @@ describe('écriture du pilotage', () => {
       await d.affectations.inserer(affectation('aff-1', 'coach', 'athlete', 'active'));
       await d.affectations.inserer(affectation('aff-2', 'coach', 'athlete-2', 'terminee'));
       await d.affectations.inserer(affectation('aff-3', 'coach-2', 'athlete-3', 'active'));
-      await d.alertesSuivi.inserer(alerte('ignoree', 'athlete', 'ignoree'));
-      await d.alertesSuivi.inserer(alerte('ouverte', 'athlete', 'a_valider_coach'));
-      await d.alertesSuivi.inserer(alerte('suivi-termine', 'athlete-2', 'a_valider_coach'));
-      await d.alertesSuivi.inserer(alerte('autre-coach', 'athlete-3', 'a_valider_coach'));
+      await d.alertesSuivi.inserer({ ...alerte('ignoree', 'athlete', 'ignoree'), affectationId: 'aff-1' });
+      await d.alertesSuivi.inserer({ ...alerte('ouverte', 'athlete', 'a_valider_coach'), affectationId: 'aff-1' });
+      await d.alertesSuivi.inserer({
+        ...alerte('suivi-termine', 'athlete-2', 'a_valider_coach'),
+        affectationId: 'aff-2',
+      });
+      await d.alertesSuivi.inserer({
+        ...alerte('autre-coach', 'athlete-3', 'a_valider_coach'),
+        affectationId: 'aff-3',
+      });
     });
     const alertes = await alertesDesAthletes('coach', { stockage });
     expect([...alertes].map(([suivi, liste]) => [suivi, liste.map((a) => a.id)])).toEqual([['aff-1', ['ouverte']]]);
@@ -272,7 +278,7 @@ describe('écriture du pilotage', () => {
       for (const id of ['coach', 'coach-2', 'athlete']) await d.usagers.inserer(compte(id));
       await d.coachs.inserer({ usagerId: 'coach', accordeLe: '2026-12-18T15:00:00.000Z', accordeParId: 'coach' });
       await d.affectations.inserer(affectation('aff-1', 'coach', 'athlete', 'active'));
-      await d.alertesSuivi.inserer(alerte('alerte-1', 'athlete', 'a_valider_coach'));
+      await d.alertesSuivi.inserer({ ...alerte('alerte-1', 'athlete', 'a_valider_coach'), affectationId: 'aff-1' });
     });
     for (const [coachId, alerteId, decision, note, refus] of [
       ['coach-2', 'alerte-1', 'validee', '', 'Ce suivi ne vous est pas ouvert.'],

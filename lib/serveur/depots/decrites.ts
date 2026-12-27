@@ -73,6 +73,7 @@ import {
   texteOuNul,
   type Nature,
 } from './natures';
+import { CATEGORIES_PARTAGE } from '@/lib/domain/partages-suivi';
 
 /** Ce qu'une ligne peut désigner : un compte, une sortie, un club, un événement, ou une autre table décrite. */
 export type Cible = 'usagers' | 'sorties' | 'clubs' | 'evenementsSportifs' | NomDecrit;
@@ -782,6 +783,7 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       objectifS: entierOuNul,
       resultatS: entierOuNul,
       passages: objetOuNul,
+      affectationId: texteOuNul,
     },
     cle: ['usagerId'],
     references: { usagerId: cascade('usagers') },
@@ -804,6 +806,7 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       dureeS: entier,
       valideHumain: booleen,
       saisiLe: horodatage,
+      affectationId: texteOuNul,
     },
     cle: ['id'],
     references: { usagerId: cascade('usagers') },
@@ -835,6 +838,7 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       statut: liste(STATUTS_AVIS_LAB),
       creeLe: horodatage,
       publieLe: horodatageOuNul,
+      affectationId: texteOuNul,
     },
     cle: ['id'],
     references: { athleteId: cascade('usagers'), coachId: cascade('usagers') },
@@ -872,6 +876,20 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
         respecte: (e) => [...e.reponse].length >= 1 && [...e.reponse].length <= 2000,
       },
     ],
+  },
+  partagesSuivi: {
+    table: 'partages_suivi',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      affectationId: texte,
+      categorie: liste(CATEGORIES_PARTAGE),
+      accordeLe: horodatage,
+      retireLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'partagesAuCoach' },
   },
 };
 

@@ -4,10 +4,9 @@
  * - Une décision de coach change le statut de l'alerte et peut écrire dans le fil. Elle ne change aucun programme.
  */
 
-import { coachSuitAthlete, dateDuSuivi, instantDuSuivi, suiviActifDe } from './acces-coach';
+import { coachSuitAthlete, duSuivi, instantDuSuivi, suiviActifDe, suiviEnCours } from './acces-coach';
 import { randomUUID } from 'node:crypto';
 import { doublonsParmi } from '@/lib/domain/doublons';
-import type { Consentement } from '@/lib/domain/consentements';
 import { validerMessage } from '@/lib/domain/messages-coach';
 import {
   alerteOuverte,
@@ -21,6 +20,7 @@ import {
   syntheseHebdo,
   type DecisionCoach,
   type SeancePilotage,
+  type SignalPilotage,
 } from '@/lib/domain/pilotage';
 import { signauxRecuperation } from '@/lib/domain/recuperation';
 import { ajouterJoursIso, dateDuJour } from '@/lib/domain/validation';
@@ -29,17 +29,12 @@ import { ErreurMetier } from './erreurs';
 import type {
   AffectationStockee,
   AlerteSuiviStockee,
+  ConsentementStocke,
   PreferenceRappelStockee,
   RappelEnvoyeStocke,
   SortieStockee,
 } from './modele';
-import {
-  accordRecuperationEnCours,
-  accordRenouvele,
-  deriveSanteVisible,
-  saisiSousAccord,
-  versBilan,
-} from './recuperation';
+import { accordRecuperationEnCours, accordRenouvele, deriveSanteVisible, sousAccord, versBilan } from './recuperation';
 
 /** Au plus une actualisation par heure et par compte, et au plus ce nombre de comptes par tour de la tâche planifiée. */
 export const PILOTAGE_INTERVALLE_MS = 60 * 60 * 1000;
@@ -63,40 +58,60 @@ function visiblesCoach(sorties: readonly SortieStockee[]): SortieStockee[] {
   return sorties.filter((sortie) => sortie.origine !== 'strava');
 }
 
-/** Suivi actif de la personne, quel que soit le coach : la base n'en permet qu'un à la fois. */
-async function suiviEnCours(d: Depots, athleteId: string): Promise<AffectationStockee | null> {
-  return (await d.affectations.deAthlete(athleteId)).find((affectation) => affectation.statut === 'active') ?? null;
+/** Ce que le coach de ce suivi peut lire et décider : ses alertes, et celles de santé de l'accord en cours seulement. */
+function alerteDuSuivi(suivi: AffectationStockee, accord: ConsentementStocke | null) {
+  return (alerte: AlerteSuiviStockee): boolean =>
+    duSuivi(suivi, alerte) && deriveSanteVisible(accord, alerte.code, alerte);
 }
-
-/** Ce que le coach de ce suivi peut lire et décider : jamais une alerte détectée avant le début du suivi. */
-function alerteDuSuivi(suivi: AffectationStockee, accord: Consentement | null) {
-  return ({ code, detecteeLe }: AlerteSuiviStockee): boolean =>
-    dateDuSuivi(suivi, detecteeLe) && deriveSanteVisible(accord, code, detecteeLe);
-}
-
 async function programmePublie(d: Depots, athleteId: string): Promise<boolean> {
   return (await d.programmes.pourAthlete(athleteId)).some((programme) => programme.statut === 'publie');
 }
 
+type Signal = Pick<SignalPilotage, 'code' | 'detail'>;
+/** Signal du jour, et le suivi dont il relève : null quand il vient au moins en partie de données d'avant. */
+type SignalDuJour = Signal & { affectationId: string | null };
+
 /**
  * Signaux du jour : ceux des séances, et ceux de santé seulement avec l'accord « recuperation » en cours. Après un
- * renouvellement, les bilans et les notes d'avant n'en ouvrent plus : l'alerte serait nouvelle, pas ce qu'elle révèle.
+ * renouvellement, les bilans et les textes d'avant n'en ouvrent plus : l'alerte serait nouvelle, pas ce qu'elle révèle.
+ *
+ * Avec un coach, seuls lui reviennent les signaux que les données de son suivi suffisent à ouvrir, et que le journal
+ * complet confirme : sans lui, une première semaine de suivi passerait pour une hausse. Les autres restent à la personne.
  */
-async function signauxDuJour(d: Depots, usagerId: string, sorties: readonly SortieStockee[], aujourdhui: string) {
+async function signauxDuJour(
+  d: Depots,
+  usagerId: string,
+  sorties: readonly SortieStockee[],
+  aujourdhui: string,
+  suivi: AffectationStockee | null,
+): Promise<SignalDuJour[]> {
   const accord = await accordRecuperationEnCours(d, usagerId);
-  const trierNotes = accord !== null && (await accordRenouvele(d, usagerId));
-  const seances = seancesDe(
-    sorties.map((sortie) =>
-      trierNotes && !saisiSousAccord(accord, sortie.modifieLe) ? { ...sortie, ressenti: '', notes: '' } : sortie,
-    ),
-  );
-  const signaux = signauxDeSuivi(seances, aujourdhui, await programmePublie(d, usagerId));
-  if (!accord) return signaux.filter((signal) => !CODES_ALERTE_SANTE.includes(signal.code));
-  const bilans = (await d.bilansRecuperation.deAthlete(usagerId))
-    .filter((bilan) => saisiSousAccord(accord, bilan.saisiLe))
-    .map(versBilan);
-  const codes = signaux.map((signal) => signal.code);
-  return [...signaux, ...signauxRecuperation(bilans, aujourdhui, codes)];
+  const renouvele = accord !== null && (await accordRenouvele(d, usagerId));
+  const publie = await programmePublie(d, usagerId);
+  const bilans = accord
+    ? (await d.bilansRecuperation.deAthlete(usagerId)).filter((bilan) => sousAccord(accord, bilan))
+    : [];
+  const texte = (sortie: SortieStockee, champ: 'ressenti' | 'notes') =>
+    renouvele && sortie.accordsNotes?.[champ] !== accord.id ? '' : sortie[champ];
+
+  const calculer = (retenue: (ligne: { affectationId?: string | null }) => boolean): Signal[] => {
+    const seances = seancesDe(
+      sorties
+        .filter(retenue)
+        .map((sortie) => ({ ...sortie, ressenti: texte(sortie, 'ressenti'), notes: texte(sortie, 'notes') })),
+    );
+    const signaux = signauxDeSuivi(seances, aujourdhui, publie);
+    if (!accord) return signaux.filter((signal) => !CODES_ALERTE_SANTE.includes(signal.code));
+    const codes = signaux.map((signal) => signal.code);
+    return [...signaux, ...signauxRecuperation(bilans.filter(retenue).map(versBilan), aujourdhui, codes)];
+  };
+
+  const complets = calculer(() => true);
+  const propres = suivi ? calculer((ligne) => duSuivi(suivi, ligne)) : [];
+  return complets.map((signal) => {
+    const propre = propres.find((p) => p.code === signal.code);
+    return { ...(propre ?? signal), affectationId: propre && suivi ? suivi.id : null };
+  });
 }
 
 /** Recalcule la synthèse, ouvre les alertes manquantes et le rappel dû. N'écrit aucun programme. */
@@ -122,51 +137,47 @@ export async function actualiserCompte(
   const suivi = await suiviEnCours(d, usagerId);
   const accord = await accordRecuperationEnCours(d, usagerId);
   const deja = await d.alertesSuivi.deAthlete(usagerId);
-  // Avec un coach, seules les alertes de son suivi comptent : une plus ancienne, qu'il ne voit pas, ne bloque rien.
-  const dejaVisibles = deja.filter(
-    suivi ? alerteDuSuivi(suivi, accord) : (a) => deriveSanteVisible(accord, a.code, a.detecteeLe),
-  );
   // « À valider par le coach » seulement pour les alertes du suivi en cours. Une alerte de santé masquée par un retrait
-  // d'accord garde son statut : seul le suivi compte ici. À faire avant d'ouvrir les nouvelles, que cette remise toucherait aussi.
-  const duSuivi = (alerte: AlerteSuiviStockee) => suivi !== null && dateDuSuivi(suivi, alerte.detecteeLe);
+  // d'accord garde son statut : seul le suivi compte ici.
   const aValider = deja.filter((alerte) => alerte.statut === 'a_valider_coach');
-  const aRendre = aValider.some((alerte) => !duSuivi(alerte));
+  const siennes = suivi ? deja.filter((alerte) => duSuivi(suivi, alerte)) : [];
+  const aRendre = aValider.some((alerte) => !siennes.includes(alerte));
   if (aRendre) await d.alertesSuivi.rendreDetectees(usagerId);
-  const aPromouvoir = [
-    ...(aRendre ? aValider.filter(duSuivi) : []),
-    ...(suivi ? dejaVisibles.filter((alerte) => alerte.statut === 'detectee') : []),
-  ];
+  const aPromouvoir = siennes.filter(
+    (alerte) =>
+      (aRendre && alerte.statut === 'a_valider_coach') ||
+      (alerte.statut === 'detectee' && deriveSanteVisible(accord, alerte.code, alerte)),
+  );
   for (const alerte of aPromouvoir) await d.alertesSuivi.promouvoir(alerte.id);
 
-  for (const signal of await signauxDuJour(d, usagerId, pourAlerte, aujourdhui)) {
+  for (const signal of await signauxDuJour(d, usagerId, pourAlerte, aujourdhui, suivi)) {
+    const { code, detail, affectationId } = signal;
+    const consentementId = CODES_ALERTE_SANTE.includes(code) ? (accord?.id ?? null) : null;
     // Une alerte ouverte reste la même ; une alerte décidée aujourd'hui, même ouverte un autre jour, ne se rouvre pas.
-    // Une ancienne ligne masquée ne bloque pas les nouveaux signaux après réaccord. On conserve toutefois
-    // une seule détection par code/jour, notamment la contrainte d'unicité des alertes ouvertes. Une alerte déjà décidée
-    // dans un suivi précédent ne retient rien : le nouveau suivi a droit à son propre signal.
-    const dejaTraitee =
-      deja.some(
-        (alerte) =>
-          alerte.code === signal.code &&
-          alerte.fenetreFin === aujourdhui &&
-          (alerteOuverte(alerte.statut) || suivi === null || dateDuSuivi(suivi, alerte.detecteeLe)),
-      ) ||
-      dejaVisibles.some(
-        (alerte) =>
-          alerte.code === signal.code &&
-          (alerteOuverte(alerte.statut) ||
-            (alerte.decideeLe !== null && dateDuJour(new Date(alerte.decideeLe)) === aujourdhui)),
-      );
+    // Pour un signal du suivi, seules les alertes de ce suivi comptent ; pour les autres, toutes celles que la personne
+    // voit. Une alerte d'un accord précédent, qu'elle ne voit plus, ne retient rien, même ouverte le même jour.
+    const dejaTraitee = deja.some(
+      (alerte) =>
+        alerte.code === code &&
+        (affectationId === null || alerte.affectationId === affectationId) &&
+        deriveSanteVisible(accord, code, alerte) &&
+        (alerteOuverte(alerte.statut) ||
+          alerte.fenetreFin === aujourdhui ||
+          (alerte.decideeLe !== null && dateDuJour(new Date(alerte.decideeLe)) === aujourdhui)),
+    );
     if (dejaTraitee) continue;
     await d.alertesSuivi.inserer({
       id: randomUUID(),
       athleteId: usagerId,
-      code: signal.code,
-      statut: statutInitial(suivi !== null),
+      code,
+      statut: statutInitial(affectationId !== null),
       fenetreFin: aujourdhui,
-      detail: signal.detail,
+      detail,
       detecteeLe: suivi ? instantDuSuivi(suivi, new Date(maintenant)) : maintenant,
       decideeLe: null,
       motifDecision: null,
+      affectationId,
+      consentementId,
     });
   }
 
@@ -236,7 +247,7 @@ async function lirePosteDans(d: Depots, usagerId: string, aujourdhui: string): P
       charge: null,
       suffisant: false,
     },
-    alertes: (await d.alertesSuivi.deAthlete(usagerId)).filter((a) => deriveSanteVisible(accord, a.code, a.detecteeLe)),
+    alertes: (await d.alertesSuivi.deAthlete(usagerId)).filter((a) => deriveSanteVisible(accord, a.code, a)),
     preference: await d.preferencesRappels.de(usagerId),
     rappels: await d.rappelsEnvoyes.deUsager(usagerId),
   };
@@ -305,10 +316,10 @@ export async function alertesDesAthletes(
       if (affectation.statut !== 'active') continue;
       const accord = await accordRecuperationEnCours(d, affectation.athleteId);
       const alertes = await d.alertesSuivi.deAthlete(affectation.athleteId);
-      const duSuivi = alerteDuSuivi(affectation, accord);
+      const lisible = alerteDuSuivi(affectation, accord);
       parAffectation.set(
         affectation.id,
-        alertes.filter((alerte) => alerteOuverte(alerte.statut) && duSuivi(alerte)),
+        alertes.filter((alerte) => alerteOuverte(alerte.statut) && lisible(alerte)),
       );
     }
     return parAffectation;
@@ -384,6 +395,8 @@ export async function deciderAlerte(
       texte: validation.valeur,
       creeLe: decideeLe,
       alerteCode: courante.code,
+      affectationId: suiviActif.id,
+      consentementId: courante.consentementId ?? null,
     });
     return suivi;
   });

@@ -88,6 +88,7 @@ No payment is requested today, and no card is stored.
   - Your training alerts: rising load, repeated high effort, no session in 7 days.
   - Your average sleep duration and your health alerts, only if you gave the “recovery” consent. A health alert comes from your check-ins, or from a French word such as “douleur” (pain) in the notes of a run: they read the alert, not your text.
   - The messages you exchange with them.
+  - Anything from before this follow-up stays private. Once you accept, you can choose to show part of it, by category, and withdraw that choice at any time.
 
   They do not see your email address, your positions or the details of your check-ins. You can end the follow-up at any time.
 

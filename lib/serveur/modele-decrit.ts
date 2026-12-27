@@ -3,6 +3,7 @@
  * table ajoutée ici sans description ne compile pas.
  */
 import type { ReglagesAvis, TypeAvis } from '@/lib/domain/avis';
+import type { CategoriePartage } from '@/lib/domain/partages-suivi';
 import type { StatutCampagne } from '@/lib/domain/campagnes';
 import type { FournisseurConnecteur, GesteSource, RaisonReception, StatutReception } from '@/lib/domain/connecteurs';
 import type { NatureTirage, RaisonEcart, StatutGagnant, ValidationConcours } from '@/lib/domain/concours';
@@ -414,6 +415,8 @@ export interface LabCourseStockee {
   objectifS: number | null;
   resultatS: number | null;
   passages: object | null;
+  /** Suivi pendant lequel la ligne a été écrite (migration 0029) ; null hors de tout suivi, ou quand on l'ignore. */
+  affectationId: string | null;
 }
 
 /** Résultat de test. Inutilisable tant que `valideHumain` est faux. */
@@ -427,12 +430,24 @@ export interface LabTestStocke {
   dureeS: number;
   valideHumain: boolean;
   saisiLe: string;
+  /** Suivi pendant lequel la ligne a été écrite (migration 0029) ; null hors de tout suivi, ou quand on l'ignore. */
+  affectationId: string | null;
 }
 
 /** Sortie que l'athlète partage avec son coach pour le Lab. */
 export interface LabSelectionStockee {
   usagerId: string;
   sortieId: string;
+}
+
+/** Ce que l'athlète montre d'avant un suivi à son coach, par catégorie. Un retrait garde la ligne et sa date. */
+export interface PartageSuiviStocke {
+  id: string;
+  usagerId: string;
+  affectationId: string;
+  categorie: CategoriePartage;
+  accordeLe: string;
+  retireLe: string | null;
 }
 
 /** Échange du coach déterministe. Consultable et suppressible par la personne. */
@@ -455,6 +470,8 @@ export interface LabAvisStocke {
   statut: StatutAvisLab;
   creeLe: string;
   publieLe: string | null;
+  /** Suivi pendant lequel la ligne a été écrite (migration 0029) ; null hors de tout suivi, ou quand on l'ignore. */
+  affectationId: string | null;
 }
 
 /** Toutes les tables décrites, dans l'ordre d'import : une table ne désigne que des tables d'avant elle. */
@@ -493,6 +510,7 @@ export interface LignesDecrites {
   labSelection: LabSelectionStockee;
   labAvis: LabAvisStocke;
   coachEchanges: CoachEchangeStocke;
+  partagesSuivi: PartageSuiviStocke;
 }
 
 export type NomDecrit = keyof LignesDecrites;

@@ -66,6 +66,7 @@ import type {
   SortieStockee,
   UsagerStocke,
 } from '@/lib/serveur/modele';
+import { rattacherAuxSuivis } from '@/lib/serveur/rattachement';
 import type {
   AvisStocke,
   CampagneStockee,
@@ -1329,7 +1330,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
 
   const club = vieDeClubFictive('club-fictif-1', 'sortie-club-fictive-1', [u(0), u(3), u(4), u(6)]);
   const challenges = campagnesFictives(sorties, u(0), [u(3), u(4), u(6), u(7), u(10)], u(9));
-  return {
+  const donnees: Donnees = {
     version: 1,
     usagers,
     sessions,
@@ -1459,6 +1460,9 @@ export function genererDonneesFictives(graine = 1): Donnees {
     ...partenairesFictifs('campagne-fictive-1', u(0), [u(2), u(3), u(4)]),
     ...performanceLabFictif(u(1), u(2), sorties),
   };
+  // Comme après la migration 0029 : chaque ligne porte son suivi et son accord, ou null.
+  rattacherAuxSuivis(donnees);
+  return donnees;
 }
 
 /** Performance Lab fictif : profil, mesure, prévu, course, test, sélection et avis. Aucune personne réelle. */
@@ -1508,6 +1512,7 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
         objectifS: 2400,
         resultatS: null,
         passages: { v: 1, nature: 'estimation' },
+        affectationId: null,
       },
     ],
     labTests: [
@@ -1521,9 +1526,20 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
         dureeS: 2520,
         valideHumain: true,
         saisiLe: quand,
+        affectationId: 'suivi-fictif',
       },
     ],
     labSelection: [{ usagerId: athleteId, sortieId: sortie.id }],
+    partagesSuivi: [
+      {
+        id: 'partage-fictif-1',
+        usagerId: athleteId,
+        affectationId: 'suivi-fictif',
+        categorie: 'plans' as const,
+        accordeLe: quand,
+        retireLe: null,
+      },
+    ],
     coachEchanges: [
       {
         id: 'coach-echange-fictif-1',
@@ -1544,6 +1560,7 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
         statut: 'publie' as const,
         creeLe: quand,
         publieLe: quand,
+        affectationId: 'suivi-fictif',
       },
       {
         id: 'lab-avis-fictif-2',
@@ -1554,6 +1571,7 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
         statut: 'brouillon' as const,
         creeLe: quand,
         publieLe: null,
+        affectationId: 'suivi-fictif',
       },
     ],
   };

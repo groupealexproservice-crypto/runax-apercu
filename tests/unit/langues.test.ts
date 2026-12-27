@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { CATEGORIES_PARTAGE } from '@/lib/domain/partages-suivi';
 import path from 'node:path';
 import { createElement, Fragment, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -2594,12 +2595,25 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
       ceQueVoitTitre,
       ceQueVoit,
       ceQueNeVoitPas,
+      partagesTitre,
+      partagesAide,
+      partagesCategories,
+      partagesEnregistrer,
       ...coaching
     } = textesCoaching.fr;
     expect(ceQueVoitTitre).toBe('Ce que votre coach verra');
     expect(ceQueVoit.join(' ')).toMatch(/sans la fréquence cardiaque/);
     expect(ceQueVoit.join(' ').replaceAll('\u00a0', ' ')).toMatch(/accord « récupération »/);
     expect(ceQueNeVoitPas).toMatch(/arrêter le suivi/);
+    // Partages d'avant le suivi (migration 0029) : rien par défaut, et la santé est nommée comme telle.
+    expect(ceQueVoit.join(' ')).toMatch(/Ce qui date d’avant ce suivi reste privé/);
+    expect([partagesTitre, partagesEnregistrer]).toEqual([
+      'Ce que mon coach voit d’avant ce suivi',
+      'Enregistrer mes choix',
+    ]);
+    expect(partagesAide).toMatch(/^Rien n’est coché au départ/);
+    expect(Object.keys(partagesCategories)).toEqual([...CATEGORIES_PARTAGE]);
+    expect(partagesCategories.sommeil).toMatch(/^Donnée de santé/);
     expect([prix, paiementFerme, detailPrix]).toEqual(
       typographier([
         'Coaching humain : {prix} par mois, avant taxes.',
@@ -3005,7 +3019,10 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
       '1 published program',
       '2 published programs',
     ]);
-    const { precedents, ...suiviTraduit } = suivi;
+    const { precedents, avantSuivi, avantSuiviPartage, categories, ...suiviTraduit } = suivi;
+    expect(avantSuivi).toMatch(/L’athlète n’a rien partagé d’avant/);
+    expect(variables(avantSuiviPartage)).toEqual(['liste']);
+    expect(Object.keys(categories)).toEqual([...CATEGORIES_PARTAGE]);
     expect([1, 2].map((n) => accorder(precedents, n, 'fr'))).toEqual(
       typographier([
         '1 programme d’un suivi précédent reste dans votre export. Il ne se modifie plus et ne se publie plus.',

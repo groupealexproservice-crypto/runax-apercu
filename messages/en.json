@@ -170,8 +170,7 @@
       "partial": "partial data, {n} out of 7 days",
       "average": "{duration} per night on average, over {n} nights entered in 7 days"
     },
-    "consentRequired": "First give your consent for recovery check-ins: without it, no check-in is kept.",
-    "consentTooSoon": "The consent was not saved: try again in a moment."
+    "consentRequired": "First give your consent for recovery check-ins: without it, no check-in is kept."
   },
   "plan": {
     "errors": {
@@ -489,6 +488,8 @@
     "proposalNotFound": "This proposal cannot be found or is no longer pending.",
     "notCoach": "This account does not have the coach role.",
     "followUpNotFound": "This coaching cannot be found or has already ended.",
+    "shareUnknown": "This sharing choice does not exist. Reload the page.",
+    "shareSaved": "Your choices are saved. Your coach no longer reads what you unchecked.",
     "program": {
       "updated": "Program updated. If it is published, the athlete sees the new version right away.",
       "saved": "Program saved as a draft. Publish it when it is ready.",

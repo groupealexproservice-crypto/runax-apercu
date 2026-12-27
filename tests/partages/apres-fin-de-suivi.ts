@@ -19,6 +19,7 @@ import {
 import { exporterDonnees } from '@/lib/serveur/comptes';
 import { accorderConsentement } from '@/lib/serveur/consentements';
 import type { Stockage } from '@/lib/serveur/depots';
+import { creerSortie } from '@/lib/serveur/journal';
 import { actualiserPilotage, alertesDesAthletes, deciderAlerte, posteDe, postePourCoach } from '@/lib/serveur/pilotage';
 import { enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
 import { envoyerMessage, filPour } from '@/lib/serveur/suivi';
@@ -44,6 +45,25 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
     });
     const textesDuFil = async (lecteur: string, autre: string, quand: ReturnType<typeof le>) =>
       (await filPour(lecteur, autre, quand))?.messages.map((m) => m.texte) ?? [];
+    const noter = (ressenti: string, quand: ReturnType<typeof le>, distanceM = 5000) =>
+      creerSortie(
+        ATHLETE,
+        {
+          date: '2026-12-22',
+          type: 'facile',
+          sport: 'course',
+          terrain: null,
+          titre: 'Sortie fictive',
+          distanceM,
+          dureeS: 1500,
+          deniveleM: null,
+          notes: '',
+          ressenti,
+          rpe: null,
+        },
+        'saisie',
+        quand,
+      );
     const exporte = async (id: string, quand: ReturnType<typeof le>) =>
       JSON.stringify(await exporterDonnees(id, quand));
 
@@ -212,13 +232,13 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
       it('l’ancienne alerte encore ouverte n’empêche pas un nouveau signal, que le coach décide', async () => {
         await terminerMonCoaching(ATHLETE, SUIVI, le(22, 17));
         await reprendre(le(23, 10));
-        await enregistrerBilanDuJour(ATHLETE, BILAN, le(23, 11));
-        const nouvelles = (await postePourCoach(COACH, ATHLETE, le(23, 12)))?.alertes ?? [];
+        for (const jour of [23, 24]) await enregistrerBilanDuJour(ATHLETE, BILAN, le(jour, 11));
+        const nouvelles = (await postePourCoach(COACH, ATHLETE, le(24, 12)))?.alertes ?? [];
         const nouvelle = nouvelles.find((a) => a.code === 'fatigue-elevee');
         expect(nouvelle?.id).toBeDefined();
         expect(nouvelle?.id).not.toBe(ancienne);
-        await deciderAlerte(COACH, nouvelle?.id ?? '', 'validee', '', le(23, 13));
-        const lus = (await filPour(COACH, ATHLETE, le(23, 14)))?.messages ?? [];
+        await deciderAlerte(COACH, nouvelle?.id ?? '', 'validee', '', le(24, 13));
+        const lus = (await filPour(COACH, ATHLETE, le(24, 14)))?.messages ?? [];
         expect(lus.map((m) => m.alerteCode)).toEqual(['fatigue-elevee']);
       });
     });
@@ -248,11 +268,13 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
           await expect(
             changerStatutProgramme(COACH, ancien, { statut: 'publie', versionLue }, quand),
           ).rejects.toMatchObject({ cle: 'coaching.program.ended' });
-          // Même code, même instant : l'ancienne alerte décidée reste fermée, la nouvelle est lisible et décidable.
+          // Rien d'ancien ne rouvre une alerte ; une donnée du nouveau suivi, au même instant, en ouvre une.
+          expect((await postePourCoach(COACH, ATHLETE, quand))?.alertes).toEqual([]);
+          await noter('Une douleur au mollet.', quand);
           const poste = (await postePourCoach(COACH, ATHLETE, quand))?.alertes ?? [];
           expect(poste.map((a) => a.id)).not.toContain(ouverte);
           expect(poste.map((a) => a.id)).not.toContain(validee);
-          expect(poste.map((a) => [a.code, a.statut])).toEqual([['fatigue-elevee', 'a_valider_coach']]);
+          expect(poste.map((a) => [a.code, a.statut])).toEqual([['mots-cles', 'a_valider_coach']]);
           expect((await alertesDesAthletes(COACH, quand)).get(suivi)).toEqual(poste);
           await expect(deciderAlerte(COACH, validee, 'validee', '', quand)).rejects.toMatchObject({
             cle: 'coaching.alert.notFound',
@@ -272,7 +294,7 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
 
           await deciderAlerte(COACH, poste[0]?.id ?? '', 'validee', '', quand);
           const lus = (await filPour(COACH, ATHLETE, quand))?.messages ?? [];
-          expect(lus.map((m) => m.alerteCode)).toEqual(['fatigue-elevee']);
+          expect(lus.map((m) => m.alerteCode)).toEqual(['mots-cles']);
           expect(await exporte(COACH, quand)).toContain(lus[0]?.texte);
           // L'athlète garde les deux messages, les alertes des deux suivis et l'ancien texte intact.
           expect(await textesDuFil(ATHLETE, COACH, quand)).toHaveLength(2);
@@ -282,7 +304,7 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
         });
       }
 
-      it('nouvelle version de l’accord avant que l’horloge ait dépassé les anciennes données : refusée, puis rien d’ancien ne revient', async () => {
+      it('nouvelle version de l’accord sans que l’horloge ait avancé : acceptée, et rien d’ancien ne revient', async () => {
         await accorderConsentement(ATHLETE, 'recuperation', 'fr', le(20, 11));
         await terminerMonCoaching(ATHLETE, SUIVI, le(22));
         const suivi = await reprendre(le(22));
@@ -311,18 +333,13 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
           expect(await exporte(COACH, quand)).not.toContain('Le coach confirme l’alerte');
         };
         await rienAncien(le(22));
-        await expect(accorderConsentement(ATHLETE, 'recuperation', 'fr', le(22))).rejects.toMatchObject({
-          cle: 'recovery.consentTooSoon',
-        });
-        await rienAncien(le(22));
-
-        // L'heure a avancé : l'accord passe, à sa date réelle, et une nouvelle alerte se lit.
-        await accorderConsentement(ATHLETE, 'recuperation', 'fr', le(22, 16));
+        // Une horloge figée ne change rien : l'accord passe à cette date, et rien d'ancien ne se lit.
+        await accorderConsentement(ATHLETE, 'recuperation', 'fr', le(22));
         const accords = await stockage.lire((d) => d.consentements.de(ATHLETE));
         expect(accords.find((a) => a.type === 'recuperation' && a.retireLe === null)?.accordeLe).toBe(
-          le(22, 16).maintenant.toISOString(),
+          le(22).maintenant.toISOString(),
         );
-        await rienAncien(le(22, 16));
+        await rienAncien(le(22));
         for (const jour of [23, 24]) await enregistrerBilanDuJour(ATHLETE, BILAN, le(jour, 9));
         const ensuite = (await postePourCoach(COACH, ATHLETE, le(24, 10)))?.alertes ?? [];
         expect(ensuite.some((a) => a.code === 'fatigue-elevee' && a.id !== alerte)).toBe(true);
@@ -330,17 +347,17 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
         expect(await textesDuFil(ATHLETE, COACH, le(24, 10))).toHaveLength(1);
       });
 
-      it('limite connue : une ancienne alerte encore ouverte retient le même code jusqu’au lendemain', async () => {
+      it('une ancienne alerte encore ouverte ne retient plus le même code, même le jour même', async () => {
         await accorderConsentement(ATHLETE, 'recuperation', 'fr', le(20, 11));
-        for (const jour of [21, 22]) await enregistrerBilanDuJour(ATHLETE, BILAN, le(jour, 9));
-        const ancienne = (await posteDe(ATHLETE, le(22))).alertes.find((a) => a.code === 'fatigue-elevee');
+        await noter('Une douleur au mollet.', le(22, 9));
+        const ancienne = (await posteDe(ATHLETE, le(22))).alertes.find((a) => a.code === 'mots-cles');
         await terminerMonCoaching(ATHLETE, SUIVI, le(22, 16));
         await reprendre(le(22, 17));
-        // L'index unique (personne, code, jour) des alertes ouvertes : rien n'est montré, rien n'échoue.
         expect((await postePourCoach(COACH, ATHLETE, le(22, 18)))?.alertes).toEqual([]);
-        await enregistrerBilanDuJour(ATHLETE, BILAN, le(23, 9));
-        const demain = (await postePourCoach(COACH, ATHLETE, le(23, 10)))?.alertes ?? [];
-        expect(demain.some((a) => a.code === 'fatigue-elevee' && a.id !== ancienne?.id)).toBe(true);
+        await noter('Une autre douleur.', le(22, 19), 7000);
+        const nouvelles = (await postePourCoach(COACH, ATHLETE, le(22, 20)))?.alertes ?? [];
+        expect(nouvelles.map((a) => a.code)).toEqual(['mots-cles']);
+        expect(nouvelles[0]?.id).not.toBe(ancienne?.id);
       });
     });
 

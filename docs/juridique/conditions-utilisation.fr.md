@@ -93,6 +93,7 @@ Aucun paiement n'est demandé aujourd'hui, et aucune carte n'est enregistrée.
   - Vos alertes d’entraînement : charge en hausse, effort élevé plusieurs fois, aucune séance en 7 jours.
   - La durée moyenne de votre sommeil et vos alertes de santé, seulement si vous avez donné l’accord « récupération ». Une alerte de santé vient de vos bilans, ou d’un mot comme « douleur » dans le ressenti ou les notes d’une sortie : il lit l’alerte, pas votre texte.
   - Les messages que vous échangez avec lui.
+  - Ce qui date d’avant ce suivi reste privé. Une fois le suivi accepté, vous pouvez choisir d’en montrer une partie, par catégorie, et retirer ce choix à tout moment.
 
   Il ne voit ni votre adresse courriel, ni vos positions, ni le détail de vos bilans. Vous pouvez arrêter le suivi quand vous voulez.
 

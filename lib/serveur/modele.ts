@@ -24,10 +24,19 @@ import {
 import { CODES_ALERTE_SANTE, type CodeAlerte, type StatutAlerte } from '@/lib/domain/pilotage';
 import type { OrigineSortie, SportSortie, TerrainSortie } from '@/lib/domain/sorties';
 import type { CollectionsDecrites } from './modele-decrit';
+import { rattacherAuxSuivis } from './rattachement';
+
+/** Identifiant de l'accord sous lequel chaque texte libre d'une sortie a été écrit ; null sans accord. */
+export interface AccordsNotes {
+  ressenti: string | null;
+  notes: string | null;
+}
 
 /** Plan enregistré dans Mon espace, rattaché à sa propriétaire. */
 export interface PlanStocke extends PlanEnregistre {
   usagerId: string;
+  /** Suivi pendant lequel la ligne a été écrite (migration 0029) ; null hors de tout suivi, ou quand on l'ignore. */
+  affectationId?: string | null;
 }
 
 export interface UsagerStocke {
@@ -266,6 +275,10 @@ export interface SortieStockee {
   masquee: boolean;
   creeLe: string;
   modifieLe: string;
+  /** Suivi pendant lequel la ligne a été écrite (migration 0029) ; null hors de tout suivi, ou quand on l'ignore. */
+  affectationId?: string | null;
+  /** Accord « recuperation » en cours quand chacun de ces textes a été écrit : corriger la distance n'y touche pas. */
+  accordsNotes?: AccordsNotes | null;
 }
 
 export interface BlocageStocke {
@@ -367,6 +380,8 @@ export interface ProgrammeStocke {
   creeLe: string;
   modifieLe: string;
   publieLe: string | null;
+  /** Suivi pendant lequel la ligne a été écrite (migration 0029) ; null hors de tout suivi, ou quand on l'ignore. */
+  affectationId?: string | null;
 }
 
 /** Profil d'onboarding du coureur. Une ligne par compte. */
@@ -417,6 +432,10 @@ export interface MessageCoachStocke {
    * Le fil l'affiche comme automatique, dans la langue de la page ; le texte gardé reste celui de l'envoi.
    */
   alerteCode: CodeAlerte | null;
+  /** Suivi pendant lequel la ligne a été écrite (migration 0029) ; null hors de tout suivi, ou quand on l'ignore. */
+  affectationId?: string | null;
+  /** Accord « recuperation » en cours à ce moment, pour une donnée de santé (migration 0029). */
+  consentementId?: string | null;
 }
 
 /** Synthèse des 7 jours, écrite par la tâche ou à l'ouverture du poste. `charge` est nulle si les données manquent. Les zéros historiques restent des zéros. */
@@ -441,6 +460,10 @@ export interface AlerteSuiviStockee {
   decideeLe: string | null;
   /** Motif d'un refus. Null tant que l'alerte n'est pas ignorée. */
   motifDecision?: string | null;
+  /** Suivi pendant lequel la ligne a été écrite (migration 0029) ; null hors de tout suivi, ou quand on l'ignore. */
+  affectationId?: string | null;
+  /** Accord « recuperation » en cours à ce moment, pour une donnée de santé (migration 0029). */
+  consentementId?: string | null;
 }
 
 /** Bilan de récupération d'un jour. Une valeur non saisie reste nulle. */
@@ -452,6 +475,10 @@ export interface BilanRecuperationStocke {
   qualiteSommeil: number | null;
   note: string | null;
   saisiLe: string;
+  /** Suivi pendant lequel la ligne a été écrite (migration 0029) ; null hors de tout suivi, ou quand on l'ignore. */
+  affectationId?: string | null;
+  /** Accord « recuperation » en cours à ce moment, pour une donnée de santé (migration 0029). */
+  consentementId?: string | null;
 }
 
 /** Rappel choisi par la personne. Inactif tant qu'elle ne l'a pas demandé. */
@@ -830,6 +857,7 @@ export function completerDonnees(d: Donnees): Donnees {
     brut.chiffresCorriges ??= false;
     brut.distincte ??= false;
   }
+  rattacherAuxSuivis(d);
   for (const alerte of d.alertesSuivi ?? []) {
     const brut = alerte as Partial<AlerteSuiviStockee> & AlerteSuiviStockee;
     brut.motifDecision ??= null;
@@ -933,5 +961,6 @@ export function donneesVides(): Donnees {
     labSelection: [],
     labAvis: [],
     coachEchanges: [],
+    partagesSuivi: [],
   };
 }

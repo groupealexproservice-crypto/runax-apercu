@@ -50,7 +50,7 @@ import { depotsDecritsPostgres, lireTablesDecrites } from './decrites-postgres';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0028';
+export const VERSION_SCHEMA = '0029';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -138,7 +138,8 @@ const COLONNES_SORTIE = `id, auteur_id AS "auteurId", date_sortie AS "date", typ
   debut_le AS "debutLe", fuseau, sport, terrain, source_externe AS "sourceExterne",
   identifiant_externe AS "identifiantExterne", version_source AS "versionSource",
   chiffres_corriges AS "chiffresCorriges", distincte, origine, partage, partage_le AS "partageLe", masquee,
-  cree_le AS "creeLe", modifie_le AS "modifieLe"`;
+  cree_le AS "creeLe", modifie_le AS "modifieLe", affectation_id AS "affectationId",
+  accords_notes AS "accordsNotes"`;
 
 const COLONNES_PROFIL = `usager_id AS "usagerId", discipline, objectif, niveau, volume_hebdo_min AS "volumeHebdoMin",
   disponibilites, historique, mis_a_jour_le AS "misAJourLe", modules_termines AS "modulesTermines"`;
@@ -149,13 +150,19 @@ const COLONNES_ABONNEMENT = `usager_id AS "usagerId", statut, client_stripe AS "
 const COLONNES_EVENEMENT_PAIEMENT = `id, type_evenement AS "typeEvenement", recu_le AS "recuLe"`;
 
 const COLONNES_MESSAGE = `id, athlete_id AS "athleteId", coach_id AS "coachId", auteur_id AS "auteurId", texte,
-  cree_le AS "creeLe", alerte_code AS "alerteCode"`;
+  cree_le AS "creeLe", alerte_code AS "alerteCode", affectation_id AS "affectationId",
+  consentement_id AS "consentementId"`;
 
 const COLONNES_SYNTHESE = `usager_id AS "usagerId", fin::text AS fin, seances_rpe AS "seancesRpe", charge, suffisant,
   calcule_le AS "calculeLe"`;
 
 const COLONNES_ALERTE = `id, athlete_id AS "athleteId", code, statut, fenetre_fin::text AS "fenetreFin", detail,
-  detectee_le AS "detecteeLe", decidee_le AS "decideeLe", motif_decision AS "motifDecision"`;
+  detectee_le AS "detecteeLe", decidee_le AS "decideeLe", motif_decision AS "motifDecision",
+  affectation_id AS "affectationId", consentement_id AS "consentementId"`;
+
+const COLONNES_BILAN = `athlete_id AS "athleteId", date_bilan::text AS "dateBilan", fatigue, sommeil_min AS "sommeilMin",
+  qualite_sommeil AS "qualiteSommeil", note, saisi_le AS "saisiLe", affectation_id AS "affectationId",
+  consentement_id AS "consentementId"`;
 
 const COLONNES_PREFERENCE = `usager_id AS "usagerId", actif, delai_jours AS "delaiJours", mis_a_jour_le AS "misAJourLe"`;
 
@@ -170,7 +177,8 @@ const COLONNES_SIGNALEMENT = `id, signale_par_id AS "signaleParId", cible_type A
 const COLONNES_AUDIT = `id, cree_le AS "creeLe", action, acteur_id AS "acteurId", acteur_role AS "acteurRole",
   cible_type AS "cibleType", cible_id AS "cibleId", signalement_id AS "signalementId"`;
 
-const COLONNES_PLAN = `id, usager_id AS "usagerId", cree_le AS "creeLe", titre, plan`;
+const COLONNES_PLAN = `id, usager_id AS "usagerId", cree_le AS "creeLe", titre, plan,
+  affectation_id AS "affectationId"`;
 
 const COLONNES_COACH = `usager_id AS "usagerId", accorde_le AS "accordeLe", accorde_par_id AS "accordeParId"`;
 
@@ -178,7 +186,7 @@ const COLONNES_AFFECTATION = `id, coach_id AS "coachId", athlete_id AS "athleteI
   proposee_par_id AS "proposeeParId", repondue_le AS "repondueLe", terminee_le AS "termineeLe"`;
 
 const COLONNES_PROGRAMME = `id, coach_id AS "coachId", athlete_id AS "athleteId", titre, contenu, statut,
-  cree_le AS "creeLe", modifie_le AS "modifieLe", publie_le AS "publieLe"`;
+  cree_le AS "creeLe", modifie_le AS "modifieLe", publie_le AS "publieLe", affectation_id AS "affectationId"`;
 
 const COLONNES_CONSENTEMENT = `id, usager_id AS "usagerId", type_consentement AS "type", version, langue,
   accorde_le AS "accordeLe", retire_le AS "retireLe"`;
@@ -299,11 +307,7 @@ export async function lireToutesLesDonnees(client: Client): Promise<Donnees> {
     alertesSuivi: await tout<AlerteSuiviStockee>(COLONNES_ALERTE, 'alertes_suivi'),
     preferencesRappels: await tout<PreferenceRappelStockee>(COLONNES_PREFERENCE, 'preferences_rappels'),
     rappelsEnvoyes: await tout<RappelEnvoyeStocke>(COLONNES_RAPPEL, 'rappels_envoyes'),
-    bilansRecuperation: await tout(
-      `athlete_id AS "athleteId", date_bilan::text AS "dateBilan", fatigue, sommeil_min AS "sommeilMin",
-       qualite_sommeil AS "qualiteSommeil", note, saisi_le AS "saisiLe"`,
-      'bilans_recuperation',
-    ),
+    bilansRecuperation: await tout(COLONNES_BILAN, 'bilans_recuperation'),
     clubs: await tout(COLONNES_CLUB, 'clubs'),
     clubMembres: await tout(COLONNES_CLUB_MEMBRE, 'club_membres'),
     challenges: await tout(COLONNES_CHALLENGE, 'challenges'),
@@ -577,9 +581,9 @@ export function depotsSurClient(client: Client): Depots {
           `INSERT INTO sorties (id, auteur_id, date_sortie, type_sortie, titre, distance_m, duree_s, denivele_m, notes,
              fc_moyenne, fc_max, cadence_moyenne, empreinte_fichier, tours_json, passages_json, ressenti, rpe,
              trace_gps_json, trace_masquee, origine, partage, partage_le, masquee, cree_le, modifie_le, debut_le, fuseau,
-             sport, terrain, source_externe, identifiant_externe, distincte, version_source, chiffres_corriges)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22,
-             $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34)`,
+             sport, terrain, source_externe, identifiant_externe, distincte, version_source, chiffres_corriges,
+             affectation_id, accords_notes)
+           VALUES (${Array.from({ length: 36 }, (_, rang) => `$${rang + 1}`).join(', ')})`,
           [
             s.id,
             s.auteurId,
@@ -615,6 +619,8 @@ export function depotsSurClient(client: Client): Depots {
             s.distincte,
             s.versionSource,
             s.chiffresCorriges,
+            s.affectationId ?? null,
+            s.accordsNotes ? JSON.stringify(s.accordsNotes) : null,
           ],
         );
         for (const usagerId of s.bravos) await insererBravo(client, s.id, usagerId);
@@ -625,7 +631,8 @@ export function depotsSurClient(client: Client): Depots {
           client,
           `UPDATE sorties SET date_sortie = $2, type_sortie = $3, titre = $4, distance_m = $5, duree_s = $6,
              denivele_m = $7, notes = $8, ressenti = $9, rpe = $10, modifie_le = $11, debut_le = $12, fuseau = $13,
-             sport = $14, terrain = $15, version_source = $16, chiffres_corriges = $17
+             sport = $14, terrain = $15, version_source = $16, chiffres_corriges = $17,
+             accords_notes = $18
            WHERE id = $1`,
           [
             id,
@@ -645,6 +652,7 @@ export function depotsSurClient(client: Client): Depots {
             c.terrain,
             c.versionSource,
             c.chiffresCorriges,
+            c.accordsNotes ? JSON.stringify(c.accordsNotes) : null,
           ],
         );
       },
@@ -915,8 +923,9 @@ export function depotsSurClient(client: Client): Depots {
       async inserer(p) {
         await requete(
           client,
-          'INSERT INTO plans_enregistres (id, usager_id, cree_le, titre, plan) VALUES ($1, $2, $3, $4, $5)',
-          [p.id, p.usagerId, p.creeLe, p.titre, JSON.stringify(p.plan)],
+          `INSERT INTO plans_enregistres (id, usager_id, cree_le, titre, plan, affectation_id)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [p.id, p.usagerId, p.creeLe, p.titre, JSON.stringify(p.plan), p.affectationId ?? null],
         );
       },
       async modifier(id, champs) {
@@ -1033,9 +1042,21 @@ export function depotsSurClient(client: Client): Depots {
       async inserer(p) {
         await requete(
           client,
-          `INSERT INTO programmes (id, coach_id, athlete_id, titre, contenu, statut, cree_le, modifie_le, publie_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-          [p.id, p.coachId, p.athleteId, p.titre, p.contenu, p.statut, p.creeLe, p.modifieLe, p.publieLe],
+          `INSERT INTO programmes (id, coach_id, athlete_id, titre, contenu, statut, cree_le, modifie_le, publie_le,
+             affectation_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          [
+            p.id,
+            p.coachId,
+            p.athleteId,
+            p.titre,
+            p.contenu,
+            p.statut,
+            p.creeLe,
+            p.modifieLe,
+            p.publieLe,
+            p.affectationId ?? null,
+          ],
         );
       },
       async modifier(id, champs) {
@@ -1510,9 +1531,20 @@ export function depotsSurClient(client: Client): Depots {
       async inserer(m) {
         await requete(
           client,
-          `INSERT INTO messages_coach (id, athlete_id, coach_id, auteur_id, texte, cree_le, alerte_code)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [m.id, m.athleteId, m.coachId, m.auteurId, m.texte, m.creeLe, m.alerteCode],
+          `INSERT INTO messages_coach (id, athlete_id, coach_id, auteur_id, texte, cree_le, alerte_code, affectation_id,
+             consentement_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [
+            m.id,
+            m.athleteId,
+            m.coachId,
+            m.auteurId,
+            m.texte,
+            m.creeLe,
+            m.alerteCode,
+            m.affectationId ?? null,
+            m.consentementId ?? null,
+          ],
         );
       },
       async supprimerAutomatiques(athleteId, codes) {
@@ -1596,9 +1628,22 @@ export function depotsSurClient(client: Client): Depots {
       async inserer(a) {
         await requete(
           client,
-          `INSERT INTO alertes_suivi (id, athlete_id, code, statut, fenetre_fin, detail, detectee_le, decidee_le, motif_decision)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-          [a.id, a.athleteId, a.code, a.statut, a.fenetreFin, a.detail, a.detecteeLe, a.decideeLe, a.motifDecision],
+          `INSERT INTO alertes_suivi (id, athlete_id, code, statut, fenetre_fin, detail, detectee_le, decidee_le, motif_decision,
+             affectation_id, consentement_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+          [
+            a.id,
+            a.athleteId,
+            a.code,
+            a.statut,
+            a.fenetreFin,
+            a.detail,
+            a.detecteeLe,
+            a.decideeLe,
+            a.motifDecision,
+            a.affectationId ?? null,
+            a.consentementId ?? null,
+          ],
         );
       },
       async decider(id, statut, decideeLe, motifDecision = null) {
@@ -1698,29 +1743,34 @@ export function depotsSurClient(client: Client): Depots {
 
     bilansRecuperation: {
       de: (athleteId, dateBilan) =>
-        ligne(
-          client,
-          `SELECT athlete_id AS "athleteId", date_bilan::text AS "dateBilan", fatigue, sommeil_min AS "sommeilMin",
-                  qualite_sommeil AS "qualiteSommeil", note, saisi_le AS "saisiLe"
-           FROM bilans_recuperation WHERE athlete_id = $1 AND date_bilan = $2`,
-          [athleteId, dateBilan],
-        ),
+        ligne(client, `SELECT ${COLONNES_BILAN} FROM bilans_recuperation WHERE athlete_id = $1 AND date_bilan = $2`, [
+          athleteId,
+          dateBilan,
+        ]),
       deAthlete: (athleteId) =>
-        lignes(
-          client,
-          `SELECT athlete_id AS "athleteId", date_bilan::text AS "dateBilan", fatigue, sommeil_min AS "sommeilMin",
-                  qualite_sommeil AS "qualiteSommeil", note, saisi_le AS "saisiLe"
-           FROM bilans_recuperation WHERE athlete_id = $1 ORDER BY date_bilan`,
-          [athleteId],
-        ),
+        lignes(client, `SELECT ${COLONNES_BILAN} FROM bilans_recuperation WHERE athlete_id = $1 ORDER BY date_bilan`, [
+          athleteId,
+        ]),
       async enregistrer(b) {
         await requete(
           client,
-          `INSERT INTO bilans_recuperation (athlete_id, date_bilan, fatigue, sommeil_min, qualite_sommeil, note, saisi_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)
+          `INSERT INTO bilans_recuperation (athlete_id, date_bilan, fatigue, sommeil_min, qualite_sommeil, note, saisi_le,
+             affectation_id, consentement_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
            ON CONFLICT (athlete_id, date_bilan) DO UPDATE SET fatigue = EXCLUDED.fatigue, sommeil_min = EXCLUDED.sommeil_min,
-             qualite_sommeil = EXCLUDED.qualite_sommeil, note = EXCLUDED.note, saisi_le = EXCLUDED.saisi_le`,
-          [b.athleteId, b.dateBilan, b.fatigue, b.sommeilMin, b.qualiteSommeil, b.note, b.saisiLe],
+             qualite_sommeil = EXCLUDED.qualite_sommeil, note = EXCLUDED.note, saisi_le = EXCLUDED.saisi_le,
+             affectation_id = EXCLUDED.affectation_id, consentement_id = EXCLUDED.consentement_id`,
+          [
+            b.athleteId,
+            b.dateBilan,
+            b.fatigue,
+            b.sommeilMin,
+            b.qualiteSommeil,
+            b.note,
+            b.saisiLe,
+            b.affectationId ?? null,
+            b.consentementId ?? null,
+          ],
         );
       },
       async supprimerDe(athleteId) {

@@ -3,7 +3,7 @@
  * Chaque écriture revérifie le compte, le coach et l'affectation active.
  */
 
-import { coachSuitAthlete, dateDuSuivi, instantDuSuivi, suiviActifDe } from './acces-coach';
+import { coachSuitAthlete, duSuivi, instantDuSuivi, lisiblesParCoach, suiviActifDe, suiviEnCours } from './acces-coach';
 import { randomUUID } from 'node:crypto';
 import { assemblerLab, type SortieLab } from '@/lib/performance-lab/assemblage';
 import { assemblerMoteurs, type MoteursLab } from '@/lib/performance-lab/moteurs';
@@ -183,7 +183,7 @@ export async function avisLabPourCoach(
     const suivi = await suiviActifDe(d, coachId, athleteId);
     if (!suivi) return [];
     // Les brouillons d'un suivi précédent ne se publient plus : ils ne se lisent plus ici. L'export du coach les garde.
-    const avis = (await d.labAvis.liste({ coachId, athleteId })).filter((a) => dateDuSuivi(suivi, a.creeLe));
+    const avis = (await d.labAvis.liste({ coachId, athleteId })).filter((a) => duSuivi(suivi, a));
     return avis.sort(
       (a, b) => b.date.localeCompare(a.date) || b.creeLe.localeCompare(a.creeLe) || a.id.localeCompare(b.id),
     );
@@ -297,7 +297,7 @@ export async function enregistrerCourseLab(
     throw ErreurMetier.traduite('lab.futureDate');
   }
   const passages = passagesObjectif(champs.distanceM, champs.objectifS);
-  const ligne: LabCourseStockee = {
+  const ligne: Omit<LabCourseStockee, 'affectationId'> = {
     usagerId,
     date: champs.date,
     distanceM: champs.distanceM,
@@ -305,8 +305,11 @@ export async function enregistrerCourseLab(
     resultatS: champs.resultatS,
     passages: passages ? { v: 1, nature: 'estimation', items: passages } : null,
   };
-  await stockageDe(options).transaction((d) => d.labCourses.enregistrer(ligne));
-  return ligne;
+  return stockageDe(options).transaction(async (d) => {
+    const course = { ...ligne, affectationId: (await suiviEnCours(d, usagerId))?.id ?? null };
+    await d.labCourses.enregistrer(course);
+    return course;
+  });
 }
 
 export async function enregistrerTestLab(
@@ -317,14 +320,17 @@ export async function enregistrerTestLab(
   const valide = validerResultatTest(brut);
   if (!valide) throw new ErreurMetier('Résultat de test invalide.');
   if (valide.date > dateDuJour(maintenantDe(options))) throw ErreurMetier.traduite('lab.futureDate');
-  const ligne: LabTestStocke = {
+  const ligne: Omit<LabTestStocke, 'affectationId'> = {
     id: randomUUID(),
     usagerId,
     ...valide,
     saisiLe: maintenantDe(options).toISOString(),
   };
-  await stockageDe(options).transaction((d) => d.labTests.inserer(ligne));
-  return ligne;
+  return stockageDe(options).transaction(async (d) => {
+    const test = { ...ligne, affectationId: (await suiviEnCours(d, usagerId))?.id ?? null };
+    await d.labTests.inserer(test);
+    return test;
+  });
 }
 
 /** L’athlète retire une séance prévue saisie par erreur. */
@@ -342,27 +348,29 @@ export async function retirerTestLab(usagerId: string, testId: string, options?:
   });
 }
 
-/** Course visée de l’athlète, lisible par le coach d’un suivi actif. */
+/** Course visée, lisible par le coach si elle a été saisie pendant son suivi, ou si l’athlète la partage. */
 export async function coursePourCoach(
   coachId: string,
   athleteId: string,
   options?: OptionsStockage,
 ): Promise<LabCourseStockee | null> {
   return stockageDe(options).lire(async (d) => {
-    if (!(await coachSuitAthlete(d, coachId, athleteId))) return null;
-    return (await d.labCourses.trouver({ usagerId: athleteId })) ?? null;
+    const suivi = await suiviActifDe(d, coachId, athleteId);
+    const course = suivi && (await d.labCourses.trouver({ usagerId: athleteId }));
+    return course ? ((await lisiblesParCoach(d, suivi, 'objectif', [course]))[0] ?? null) : null;
   });
 }
 
-/** Tests saisis par l’athlète, visibles du coach d’un suivi actif. */
+/** Tests saisis pendant ce suivi ; les plus anciens, seulement si l’athlète les partage. */
 export async function testsPourCoach(
   coachId: string,
   athleteId: string,
   options?: OptionsStockage,
 ): Promise<LabTestStocke[]> {
   return stockageDe(options).lire(async (d) => {
-    if (!(await coachSuitAthlete(d, coachId, athleteId))) return [];
-    return [...(await d.labTests.liste({ usagerId: athleteId }))].sort(
+    const suivi = await suiviActifDe(d, coachId, athleteId);
+    if (!suivi) return [];
+    return (await lisiblesParCoach(d, suivi, 'tests', await d.labTests.liste({ usagerId: athleteId }))).sort(
       (a, b) => b.date.localeCompare(a.date) || b.saisiLe.localeCompare(a.saisiLe) || a.id.localeCompare(b.id),
     );
   });
@@ -380,9 +388,10 @@ export async function validerTestLab(
 ): Promise<LabTestStocke> {
   if (coachId === athleteId) throw new ErreurMetier(REFUS);
   return stockageDe(options).transaction(async (d) => {
-    await verrouillerSuivi(d, coachId, athleteId);
+    const suivi = await verrouillerSuivi(d, coachId, athleteId);
     const test = await d.labTests.trouver({ id: testId }, { verrouiller: true });
     if (!test || test.usagerId !== athleteId) throw new ErreurMetier(REFUS);
+    if ((await lisiblesParCoach(d, suivi, 'tests', [test])).length === 0) throw new ErreurMetier(REFUS);
     if (test.valideHumain) return test;
     await d.labTests.modifier({ id: testId }, { valideHumain: true });
     return { ...test, valideHumain: true };
@@ -448,6 +457,7 @@ export async function proposerAvisLab(
       statut: 'brouillon',
       creeLe: instantDuSuivi(suivi, maintenant),
       publieLe: null,
+      affectationId: suivi.id,
     };
     await d.labAvis.inserer(ligne);
     return ligne;
@@ -466,7 +476,7 @@ export async function publierAvisLab(
     const suivi = await verrouillerSuivi(d, coachId, lu.athleteId);
     const avis = await d.labAvis.trouver({ id: avisId }, { verrouiller: true });
     // Un brouillon d'un suivi précédent ne revient pas avec un nouvel accord de la même personne.
-    if (!avis || !dateDuSuivi(suivi, avis.creeLe)) throw new ErreurMetier(REFUS);
+    if (!avis || !duSuivi(suivi, avis)) throw new ErreurMetier(REFUS);
     if (avis.statut === 'publie') return avis;
     const publie: LabAvisStocke = { ...avis, statut: 'publie', publieLe: instant };
     await d.labAvis.enregistrer(publie);

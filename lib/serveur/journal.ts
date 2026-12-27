@@ -3,7 +3,8 @@
  * appartient bien à la personne désignée par l'appelant.
  */
 
-import { coachSuitAthlete } from './acces-coach';
+import { lisiblesParCoach, suiviActifDe, suiviEnCours } from './acces-coach';
+import { accordRecuperationEnCours } from './recuperation';
 import { randomUUID } from 'node:crypto';
 import { chargeSeance } from '@/lib/domain/charge';
 import { estConnecteur } from '@/lib/domain/connecteurs';
@@ -27,7 +28,7 @@ import { noterEvenement } from './audit';
 import { actualiserContributions } from './contributions';
 import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import type { SortieStockee } from './modele';
+import type { AccordsNotes, SortieStockee } from './modele';
 import { exigerAdresseConfirmee } from './securite-compte';
 
 export type Partage = 'prive' | 'membres';
@@ -228,9 +229,12 @@ export async function sortiePourLecteur(
   const sortie = await stockage.lire((d) => d.sorties.parId(sortieId));
   if (!sortie) return null;
   if (sortie.auteurId === lecteur.id) return { sortie: versDetail(sortie), proprietaire: true };
-  const affecte = await stockage.lire((d) => coachSuitAthlete(d, lecteur.id, sortie.auteurId));
-  if (affecte) {
-    if (sortie.origine === 'strava') return null;
+  const suivie = await stockage.lire(async (d) => {
+    const suivi = await suiviActifDe(d, lecteur.id, sortie.auteurId);
+    return suivi && { lisible: (await lisiblesParCoach(d, suivi, 'journal', [sortie])).length > 0 };
+  });
+  if (suivie) {
+    if (sortie.origine === 'strava' || !suivie.lisible) return null;
     return { sortie: pourAutrui(versDetail(sortie)), proprietaire: false };
   }
   if (!lecteur.estAdmin) return null;
@@ -257,10 +261,23 @@ export async function journalPourCoach(
   options?: OptionsStockage,
 ): Promise<SortieJournal[] | null> {
   return stockageDe(options).lire(async (d) => {
-    if (!(await coachSuitAthlete(d, coachId, athleteId))) return null;
+    const suivi = await suiviActifDe(d, coachId, athleteId);
+    if (!suivi) return null;
     const sorties = (await d.sorties.deAuteur(athleteId)).filter((sortie) => sortie.origine !== 'strava');
-    return versJournal(sorties).map(pourAutrui);
+    return versJournal(await lisiblesParCoach(d, suivi, 'journal', sorties)).map(pourAutrui);
   });
+}
+
+/** Suivi et accord en cours à la création d'une sortie. */
+export async function origineDeSortie(
+  d: Depots,
+  usagerId: string,
+): Promise<{ affectationId: string | null; accordsNotes: AccordsNotes }> {
+  const accordId = (await accordRecuperationEnCours(d, usagerId))?.id ?? null;
+  return {
+    affectationId: (await suiviEnCours(d, usagerId))?.id ?? null,
+    accordsNotes: { ressenti: accordId, notes: accordId },
+  };
 }
 
 /** Une sortie privée qui n'a que ce que dit sa saisie : rien de ce qu'un fichier ou un connecteur peut ajouter. */
@@ -365,6 +382,7 @@ export async function creerSortie(
     try {
       await d.sorties.inserer({
         ...neuve,
+        ...(await origineDeSortie(d, usagerId)),
         ...depart,
         ...fc,
         cadenceMoyenne: cadence,
@@ -400,6 +418,10 @@ export async function modifierSortie(
     const sortie = await sortieDeUsager(d, usagerId, sortieId);
     // Une date corrigée à la main l'emporte sur l'heure de départ donnée par le fichier.
     const memeJour = sortie.date === valeur.date;
+    const accordId = (await accordRecuperationEnCours(d, usagerId))?.id ?? null;
+    // Un texte inchangé garde l'accord sous lequel il a été écrit : corriger la distance ne le rajeunit pas.
+    const accordDe = (champ: 'ressenti' | 'notes') =>
+      sortie[champ] === valeur[champ] ? (sortie.accordsNotes?.[champ] ?? null) : accordId;
     await d.sorties.modifier(sortie.id, {
       date: valeur.date,
       debutLe: memeJour ? sortie.debutLe : null,
@@ -420,6 +442,7 @@ export async function modifierSortie(
         sortie.chiffresCorriges ||
         (sortie.sourceExterne !== null && CHIFFRES_SOURCE.some((champ) => sortie[champ] !== valeur[champ])),
       modifieLe: instant.toISOString(),
+      accordsNotes: { ressenti: accordDe('ressenti'), notes: accordDe('notes') },
     });
     if (sortie.distanceM !== valeur.distanceM || sortie.dureeS !== valeur.dureeS) {
       await d.sorties.definirPassages(sortie.id, null);

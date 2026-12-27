@@ -50,15 +50,15 @@ decrireSiPostgres('migration 0028 — intégrité et charge nullable', () => {
     dossier = '';
   });
 
-  it('1a installe 0001 à 0028 sur un schéma PostgreSQL vierge', async () => {
+  it('1a installe 0001 à 0029 sur un schéma PostgreSQL vierge', async () => {
     const base = await creerSchemaDeTest({ migrer: false });
     bases.push(base);
     const client = await base.pool.connect();
     try {
       const resultat = await appliquerMigrations(client);
       expect(resultat.appliquees.at(0)).toBe('0001_schema_initial.sql');
-      expect(resultat.appliquees.at(-1)).toBe('0028_synthese_charge_nullable.sql');
-      expect(resultat.appliquees).toHaveLength(28);
+      expect(resultat.appliquees.at(-1)).toBe('0029_identites_suivi_accord.sql');
+      expect(resultat.appliquees).toHaveLength(29);
       const versions = await client.query<{ version: string }>(
         'SELECT version FROM schema_migrations ORDER BY version',
       );
@@ -152,7 +152,7 @@ decrireSiPostgres('migration 0028 — intégrité et charge nullable', () => {
     expect(nulle?.charge).not.toBe(0);
   });
 
-  it('1e refuse un trou 0027 même si MAX reste 0028', async () => {
+  it('1e refuse un trou 0027 même si MAX reste 0029', async () => {
     const base = await creerSchemaDeTest();
     bases.push(base);
     await base.pool.query(`DELETE FROM schema_migrations WHERE version = '0027'`);
@@ -160,7 +160,7 @@ decrireSiPostgres('migration 0028 — intégrité et charge nullable', () => {
       'SELECT version FROM schema_migrations ORDER BY version',
     );
     const appliquees = versions.rows.map((r) => r.version);
-    expect(appliquees.at(-1)).toBe('0028');
+    expect(appliquees.at(-1)).toBe('0029');
     const controle = controlerSchemaMigrations(await versionsAttendues(), appliquees);
     expect(controle.ok).toBe(false);
     expect(controle.erreurs.join(' ')).toMatch(/0027/);
@@ -194,7 +194,7 @@ decrireSiPostgres('migration 0028 — intégrité et charge nullable', () => {
     const brute = randomBytes(32);
     const cle: CleSauvegarde = { id: identifiantCle(brute), cle: brute };
     const manifeste = await sauvegarderPostgres({ url: urlSource, dossier, cle, raison: 'manuelle' });
-    expect(manifeste.migrations.at(-1)).toBe('0028_synthese_charge_nullable.sql');
+    expect(manifeste.migrations.at(-1)).toBe('0029_identites_suivi_accord.sql');
     await restaurerPostgres({
       fichier: cheminSauvegarde(dossier, manifeste.nom),
       url: urlCible,

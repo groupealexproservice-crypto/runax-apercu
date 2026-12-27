@@ -6,8 +6,8 @@
  * alerte de santé n'est calculée et le coach ne lit rien. Avec lui, le coach ne lit que la durée du sommeil
  * (bilansPourCoach), jamais la fatigue, la qualité du sommeil ni la note. La personne relit toujours ses bilans gardés.
  */
-import { coachSuitAthlete, dateDuSuivi, suiviActifDe } from './acces-coach';
-import { accordEnCours, type Consentement } from '@/lib/domain/consentements';
+import { duSuivi, lisiblesParCoach, suiviActifDe, suiviEnCours } from './acces-coach';
+import { accordEnCours } from '@/lib/domain/consentements';
 import { CODES_ALERTE_SANTE, type CodeAlerte } from '@/lib/domain/pilotage';
 import type { BilanRecuperation } from '@/lib/domain/recuperation';
 import { dateDuJour } from '@/lib/domain/validation';
@@ -39,15 +39,9 @@ function estAlerteSante(code: CodeAlerte | null): boolean {
   return code !== null && CODES_ALERTE_SANTE.includes(code);
 }
 
-/**
- * Saisi pendant l'accord en cours, et non sous une version précédente : seul ce qui l'a été sert aux alertes de santé et
- * à ce que le coach lit. À date égale, la réponse est oui : l'accord n'est donné qu'une fois l'heure passée après toute
- * donnée plus ancienne (refuserSiDonneesPosterieures, consentements.ts).
- */
-export function saisiSousAccord(accord: Consentement, instant: string): boolean {
-  const debut = Date.parse(accord.accordeLe);
-  const saisie = Date.parse(instant);
-  return Number.isFinite(debut) && Number.isFinite(saisie) && saisie >= debut;
+/** Donnée de santé écrite sous cet accord, d'après son identifiant. Sans identifiant, on l'ignore : la réponse est non. */
+export function sousAccord(accord: ConsentementStocke, ligne: { consentementId?: string | null }): boolean {
+  return ligne.consentementId === accord.id;
 }
 
 /**
@@ -58,11 +52,13 @@ export async function accordRenouvele(d: Depots, usagerId: string): Promise<bool
   return (await d.consentements.de(usagerId)).filter((c) => c.type === 'recuperation').length > 1;
 }
 
-/** Une alerte ou un message automatique de santé ancien ne redevient pas visible au réaccord. */
-export function deriveSanteVisible(accord: Consentement | null, code: CodeAlerte | null, creeLe: string): boolean {
-  if (!estAlerteSante(code)) return true;
-  if (!accord) return false;
-  return saisiSousAccord(accord, creeLe);
+/** Une alerte ou un message automatique de santé d'un accord précédent ne redevient pas visible avec le suivant. */
+export function deriveSanteVisible(
+  accord: ConsentementStocke | null,
+  code: CodeAlerte | null,
+  ligne: { consentementId?: string | null },
+): boolean {
+  return !estAlerteSante(code) || (accord !== null && sousAccord(accord, ligne));
 }
 
 /**
@@ -73,12 +69,12 @@ export async function filtreMessagesDuCoach(
   d: Depots,
   coachId: string,
   athleteId: string,
-): Promise<(message: Pick<MessageCoachStocke, 'alerteCode' | 'creeLe'>) => boolean> {
+): Promise<(message: Pick<MessageCoachStocke, 'alerteCode' | 'affectationId' | 'consentementId'>) => boolean> {
   const suivi = await suiviActifDe(d, coachId, athleteId);
   const accord = suivi && (await accordRecuperationEnCours(d, athleteId));
-  return ({ alerteCode, creeLe }) =>
-    !estAlerteSante(alerteCode) ||
-    (suivi !== null && dateDuSuivi(suivi, creeLe) && deriveSanteVisible(accord, alerteCode, creeLe));
+  return (message) =>
+    !estAlerteSante(message.alerteCode) ||
+    (suivi !== null && duSuivi(suivi, message) && deriveSanteVisible(accord, message.alerteCode, message));
 }
 
 export async function bilansDe(usagerId: string, options?: OptionsStockage): Promise<BilanRecuperation[]> {
@@ -87,7 +83,8 @@ export async function bilansDe(usagerId: string, options?: OptionsStockage): Pro
 
 /**
  * Ce que le coach lit des bilans d'une personne qu'il suit : la date et la durée du sommeil, pour la moyenne. Rien sans
- * l'accord « recuperation », ni rien de ce qui a été saisi avant l'accord en cours.
+ * l'accord « recuperation », ni rien de ce qui a été saisi avant l'accord en cours ; d'avant son suivi, seulement si
+ * l'athlète le partage.
  */
 export async function bilansPourCoach(
   coachId: string,
@@ -95,11 +92,11 @@ export async function bilansPourCoach(
   options?: OptionsStockage,
 ): Promise<BilanRecuperation[]> {
   return stockageDe(options).lire(async (d) => {
-    if (!(await coachSuitAthlete(d, coachId, athleteId))) return [];
-    const accord = await accordRecuperationEnCours(d, athleteId);
-    if (!accord) return [];
-    const bilans = (await d.bilansRecuperation.deAthlete(athleteId)).filter((b) => saisiSousAccord(accord, b.saisiLe));
-    return bilans.map((bilan) => ({
+    const suivi = await suiviActifDe(d, coachId, athleteId);
+    const accord = suivi && (await accordRecuperationEnCours(d, athleteId));
+    if (!suivi || !accord) return [];
+    const bilans = (await d.bilansRecuperation.deAthlete(athleteId)).filter((bilan) => sousAccord(accord, bilan));
+    return (await lisiblesParCoach(d, suivi, 'sommeil', bilans)).map((bilan) => ({
       date: bilan.dateBilan,
       fatigue: null,
       sommeilMin: bilan.sommeilMin,
@@ -118,12 +115,15 @@ export async function enregistrerBilanDuJour(
   const maintenant = maintenantDe(options);
   await stockageDe(options).transaction(async (d) => {
     if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('account.errors.accountNotFound');
-    if (!(await recuperationPermise(d, usagerId))) throw ErreurMetier.traduite('recovery.consentRequired');
+    const accord = await accordRecuperationEnCours(d, usagerId);
+    if (!accord) throw ErreurMetier.traduite('recovery.consentRequired');
     await d.bilansRecuperation.enregistrer({
       athleteId: usagerId,
       dateBilan: dateDuJour(maintenant),
       ...valeur,
       saisiLe: maintenant.toISOString(),
+      affectationId: (await suiviEnCours(d, usagerId))?.id ?? null,
+      consentementId: accord.id,
     });
   });
 }

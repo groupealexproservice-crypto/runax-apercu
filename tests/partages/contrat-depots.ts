@@ -293,6 +293,8 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
           { id: 'c1', auteurId: 'athlete', texte: 'Premier', creeLe: T0, masque: false },
           { id: 'c2', auteurId: 'autre', texte: 'Second', creeLe: T1, masque: true },
         ],
+        affectationId: 'suivi-1',
+        accordsNotes: { ressenti: 'accord-1', notes: null },
       });
       await stockage.transaction((d) => d.sorties.inserer(complete));
       expect(await stockage.lire((d) => d.sorties.parId('s1'))).toEqual(complete);

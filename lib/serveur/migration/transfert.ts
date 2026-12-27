@@ -21,6 +21,7 @@ import { depotsSurDonnees } from '../depots/json';
 import { depotsSurClient, lireToutesLesDonnees } from '../depots/postgres';
 import type { Depots } from '../depots/types';
 import { reprendreAncienFichier, type Donnees } from '../modele';
+import { rattacherAuxSuivis } from '../rattachement';
 import { creerMagasin, NOM_FICHIER } from '../stockage';
 import { analyserDonnees, type RapportAnalyse } from './analyse';
 import { calculerEmpreintes, collectionsDifferentes, type Empreintes } from './empreinte';
@@ -335,6 +336,7 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   // Fichier d'avant les migrations 0019, 0020 et 0023 : ce qu'elles font à la base, comme l'application le fait au fichier.
   if (brut !== null && typeof brut === 'object' && !Array.isArray(brut)) {
     reprendreAncienFichier(brut as Record<string, unknown>);
+    rattacherAuxSuivis(brut);
   }
   for (const champs of objets('usagers')) {
     if (!('courrielVerifieLe' in champs)) champs.courrielVerifieLe = null;

@@ -468,6 +468,12 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       profilCoureur: await profilCoureurExporte(d, usagerId),
       abonnement: await abonnementExporte(d, usagerId),
       messagesCoach: await messagesExporte(d, usagerId),
+      // Ce que vous avez montré à un coach d'avant votre suivi, avec les dates du choix et de son retrait.
+      partagesAuCoach: (await d.partagesSuivi.liste({ usagerId })).map(({ categorie, accordeLe, retireLe }) => ({
+        categorie,
+        accordeLe,
+        retireLe,
+      })),
       // Bilans de récupération (accord « recuperation ») : tels que saisis, note comprise.
       bilansRecuperation: (await d.bilansRecuperation.deAthlete(usagerId)).map((b) => ({
         dateBilan: b.dateBilan,

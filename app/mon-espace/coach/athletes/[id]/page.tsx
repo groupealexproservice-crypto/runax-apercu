@@ -89,6 +89,12 @@ export default async function Page({
           {avisTexte ? <MessageForm etat={{ reussi: true, message: avisTexte }} id="avis-coaching" /> : null}
           <HealthNote />
 
+          <p className="small">
+            {suivi.partages.length === 0
+              ? t.avantSuivi
+              : remplir(t.avantSuiviPartage, { liste: suivi.partages.map((c) => t.categories[c]).join(', ') })}
+          </p>
+
           <h2 id="alertes-titre">{ta.titre}</h2>
           {ouvertes.length === 0 ? (
             <p>{ta.aucune}</p>

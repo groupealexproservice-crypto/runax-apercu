@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { AcceptationCoaching } from '@/components/coaching/AcceptationCoaching';
 import { BoutonCoaching } from '@/components/coaching/BoutonCoaching';
+import { PartagesSuivi } from '@/components/coaching/PartagesSuivi';
 import { TexteMarkdown } from '@/components/contenu/TexteMarkdown';
 import { TexteDuPlan } from '@/components/entrainement/PlanAffiche';
 import { DecisionAllure } from '@/components/entrainement/SeancesStructurees';
@@ -155,6 +156,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
                     <p>
                       <Lien href="/mon-espace/messages">{t.messages}</Lien>
                     </p>
+                    <PartagesSuivi affectationId={a.id} partages={a.partages} />
                     <BoutonCoaching
                       action={terminerMonSuivi}
                       champs={{ affectationId: a.id }}

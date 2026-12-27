@@ -888,6 +888,7 @@ describe('espace coach, dans chaque langue', () => {
     athletePseudo: 'test-athlete',
     programmes,
     programmesPrecedents: 0,
+    partages: [],
   });
 
   it('le suivi d’une personne : chaque statut a son nom, ses dates et ses boutons ; le programme reste tel qu’écrit', async () => {

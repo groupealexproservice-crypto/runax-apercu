@@ -26,7 +26,7 @@ import { fermerConnexion } from './connexions';
 import { actualiserContributions } from './contributions';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier, natureDe } from './erreurs';
-import { retirerSortie, sortieNeuve } from './journal';
+import { origineDeSortie, retirerSortie, sortieNeuve } from './journal';
 import type { ReceptionStockee } from './modele-decrit';
 
 export interface OptionsReception extends OptionsStockage {
@@ -209,10 +209,12 @@ async function appliquerActivite(
       versionSource: emisLe,
       chiffresCorriges: false,
       modifieLe: instant.toISOString(),
+      accordsNotes: existante.accordsNotes ?? null,
     });
   } else {
     await d.sorties.inserer({
       ...sortieNeuve(usagerId, lue.valeur, 'connecteur', instant),
+      ...(await origineDeSortie(d, usagerId)),
       ...lue.depart,
       sourceExterne: fournisseur,
       identifiantExterne: activite.id,

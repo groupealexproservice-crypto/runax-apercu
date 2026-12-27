@@ -63,6 +63,7 @@ const TABLES = [
   'marque_acces',
   'marques',
   'messages_coach',
+  'partages_suivi',
   'partenariats',
   'plans_enregistres',
   'preferences_avis',
@@ -110,6 +111,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0026_performance_lab.sql',
   '0027_coach_intelligence.sql',
   '0028_synthese_charge_nullable.sql',
+  '0029_identites_suivi_accord.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

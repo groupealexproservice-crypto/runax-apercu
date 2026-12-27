@@ -523,6 +523,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
       athleteId: 'athlete-test',
       athletePseudo: 'test-coureur',
       programmesPrecedents: 0,
+      partages: [],
       programmes: [
         {
           id: 'programme-test',

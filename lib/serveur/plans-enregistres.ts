@@ -28,6 +28,7 @@ import {
   type PlanEnregistre,
 } from '@/lib/domain/plans-enregistres';
 import { dateDuJour } from '@/lib/domain/validation';
+import { lisiblesParCoach, suiviEnCours } from './acces-coach';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { PlanStocke } from './modele';
@@ -77,7 +78,11 @@ export async function enregistrerPlanPour(
   await stockageDe(options).transaction(async (d) => {
     await d.usagers.verrouiller(usagerId);
     await verifierLimite(d, usagerId);
-    await d.plans.inserer({ ...enregistre, usagerId });
+    await d.plans.inserer({
+      ...enregistre,
+      usagerId,
+      affectationId: (await suiviEnCours(d, usagerId))?.id ?? null,
+    });
   });
   return enregistre;
 }
@@ -131,6 +136,7 @@ export async function dupliquerPlanDe(
       creeLe: maintenant.toISOString(),
       titre: `${source.titre}${MENTION_COPIE.fr}`,
       plan: { ...structuredClone(source.plan), proposition: null },
+      affectationId: (await suiviEnCours(d, usagerId))?.id ?? null,
     };
     await d.plans.inserer(copie);
     return versPlan(copie);
@@ -252,7 +258,8 @@ export async function proposerAllure(
       throw ErreurMetier.traduite('coaching.program.notActive');
     if ((await d.coachs.parUsager(coachId)) === null) throw ErreurMetier.traduite('coaching.notCoach');
     const cible = await d.plans.parIdDe(courante.athleteId, planId);
-    if (!cible) throw ErreurMetier.traduite('plan.notFound');
+    if (!cible || (await lisiblesParCoach(d, courante, 'plans', [cible])).length === 0)
+      throw ErreurMetier.traduite('plan.notFound');
     if ((cible.plan.seancesStructurees ?? []).length === 0) {
       throw ErreurMetier.traduite('plan.sessions.none');
     }
@@ -320,7 +327,7 @@ export async function plansPourCoach(
     if ((await d.coachs.parUsager(coachId)) === null) return [];
     const affectation = await d.affectations.parId(affectationId);
     if (!affectation || affectation.coachId !== coachId || affectation.statut !== 'active') return [];
-    const plans = await d.plans.de(affectation.athleteId);
+    const plans = await lisiblesParCoach(d, affectation, 'plans', await d.plans.de(affectation.athleteId));
     return plans.map(versPlan).sort((a, b) => b.creeLe.localeCompare(a.creeLe));
   });
 }

@@ -93,7 +93,7 @@ export function suiteIsolationRbac(fabrique: FabriqueStockage): void {
     expect(await sortiePourLecteur({ id: 'coach', estAdmin: false }, sortieAna, options())).toBeNull();
   });
 
-  it('un coach affecté lit le journal autorisé, jamais les notes d’un autre compte', async () => {
+  it('un coach affecté lit le journal de son suivi, jamais celui d’avant ni les notes d’un autre compte', async () => {
     await stockage.transaction(async (d) => {
       await d.coachs.inserer({ usagerId: 'coach', accordeLe: '2026-12-01T00:00:00.000Z', accordeParId: 'equipe' });
       await d.affectations.inserer({
@@ -108,7 +108,10 @@ export function suiteIsolationRbac(fabrique: FabriqueStockage): void {
       });
     });
     const journal = await journalPourCoach('coach', 'ana', options());
-    expect(journal?.map((s) => s.id)).toContain(sortieAna);
+    // Sortie notée avant le suivi : privée tant qu'Ana ne la partage pas.
+    expect(journal?.map((s) => s.id)).not.toContain(sortieAna);
+    const pendant = await creerSortie('ana', { ...SORTIE, titre: 'Pendant le suivi' }, 'saisie', options());
+    expect((await journalPourCoach('coach', 'ana', options()))?.map((s) => s.id)).toEqual([pendant]);
     expect(await journalPourCoach('coach', 'bo', options())).toBeNull();
     expect(await journalPourCoach('bo', 'ana', options())).toBeNull();
   });

@@ -118,10 +118,10 @@ export function suiteRevocationLab(fabrique: FabriqueStockage): void {
           'brouillon',
         ]);
       });
-    it('un autre coach suit ensuite : ni ancien partage, ni avis du précédent ; un nouveau choix fonctionne', async () => {
+    it('un autre coach suit ensuite : ni ancien partage, ni course ou test d’avant, ni avis du précédent ; un nouveau choix fonctionne', async () => {
       await terminerMonCoaching(A, suivi, le(22));
       await suivre(N, 23);
-      expect(await lu(N, 24)).toEqual({ seances: [], course: 10_000, tests: 1, avis: 0 });
+      expect(await lu(N, 24)).toEqual({ seances: [], course: null, tests: 0, avis: 0 });
       expect(await lu(C, 24)).toEqual(FERME);
       await definirSelectionLab(A, ['s'], le(24));
       expect((await lu(N, 24)).seances).toEqual(['s']);

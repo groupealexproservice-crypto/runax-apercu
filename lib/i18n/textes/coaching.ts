@@ -7,6 +7,7 @@
  * coach a ses textes dans espace-coach.ts ; l'administration reste en français. Traduction à relire
  * (docs/a-confirmer.md, point 7).
  */
+import type { CategoriePartage } from '@/lib/domain/partages-suivi';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import { textesParLangue } from '@/lib/i18n/typographie';
 
@@ -40,6 +41,11 @@ interface TextesCoaching {
   ceQueVoitTitre: string;
   ceQueVoit: readonly string[];
   ceQueNeVoitPas: string;
+  /** Ce que l'athlète choisit de montrer d'avant le suivi. */
+  partagesTitre: string;
+  partagesAide: string;
+  partagesCategories: Record<CategoriePartage, string>;
+  partagesEnregistrer: string;
   accepter: string;
   refuser: string;
   coachTitre: string;
@@ -81,9 +87,22 @@ export const textesCoaching = textesParLangue<TextesCoaching>({
       'Vos alertes d’entraînement : charge en hausse, effort élevé plusieurs fois, aucune séance en 7 jours.',
       'La durée moyenne de votre sommeil et vos alertes de santé, seulement si vous avez donné l’accord « récupération ». Une alerte de santé vient de vos bilans, ou d’un mot comme « douleur » dans le ressenti ou les notes d’une sortie : il lit l’alerte, pas votre texte.',
       'Les messages que vous échangez avec lui.',
+      'Ce qui date d’avant ce suivi reste privé. Une fois le suivi accepté, vous pouvez choisir d’en montrer une partie, par catégorie, et retirer ce choix à tout moment.',
     ],
     ceQueNeVoitPas:
       'Il ne voit ni votre adresse courriel, ni vos positions, ni le détail de vos bilans. Vous pouvez arrêter le suivi quand vous voulez.',
+    partagesTitre: 'Ce que mon coach voit d’avant ce suivi',
+    partagesAide:
+      'Rien n’est coché au départ : votre coach voit seulement ce qui date de ce suivi. Cochez ce que vous voulez aussi lui montrer ; décochez pour le retirer.',
+    partagesCategories: {
+      journal: 'Mes sorties plus anciennes (sans mes notes, ni la fréquence cardiaque, ni Strava)',
+      plans: 'Mes plans enregistrés plus anciens',
+      tests: 'Mes tests chronométrés plus anciens',
+      objectif: 'Ma course visée, si je l’ai saisie avant ce suivi',
+      sommeil:
+        'Donnée de santé : la durée de mon sommeil d’avant ce suivi, tant que mon accord « récupération » est en cours',
+    },
+    partagesEnregistrer: 'Enregistrer mes choix',
     accepter: 'Accepter',
     refuser: 'Refuser',
     coachTitre: 'Mon coach',
@@ -122,9 +141,21 @@ export const textesCoaching = textesParLangue<TextesCoaching>({
       'Your training alerts: rising load, repeated high effort, no session in 7 days.',
       'Your average sleep duration and your health alerts, only if you gave the “recovery” consent. A health alert comes from your check-ins, or from a French word such as “douleur” (pain) in the notes of a run: they read the alert, not your text.',
       'The messages you exchange with them.',
+      'Anything from before this follow-up stays private. Once you accept, you can choose to show part of it, by category, and withdraw that choice at any time.',
     ],
     ceQueNeVoitPas:
       'They do not see your email address, your positions or the details of your check-ins. You can end the follow-up at any time.',
+    partagesTitre: 'What my coach sees from before this follow-up',
+    partagesAide:
+      'Nothing is checked at first: your coach only sees what dates from this follow-up. Check what you also want to show; uncheck to withdraw it.',
+    partagesCategories: {
+      journal: 'My older runs (without my notes, heart rate or Strava)',
+      plans: 'My older saved plans',
+      tests: 'My older timed tests',
+      objectif: 'My target race, if I entered it before this follow-up',
+      sommeil: 'Health data: my sleep duration from before this follow-up, as long as my “recovery” consent is active',
+    },
+    partagesEnregistrer: 'Save my choices',
     accepter: 'Accept',
     refuser: 'Decline',
     coachTitre: 'My coach',
