@@ -96,12 +96,13 @@ describe('distinction des deux lectures de récupération', () => {
       fatigueDeclaree: null,
       joursSansSeance: null,
     });
-    expect(['aucune', 'indisponible']).toContain(donneesAbsentes.code);
+    expect(donneesAbsentes.code).toBe('indisponible');
+    expect(donneesAbsentes.diagnostic).toBe(false);
     expect(donneesAbsentes.appliquee).toBe(false);
   });
 
-  it('retire la fatigue de l’assemblage sans accord, sans lire l’indice de fatigue déclarée', () => {
-    const lecture = assemblerIntelligence({
+  it('n’exploite la fatigue dans aucun moteur sans accord explicite, y compris après retrait', () => {
+    const entree: Parameters<typeof assemblerIntelligence>[0] = {
       aujourdhui: JOUR,
       effort: null,
       distanceCibleM: null,
@@ -116,14 +117,35 @@ describe('distinction des deux lectures de récupération', () => {
       sorties: [],
       tests: [],
       bilans,
-      accordRecuperation: false,
       joursSansSeance: 1,
       seancesManquees: 0,
-    });
-    expect(lecture.recoveryIndex.indice).toBeNull();
-    expect(lecture.recoveryIndex.appellation).toBe('Indice de fatigue déclarée');
-    expect(lecture.adaptiveTraining.code).toBe('aucune');
-    expect(lecture.adaptiveTraining.appliquee).toBe(false);
+    };
+    const avec = assemblerIntelligence({ ...entree, accordRecuperation: true });
+    expect(avec.recoveryIndex.indice).toBe(67);
+    expect(avec.adaptiveTraining.code).toBe('recuperer');
+    expect(avec.riskMonitor.signaux.map((signal) => signal.code)).toEqual(['historique-court', 'fatigue-declaree']);
+    expect(avec.intelligence.signaux).toBe(2);
+    const sansFatigue = assemblerIntelligence({ ...entree, accordRecuperation: true, fatigueDeclaree: null });
+    expect(sansFatigue.riskMonitor.signaux.map((signal) => signal.code)).toEqual(['historique-court']);
+    expect(sansFatigue.adaptiveTraining.code).toBe('aucune');
+    for (const lecture of [
+      assemblerIntelligence(entree),
+      assemblerIntelligence({ ...entree, accordRecuperation: false }),
+    ]) {
+      expect(lecture.recoveryIndex.indice).toBeNull();
+      expect(lecture.recoveryIndex.appellation).toBe('Indice de fatigue déclarée');
+      expect(lecture.recoveryIndex.bilansUtilises).toBe(0);
+      expect(lecture.adaptiveTraining.code).toBe('aucune');
+      expect(lecture.adaptiveTraining.appliquee).toBe(false);
+      expect(lecture.riskMonitor.signaux.map((signal) => signal.code)).toEqual(['historique-court']);
+      expect(lecture.intelligence.signaux).toBe(1);
+      expect(lecture.intelligence.recommandations).toEqual([]);
+    }
+    for (const fatigueDeclaree of [0, 6, 4.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const invalide = assemblerIntelligence({ ...entree, accordRecuperation: true, fatigueDeclaree });
+      expect(invalide.adaptiveTraining.code).toBe('aucune');
+      expect(invalide.riskMonitor.signaux.map((signal) => signal.code)).toEqual(['historique-court']);
+    }
   });
 
   it('propose de récupérer seulement si la fatigue déclarée atteint 4, indépendamment des deux indices', () => {
