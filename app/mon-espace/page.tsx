@@ -19,6 +19,7 @@ import { semainesDe } from '@/lib/domain/fenetres';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
 import { DISCIPLINES, NIVEAUX } from '@/lib/domain/onboarding';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
+import { etapePremierParcours } from '@/lib/domain/premier-parcours';
 import { formaterDureeSommeil, libelleSommeil } from '@/lib/domain/recuperation';
 import { tableauAthlete } from '@/lib/domain/tableau-athlete';
 import { formaterTemps } from '@/lib/domain/temps';
@@ -110,6 +111,10 @@ export default async function Page() {
     course: lab.course,
     aujourdhui,
   });
+  // Trois états dérivés des lectures déjà réalisées ; aucun nouvel accès, rien à écrire.
+  const enregistrements = { profil: tableau.profil !== null, sortie: sorties.length > 0, plan: plans.length > 0 };
+  const premierParcours = etapePremierParcours(enregistrements);
+  const profilPrioritaire = premierParcours === 'profil';
   const disciplineLibelle =
     DISCIPLINES.find((item) => item.id === tableau.profil?.discipline)?.[langue === 'en' ? 'libelleEn' : 'libelle'] ??
     tableau.profil?.discipline;
@@ -162,6 +167,20 @@ export default async function Page() {
 
           <article className="seance-jour pile">
             <h2>{t.seance.titre}</h2>
+            {premierParcours === 'profil' || premierParcours === 'sortie' ? (
+              <div className="pile" data-testid="premier-parcours" data-etape={premierParcours}>
+                <h3 className="carte-titre">{t.premierParcours.titre}</h3>
+                <p className="small">
+                  {enregistrements.profil ? t.premierParcours.profilEnregistre : t.premierParcours.profilAbsent}{' '}
+                  {enregistrements.sortie ? t.premierParcours.sortieEnregistree : t.premierParcours.sortieAbsente}{' '}
+                  {enregistrements.plan ? t.premierParcours.planEnregistre : t.premierParcours.planFacultatif}
+                </p>
+              </div>
+            ) : premierParcours === 'plan-facultatif' ? (
+              <p className="small" data-testid="premier-parcours" data-etape={premierParcours}>
+                {t.premierParcours.apresDeuxEtapes}
+              </p>
+            ) : null}
             {premiereDuJour ? (
               <p>
                 <Lien href={`/mon-espace/sorties/${premiereDuJour.id}`}>{premiereDuJour.titre}</Lien>
@@ -190,8 +209,16 @@ export default async function Page() {
                 <p>{actifs.length > 0 ? t.seance.suivi : t.seance.libre}</p>
               </>
             ) : null}
-            <div className="btn-row">
-              <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
+            <div className="btn-row" data-testid="actions-jour">
+              {profilPrioritaire ? (
+                <Lien className="btn btn--primary" href="/mon-espace/onboarding">
+                  {t.premierParcours.profilAction}
+                </Lien>
+              ) : null}
+              <Lien
+                className={profilPrioritaire ? 'btn btn--ghost' : 'btn btn--primary'}
+                href="/mon-espace/sorties/nouvelle"
+              >
                 {t.ajouter}
               </Lien>
               <Lien className="btn btn--ghost" href="/outils/import">
@@ -267,9 +294,11 @@ export default async function Page() {
             {tableau.profil?.historique ? (
               <p>{remplir(t.suivi.historique, { texte: tableau.profil.historique })}</p>
             ) : null}
-            <p className="small">
-              <Lien href="/mon-espace/onboarding">{t.suivi.lienProfil}</Lien>
-            </p>
+            {!profilPrioritaire ? (
+              <p className="small">
+                <Lien href="/mon-espace/onboarding">{t.suivi.lienProfil}</Lien>
+              </p>
+            ) : null}
             <p>
               {tableau.course
                 ? remplir(t.suivi.course, {
