@@ -99,6 +99,7 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     // sécurité du compte ; textes dans lib/i18n/textes/reglages.ts, messages des actions dans messages/*.json
     // (« account »).
     '/mon-espace/profil',
+    '/mon-espace/carriere',
     '/mon-espace/connexions',
     '/mon-espace/securite',
     // Mon espace, 3e partie (docs/decisions.md, « Mon espace en anglais, troisième partie ») : confidentialité et
