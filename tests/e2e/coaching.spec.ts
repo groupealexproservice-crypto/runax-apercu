@@ -298,7 +298,10 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await pageAthlete.getByRole('button', { name: 'Enregistrer la sortie' }).click();
     await expect(pageAthlete.getByRole('heading', { level: 1 })).toHaveText('Course fictive SEC-P0-A');
     await pageAthlete.goto('/mon-espace/pilotage');
-    await expect(pageAthlete.getByText(signal, { exact: true })).toBeVisible();
+    // Le poste athlète affiche le signal ET le statut dans le même élément de liste.
+    const alerteAthlete = pageAthlete.getByRole('listitem').filter({ hasText: signal });
+    await expect(alerteAthlete).toBeVisible();
+    await expect(alerteAthlete).toHaveText(`${signal} En attente de votre coach.`);
     await pageCoach.goto('/mon-espace/coach');
     await pageCoach.getByRole('link', { name: 'Ouvrir le suivi' }).click();
     const cheminSuivi = new URL(pageCoach.url()).pathname;
