@@ -31,7 +31,7 @@ import { ErreurConfigurationCourriel, lireConfigurationCourriel, lireEnvironneme
 import { ErreurCleSecondFacteur, lireCleSecondFacteur } from './chiffrement-secret';
 import { ErreurConfigurationStockage, lireConfigurationStockage } from './depots/configuration';
 import { VERSION_SCHEMA } from './depots/postgres';
-import { etatReprisePostgres, exigerBaseOuverte } from './sauvegarde/quarantaine-postgres';
+import { ErreurBaseEnQuarantaine, etatReprisePostgres, exigerBaseOuverte } from './sauvegarde/quarantaine-postgres';
 import { choixMigrationApercu } from '../../scripts/choix-base-apercu.mjs';
 import { appliquerMigrations } from '../../scripts/moteur-migrations.mjs';
 
@@ -176,22 +176,29 @@ export async function migrerBaseHebergee(
     arreter(1);
     return;
   }
-  const client = new pg.Client({
-    connectionString: choix.url,
-    application_name: 'runax-migrations',
-    connectionTimeoutMillis: 10_000,
-  });
+  let client: pg.Client | undefined;
+  let phase = 'connexion';
   try {
+    client = new pg.Client({
+      connectionString: choix.url,
+      application_name: 'runax-migrations',
+      connectionTimeoutMillis: 10_000,
+    });
     await client.connect();
+    phase = 'contrôle de quarantaine';
     await exigerBaseOuverte(client);
+    phase = 'migration';
     await appliquerMigrations(client, { dossier });
   } catch (erreur) {
-    journal.error(
-      `[démarrage] Migrations refusées sur l’aperçu hébergé : ${erreur instanceof Error ? erreur.message : String(erreur)}`,
-    );
+    // Aucun message, nom, code ou détail libre du pilote/moteur ne doit parvenir au journal.
+    const raison =
+      erreur instanceof ErreurBaseEnQuarantaine
+        ? 'base restaurée en quarantaine : réconciliation vérifiable requise.'
+        : `échec de la phase « ${phase} ». Vérifier la configuration et le schéma.`;
+    journal.error(`[démarrage] Migrations refusées sur l’aperçu hébergé : ${raison}`);
     arreter(1);
   } finally {
-    await client.end().catch(() => {});
+    await fermerClientDemarrage(client);
   }
 }
 
@@ -208,23 +215,35 @@ export async function verifierBaseAuDemarrage(
     return; // déjà signalé par verifierDemarrage
   }
   if (configuration.type !== 'postgres') return;
-  const client = new pg.Client({
-    connectionString: configuration.url,
-    application_name: 'runax-demarrage',
-    connectionTimeoutMillis: 5_000,
-  });
-  let raison: string | null;
+  let client: pg.Client | undefined;
+  let connexion = false;
+  let raison: string | null = null;
   try {
+    client = new pg.Client({
+      connectionString: configuration.url,
+      application_name: 'runax-demarrage',
+      connectionTimeoutMillis: 5_000,
+    });
     await client.connect();
+    connexion = true;
     raison = await etatBasePostgres(client);
-  } catch (erreur) {
-    // Les messages de pg ne contiennent pas la chaîne de connexion ; elle n'est jamais affichée.
-    raison = `connexion impossible : ${erreur instanceof Error ? erreur.message : String(erreur)}`;
+  } catch {
+    // Un parseur, le pilote ou un stockage peuvent inclure une adresse ou un secret dans l'erreur brute.
+    raison = connexion ? 'contrôle de la base impossible.' : 'connexion impossible.';
   } finally {
-    await client.end().catch(() => {});
+    await fermerClientDemarrage(client);
   }
   if (raison !== null) {
     journal.error(`[démarrage] Base PostgreSQL refusée : ${raison}`);
     arreter(1);
+  }
+}
+
+/** La fermeture secondaire ne masque pas le résultat principal et n'expose aucun message de pilote. */
+async function fermerClientDemarrage(client: pg.Client | undefined): Promise<void> {
+  try {
+    await client?.end();
+  } catch {
+    // Comme auparavant, l'échec de fin de connexion ne doit pas propager l'erreur du pilote.
   }
 }
