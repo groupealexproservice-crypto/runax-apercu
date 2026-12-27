@@ -5,6 +5,7 @@
  * Les charges comparables suivent le contrat BENEX SCIENTIFIC CORE.
  */
 
+import { rpeEleve } from '@/lib/domain/charge';
 import { usageIaAutorise, type OrigineSortie } from '@/lib/domain/sorties';
 import {
   adapterDepuisIntelligence,
@@ -172,7 +173,7 @@ export function assemblerIntelligence(entree: {
     signaux: signauxPrudents({
       chargeRecente: charge7Comparable,
       chargePrecedente,
-      seancesRpeEleve: recentes.filter((s) => s.rpe !== null && s.rpe >= 8).length,
+      seancesRpeEleve: recentes.filter((s) => rpeEleve(s.rpe)).length,
       fatigueDeclaree: fatigue,
       joursJournal,
       acwr,

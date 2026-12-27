@@ -27,16 +27,18 @@ export interface AlerteFatigue {
   valeurs: { seances?: number; rpe?: number; recente?: number; precedente?: number };
 }
 
+function rpeValide(rpe: number | null): rpe is number {
+  return rpe !== null && Number.isFinite(rpe) && rpe >= RPE_MIN && rpe <= RPE_MAX;
+}
+
+/** Le seuil peut varier selon le signal, les bornes du journal restent communes. */
+export function rpeEleve(rpe: number | null, seuil = RPE_ELEVE): boolean {
+  return rpeValide(rpe) && rpe >= seuil;
+}
+
 /** Charge de séance, en points. Null sans RPE ou durée valide. */
 export function chargeSeance(rpe: number | null, dureeS: number): number | null {
-  if (
-    rpe === null ||
-    !Number.isFinite(rpe) ||
-    rpe < RPE_MIN ||
-    rpe > RPE_MAX ||
-    !Number.isFinite(dureeS) ||
-    dureeS <= 0
-  ) {
+  if (!rpeValide(rpe) || !Number.isFinite(dureeS) || dureeS <= 0) {
     return null;
   }
   return Math.round((rpe * dureeS) / 60);
@@ -90,7 +92,7 @@ export function alertesFatigue(seances: readonly SeanceCharge[], aujourdhui: str
   const recentes = comptees.filter((s) => dansFenetre(s.date, veille, aujourdhui));
   const precedentes = comptees.filter((s) => dansFenetre(s.date, quinzaine, veille));
   const alertes: AlerteFatigue[] = [];
-  const elevees = recentes.filter((s) => s.rpe !== null && s.rpe >= RPE_ELEVE).length;
+  const elevees = recentes.filter((s) => rpeEleve(s.rpe)).length;
   if (elevees >= SEANCES_RPE_ELEVE) {
     alertes.push({
       code: 'rpe-eleve',
