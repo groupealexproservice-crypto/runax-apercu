@@ -51,6 +51,46 @@ EXIT_TROU:1
 | 1f  | Sauvegarde / restauration après `0028`                | test postgres `1f`                                                                                                        | `0`, `NULL`, `300` et `schema_migrations` identiques après restauration |
 | 1g  | API, moteurs et interfaces                            | `tests/unit/charge-nullable-compat.test.ts`, `compatibilite-pr36-charges.test.ts`, `convergence-intelligence-lab.test.ts` | `null` ≠ `0` ; score indisponible sans renormalisation                  |
 
+## Audit du périmètre — 81 fichiers contre `e2ec3f66`
+
+Comparaison : `git diff --name-only origin/feature/challenges-and-recap...HEAD` = 81 fichiers.
+
+Aucun fichier étranger à la Mission 2 n’a été trouvé. Les 81 fichiers se répartissent ainsi :
+
+- Scientific Core, contrat, Foster, score, 8 moteurs : `lib/science/*`, `lib/intelligence/*`, `lib/domain/{charge,fenetres,pilotage}.ts`, `lib/performance-lab/*`
+- Interfaces et textes des 4 états : `app/mon-espace/{coach,intelligence,performance,pilotage,page}.tsx`, `lib/i18n/textes/{intelligence,performance}.ts`
+- Migration `0028`, dépôts et schéma : `db/migrations/0028_synthese_charge_nullable.sql`, `lib/serveur/{modele,pilotage,depots/postgres,migration/schema,intelligence,performance-lab,science}.ts`
+- Contrôle `docker-preprod` : `.github/workflows/preproduction-compose.yml`, `scripts/verifier-schema-migrations.*`, `scripts/preproduction.mjs`
+- Documentation et tests associés, y compris `docs/science/*`, `docs/operations/*`, `tests/unit/*`, `tests/postgres/*`, `tests/partages/performance-lab-serveur.ts`
+- `lib/valorisation/registre.ts` : seule la preuve « Schéma 0028 attendu par le code »
+
+## Inventaire des écrivains de `syntheses_hebdo`
+
+Recherche : `rg "syntheses_hebdo|synthesesHebdo"`.
+
+| Écrivain                                                   | Rôle                         | Charge inconnue                                    |
+| ---------------------------------------------------------- | ---------------------------- | -------------------------------------------------- |
+| `lib/domain/pilotage.ts` `syntheseHebdo`                   | calcule la semaine           | `null` si non comparable                           |
+| `lib/serveur/pilotage.ts` `actualiserCompte`               | seul écrivain métier         | écrit `synthese.charge` tel quel, y compris `null` |
+| `lib/serveur/pilotage.ts` `actualiserPilotage` / `posteDe` | déclenche `actualiserCompte` | même chemin                                        |
+| `lib/serveur/taches.ts`                                    | job de pilotage              | appelle `actualiserPilotage`                       |
+| `lib/serveur/depots/postgres.ts` `enregistrer`             | INSERT/UPDATE SQL            | accepte `NULL`                                     |
+| `lib/serveur/depots/json.ts` `enregistrer`                 | stockage fichier             | conserve `null`                                    |
+| `lib/serveur/migration/transfert.ts`                       | import JSON → SQL            | copie la valeur lue, sans conversion               |
+| `scripts/donnees-fictives.ts`                              | graine de démonstration      | écrit une charge réelle `80`, `suffisant: true`    |
+| `db/migrations/0028_*.sql`                                 | DDL seulement                | aucun `UPDATE` de lignes                           |
+
+Lecteurs sans écriture de charge : export de compte (`suffisant ? charge : null`), purge, suppression de compte.
+
+Tests de non-régression : `tests/unit/pilotage.test.ts` (écriture `actualiserCompte`), `tests/partages/journal-serveur.ts` (poste JSON et PostgreSQL), `tests/postgres/migration-0028.test.ts`.
+
+## Ambiguïtés historiques restantes
+
+- Les lignes déjà stockées avec `charge = 0` et `suffisant = false` restent `0`. Aucun lot ne les convertit en `NULL`.
+- Un recalcul du jour courant peut remplacer la ligne du jour ; les semaines antérieures ne sont pas réécrites en masse.
+- Les fixtures de conservation (`tests/partages/protection-donnees.ts`, `contrat-depots.ts`) peuvent encore insérer un `0` historique avec `suffisant: false` pour prouver la compatibilité descendante.
+- Un zéro réel (`suffisant: true`) reste `0`.
+
 ## Coordination Codex
 
 Audit lecture seule de la PR nº 36. Les branches `codex/*` ne sont ni fusionnées ni poussées. Les charges partielles, les durées absentes et l’exclusion Strava restent alignées côté PR nº 39.
