@@ -53,7 +53,7 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
     nature: 'estimation',
     raison: comparable
       ? 'Indice de progression sur le journal. Les tests validés et la discipline ne sont pas encore dans la pondération.'
-      : lu.valeur === null
+      : lu.valeur === null && composantesCompletes(lu.composantes)
         ? 'Moins de trois courses dédoublonnées sur 28 jours. Aucun score n’est inventé.'
         : 'Une composante manque. Le score n’est pas renormalisé et reste indisponible.',
   };
