@@ -108,14 +108,18 @@ export function suiteRevocationLab(fabrique: FabriqueStockage): void {
       it(`${nom} : ni lecture, ni publication, ni validation, ni nouvel avis`, async () => {
         await fin();
         expect(await lu(C, 23)).toEqual(FERME);
+        // Un acte à la fois, chaque refus observé aussitôt : lancés ensemble, un refus arrivait avant d'être attendu.
         for (const acte of [
-          publierAvisLab(C, avis, le(23)),
-          validerTestLab(C, A, test, le(23)),
-          proposerAvisLab(C, A, 'Après.', '2026-12-23', le(23)),
+          () => publierAvisLab(C, avis, le(23)),
+          () => validerTestLab(C, A, test, le(23)),
+          () => proposerAvisLab(C, A, 'Après.', '2026-12-23', le(23)),
         ])
-          await expect(acte).rejects.toMatchObject({ name: 'ErreurMetier' });
+          await expect(acte()).rejects.toMatchObject({ name: 'ErreurMetier' });
         expect((await stockage.lire((d) => d.labAvis.liste({ athleteId: A }))).map((x) => x.statut)).toEqual([
           'brouillon',
+        ]);
+        expect((await stockage.lire((d) => d.labTests.liste({ usagerId: A }))).map((x) => x.valideHumain)).toEqual([
+          false,
         ]);
       });
     it('un autre coach suit ensuite : ni ancien partage, ni course ou test d’avant, ni avis du précédent ; un nouveau choix fonctionne', async () => {
