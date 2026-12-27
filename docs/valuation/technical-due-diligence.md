@@ -1,12 +1,12 @@
 # Diligence technique
 
-Date : 26 décembre 2026. Branche : `feature/grok-super-lab-a`.
+Date : 26 décembre 2026. Branche de ce relevé : `cursor/phase2-integration-lot3`.
 
 ## Architecture
 
-Next.js 16.5.1, React 19.3.1, TypeScript, Node >= 22.13. Un compte, huit espaces. Stockage JSON local ou PostgreSQL via `pg`. Migrations `0001` à `0026`. Le journal des sorties est la seule source des séances.
+Next.js 16.5.1, React 19.3.1, TypeScript, Node >= 22.13. Un compte, huit espaces. Stockage JSON local ou PostgreSQL via `pg`. Migrations `0001` à `0027`. Le journal des sorties est la seule source des séances.
 
-Volume relevé hors dépendances : `app` 13 307 lignes, `lib` 50 108, `components` 12 968, `db` 1 998, `tests` 50 528. Fichiers de test : 133 fichiers unitaires, 33 fichiers PostgreSQL, 27 fichiers de parcours. Ces comptes décrivent le dépôt ; ils ne sont pas une valeur.
+Les volumes de lignes d’un relevé antérieur ne sont pas repris ici comme s’ils avaient été recomptés. Fichiers de test lus dans ce lot : 158 fichiers unitaires et de sécurité, 32 fichiers PostgreSQL, 25 fichiers de parcours. Ces comptes décrivent le dépôt ; ils ne sont pas une valeur.
 
 ## Sécurité et confidentialité
 
@@ -16,21 +16,20 @@ Non fait : audit de sécurité externe, désignation du responsable de la protec
 
 ## Tests
 
-Exécutés le 26 décembre 2026 sur ce lot, après les modifications :
+Exécutés le 26 décembre 2026 sur `cursor/phase2-integration-lot3`, après intégration des PR nº 34, nº 37 et nº 31 :
 
-| Commande                | Résultat                                                                   |
-| ----------------------- | -------------------------------------------------------------------------- |
-| `npm run format:check`  | tous les fichiers conformes                                                |
-| `npm run lint`          | succès                                                                     |
-| `npm run typecheck`     | succès                                                                     |
-| `npm test`              | 134 fichiers, 1960 tests réussis                                           |
-| `npm run verif`         | marque, prix et fichiers publics conformes                                 |
-| `npm run build`         | succès, 99 pages générées                                                  |
-| `npm run test:postgres` | 32 fichiers, 546 tests réussis, base locale jetable `runax_valuation_test` |
+| Commande                | Résultat                                     |
+| ----------------------- | -------------------------------------------- |
+| `npm run format:check`  | `All matched files use Prettier code style!` |
+| `npm run lint`          | code 0                                       |
+| `npm run typecheck`     | code 0                                       |
+| `npm test`              | 158 fichiers, 2051 tests réussis             |
+| `npm run verif`         | marque, prix et fichiers publics conformes   |
+| `npm run build`         | succès, 103 pages générées                   |
+| `npm run test:postgres` | 32 fichiers, 551 tests réussis               |
+| `npm run e2e`           | 402 réussis, 18 ignorés                      |
 
-Après reconstruction, `/espaces` passe le contrôle d’accessibilité sur bureau et sur mobile (2 tests). `/en/espaces` répond 200, langue `en-CA`, écart de 48 px entre le paragraphe et la section sur mobile, et aucun défaut d’espacement sur bureau. La série anglaise complète n’a pas été relancée par Playwright : le port 3101 était déjà pris par un serveur d’aperçu local. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés.
-
-Sur `bfee2d2`, l’intégration continue a échoué : `/espaces` et `/en/espaces` avaient 0 px entre le paragraphe d’introduction et la section des parcours, sur bureau et sur mobile. La cause est l’absence de la classe `pile` sur le conteneur.
+Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés. 125 000 $ et 213 750 $ restent deux estimations distinctes. 500 000 $ reste une cible.
 
 ## Dépendances externes
 

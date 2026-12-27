@@ -1,6 +1,38 @@
 # Registre qualité
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 17 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 17 HNE. Lot 3 : 19 h 40 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
+
+## Intégration lot 3 — 26 décembre 2026 vers 19 h 40 HNE
+
+CI GitHub lue sur `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af` : `qualite`, `postgres`, `parcours` et `docker-preprod` en `success`.
+
+Contrôles locaux avant intégration, tête `e2ec3f66` :
+
+| Commande                | Résultat lu                                  |
+| ----------------------- | -------------------------------------------- |
+| `npm run lint`          | code 0                                       |
+| `npm run typecheck`     | code 0                                       |
+| `npm run format:check`  | `All matched files use Prettier code style!` |
+| `npm test`              | 156 fichiers, 2042 tests réussis             |
+| `npm run verif`         | `Vérifications de marque : OK.`              |
+| `npm run build`         | `Compiled successfully` ; 103 pages          |
+| `npm run test:postgres` | 32 fichiers, 549 tests réussis               |
+| `npm run e2e`           | 400 réussis, 18 ignorés                      |
+
+Contrôles locaux après intégration des PR nº 34, nº 37 et nº 31, tête `c58896224820cd1306cfddb928639bf95ad5ee52` plus `tests/unit/verrou-shopify.test.ts` :
+
+| Commande                | Résultat lu                                  |
+| ----------------------- | -------------------------------------------- |
+| `npm run lint`          | code 0                                       |
+| `npm run typecheck`     | code 0                                       |
+| `npm run format:check`  | `All matched files use Prettier code style!` |
+| `npm test`              | 158 fichiers, 2051 tests réussis             |
+| `npm run verif`         | `Vérifications de marque : OK.`              |
+| `npm run build`         | `Compiled successfully` ; 103 pages          |
+| `npm run test:postgres` | 32 fichiers, 551 tests réussis               |
+| `npm run e2e`           | 402 réussis, 18 ignorés                      |
+
+Verrou Shopify : `tests/unit/verrou-shopify.test.ts`, `tests/unit/checkout-shopify.test.ts` et `tests/e2e/coaching-commercial-ferme.spec.ts` (bureau et mobile) réussis. La CI GitHub de `cursor/phase2-integration-lot3` n’était pas encore lue à ce relevé.
 
 ## Réconciliation v2 — contrôles locaux du 26 décembre 2026 vers 18 h 15 HNE
 
@@ -207,18 +239,18 @@ Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm 
 
 ## Produit — anomalies bloquantes déjà connues
 
-| Id   | Anomalie                                                                                               | Bloque la production                                                           | Source                                                                        |
-| ---- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| Q-01 | `runax.ca` sert Shopify, pas l’application Next.js                                                     | oui                                                                            | `curl -sI https://runax.ca`, 200 et CDN Shopify, 26 décembre 2026 15 h 59 HNE |
-| Q-02 | Huit moteurs `termine: false`                                                                          | oui pour l’objectif « moteurs fonctionnels »                                   | `docs/intelligence-moteurs.md` sur `8dfd4228`                                 |
-| Q-03 | PR nº 22 tête `089605c0` au contrôle ; relecture `4b50826a` ; contrôles GitHub encore queued           | oui pour une intégration unique tant que la CI n’est pas réussie               | API GitHub, 17 h 17 HNE                                                       |
-| Q-04 | PR nº 23, trois contrôles en échec                                                                     | oui pour toute fusion vers `main`                                              | check-runs GitHub                                                             |
-| Q-05 | Paiement réel fermé ; checkout Shopify fermé                                                           | oui pour l’infrastructure commerciale exploitable                              | `docs/mise-en-ligne-runax-ca.md` sur `8dfd4228`                               |
-| Q-06 | Applications natives absentes                                                                          | oui pour « applications web et mobiles opérationnelles »                       | `docs/valuation/asset-register.md` BA-011                                     |
-| Q-07 | Titulaire juridique non établi sur `ded0c00`                                                           | oui pour une valorisation opposable                                            | `docs/valuation/intellectual-property.md`                                     |
-| Q-08 | Contrôle cinq minutes : passages lus jusqu’à 17 h 17 HNE ; surveillance non déclarée vérifiée au-delà  | oui pour « surveillance automatisée » déclarée active au-delà des passages lus | `incident-register.md`                                                        |
-| Q-09 | PR nº 29 tête `f32f00c8` `mergeable: true`, `unstable` ; CI GitHub encore queued                       | oui pour intégrer cette contribution tant que la CI n’est pas réussie          | API GitHub, 17 h 17 HNE                                                       |
-| Q-10 | 404 et page blanche signalés ; Playwright lu sur `3fe8e66` : 4 réussis ; CI de `089605c0` non terminée | oui tant que la CI de la tête actuelle n’est pas réussie                       | contrôle de 17 h 17 HNE ; pôle E n’a pas rejoué le parcours                   |
+| Id   | Anomalie                                                                                               | Bloque la production                                                               | Source                                                                        |
+| ---- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Q-01 | `runax.ca` sert Shopify, pas l’application Next.js                                                     | oui                                                                                | `curl -sI https://runax.ca`, 200 et CDN Shopify, 26 décembre 2026 15 h 59 HNE |
+| Q-02 | Huit moteurs `termine: false`                                                                          | oui pour l’objectif « moteurs fonctionnels »                                       | `docs/intelligence-moteurs.md` sur `8dfd4228`                                 |
+| Q-03 | PR nº 22 fusionnée ; CI de `e2ec3f66` lue au vert                                                      | non pour cette fusion ; d’autres PR restent hors de `feature/challenges-and-recap` | API GitHub, 26 décembre 2026 vers 19 h 11 HNE                                 |
+| Q-04 | PR nº 23, trois contrôles en échec                                                                     | oui pour toute fusion vers `main`                                                  | check-runs GitHub                                                             |
+| Q-05 | Paiement réel fermé ; checkout Shopify fermé                                                           | oui pour l’infrastructure commerciale exploitable                                  | `docs/mise-en-ligne-runax-ca.md` sur `8dfd4228`                               |
+| Q-06 | Applications natives absentes                                                                          | oui pour « applications web et mobiles opérationnelles »                           | `docs/valuation/asset-register.md` BA-011                                     |
+| Q-07 | Titulaire juridique non établi sur `ded0c00`                                                           | oui pour une valorisation opposable                                                | `docs/valuation/intellectual-property.md`                                     |
+| Q-08 | Contrôle cinq minutes : passages lus jusqu’à 17 h 17 HNE ; surveillance non déclarée vérifiée au-delà  | oui pour « surveillance automatisée » déclarée active au-delà des passages lus     | `incident-register.md`                                                        |
+| Q-09 | PR nº 29 tête `f32f00c8` `mergeable: true`, `unstable` ; CI GitHub encore queued                       | oui pour intégrer cette contribution tant que la CI n’est pas réussie              | API GitHub, 17 h 17 HNE                                                       |
+| Q-10 | 404 et page blanche signalés ; Playwright lu sur `3fe8e66` : 4 réussis ; CI de `089605c0` non terminée | oui tant que la CI de la tête actuelle n’est pas réussie                           | contrôle de 17 h 17 HNE ; pôle E n’a pas rejoué le parcours                   |
 
 ## Règle
 
