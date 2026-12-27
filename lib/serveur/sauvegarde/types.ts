@@ -73,6 +73,8 @@ export interface RapportRestauration {
   manifeste: Manifeste;
   tables: number;
   lignes: number;
+  /** Partages choisis par des athlètes et encore ouverts dans la sauvegarde : fermés, car peut-être retirés depuis. */
+  partagesFermes: number;
 }
 
 /** Durée de chaque étape d'une opération, pour les rapports et l'exercice chronométré. */

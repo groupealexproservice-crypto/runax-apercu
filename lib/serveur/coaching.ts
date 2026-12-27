@@ -149,6 +149,18 @@ async function terminerAffectation(d: Depots, affectation: AffectationStockee, m
   await d.partagesSuivi.modifier({ affectationId: affectation.id, retireLe: null }, { retireLe: instant });
 }
 
+/**
+ * Réapplique la fin d'un suivi après une restauration. Un suivi absent (accepté après la sauvegarde) ou déjà terminé ne
+ * change pas. Faux si le suivi est celui d'une autre personne : la demande est incohérente.
+ */
+export async function terminerSuiviDans(d: Depots, athleteId: string, affectationId: string, maintenant: Date) {
+  const affectation = await d.affectations.parId(affectationId, { verrouiller: true });
+  if (affectation === null) return true;
+  if (affectation.athleteId !== athleteId) return false;
+  if (affectationOuverte(affectation.statut)) await terminerAffectation(d, affectation, maintenant);
+  return true;
+}
+
 /** Retrouve un programme du coach et verrouille son lien actif AVANT le programme (même ordre que la fin de suivi). */
 async function programmeDuCoachActif(d: Depots, coachId: string, programmeId: string): Promise<ProgrammeStocke> {
   await exigerCoach(d, coachId);

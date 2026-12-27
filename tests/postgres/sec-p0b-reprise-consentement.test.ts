@@ -19,6 +19,7 @@ import {
   creerStockagePostgres,
   creerStockagePostgresPourReprise,
 } from '@/lib/serveur/depots/postgres';
+import { definirPartagesSuivi, espaceCoachPour, terminerMonCoaching } from '@/lib/serveur/coaching';
 import { etatBasePostgres } from '@/lib/serveur/demarrage';
 import { etatDuStockage } from '@/lib/serveur/sante';
 import { creerSortie, journalDe } from '@/lib/serveur/journal';
@@ -179,6 +180,16 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
         expect(await etat(enService, compte)).toEqual(CONSENTI);
       }
 
+      // Avant S, chacune partage son journal d'avant le suivi ; B ne changera pas d'avis.
+      for (const compte of [A, B]) {
+        await definirPartagesSuivi(compte, `suivi-${compte}`, ['journal'], { stockage: enService, maintenant: ACCORD });
+      }
+      const acces = async (stockage: Stockage, compte: string) => {
+        const espace = await espaceCoachPour(COACH, `suivi-${compte}`, { stockage });
+        return espace && espace.partages;
+      };
+      expect([await acces(enService, A), await acces(enService, B)]).toEqual([['journal'], ['journal']]);
+
       // S représente les deux accords avant retrait. Clé de fixture éphémère, non publiée.
       const brute = randomBytes(32);
       const cle = { id: identifiantCle(brute), cle: brute };
@@ -194,6 +205,8 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       const optionsRetrait = { stockage: enService, maintenant: retrait };
       expect(await retirerConsentement(A, 'sante', optionsRetrait)).toBe(true);
       expect(await retirerConsentement(A, 'recuperation', optionsRetrait)).toBe(true);
+      await terminerMonCoaching(A, `suivi-${A}`, optionsRetrait);
+      expect(await acces(enService, A)).toBeNull();
       expect(await etat(enService, A)).toEqual(RETIRE);
       expect(await etat(enService, B)).toEqual(CONSENTI);
       expect(await enService.lire((d) => d.audit.suppressionsDeComptes())).toHaveLength(0);
@@ -311,6 +324,9 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       // Le contenu de S est bien restauré mais n'est accessible qu'en maintenance isolée.
       expect(await etat(maintenance, A)).toEqual(CONSENTI);
       expect(await etat(maintenance, B)).toEqual(CONSENTI);
+      // Un partage peut avoir été retiré après S : la restauration n'en rouvre aucun, même sans preuve.
+      expect(rapport.partagesFermes).toBe(2);
+      expect([await acces(maintenance, A), await acces(maintenance, B)]).toEqual([[], []]);
 
       // HARNAIS SYNTHÉTIQUE : un émetteur de preuve indépendant fictif atteste une fenêtre exacte.
       // Il ne s'agit ni de l'ancienne base seule, ni d'une infrastructure de journal réelle.
@@ -322,13 +338,21 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       };
       const preuve: PreuveFixtureReprise = {
         ...attendue,
-        version: 1,
+        version: 2,
         origine: 'fixture-independante',
         complet: true,
-        total: 2,
+        total: 3,
         retraits: [
           { sequence: 1, evenement: 'p0b-retrait-1', compte: A, type: 'sante', retireLe: retrait.toISOString() },
           { sequence: 2, evenement: 'p0b-retrait-2', compte: A, type: 'recuperation', retireLe: retrait.toISOString() },
+          {
+            sequence: 3,
+            evenement: 'p0b-fin-de-suivi',
+            compte: A,
+            type: 'suivi',
+            affectation: `suivi-${A}`,
+            retireLe: retrait.toISOString(),
+          },
         ],
       };
       const signer = (p: PreuveFixtureReprise) => ({
@@ -338,9 +362,17 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       for (const invalide of [
         undefined,
         { ...signer(preuve), signature: '0'.repeat(64) },
-        signer({ ...preuve, total: 3 }),
+        signer({ ...preuve, total: 4 }),
         signer({ ...preuve, retraits: [...preuve.retraits].reverse() }),
-        signer({ ...preuve, retraits: [preuve.retraits[0]!, { ...preuve.retraits[1]!, compte: 'inconnu' }] }),
+        signer({
+          ...preuve,
+          retraits: [preuve.retraits[0]!, { ...preuve.retraits[1]!, compte: 'inconnu' }, preuve.retraits[2]!],
+        }),
+        // Le suivi d'une autre personne : rien n'est appliqué, pas même les retraits valides qui précèdent.
+        signer({
+          ...preuve,
+          retraits: [...preuve.retraits.slice(0, 2), { ...preuve.retraits[2]!, affectation: `suivi-${B}` } as never],
+        }),
       ]) {
         await expect(reconcilierPreuveFixture(poolCible, invalide, attendue, cleFixture)).rejects.toThrow(
           /Preuve de retraits/,
@@ -357,8 +389,9 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       expect(await etat(enService, B)).toEqual(CONSENTI);
       // Réapplication complète puis rejeu : aucune réanimation, aucune altération de B.
       for (let i = 0; i < 2; i++) {
-        expect(await reconcilierPreuveFixture(poolCible, signer(preuve), attendue, cleFixture)).toBe(2);
+        expect(await reconcilierPreuveFixture(poolCible, signer(preuve), attendue, cleFixture)).toBe(3);
         expect(await etat(maintenance, A)).toEqual(RETIRE);
+        expect([await acces(maintenance, A), await acces(maintenance, B)]).toEqual([null, []]);
         expect(await etat(maintenance, B)).toEqual(CONSENTI);
         expect(await consentementsDe(A, { stockage: maintenance })).toEqual(
           await consentementsDe(A, { stockage: enService }),
@@ -372,7 +405,7 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       expect(await etat(enService, A)).toEqual({ ...RETIRE, santeActif: true, recuperationActive: true });
       const autreFenetre = { ...attendue, coupureLe: new Date(apresReaccord.getTime() + 1).toISOString() };
       const preuveApresReaccord = { ...preuve, ...autreFenetre };
-      expect(await reconcilierPreuveFixture(poolCible, signer(preuveApresReaccord), autreFenetre, cleFixture)).toBe(2);
+      expect(await reconcilierPreuveFixture(poolCible, signer(preuveApresReaccord), autreFenetre, cleFixture)).toBe(3);
       expect(await etat(maintenance, A)).toEqual(RETIRE);
       expect(await etat(maintenance, B)).toEqual(CONSENTI);
       await expect(etat(restauree, A)).rejects.toThrow(/quarantaine/);
@@ -393,6 +426,7 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       expect(await etat(restauree, B)).toEqual(CONSENTI);
       // Garde-fou exact de PR50 : le compte et la sortie restent, accord/FC/bilan retirés.
       expect(await etat(restauree, A)).toEqual(RETIRE);
+      expect([await acces(restauree, A), await acces(restauree, B)]).toEqual([null, []]);
     } finally {
       try {
         for (const pool of pools) await pool.end();

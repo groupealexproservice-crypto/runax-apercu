@@ -235,7 +235,7 @@ export function reconcilierFixture(
   // réconciliée est testé séparément au niveau de la projection.
   exige(digest(JSON.stringify(etat)) === flux.sauvegarde.shaS);
   const p: EnveloppeFixtureReprise['preuve'] = {
-    version: 1,
+    version: 2,
     origine: 'fixture-independante',
     sha256Sauvegarde: flux.sauvegarde.shaS,
     sauvegardeLe: flux.sauvegarde.instant,

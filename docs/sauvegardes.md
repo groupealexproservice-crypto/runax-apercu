@@ -164,6 +164,8 @@ retaper le nom (`--base`), désignée par `RUNAX_RESTAURATION_DATABASE_URL`. Dan
    seule transaction. Il recalcule enfin les empreintes de chaque table et les compare au manifeste. Au moindre écart,
    il s'arrête et laisse la base pour examen.
 5. Si le code déployé est plus récent que la sauvegarde : `npm run db:migrer`, puis `npm run db:migrer -- --verifier`.
+   La restauration ferme aussi tous les partages choisis par des athlètes (table `partages_suivi`) et en donne le nombre :
+   ils ont pu être retirés depuis la sauvegarde. Prévenir les personnes suivies qu'elles doivent choisir de nouveau.
 6. Réappliquer les suppressions de comptes faites depuis la date de la sauvegarde : une restauration ne doit pas faire
    revenir un compte supprimé. Deux sources, à combiner quand elles existent :
    - les **journaux du serveur** gardés par l'hébergeur. À chaque suppression, le serveur écrit une ligne

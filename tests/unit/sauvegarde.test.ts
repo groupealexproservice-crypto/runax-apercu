@@ -333,7 +333,14 @@ describe('sauvegarde du stockage fichier', () => {
       cles: [cle],
     });
     expect(rapport.tables).toBe(Object.keys(manifeste.tables).length);
-    expect(await readFile(path.join(cible, NOM_FICHIER), 'utf8')).toBe(texte);
+    // Tout revient à l'identique, sauf les partages choisis par les athlètes : fermés, ils sont à choisir de nouveau.
+    const lire = (t: string) => JSON.parse(t) as { partagesSuivi: { retireLe: string | null }[] };
+    const { partagesSuivi: partages, ...reste } = lire(await readFile(path.join(cible, NOM_FICHIER), 'utf8'));
+    const { partagesSuivi: avant, ...attendu } = lire(texte);
+    expect(reste).toEqual(attendu);
+    expect(avant.filter((p) => p.retireLe === null).length).toBeGreaterThan(0);
+    expect(partages).toEqual(avant.map((p) => ({ ...p, retireLe: p.retireLe ?? expect.any(String) })));
+    expect(rapport.partagesFermes).toBe(avant.filter((p) => p.retireLe === null).length);
     expect((await stat(path.join(cible, NOM_FICHIER))).mode & 0o777).toBe(0o600);
     expect((await readdir(cible)).filter((f) => f.endsWith('.partiel'))).toEqual([]);
   });
@@ -572,7 +579,9 @@ describe('commande npm run sauvegarde:* (stockage fichier)', () => {
       env,
     );
     expect(restauration.code).toBe(0);
-    expect(await readFile(path.join(cible, NOM_FICHIER), 'utf8')).toBe(texte);
+    expect(restauration.sortie).toContain("1 partage(s) d'athlètes fermé(s)");
+    const sansPartages = (t: string) => ({ ...(JSON.parse(t) as object), partagesSuivi: null });
+    expect(sansPartages(await readFile(path.join(cible, NOM_FICHIER), 'utf8'))).toEqual(sansPartages(texte));
     for (const sortie of [creation.sortie, controle.sortie, restauration.sortie]) {
       expect(sortie).not.toContain(cle);
       expect(sortie).not.toContain('example.test');

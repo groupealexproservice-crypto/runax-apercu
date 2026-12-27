@@ -8,15 +8,19 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import type pg from 'pg';
 import { creerStockagePostgresPourReprise } from '../depots/postgres';
 import { retirerConsentementDans } from '../consentements';
+import { terminerSuiviDans } from '../coaching';
 import { ErreurSauvegarde } from './types';
 
 export type RetraitReprise = {
   sequence: number;
   evenement: string;
   compte: string;
-  type: 'sante' | 'recuperation';
   retireLe: string;
-};
+} & (
+  | { type: 'sante' | 'recuperation'; affectation?: never }
+  /** Fin d'un suivi : `compte` est l'athlète, `affectation` le suivi qui ne doit pas revenir actif. */
+  | { type: 'suivi'; affectation: string }
+);
 
 export interface FenetrePreuveReprise {
   sha256Sauvegarde: string;
@@ -25,7 +29,7 @@ export interface FenetrePreuveReprise {
 }
 
 export interface PreuveFixtureReprise extends FenetrePreuveReprise {
-  version: 1;
+  version: 2;
   origine: 'fixture-independante';
   complet: true;
   total: number;
@@ -73,7 +77,7 @@ function invalide(): never {
 /** Encodage canonique versionné, non dépendant de l'ordre des clés JSON de l'émetteur. */
 export function octetsPreuveFixture(preuve: PreuveFixtureReprise): string {
   return JSON.stringify([
-    'runax:preuve-reprise-fixture:v1',
+    'runax:preuve-reprise-fixture:v2',
     preuve.version,
     preuve.origine,
     preuve.sha256Sauvegarde,
@@ -81,7 +85,7 @@ export function octetsPreuveFixture(preuve: PreuveFixtureReprise): string {
     preuve.coupureLe,
     preuve.complet,
     preuve.total,
-    preuve.retraits.map((r) => [r.sequence, r.evenement, r.compte, r.type, r.retireLe]),
+    preuve.retraits.map((r) => [r.sequence, r.evenement, r.compte, r.type, r.affectation ?? null, r.retireLe]),
   ]);
 }
 
@@ -117,7 +121,7 @@ export function verifierPreuveFixture(
       'total',
       'retraits',
     ]) ||
-    brut.version !== 1 ||
+    brut.version !== 2 ||
     brut.origine !== 'fixture-independante' ||
     brut.complet !== true ||
     brut.sha256Sauvegarde !== attendue.sha256Sauvegarde ||
@@ -135,11 +139,19 @@ export function verifierPreuveFixture(
   for (const r of brut.retraits) {
     if (
       !objet(r) ||
-      !exact(r, ['sequence', 'evenement', 'compte', 'type', 'retireLe']) ||
+      !exact(r, [
+        'sequence',
+        'evenement',
+        'compte',
+        'type',
+        'retireLe',
+        ...(r.type === 'suivi' ? ['affectation'] : []),
+      ]) ||
       r.sequence !== retraits.length + 1 ||
       !identifiant(r.evenement) ||
       !identifiant(r.compte) ||
-      (r.type !== 'sante' && r.type !== 'recuperation') ||
+      (r.type !== 'sante' && r.type !== 'recuperation' && r.type !== 'suivi') ||
+      (r.type === 'suivi' && !identifiant(r.affectation)) ||
       !dateValide(r.retireLe) ||
       r.retireLe <= attendue.sauvegardeLe ||
       r.retireLe > attendue.coupureLe ||
@@ -150,16 +162,15 @@ export function verifierPreuveFixture(
     }
     evenements.add(r.evenement);
     precedent = r.retireLe;
-    retraits.push({
-      sequence: r.sequence,
-      evenement: r.evenement,
-      compte: r.compte,
-      type: r.type,
-      retireLe: r.retireLe,
-    });
+    const commun = { sequence: r.sequence, evenement: r.evenement, compte: r.compte, retireLe: r.retireLe };
+    retraits.push(
+      r.type === 'suivi'
+        ? { ...commun, type: r.type, affectation: String(r.affectation) }
+        : { ...commun, type: r.type },
+    );
   }
   const preuve: PreuveFixtureReprise = {
-    version: 1,
+    version: 2,
     origine: 'fixture-independante',
     ...attendue,
     complet: true,
@@ -209,7 +220,9 @@ export async function reconcilierPreuveFixture(
       if (!(await d.usagers.verrouiller(compte))) return invalide();
     }
     for (const retrait of preuve.retraits) {
-      await retirerConsentementDans(d, retrait.compte, retrait.type, new Date(retrait.retireLe));
+      const quand = new Date(retrait.retireLe);
+      if (retrait.type !== 'suivi') await retirerConsentementDans(d, retrait.compte, retrait.type, quand);
+      else if (!(await terminerSuiviDans(d, retrait.compte, retrait.affectation, quand))) return invalide();
     }
     return preuve.retraits.length;
   });

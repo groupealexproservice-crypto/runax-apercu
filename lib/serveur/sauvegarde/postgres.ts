@@ -320,6 +320,21 @@ export interface OptionsRestaurationPostgres {
 }
 
 /** Restaure une sauvegarde PostgreSQL dans une base vierge, puis la vérifie table par table. */
+/**
+ * Rien dans une sauvegarde ne dit si un partage a été retiré depuis : aucun ne revient ouvert, l'athlète le choisira de
+ * nouveau. Fait après la vérification et avant la marque « integrite » ; une sauvegarde d'avant 0029 n'a pas la table.
+ */
+async function fermerPartages(client: pg.Client): Promise<number> {
+  const { rows } = await client.query<{ present: boolean }>(
+    "SELECT to_regclass('partages_suivi') IS NOT NULL AS present",
+  );
+  if (!rows[0]?.present) return 0;
+  return (
+    (await client.query('UPDATE partages_suivi SET retire_le = greatest(now(), accorde_le) WHERE retire_le IS NULL'))
+      .rowCount ?? 0
+  );
+}
+
 export async function restaurerPostgres(options: OptionsRestaurationPostgres): Promise<RapportRestauration> {
   const manifeste = await manifesteDe(options.fichier);
   if (manifeste.source !== 'postgres' || manifeste.versions === null) {
@@ -420,10 +435,16 @@ export async function restaurerPostgres(options: OptionsRestaurationPostgres): P
         'verification',
       );
     }
+    const partagesFermes = await fermerPartages(client);
     // L'intégrité de l'instantané S ne prouve pas la réconciliation des retraits postérieurs. On reste fermé.
     await marquerReprisePostgres(client, base, 'integrite', manifeste.fichier.sha256);
     const tables = Object.values(lues.tables);
-    return { manifeste, tables: tables.length, lignes: tables.reduce((somme, t) => somme + t.lignes, 0) };
+    return {
+      manifeste,
+      tables: tables.length,
+      lignes: tables.reduce((somme, t) => somme + t.lignes, 0),
+      partagesFermes,
+    };
   } finally {
     if (temporaire !== null) await rm(temporaire, { recursive: true, force: true });
     await connexion?.nettoyer();

@@ -239,6 +239,11 @@ async function restaurer(env: Env, lues: Map<string, string>): Promise<void> {
   console.log(
     `Restauration vérifiée : ${rapport.tables} table(s), ${rapport.lignes} ligne(s), identiques au manifeste (sauvegarde du ${rapport.manifeste.creeLe}).`,
   );
+  if (rapport.partagesFermes > 0) {
+    console.log(
+      `${rapport.partagesFermes} partage(s) d'athlètes fermé(s) : ils ont pu être retirés depuis la sauvegarde. Chaque athlète choisira de nouveau.`,
+    );
+  }
   console.log(`Durée totale : ${secondes(performance.now() - debut)}.`);
   if (rapport.manifeste.source === 'postgres') {
     console.log(

@@ -3466,11 +3466,18 @@ Ce qui en découle :
   lecture ; il n'envoie jamais d'alerte au coach.
 - **Alertes** : le coach reçoit un signal seulement si les données de son suivi suffisent à le former. Sinon, il va à
   l'athlète seule. Deux suivis ou deux accords peuvent avoir une alerte de même nature le même jour.
-- **Données déjà en base** : rattachées seulement si leur date tombe sans doute possible dans une période. Sinon, elles
-  restent chez l'athlète et le coach ne les voit pas. Une note d'avant la migration, sans accord connu, ne sert plus aux
+- **Données déjà en base** : rattachées seulement si leur date tombe dans une seule période. Aucune, ou plusieurs qui se
+  chevauchent : elles restent chez l'athlète et le coach ne les voit pas. Une note d'avant la migration, sans accord connu, ne sert plus aux
   alertes après un renouvellement.
 - **Contrôle** : `tests/partages/identites-suivi.ts` (13 cas, 10 en échec avant, sur chaque stockage),
   `tests/partages/rattachement.ts`, `tests/postgres/migration-0029.test.ts`, `tests/e2e/coaching.spec.ts`.
+- **Retrait pendant une consultation** : la page du coach fait plusieurs lectures. Elle relève les autorisations (rôle,
+  suivi, partages, accord, séances du laboratoire) avant la première et les compare après la dernière. Si l'une a changé,
+  rien n'est rendu et la page se recharge. Ce que le coach avait déjà à l'écran avant le retrait ne peut pas être repris.
+- **Après une restauration** : tous les partages reviennent fermés, sur les deux stockages. La sauvegarde ne dit pas s'ils
+  ont été retirés depuis ; chaque athlète choisit de nouveau. Un suivi terminé après la sauvegarde revient, lui, actif :
+  seule une preuve durable des fins de suivi le corrige. Le format d'essai de cette preuve les couvre maintenant
+  (version 2), mais aucune source durable réelle n'existe : SEC-P0-B reste ouvert.
 
 ## Coach déterministe : se taire devant un mot inconnu (27 décembre 2026)
 

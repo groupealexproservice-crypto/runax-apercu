@@ -5,11 +5,13 @@
  * Sauvegarde : les octets du fichier sont chiffrés tels quels ; le manifeste donne, pour chaque collection, le nombre
  * d'éléments et le SHA-256 de sa forme JSON.
  * Restauration : vers un dossier sans fichier de données (aucun écrasement). Le clair est écrit dans un fichier
- * partiel du dossier cible, vérifié (étiquette GCM, JSON lisible, collections identiques au manifeste), puis renommé.
+ * partiel du dossier cible, vérifié (étiquette GCM, JSON lisible, collections identiques au manifeste), ses partages
+ * encore ouverts sont fermés, puis il est renommé.
  */
 import { createHash } from 'node:crypto';
 import { open, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
+import type { PartageSuiviStocke } from '../modele-decrit';
 import { NOM_FICHIER } from '../stockage';
 import { chiffrerVersFichier, dechiffrerVersFichier, type CleSauvegarde } from './chiffrement';
 import {
@@ -114,6 +116,23 @@ export interface OptionsRestaurationFichier {
   suivi?: SuiviEtapes;
 }
 
+/** Même règle que pour PostgreSQL : aucun partage ne revient ouvert, il a pu être retiré depuis la sauvegarde. */
+async function fermerPartages(chemin: string): Promise<number> {
+  const donnees = JSON.parse(await readFile(chemin, 'utf8')) as { partagesSuivi?: Partial<PartageSuiviStocke>[] };
+  const ouverts = (donnees.partagesSuivi ?? []).filter((partage) => !partage.retireLe);
+  if (ouverts.length === 0) return 0;
+  const instant = new Date().toISOString();
+  for (const partage of ouverts) partage.retireLe = instant;
+  const fichier = await open(chemin, 'w', 0o600);
+  try {
+    await fichier.writeFile(JSON.stringify(donnees, null, 2));
+    await fichier.sync();
+  } finally {
+    await fichier.close();
+  }
+  return ouverts.length;
+}
+
 export async function restaurerFichier(options: OptionsRestaurationFichier): Promise<RapportRestauration> {
   const manifeste = await manifesteDe(options.fichier);
   if (manifeste.source !== 'fichier') {
@@ -152,6 +171,7 @@ export async function restaurerFichier(options: OptionsRestaurationFichier): Pro
         'verification',
       );
     }
+    const partagesFermes = await fermerPartages(partiel);
     await rename(partiel, cible);
     const dossier = await open(options.versDossier, 'r');
     try {
@@ -160,7 +180,12 @@ export async function restaurerFichier(options: OptionsRestaurationFichier): Pro
       await dossier.close();
     }
     const tables = Object.values(lues);
-    return { manifeste, tables: tables.length, lignes: tables.reduce((somme, t) => somme + t.lignes, 0) };
+    return {
+      manifeste,
+      tables: tables.length,
+      lignes: tables.reduce((somme, t) => somme + t.lignes, 0),
+      partagesFermes,
+    };
   } finally {
     await rm(partiel, { force: true });
   }

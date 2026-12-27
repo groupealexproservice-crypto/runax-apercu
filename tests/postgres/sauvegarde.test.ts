@@ -133,7 +133,21 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
           await client.query('ROLLBACK');
         }
       });
-    expect(await lire(cible.url)).toEqual(await lire(source.url));
+    const [apres, avant] = [await lire(cible.url), await lire(source.url)];
+    // Tout revient à l'identique, sauf les partages choisis par les athlètes : fermés, ils sont à choisir de nouveau.
+    const partages = 'public.partages_suivi';
+    expect({ ...apres, tables: { ...apres.tables, [partages]: null } }).toEqual({
+      ...avant,
+      tables: { ...avant.tables, [partages]: null },
+    });
+    expect(apres.tables[partages]?.lignes).toBe(avant.tables[partages]?.lignes);
+    const ouverts = (url: string) =>
+      avecClient(url, async (client) =>
+        Number((await client.query('SELECT count(*) AS n FROM partages_suivi WHERE retire_le IS NULL')).rows[0].n),
+      );
+    expect(await ouverts(source.url)).toBeGreaterThan(0);
+    expect(await ouverts(cible.url)).toBe(0);
+    expect(rapport.partagesFermes).toBe(await ouverts(source.url));
     // La base restaurée accepte de nouvelles écritures : les compteurs d'identité ont repris leur valeur.
     await avecClient(cible.url, (client) =>
       client.query(

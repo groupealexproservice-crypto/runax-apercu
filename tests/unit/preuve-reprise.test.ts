@@ -32,7 +32,7 @@ const B: RetraitReprise = {
   retireLe: '2026-12-25T16:01:00.000Z',
 };
 const PREUVE: PreuveFixtureReprise = {
-  version: 1,
+  version: 2,
   origine: 'fixture-independante',
   ...FENETRE,
   complet: true,
