@@ -160,7 +160,8 @@ describe('intelligence côté serveur', () => {
       await d.bilansRecuperation.enregistrer({
         athleteId: id,
         dateBilan: '2026-12-26',
-        saisiLe: maintenant.toISOString(),
+        // Saisi une heure plus tôt : l’accord ne se renouvelle qu’après l’heure des anciennes données.
+        saisiLe: new Date(maintenant.getTime() - 3_600_000).toISOString(),
         ...bilan,
       });
     });
@@ -178,7 +179,7 @@ describe('intelligence côté serveur', () => {
       await d.bilansRecuperation.enregistrer({
         athleteId: id,
         dateBilan: '2026-12-26',
-        saisiLe: maintenant.toISOString(),
+        saisiLe: new Date(maintenant.getTime() - 3_600_000).toISOString(),
         ...bilan,
       });
     });

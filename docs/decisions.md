@@ -3417,6 +3417,11 @@ avant lui. Le défaut a été relevé par la revue de ChatGPT (registre n° 46).
   Un accord renouvelé avant cette date aurait rendu visibles d'anciennes alertes de santé. Il est refusé jusqu'à ce que
   l'heure les dépasse, et sa date reste la vraie (registre n° 46, AUDIT-CLAUDE-P0-03B). Si l'horloge du serveur recule
   d'une heure, le refus peut durer une heure : la protection passe avant.
+- **Données saisies avant l'accord en cours** (CLAUDE-P0-04) : renouveler rendait au coach le sommeil des anciens bilans,
+  et rouvrait une alerte, nouvelle par son identifiant, tirée des anciens bilans et des anciennes notes. Le coach et le
+  calcul des alertes ne lisent plus que ce qui a été saisi depuis l'accord en cours, après un renouvellement comme après
+  un retrait. Au premier accord, les notes récentes servent encore, comme son texte le dit. Une sortie corrigée après
+  l'accord compte comme saisie à ce moment. L'athlète garde ses bilans, ses alertes et ses messages dans son export.
 - **Limite connue** : l'index `alertes_suivi_ouverte_key` interdit deux alertes ouvertes de même code le même jour. Si
   l'ancienne est encore ouverte le jour où le nouveau suivi commence, le signal de même code attend le lendemain. Le
   lever demanderait une colonne de suivi sur les alertes et un nouvel index, donc une migration, à prévoir après 0028.

@@ -81,6 +81,18 @@ describe('coach : une question de santé ne reçoit jamais de conseil d’entra�
     'I have pains before my marathon',
     'Chest hurts on my last run',
     'My knee aches, which workout?',
+    'J’ai une crampe au mollet, quel plan ?',
+    'J’ai le genou enflé, quelle séance ?',
+    'J’ai une gêne au tibia cette semaine',
+    'Ma cheville est gonflée, quel volume ?',
+    'J’ai une périostite, quel plan ?',
+    'J’ai craché du sang à ma dernière sortie',
+    'J’ai de l’asthme, quel volume ?',
+    'J’ai du mal à respirer pendant ma séance',
+    'J’ai une foulure, quelle séance ?',
+    'My ankle is swollen, what plan?',
+    'My foot is numb this week',
+    'I can’t breathe on my last run',
   ])('%s', (question) => {
     expect(intentionDe(question)).toBe('sante');
     const reponse = repondreCoach(question, instantane(), 'fr');
@@ -93,6 +105,9 @@ describe('coach : une question de santé ne reçoit jamais de conseil d’entra�
     ['Mon semi-marathon en combien ?', 'prediction'],
     ['J’ai mal dormi, quel est mon indice de récupération ?', 'recuperation'],
     ['Je veux acheter des souliers : quel plan ?', 'plan'],
+    ['Quelle allure générale cette semaine ?', 'volume'],
+    ['Quel plan pour ma fréquence cardiaque ?', 'plan'],
+    ['What number of km this week?', 'volume'],
     ['What is my last run?', 'derniere'],
     ['What pace for my race?', 'prediction'],
   ])('question ordinaire inchangée : %s', (question, intention) => {

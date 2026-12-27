@@ -170,9 +170,12 @@ export function suiteSecP0aConsentementAlertes(fabrique: FabriqueStockage): void
       await expect(deciderAlerte(C, ouverte, 'validee', '', le(26, 18))).rejects.toMatchObject({
         cle: 'coaching.alert.notFound',
       });
-      // Une nouvelle lecture après un bilan de la nouvelle période ne réutilise pas les anciens identifiants.
+      // Un seul bilan de la nouvelle période ne suffit pas : ceux d'avant ne le complètent plus (CLAUDE-P0-04).
       await enregistrerBilanDuJour(A, BILAN, le(27));
-      const nouveau = await posteDe(A, le(27, 16));
+      expect(codesSante((await posteDe(A, le(27, 16))).alertes)).toEqual([]);
+      // Avec un second, la nouvelle alerte ne réutilise pas les anciens identifiants.
+      await enregistrerBilanDuJour(A, BILAN, le(28));
+      const nouveau = await posteDe(A, le(28, 16));
       const nouvelles = codesSante(nouveau.alertes);
       expect(nouvelles.length).toBeGreaterThan(0);
       expect(
@@ -181,7 +184,7 @@ export function suiteSecP0aConsentementAlertes(fabrique: FabriqueStockage): void
         ),
       ).toBe(true);
       expect((await messages()).map((m) => m.texte)).toContain(texteAuto); // propriété historique, non effacée
-      expect((await filPour(C, A, le(27, 16)))?.messages.map((m) => m.texte)).not.toContain(texteAuto);
+      expect((await filPour(C, A, le(28, 16)))?.messages.map((m) => m.texte)).not.toContain(texteAuto);
     });
 
     it('une minute suffit : alerte à 15 h, nouvel accord à 15 h 01, l’ancienne alerte reste fermée au coach', async () => {

@@ -26,7 +26,8 @@ export interface ReponseCoach {
 
 /**
  * Mots de santé, sans accents, au début d'un mot : pluriels, accords et formes voisines compris. Dans le doute, le coach
- * renvoie vers un professionnel plutôt que de répondre sur l'entraînement.
+ * renvoie vers un professionnel plutôt que de répondre sur l'entraînement. Une liste de mots reste incomplète : une
+ * tournure absente reçoit encore une réponse d'entraînement. Elle ne remplace ni l'avertissement affiché ni un humain.
  */
 const SANTE = new RegExp(
   '(?<![a-z])(?:' +
@@ -36,6 +37,8 @@ const SANTE = new RegExp(
       '(?:ai|as|a|fait|font|faire|avoir) (?:tres |trop |si |un peu |encore |toujours )?mal(?! dormi)(?![a-z])',
       'injur|hurt|sick|dizz|faint|fever|sprain|sore(?![a-z])|pregnan|illness|surger|chest',
       '(?:pains?|painful|aches?|aching|ill)(?![a-z])',
+      'crampe|enfle|gonfle|periostit|foulure|asthm|respirer|essouffl|engourd|saign|convuls',
+      '(?:gene|sang)(?![a-z])|swollen|swelling|numb(?![a-z])|breathe|bleed|cramp',
     ].join('|') +
     ')',
 );
