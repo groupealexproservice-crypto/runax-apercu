@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { open, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { PartageSuiviStocke } from '../modele-decrit';
-import { NOM_FICHIER } from '../stockage';
+import { NOM_FICHIER, NOM_FICHIER_REPRISE } from '../stockage';
 import { chiffrerVersFichier, dechiffrerVersFichier, type CleSauvegarde } from './chiffrement';
 import {
   cheminSauvegarde,
@@ -116,16 +116,15 @@ export interface OptionsRestaurationFichier {
   suivi?: SuiviEtapes;
 }
 
-/** Même règle que pour PostgreSQL : aucun partage ne revient ouvert, il a pu être retiré depuis la sauvegarde. */
-async function fermerPartages(chemin: string): Promise<number> {
+/** Marque la copie en quarantaine. Même règle que pour PostgreSQL : aucun partage ne revient ouvert, il a pu être retiré depuis la sauvegarde. */
+async function fermerPartagesEtMarquer(chemin: string, sha256: string): Promise<number> {
   const donnees = JSON.parse(await readFile(chemin, 'utf8')) as { partagesSuivi?: Partial<PartageSuiviStocke>[] };
   const ouverts = (donnees.partagesSuivi ?? []).filter((partage) => !partage.retireLe);
-  if (ouverts.length === 0) return 0;
   const instant = new Date().toISOString();
   for (const partage of ouverts) partage.retireLe = instant;
   const fichier = await open(chemin, 'w', 0o600);
   try {
-    await fichier.writeFile(JSON.stringify(donnees, null, 2));
+    await fichier.writeFile(JSON.stringify({ ...donnees, reprise: { sha256 } }, null, 2));
     await fichier.sync();
   } finally {
     await fichier.close();
@@ -141,11 +140,12 @@ export async function restaurerFichier(options: OptionsRestaurationFichier): Pro
   await chronometrer(options.suivi, 'vérification du fichier', () =>
     verifierFichierSauvegarde(options.fichier, manifeste),
   );
-  const cible = path.join(options.versDossier, NOM_FICHIER);
+  const cible = path.join(options.versDossier, NOM_FICHIER_REPRISE);
   await preparerDossier(options.versDossier);
-  if (await existe(cible)) {
+  const present = (await existe(cible)) ? NOM_FICHIER_REPRISE : NOM_FICHIER;
+  if (await existe(path.join(options.versDossier, present))) {
     throw new ErreurSauvegarde(
-      `Le dossier cible contient déjà ${NOM_FICHIER} : la restauration n'écrase rien. Rien n'a été fait.`,
+      `Le dossier cible contient déjà ${present} : la restauration n'écrase rien. Rien n'a été fait.`,
       'cible',
     );
   }
@@ -171,7 +171,7 @@ export async function restaurerFichier(options: OptionsRestaurationFichier): Pro
         'verification',
       );
     }
-    const partagesFermes = await fermerPartages(partiel);
+    const partagesFermes = await fermerPartagesEtMarquer(partiel, manifeste.fichier.sha256);
     await rename(partiel, cible);
     const dossier = await open(options.versDossier, 'r');
     try {

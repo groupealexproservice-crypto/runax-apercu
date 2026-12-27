@@ -306,6 +306,11 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   } catch {
     throw new ErreurMigration(`Le fichier ${NOM_FICHIER} n'est pas un JSON lisible.`);
   }
+  if (typeof brut === 'object' && brut !== null && 'reprise' in brut) {
+    throw new ErreurMigration(
+      `Le fichier ${NOM_FICHIER} vient d'une restauration, en quarantaine : il ne se transfère pas.`,
+    );
+  }
   // Fichier antérieur à l'A1 (2e partie), à la conformité (C1), à la modération (C2), au changement d'adresse, aux avis
   // d'incident, aux mesures sur un profil, à la langue des accords ou à la version réunie (second facteur, prénom,
   // effort ressenti, tours, tracé, motif d'une alerte) ou au socle des sorties (heure de départ, activité, terrain,

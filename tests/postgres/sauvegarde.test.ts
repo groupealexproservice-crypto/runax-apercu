@@ -4,6 +4,7 @@
  * Chaque test crée ses propres bases (nom en _test) sur le serveur de RUNAX_TEST_DATABASE_URL et les supprime.
  * Données fictives uniquement (scripts/donnees-fictives.ts).
  */
+import { exporterDepuisPostgres } from '@/lib/serveur/migration/transfert';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { chmod, copyFile, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
@@ -324,7 +325,7 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
     const malNommee = lancer(['--base', 'autre_base', '--journal', journal]);
     expect(malNommee.code).toBe(1);
     expect(malNommee.sortie).toContain("rien n'a été fait");
-    const reapplication = lancer(['--base', cible.nom, '--journal', journal, '--ancienne-base']);
+    const reapplication = lancer(['--base', cible.nom, '--journal', journal, '--ancienne-base', '--appliquer']);
     expect(reapplication.code).toBe(0);
     expect(reapplication.sortie).toContain('Journaux du serveur : 2 suppression(s) lue(s).');
     expect(reapplication.sortie).toContain('2 compte(s) supprimé(s) à nouveau');
@@ -390,10 +391,33 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
     const essai = lancer('--base', cible.nom, '--essai');
     expect(essai).toMatchObject({ code: 0, sortie: expect.stringContaining('Essai, rien n’est écrit') });
     expect(await ouverts(cible.url)).toEqual(avant);
-    const reelle = lancer('--base', cible.nom);
-    expect(reelle.sortie).toContain(
-      `${avant.accords} accord(s) de santé ou de récupération et ${avant.suivis} suivi(s)`,
+    const reelle = lancer('--base', cible.nom, '--appliquer');
+    expect(reelle.sortie).toContain(`- accords de santé ou de récupération : ${avant.accords}`);
+    expect(reelle.sortie).toContain(`- suivis et propositions de suivi : ${avant.suivis}`);
+    const encore = lancer('--base', cible.nom).sortie.match(/^- .*$/gm) ?? [];
+    expect(encore).toHaveLength(13);
+    for (const ligne of encore) expect(ligne).toMatch(/ : 0$/);
+    // La base en service, elle, n'est pas en quarantaine : la commande la refuse, même bien nommée.
+    const enService = spawnSync(
+      process.execPath,
+      [
+        '--import',
+        './scripts/chargeur-ts.mjs',
+        'scripts/sauvegarde.ts',
+        'fermer-acces',
+        '--base',
+        source.nom,
+        '--appliquer',
+      ],
+      {
+        env: {
+          PATH: process.env.PATH ?? '',
+          RUNAX_RESTAURATION_DATABASE_URL: source.url,
+        } as unknown as NodeJS.ProcessEnv,
+        encoding: 'utf8',
+      },
     );
+    expect(enService.status).toBe(1);
     expect(reelle.code).toBe(0);
     expect(await ouverts(cible.url)).toEqual({ accords: 0, suivis: 0, bilans: 0, fc: 0, sorties: avant.sorties });
     expect(await ouverts(source.url)).toEqual(avant);
@@ -401,6 +425,8 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
     const pool = creerPoolPostgres(cible.url, { nomApplication: 'runax-test-reprise' });
     try {
       await expect(creerStockagePostgres(pool).lire((d) => d.usagers.compter())).rejects.toThrow(/quarantaine/);
+      // L'outil de migration ne sort pas la copie de sa quarantaine en la recopiant dans un fichier ordinaire.
+      await expect(exporterDepuisPostgres(pool, cible.nom)).rejects.toThrow(/quarantaine/);
     } finally {
       await pool.end();
     }

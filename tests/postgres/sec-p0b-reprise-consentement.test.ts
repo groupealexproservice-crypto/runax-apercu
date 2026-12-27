@@ -254,6 +254,7 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
           '--journal',
           journal,
           '--ancienne-base',
+          '--appliquer',
         ],
         {
           env: {

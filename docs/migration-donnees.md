@@ -43,6 +43,9 @@ Code de sortie : 0 si tout est conforme, 1 si l'outil refuse ou si une vérifica
 
 ## Retour arrière
 
+Ces étapes valent pour la base en service. Une copie issue d'une sauvegarde reste en quarantaine : l'outil refuse de l'exporter
+et rien ne doit y pointer (`docs/sauvegardes.md`).
+
 - **Avant la bascule** : rien à faire. Un import refusé n'écrit rien (la transaction est annulée).
 - **Juste après la bascule, sans nouvelle écriture** : retirer `RUNAX_STOCKAGE=postgres` et redémarrer sur le fichier
   source, resté intact.

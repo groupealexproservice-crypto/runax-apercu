@@ -6,8 +6,8 @@
  *   npm run sauvegarde:restaurer -- --fichier <chemin.sauvegarde> --base <nom>        (PostgreSQL)
  *   npm run sauvegarde:restaurer -- --fichier <chemin.sauvegarde> --vers-dossier <d>  (fichier JSON)
  *   npm run sauvegarde:lister
- *   npm run sauvegarde:suppressions -- --base <nom> [--journal <fichier>] [--ancienne-base] [--essai]   (PostgreSQL)
- *   npm run sauvegarde:suppressions -- --dossier <d> [--journal <fichier>] [--ancienne-base] [--essai] (fichier JSON)
+ *   npm run sauvegarde:suppressions -- --base <nom> [--journal <fichier>] [--ancienne-base] [--appliquer]   (PostgreSQL)
+ *   npm run sauvegarde:suppressions -- --dossier <d> [--journal <fichier>] [--ancienne-base] [--appliquer] (fichier JSON)
  *
  * Variables : RUNAX_SAUVEGARDE_DOSSIER (obligatoire), RUNAX_SAUVEGARDE_CLE (32 octets en base64, obligatoire),
  * RUNAX_SAUVEGARDE_CLES_PRECEDENTES, RUNAX_SAUVEGARDE_RETENTION_JOURS (30), RUNAX_SAUVEGARDE_AGE_MAX_HEURES (26),
@@ -29,12 +29,12 @@ import {
   creerStockagePostgresPourReprise,
 } from '@/lib/serveur/depots/postgres';
 import { lireSuppressions, type SuppressionCompte } from '@/lib/serveur/journal-suppressions';
-import { creerMagasin, NOM_FICHIER } from '@/lib/serveur/stockage';
+import { creerMagasinDeReprise, ErreurQuarantaineFichier, NOM_FICHIER_REPRISE } from '@/lib/serveur/stockage';
 import { creerEnvoiCourriel } from '@/lib/serveur/courriel';
 import { lireConfigurationCourriel } from '@/lib/serveur/courriel/configuration';
 import { lireCles } from '@/lib/serveur/sauvegarde/chiffrement';
 import { AGE_MAX_HEURES_PAR_DEFAUT, controlerSauvegardes, envoyerAlerte } from '@/lib/serveur/sauvegarde/controle';
-import { fermerAcces } from '@/lib/serveur/sauvegarde/fermeture';
+import { fermerAcces, type BilanFermeture } from '@/lib/serveur/sauvegarde/fermeture';
 import { restaurerFichier, sauvegarderFichier } from '@/lib/serveur/sauvegarde/fichier';
 import {
   appliquerRotation,
@@ -246,11 +246,35 @@ async function restaurer(env: Env, lues: Map<string, string>): Promise<void> {
     );
   }
   console.log(`Durée totale : ${secondes(performance.now() - debut)}.`);
-  if (rapport.manifeste.source === 'postgres') {
-    console.log(
-      'Base PostgreSQL restaurée en quarantaine. Réappliquez les suppressions de comptes (suppressions), puis fermez les accès qui ont pu être retirés (fermer-acces). Aucune commande ne lève la quarantaine.',
-    );
+  console.log(
+    'Copie restaurée en quarantaine : aucune application ne l’ouvre. Réappliquez les suppressions de comptes (suppressions), puis fermez les accès qui ont pu être retirés (fermer-acces). Aucune commande ne lève la quarantaine.',
+  );
+}
+
+const SIMULATION = 'Essai, rien n’est écrit (--appliquer pour écrire)';
+
+const LIBELLES_FERMETURE: Record<Exclude<keyof BilanFermeture, 'comptes'>, string> = {
+  motsDePasse: 'mots de passe à choisir de nouveau',
+  liens: 'liens envoyés par courriel',
+  courrielsEnAttente: 'courriels en attente',
+  accords: 'accords de santé ou de récupération',
+  suivis: 'suivis et propositions de suivi',
+  coachs: 'rôles de coach',
+  profilsPublics: 'profils publics',
+  sortiesPartagees: 'sorties partagées',
+  connexions: 'services connectés',
+  avisParCourriel: 'avis par courriel',
+  invitations: 'invitations de club',
+  accesMarques: 'accès de partenaires',
+  contenusCollectifs: 'clubs, challenges et événements visibles',
+};
+
+/** Une commande de reprise simule, sauf demande expresse : elle efface des données pour de bon. */
+function enEssai(lues: Map<string, string>): boolean {
+  if (lues.has('essai') && lues.has('appliquer')) {
+    throw new ErreurSauvegarde('Choisissez --essai ou --appliquer, pas les deux.', 'configuration');
   }
+  return !lues.has('appliquer');
 }
 
 /** Données restaurées à reprendre : dossier du stockage fichier, ou base en quarantaine dont le nom est retapé. */
@@ -264,13 +288,13 @@ async function ouvrirReprise(
   if (dossier) {
     const dossierCible = path.resolve(dossier);
     // Un dossier vide ou mal désigné ferait croire que tous les comptes sont déjà absents.
-    if (!existsSync(path.join(dossierCible, NOM_FICHIER))) {
+    if (!existsSync(path.join(dossierCible, NOM_FICHIER_REPRISE))) {
       throw new ErreurSauvegarde(
-        `Aucune donnée BENEX ATHLETIC dans ce dossier (${NOM_FICHIER} absent) : rien n'a été fait.`,
+        `Aucune copie restaurée dans ce dossier (${NOM_FICHIER_REPRISE} absent) : rien n'a été fait. Cette commande ne touche jamais les données en service.`,
         'cible',
       );
     }
-    stockage = creerStockageJson(creerMagasin(dossierCible));
+    stockage = creerStockageJson(creerMagasinDeReprise(dossierCible));
   } else {
     const baseConfirmee = exigerBase(lues);
     const pool = creerPoolPostgres(exigerVariable(env, 'RUNAX_RESTAURATION_DATABASE_URL'), {
@@ -291,19 +315,17 @@ async function ouvrirReprise(
 }
 
 /**
- * Étape 7 : retire, dans la copie restaurée, les accords de santé et les suivis qui ont pu prendre fin depuis la
- * sauvegarde. N'affiche que des nombres, et ne lève pas la quarantaine.
+ * Étape 7 : ferme, dans la copie restaurée, tout accès qui a pu être retiré depuis la sauvegarde. N'affiche que des nombres, et ne lève pas la quarantaine.
  */
 async function fermer(env: Env, lues: Map<string, string>): Promise<void> {
-  const essai = lues.has('essai');
+  const essai = enEssai(lues);
   const reprise = await ouvrirReprise(env, lues);
   try {
-    const bilan = await fermerAcces(reprise.stockage, { essai });
-    console.log(
-      `${essai ? 'Essai, rien n’est écrit' : 'Accès fermés'} : ${bilan.comptes} compte(s) lu(s), ` +
-        `${bilan.accords} accord(s) de santé ou de récupération et ${bilan.suivis} suivi(s) ` +
-        `${essai ? 'à fermer' : 'fermé(s)'}. Chaque personne pourra les redonner.`,
-    );
+    const { comptes, ...ouverts } = await fermerAcces(reprise.stockage, { essai });
+    console.log(`${essai ? SIMULATION : 'Accès fermés'} : ${comptes} compte(s) lu(s).`);
+    for (const [cle, nombre] of Object.entries(ouverts)) {
+      console.log(`- ${LIBELLES_FERMETURE[cle as keyof typeof ouverts]} : ${nombre}`);
+    }
   } finally {
     await reprise.fermer();
   }
@@ -322,7 +344,7 @@ async function suppressions(env: Env, lues: Map<string, string>): Promise<void> 
       'configuration',
     );
   }
-  const essai = lues.has('essai');
+  const essai = enEssai(lues);
   const sources: SuppressionCompte[][] = [];
   if (fichierJournal) {
     const lecture = lireSuppressions(await readFile(path.resolve(fichierJournal), 'utf8'));
@@ -349,7 +371,7 @@ async function suppressions(env: Env, lues: Map<string, string>): Promise<void> 
   try {
     const bilan = await reappliquerSuppressions(stockage, fusionnerSuppressions(...sources), { essai });
     console.log(
-      `${essai ? 'Essai, rien n’est écrit' : 'Réapplication terminée'} : ${bilan.lues} suppression(s) distincte(s), ` +
+      `${essai ? SIMULATION : 'Réapplication terminée'} : ${bilan.lues} suppression(s) distincte(s), ` +
         `${bilan.reappliquees} compte(s) ${essai ? 'encore présent(s), à supprimer' : 'supprimé(s) à nouveau'}, ` +
         `${bilan.dejaAbsentes} déjà absent(s).`,
     );
@@ -397,6 +419,8 @@ try {
 } catch (erreur) {
   if (erreur instanceof ErreurSauvegarde) {
     console.error(`Refus (${erreur.code}) : ${erreur.message}`);
+  } else if (erreur instanceof ErreurQuarantaineFichier) {
+    console.error(`Refus (cible) : ${erreur.message}`);
   } else if (erreur instanceof pg.DatabaseError) {
     // Le message détaillé de PostgreSQL peut citer une valeur : seuls le code et la table sont affichés.
     console.error(`Erreur PostgreSQL ${erreur.code ?? '?'}${erreur.table ? ` (table ${erreur.table})` : ''}.`);

@@ -500,6 +500,8 @@ export interface RappelEnvoyeStocke {
 
 export interface Donnees extends CollectionsDecrites {
   version: 1;
+  /** Copie issue d'une restauration, en quarantaine (stockage.ts). Absent d'un fichier en service. */
+  reprise?: { sha256: string };
   usagers: UsagerStocke[];
   sessions: SessionStockee[];
   sorties: SortieStockee[];

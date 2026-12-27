@@ -5,10 +5,23 @@
  */
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { copyFile, mkdir, mkdtemp, open, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { lireFichierDonnees } from '@/lib/serveur/migration/transfert';
 import { creerEnvoiMemoire } from '@/lib/serveur/courriel/memoire';
 import { MARQUE_SUPPRESSION } from '@/lib/serveur/journal-suppressions';
 import {
@@ -41,7 +54,8 @@ import {
 } from '@/lib/serveur/sauvegarde/outils-postgres';
 import { ecartsEmpreintes } from '@/lib/serveur/sauvegarde/postgres';
 import { ErreurSauvegarde, type Manifeste } from '@/lib/serveur/sauvegarde/types';
-import { NOM_FICHIER } from '@/lib/serveur/stockage';
+import { creerMagasin, NOM_FICHIER, NOM_FICHIER_REPRISE } from '@/lib/serveur/stockage';
+import { creerStockageJson } from '@/lib/serveur/depots/json';
 import { exigenceSauvegarde } from '../../scripts/db-migrer.mjs';
 import { genererDonneesFictives } from '../../scripts/donnees-fictives';
 
@@ -334,14 +348,16 @@ describe('sauvegarde du stockage fichier', () => {
     });
     expect(rapport.tables).toBe(Object.keys(manifeste.tables).length);
     // Tout revient à l'identique, sauf les partages choisis par les athlètes : fermés, ils sont à choisir de nouveau.
-    const lire = (t: string) => JSON.parse(t) as { partagesSuivi: { retireLe: string | null }[] };
-    const { partagesSuivi: partages, ...reste } = lire(await readFile(path.join(cible, NOM_FICHIER), 'utf8'));
+    const lire = (t: string) => JSON.parse(t) as { reprise?: object; partagesSuivi: { retireLe: string | null }[] };
+    const copie = lire(await readFile(path.join(cible, NOM_FICHIER_REPRISE), 'utf8'));
+    const { partagesSuivi: partages, reprise, ...reste } = copie;
+    expect(reprise).toEqual({ sha256: manifeste.fichier.sha256 });
     const { partagesSuivi: avant, ...attendu } = lire(texte);
     expect(reste).toEqual(attendu);
     expect(avant.filter((p) => p.retireLe === null).length).toBeGreaterThan(0);
     expect(partages).toEqual(avant.map((p) => ({ ...p, retireLe: p.retireLe ?? expect.any(String) })));
     expect(rapport.partagesFermes).toBe(avant.filter((p) => p.retireLe === null).length);
-    expect((await stat(path.join(cible, NOM_FICHIER))).mode & 0o777).toBe(0o600);
+    expect((await stat(path.join(cible, NOM_FICHIER_REPRISE))).mode & 0o777).toBe(0o600);
     expect((await readdir(cible)).filter((f) => f.endsWith('.partiel'))).toEqual([]);
   });
 
@@ -379,7 +395,7 @@ describe('sauvegarde du stockage fichier', () => {
       restaurerFichier({ fichier: cheminSauvegarde(sauvegardes, manifeste.nom), versDossier: cible, cles: [cle] }),
     );
     expect(erreur.code).toBe('integrite');
-    await expect(stat(path.join(cible, NOM_FICHIER))).rejects.toThrow();
+    await expect(stat(path.join(cible, NOM_FICHIER_REPRISE))).rejects.toThrow();
   });
 
   it('refuse une sauvegarde sans manifeste', async () => {
@@ -580,8 +596,8 @@ describe('commande npm run sauvegarde:* (stockage fichier)', () => {
     );
     expect(restauration.code).toBe(0);
     expect(restauration.sortie).toContain("1 partage(s) d'athlètes fermé(s)");
-    const sansPartages = (t: string) => ({ ...(JSON.parse(t) as object), partagesSuivi: null });
-    expect(sansPartages(await readFile(path.join(cible, NOM_FICHIER), 'utf8'))).toEqual(sansPartages(texte));
+    const sansPartages = (t: string) => ({ ...(JSON.parse(t) as object), partagesSuivi: null, reprise: null });
+    expect(sansPartages(await readFile(path.join(cible, NOM_FICHIER_REPRISE), 'utf8'))).toEqual(sansPartages(texte));
     for (const sortie of [creation.sortie, controle.sortie, restauration.sortie]) {
       expect(sortie).not.toContain(cle);
       expect(sortie).not.toContain('example.test');
@@ -604,8 +620,69 @@ describe('commande npm run sauvegarde:* (stockage fichier)', () => {
     expect(controle.sortie).toContain('étape : source');
   }, 30_000);
 
-  it('réapplique les suppressions lues dans les journaux du serveur : essai, puis pour de bon, puis sans effet', async () => {
+  /** Copie de test, marquée comme la restauration le fait. */
+  async function copieRestauree(): Promise<{ chemin: string; texte: string }> {
+    const chemin = path.join(dossier, 'copie');
+    await mkdir(chemin);
+    const texte = JSON.stringify({ ...genererDonneesFictives(3), reprise: { sha256: 'a'.repeat(64) } });
+    await writeFile(path.join(chemin, NOM_FICHIER_REPRISE), texte);
+    return { chemin, texte };
+  }
+
+  it('les commandes de reprise refusent les données en service, par tout chemin, sans y toucher', async () => {
     const { chemin, texte } = await dossierDonnees();
+    const env = { RUNAX_DATA_DIR: chemin };
+    const journal = path.join(dossier, 'journal.log');
+    const [compte] = genererDonneesFictives(3).usagers;
+    await writeFile(journal, `${MARQUE_SUPPRESSION} evenement=e compte=${compte?.id} le=2026-12-10T10:00:00.000Z`);
+    const lien = path.join(dossier, 'lien');
+    await symlink(chemin, lien);
+    // Un lien, ou une copie, qui donne au fichier en service le nom de la quarantaine : la marque manque.
+    const deguise = path.join(dossier, 'deguise');
+    await mkdir(deguise);
+    await symlink(path.join(chemin, NOM_FICHIER), path.join(deguise, NOM_FICHIER_REPRISE));
+    const cas = [
+      [chemin, 'Aucune copie restaurée'],
+      [`${chemin}/../donnees/.`, 'Aucune copie restaurée'],
+      [lien, 'Aucune copie restaurée'],
+      [deguise, 'ne porte pas la marque'],
+    ] as const;
+    const refuses = cas.map(([d, attendu], rang) => {
+      const commande = rang % 2 ? ['fermer-acces'] : ['suppressions', '--journal', journal];
+      return [lancer([...commande, '--dossier', d, '--appliquer'], env), attendu] as const;
+    });
+    for (const [resultat, attendu] of refuses) {
+      expect(resultat.code).toBe(1);
+      expect(resultat.sortie).toContain(attendu);
+    }
+    expect(lancer(['fermer-acces', '--dossier', chemin, '--essai', '--appliquer'], env).code).toBe(1);
+    expect(await readFile(path.join(chemin, NOM_FICHIER), 'utf8')).toBe(texte);
+    expect(await readdir(chemin)).toEqual([NOM_FICHIER]);
+  }, 60_000);
+
+  it('ferme tous les accès de la copie, qu’aucun serveur n’ouvre, même renommée', async () => {
+    const { chemin, texte } = await copieRestauree();
+    const env = { RUNAX_DATA_DIR: path.join(dossier, 'inutilise') };
+    const essai = lancer(['fermer-acces', '--dossier', chemin], env);
+    expect(essai).toMatchObject({ code: 0, sortie: expect.stringContaining('Essai, rien n’est écrit') });
+    expect(await readFile(path.join(chemin, NOM_FICHIER_REPRISE), 'utf8')).toBe(texte);
+    expect(lancer(['fermer-acces', '--dossier', chemin, '--appliquer'], env).code).toBe(0);
+    const encore = lancer(['fermer-acces', '--dossier', chemin], env).sortie.split('\n');
+    const nombres = encore.filter((ligne) => ligne.startsWith('- '));
+    expect(nombres).toHaveLength(13);
+    for (const ligne of nombres) expect(ligne).toMatch(/ : 0$/);
+
+    // Même après la commande : un serveur ne voit pas ce nom, et refuse le fichier renommé, en lecture comme en écriture.
+    expect(await creerStockageJson(creerMagasin(chemin)).lire((d) => d.usagers.compter())).toBe(0);
+    await rename(path.join(chemin, NOM_FICHIER_REPRISE), path.join(chemin, NOM_FICHIER));
+    const service = creerStockageJson(creerMagasin(chemin));
+    await expect(service.lire((d) => d.usagers.compter())).rejects.toThrow(/quarantaine/);
+    await expect(service.transaction((d) => d.usagers.compter())).rejects.toThrow(/quarantaine/);
+    await expect(lireFichierDonnees(chemin)).rejects.toThrow(/quarantaine/);
+  }, 60_000);
+
+  it('réapplique les suppressions lues dans les journaux du serveur : essai, puis pour de bon, puis sans effet', async () => {
+    const { chemin, texte } = await copieRestauree();
     const donnees = JSON.parse(texte) as { usagers: { id: string; pseudo: string }[] };
     const [premier, second] = donnees.usagers;
     if (!premier || !second) throw new Error('Données fictives incomplètes.');
@@ -628,13 +705,17 @@ describe('commande npm run sauvegarde:* (stockage fichier)', () => {
     const essai = lancer(['suppressions', '--journal', journal, '--dossier', chemin, '--essai'], env);
     expect(essai.code).toBe(0);
     expect(essai.sortie).toContain('3 suppression(s) lue(s), 1 ligne(s) marquée(s) mais illisible(s)');
-    expect(essai.sortie).toContain('Essai, rien n’est écrit : 3 suppression(s) distincte(s), 2 compte(s)');
-    expect(await readFile(path.join(chemin, NOM_FICHIER), 'utf8')).toBe(texte);
+    expect(essai.sortie).toContain(
+      'Essai, rien n’est écrit (--appliquer pour écrire) : 3 suppression(s) distincte(s), 2 compte(s)',
+    );
+    expect(await readFile(path.join(chemin, NOM_FICHIER_REPRISE), 'utf8')).toBe(texte);
 
-    const reelle = lancer(['suppressions', '--journal', journal, '--dossier', chemin], env);
+    // Sans --appliquer, la commande simule.
+    expect(lancer(['suppressions', '--journal', journal, '--dossier', chemin], env)).toEqual(essai);
+    const reelle = lancer(['suppressions', '--journal', journal, '--dossier', chemin, '--appliquer'], env);
     expect(reelle.code).toBe(0);
     expect(reelle.sortie).toContain('2 compte(s) supprimé(s) à nouveau, 1 déjà absent(s)');
-    const apres = JSON.parse(await readFile(path.join(chemin, NOM_FICHIER), 'utf8')) as {
+    const apres = JSON.parse(await readFile(path.join(chemin, NOM_FICHIER_REPRISE), 'utf8')) as {
       usagers: { id: string }[];
       audit: { id: string; cibleId: string; creeLe: string }[];
     };
@@ -645,7 +726,7 @@ describe('commande npm run sauvegarde:* (stockage fichier)', () => {
       expect.objectContaining({ id: 'evt-1', cibleId: premier.id, creeLe: '2026-12-10T10:00:00.000Z' }),
     );
 
-    const encore = lancer(['suppressions', '--journal', journal, '--dossier', chemin], env);
+    const encore = lancer(['suppressions', '--journal', journal, '--dossier', chemin, '--appliquer'], env);
     expect(encore.sortie).toContain('0 compte(s) supprimé(s) à nouveau, 3 déjà absent(s)');
     for (const sortie of [essai.sortie, reelle.sortie, encore.sortie]) {
       expect(sortie).not.toContain(premier.id);
@@ -665,7 +746,7 @@ describe('commande npm run sauvegarde:* (stockage fichier)', () => {
     await mkdir(vide);
     const sansDonnees = lancer(['suppressions', '--journal', journal, '--dossier', vide], env);
     expect(sansDonnees.code).toBe(1);
-    expect(sansDonnees.sortie).toContain('Aucune donnée BENEX ATHLETIC dans ce dossier');
+    expect(sansDonnees.sortie).toContain('Aucune copie restaurée dans ce dossier');
     expect(await readdir(vide)).toEqual([]);
     const sansBase = lancer(['suppressions', '--journal', journal], env);
     expect(sansBase.code).toBe(1);

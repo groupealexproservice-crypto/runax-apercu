@@ -3522,9 +3522,13 @@ ne peut plus revenir ouvert.
 
 - **Prix, à confirmer** : après un sinistre, chacun redonne son accord et l'équipe propose de nouveau les suivis. Les
   fréquences cardiaques et les bilans de tous sont effacés de la copie ; ils restent dans la sauvegarde chiffrée.
-- **Ce que cela ne règle pas** : un compte supprimé, une sortie rendue privée, un blocage ou un mot de passe changé après la
-  sauvegarde. Les comptes supprimés gardent leur commande et dépendent des journaux du serveur ; les autres reviennent.
-- **La quarantaine reste** : aucune commande ne la lève. SEC-P0-B reste ouvert, avec un reste plus petit et nommé.
+- **Étendu à tout ce qui se révoque** : mots de passe, sessions, liens, rôles de coach, profils et sorties partagés, services
+  connectés, invitations, accès de partenaires. Clubs, challenges et événements sont masqués, à rouvrir un à un.
+- **Données en service hors d'atteinte** : la copie JSON porte un autre nom et une marque ; les commandes exigent les deux. Un
+  dossier actif, même atteint par un lien, est refusé (avant, il était modifié). Elles simulent sans `--appliquer`.
+- **Ce que cela ne règle pas** : un compte supprimé dépend des journaux du serveur ; une adresse changée, un second facteur, un
+  blocage ou une décision de modération pris après la sauvegarde sont perdus (`docs/operations/sec-p0b-matrice-reprise.md`).
+- **La quarantaine reste**, en PostgreSQL comme en JSON : aucune commande ne la lève. SEC-P0-B reste ouvert.
 - **Contrôle** : `tests/partages/fermeture-reprise.ts` et `tests/postgres/sauvegarde.test.ts`.
 
 ## Coach déterministe : se taire devant un mot inconnu (27 décembre 2026)

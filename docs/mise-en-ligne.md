@@ -177,8 +177,8 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
    l'adresse d'un compte de test vers une seconde boîte de l'équipe : le lien arrive à la nouvelle, l'avis à l'ancienne
    avec le lien « Ce n'était pas moi » et l'adresse de `CONTACT_EMAIL` ; rétablir ensuite l'ancienne depuis ce lien.
    Tester aussi l'alerte des sauvegardes.
-3. **Restauration** : exercice complet sur la plateforme hébergée, avec le volume réel, chronométré jusqu'à la remise
-   en service et comparé au RTO de 4 h ; réappliquer une suppression faite après la sauvegarde
+3. **Restauration** : exercice complet sur la plateforme hébergée, avec le volume réel, chronométré jusqu'à la copie
+   fermée, en quarantaine (la remise en service attend SEC-P0-B, le RTO de 4 h n'est donc pas encore démontré) ; réappliquer une suppression faite après la sauvegarde
    (`npm run sauvegarde:suppressions`). `docs/sauvegardes.md`, étapes 1 à 7.
 4. **Limite de tentatives derrière le proxy** : depuis une même connexion, envoyer 21 fois le formulaire d'inscription
    sans le remplir correctement : la 21e réponse doit être « Trop de créations de compte depuis cette connexion ».

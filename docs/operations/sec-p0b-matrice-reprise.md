@@ -1,0 +1,53 @@
+# SEC-P0-B — Ce que la reprise fait de chaque décision prise après la sauvegarde
+
+**NO-GO maintenu.** Cette page décrit une fermeture conservatrice, pas une autorisation d'ouvrir. Aucune commande ne lève la
+quarantaine, en PostgreSQL comme en fichier JSON. SEC-P0-B reste ouvert.
+
+Une sauvegarde ignore ce qui a été décidé après elle. Pour chaque décision : **rejouée** depuis une source, **fermée** pour
+tout le monde faute de pouvoir la connaître, ou **perdue**.
+
+| Décision prise après la sauvegarde                          | Dans la copie, après les étapes 6 et 7                                                | Prix ou limite                                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Compte supprimé                                             | Rejouée depuis les journaux du serveur ou l'ancienne base                             | **Sans ces sources, le compte et son contenu restent dans la copie.** Aucun accès ne s'y ouvre |
+| Mot de passe changé                                         | Fermée : aucun ancien mot de passe ne marche, chacun en choisit un par le lien envoyé | Le lien part à l'adresse connue de la copie                                                    |
+| Session fermée, lien utilisé ou retiré, courriel en attente | Fermée : tout est retiré ou annulé                                                    | Chacun se reconnecte                                                                           |
+| Changement d'adresse demandé                                | Fermée : la demande est retirée                                                       | À refaire                                                                                      |
+| **Adresse changée et confirmée**                            | **Perdue** : l'ancienne adresse revient                                               | Qui tient encore l'ancienne boîte peut demander un nouveau mot de passe                        |
+| **Second facteur activé, retiré ou refait**                 | **Perdue** : l'état de la sauvegarde revient                                          | Peut manquer, ou bloquer une personne qui a changé d'appareil                                  |
+| Accord « santé » ou « récupération » retiré                 | Fermée : tous les accords sont retirés, et les données effacées de la copie           | Effacées aussi pour ceux qui n'avaient rien retiré : décision du dirigeant                     |
+| Suivi terminé, partage au coach retiré                      | Fermée : tous se terminent                                                            | L'équipe propose de nouveau                                                                    |
+| Rôle de coach retiré                                        | Fermée : tous les rôles sont retirés                                                  | L'équipe les redonne un à un                                                                   |
+| Profil rendu privé, sortie rendue privée                    | Fermée : tout redevient privé                                                         | Chacun repartage                                                                               |
+| Service connecté retiré                                     | Fermée : toutes les connexions sont retirées                                          | Chacun reconnecte                                                                              |
+| Avis par courriel coupés                                    | Fermée : coupés pour tous                                                             | Chacun les remet                                                                               |
+| Invitation de club retirée                                  | Fermée : toutes sont retirées                                                         | À refaire                                                                                      |
+| Accès d'une marque fermé                                    | Fermée : tous le sont                                                                 | L'équipe les rouvre                                                                            |
+| Club quitté, rôle de club retiré, publication supprimée     | Cachée : clubs, challenges et événements sont masqués                                 | L'adhésion revient dans la copie : à vérifier avant de démasquer un club                       |
+| **Blocage, exclusion d'un club**                            | **Perdue**, mais rien n'est visible tant que tout reste privé et masqué               | L'effet revient dès que la personne repartage                                                  |
+| **Décision de modération, signalement**                     | **Perdue**                                                                            | Le contenu concerné est privé ou masqué ; à revoir avant de démasquer                          |
+| **Départ d'un challenge collectif**                         | **Perdue**                                                                            | La contribution compte de nouveau                                                              |
+| **Abonnement annulé**                                       | **Perdue**                                                                            | À relire chez Stripe ; aucun paiement n'est actif aujourd'hui                                  |
+
+Le classement de chaque collection est dans `EFFET_REPRISE` (`lib/serveur/sauvegarde/fermeture.ts`) : le code ne compile pas
+si une nouvelle collection n'y est pas classée.
+
+## Ce qui empêche de toucher aux données en service
+
+- **Fichier JSON** : la restauration écrit `donnees-en-quarantaine.json`, un nom qu'aucun serveur ne lit, même d'une ancienne
+  version, avec une marque liée à l'empreinte de la sauvegarde. Les commandes de reprise n'ouvrent que ce nom **et** cette marque.
+  Un dossier en service est refusé, désigné directement, par un chemin équivalent ou par un lien symbolique. Le serveur refuse
+  la copie, même renommée. **Limite** : une ancienne version du serveur ne connaît pas la marque ; elle ouvrirait la copie
+  renommée à la main.
+- **PostgreSQL** : la quarantaine est inscrite dans la base ; les commandes exigent le nom retapé et cette quarantaine.
+  **Même limite** : une version antérieure au verrou ne le lit pas.
+- **Essai par défaut** : `suppressions` et `fermer-acces` n'écrivent qu'avec `--appliquer`.
+- **Interruption** : chaque compte est fermé dans sa propre transaction ; la commande se relance et finit.
+
+## Avant et après
+
+| Contrôle                                                        | Avant (`677754d5`)                              | Après                      |
+| --------------------------------------------------------------- | ----------------------------------------------- | -------------------------- |
+| `fermer-acces --dossier` sur un dossier en service, par un lien | Code 0 : 3 accords, 1 bilan et 2 suivis effacés | Code 1, aucun octet changé |
+
+Preuves : `tests/partages/fermeture-reprise.ts` (deux stockages), `tests/unit/sauvegarde.test.ts`,
+`tests/postgres/sauvegarde.test.ts`, `tests/postgres/sec-p0b-reprise-consentement.test.ts`.

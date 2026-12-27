@@ -1,53 +1,227 @@
 /**
- * Reprise sans preuve des retraits (SEC-P0-B) : dans la copie restaurée, tout accord qui a pu être retiré depuis la
- * sauvegarde est retiré. Rien n'a besoin de se souvenir des retraits, puisque rien ne revient ouvert.
+ * Reprise sans preuve des retraits (SEC-P0-B) : dans la copie restaurée, tout accès qui a pu être retiré depuis la
+ * sauvegarde est fermé. Rien n'a besoin de se souvenir des retraits, puisque rien ne revient ouvert.
  *
- * - Accords « sante » et « recuperation » : retirés par le même geste que celui de la personne, effacement compris.
- *   Elle les redonne si elle le veut ; ses anciennes données de santé restent dans la sauvegarde, pas dans la copie.
- * - Suivis et propositions : terminés, partages fermés. L'équipe propose de nouveau, l'athlète accepte de nouveau.
- *
- * Les comptes supprimés depuis la sauvegarde ne se devinent pas ainsi : ils gardent leur commande (suppressions.ts).
- * Cette étape ne lève jamais la quarantaine.
+ * EFFET dit, pour chaque collection, ce que la reprise en fait ; le type oblige à classer toute nouvelle collection.
+ * docs/operations/sec-p0b-matrice-reprise.md en donne la lecture et les limites. Cette étape ne lève jamais la
+ * quarantaine, et un compte supprimé depuis la sauvegarde garde sa commande (suppressions.ts) : son contenu reste dans la
+ * copie tant qu'elle n'a pas été passée.
  */
+import { affectationOuverte } from '@/lib/domain/coaching';
 import { terminerSuiviDans } from '../coaching';
 import { retirerConsentementDans } from '../consentements';
-import type { Stockage } from '../depots';
-import { affectationOuverte } from '@/lib/domain/coaching';
+import type { Depots, Stockage } from '../depots';
+import type { Donnees } from '../modele';
+
+/**
+ * - `fermee` : ce qui ouvrait un accès y est retiré ou coupé.
+ * - `cachee` : son contenu reste, mais plus personne d'autre que son auteur ou l'équipe ne l'atteint.
+ * - `perdue` : une décision prise depuis la sauvegarde n'y est pas, et rien ne permet de la retrouver.
+ * - `sans-acces` : n'ouvre rien par elle-même.
+ */
+export type EffetReprise = 'fermee' | 'cachee' | 'perdue' | 'sans-acces';
+
+export const EFFET_REPRISE: Record<Exclude<keyof Donnees, 'version' | 'reprise'>, EffetReprise> = {
+  usagers: 'fermee',
+  sessions: 'fermee',
+  jetons: 'fermee',
+  courriels: 'fermee',
+  consentements: 'fermee',
+  bilansRecuperation: 'fermee',
+  alertesSuivi: 'fermee',
+  coachs: 'fermee',
+  affectations: 'fermee',
+  programmes: 'fermee',
+  partagesSuivi: 'fermee',
+  connexions: 'fermee',
+  clubInvitations: 'fermee',
+  marqueAcces: 'fermee',
+  preferencesAvis: 'fermee',
+  sorties: 'cachee',
+  clubs: 'cachee',
+  clubMembres: 'cachee',
+  clubPublications: 'cachee',
+  challenges: 'cachee',
+  challengeParticipants: 'cachee',
+  evenementsSportifs: 'cachee',
+  evenementParticipants: 'cachee',
+  messagesCoach: 'cachee',
+  labAvis: 'cachee',
+  labSelection: 'cachee',
+  blocages: 'perdue',
+  clubExclusions: 'perdue',
+  decisions: 'perdue',
+  signalements: 'perdue',
+  campagneInscriptions: 'perdue',
+  abonnements: 'perdue',
+  audit: 'sans-acces',
+  plans: 'sans-acces',
+  avisIncidents: 'sans-acces',
+  profils: 'sans-acces',
+  evenementsPaiement: 'sans-acces',
+  synthesesHebdo: 'sans-acces',
+  preferencesRappels: 'sans-acces',
+  rappelsEnvoyes: 'sans-acces',
+  campagnes: 'sans-acces',
+  campagneRegles: 'sans-acces',
+  campagnePeriodes: 'sans-acces',
+  campagneContributions: 'sans-acces',
+  campagneCompteurs: 'sans-acces',
+  campagneAdmissibilites: 'sans-acces',
+  receptions: 'sans-acces',
+  sortiesEcartees: 'sans-acces',
+  avis: 'sans-acces',
+  marques: 'sans-acces',
+  partenariats: 'sans-acces',
+  lots: 'sans-acces',
+  avantages: 'sans-acces',
+  codesRemis: 'sans-acces',
+  demandesPartenariat: 'sans-acces',
+  concours: 'sans-acces',
+  concoursValidations: 'sans-acces',
+  tirages: 'sans-acces',
+  gagnants: 'sans-acces',
+  labProfils: 'sans-acces',
+  labMesures: 'sans-acces',
+  labPrevus: 'sans-acces',
+  labCourses: 'sans-acces',
+  labTests: 'sans-acces',
+  coachEchanges: 'sans-acces',
+  chaussures: 'sans-acces',
+  sortiesChaussures: 'sans-acces',
+};
 
 const ACCORDS_FERMES = ['sante', 'recuperation'] as const;
 
+/** Aucune empreinte scrypt n'a cette forme : aucun mot de passe ne la vérifie. La personne en choisit un nouveau. */
+export const MOT_DE_PASSE_FERME = 'ferme-a-la-reprise';
+
+/** Ce que la copie a encore d'ouvert : fermé par la commande, ou compté seulement, en essai. */
 export interface BilanFermeture {
   comptes: number;
-  /** Accords encore ouverts dans la copie, retirés (ou qui le seraient, en essai). */
+  motsDePasse: number;
+  liens: number;
+  courrielsEnAttente: number;
   accords: number;
-  /** Suivis et propositions encore ouverts, terminés (ou qui le seraient, en essai). */
   suivis: number;
+  coachs: number;
+  profilsPublics: number;
+  sortiesPartagees: number;
+  connexions: number;
+  avisParCourriel: number;
+  invitations: number;
+  accesMarques: number;
+  contenusCollectifs: number;
 }
 
-/** Une transaction par compte : interrompue, la commande se relance et reprend. En essai, rien n'est écrit. */
+type Compteurs = Omit<BilanFermeture, 'comptes'>;
+
+const RIEN: Compteurs = {
+  motsDePasse: 0,
+  liens: 0,
+  courrielsEnAttente: 0,
+  accords: 0,
+  suivis: 0,
+  coachs: 0,
+  profilsPublics: 0,
+  sortiesPartagees: 0,
+  connexions: 0,
+  avisParCourriel: 0,
+  invitations: 0,
+  accesMarques: 0,
+  contenusCollectifs: 0,
+};
+
+async function fermerCompte(d: Depots, id: string, instant: string, ecrire: boolean): Promise<Partial<Compteurs>> {
+  // Le suivi avant le compte : même ordre de verrous que sa fin demandée par l'athlète.
+  const suivis = (await d.affectations.deAthlete(id)).filter((a) => affectationOuverte(a.statut));
+  if (ecrire) {
+    for (const suivi of suivis) await terminerSuiviDans(d, id, suivi.id, new Date(instant));
+    if (!(await d.usagers.verrouiller(id))) return { suivis: suivis.length };
+  }
+  const usager = await d.usagers.parId(id);
+  if (!usager) return { suivis: suivis.length };
+  const donnes = (await d.consentements.de(id)).filter((c) => c.retireLe === null);
+  const jetons = await d.jetons.de(id);
+  const courriels = (await d.courriels.de(id)).filter((c) => c.statut === 'en-attente' || c.statut === 'en-cours');
+  const partagees = (await d.sorties.deAuteur(id)).filter((s) => s.partage !== 'prive');
+  const connexions = await d.connexions.compter({ usagerId: id, statut: 'active' });
+  const avis = await d.preferencesAvis.compter({ usagerId: id, courriel: true });
+  if (ecrire) {
+    await d.sessions.supprimerDe(id);
+    await d.jetons.supprimerDe(id);
+    if (usager.motDePasse !== MOT_DE_PASSE_FERME) await d.usagers.modifierMotDePasse(id, MOT_DE_PASSE_FERME);
+    if (usager.courrielEnAttente !== null) await d.usagers.definirCourrielEnAttente(id, null, null);
+    if (usager.profilPublic) {
+      const { pseudo, pseudoNormalise, biographie } = usager;
+      await d.usagers.modifierProfil(id, { pseudo, pseudoNormalise, biographie, profilPublic: false });
+    }
+    for (const c of courriels) {
+      await d.courriels.modifier(c.id, { statut: 'annule', traiteLe: instant, verrouilleLe: null, destinataire: null });
+    }
+    // Sans accord ouvert, l'effacement est refait : il ne laisse rien d'un retrait interrompu.
+    for (const type of ACCORDS_FERMES) await retirerConsentementDans(d, id, type, new Date(instant));
+    for (const sortie of partagees) await d.sorties.definirPartage(sortie.id, 'prive', null);
+    if (connexions > 0) {
+      await d.connexions.modifier(
+        { usagerId: id, statut: 'active' },
+        { statut: 'retiree', retireeLe: instant, retireePar: 'personne' },
+      );
+    }
+    if (avis > 0) await d.preferencesAvis.modifier({ usagerId: id }, { courriel: false, modifieLe: instant });
+  }
+  return {
+    suivis: suivis.length,
+    motsDePasse: usager.motDePasse === MOT_DE_PASSE_FERME ? 0 : 1,
+    liens: jetons.length,
+    courrielsEnAttente: courriels.length,
+    accords: ACCORDS_FERMES.filter((type) => donnes.some((c) => c.type === type)).length,
+    profilsPublics: usager.profilPublic ? 1 : 0,
+    sortiesPartagees: partagees.length,
+    connexions,
+    avisParCourriel: avis,
+  };
+}
+
+/** Rôles et contenus à plusieurs. Clubs, challenges et événements sont masqués : l'équipe les rouvre un à un. */
+async function fermerCollectif(d: Depots, ecrire: boolean): Promise<Partial<Compteurs>> {
+  const coachs = await d.coachs.tous();
+  const clubs = (await d.social.clubs()).filter((c) => !c.masque);
+  const challenges = (await d.social.challenges()).filter((c) => !c.masque);
+  const evenements = (await d.social.evenements()).filter((e) => !e.masque);
+  const invitations = await d.clubInvitations.liste();
+  const acces = await d.marqueAcces.liste();
+  if (ecrire) {
+    for (const { usagerId } of coachs) await d.coachs.supprimer(usagerId);
+    for (const { id } of clubs) await d.social.masquerClub(id, true);
+    for (const { id } of challenges) await d.social.masquerChallenge(id, true);
+    for (const { id } of evenements) await d.social.masquerEvenement(id, true);
+    for (const { id } of invitations) await d.clubInvitations.supprimer({ id });
+    for (const { marqueId, usagerId } of acces) await d.marqueAcces.supprimer({ marqueId, usagerId });
+  }
+  return {
+    coachs: coachs.length,
+    invitations: invitations.length,
+    accesMarques: acces.length,
+    contenusCollectifs: clubs.length + challenges.length + evenements.length,
+  };
+}
+
+/** Une transaction par compte, puis une pour les contenus à plusieurs : interrompue, la commande se relance et reprend. */
 export async function fermerAcces(
   stockage: Stockage,
   options: { essai?: boolean; maintenant?: Date } = {},
 ): Promise<BilanFermeture> {
-  const maintenant = options.maintenant ?? new Date();
+  const instant = (options.maintenant ?? new Date()).toISOString();
+  const ecrire = !options.essai;
+  const passer = <T>(action: (d: Depots) => Promise<T>) =>
+    ecrire ? stockage.transaction(action) : stockage.lire(action);
   const comptes = await stockage.lire((d) => d.usagers.identifiants());
-  const bilan: BilanFermeture = { comptes: comptes.length, accords: 0, suivis: 0 };
-  for (const compte of comptes) {
-    const fermer = options.essai ? stockage.lire.bind(stockage) : stockage.transaction.bind(stockage);
-    const [accords, suivis] = await fermer(async (d): Promise<[number, number]> => {
-      // Le suivi avant le compte : même ordre de verrous que sa fin demandée par l'athlète.
-      const ouverts = (await d.affectations.deAthlete(compte)).filter((a) => affectationOuverte(a.statut));
-      const donnes = (await d.consentements.de(compte)).filter((c) => c.retireLe === null);
-      const types = ACCORDS_FERMES.filter((type) => donnes.some((c) => c.type === type));
-      if (!options.essai) {
-        for (const suivi of ouverts) await terminerSuiviDans(d, compte, suivi.id, maintenant);
-        // Sans accord ouvert, l'effacement est refait : il ne laisse rien d'un retrait interrompu.
-        for (const type of ACCORDS_FERMES) await retirerConsentementDans(d, compte, type, maintenant);
-      }
-      return [types.length, ouverts.length];
-    });
-    bilan.accords += accords;
-    bilan.suivis += suivis;
-  }
+  const bilan: BilanFermeture = { comptes: comptes.length, ...RIEN };
+  const ajouter = (partie: Partial<Compteurs>) => {
+    for (const cle of Object.keys(partie) as (keyof Compteurs)[]) bilan[cle] += partie[cle] ?? 0;
+  };
+  for (const id of comptes) ajouter(await passer((d) => fermerCompte(d, id, instant, ecrire)));
+  ajouter(await passer((d) => fermerCollectif(d, ecrire)));
   return bilan;
 }

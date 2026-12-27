@@ -102,10 +102,10 @@ npm run sauvegarde:controler -- --alerter           # code 1 et alerte si la der
 npm run sauvegarde:lister
 npm run sauvegarde:restaurer -- --fichier <chemin.sauvegarde> --base <nom de la base vierge>   # PostgreSQL
 npm run sauvegarde:restaurer -- --fichier <chemin.sauvegarde> --vers-dossier <dossier vide>     # fichier JSON
-npm run sauvegarde:suppressions -- --base <nom> --journal <journaux.log> [--ancienne-base] [--essai]   # PostgreSQL
-npm run sauvegarde:suppressions -- --dossier <dossier> --journal <journaux.log> [--essai]              # fichier JSON
-npm run sauvegarde:fermer-acces -- --base <nom> [--essai]        # PostgreSQL
-npm run sauvegarde:fermer-acces -- --dossier <dossier> [--essai]   # fichier JSON
+npm run sauvegarde:suppressions -- --base <nom> --journal <journaux.log> [--ancienne-base] [--appliquer]   # PostgreSQL
+npm run sauvegarde:suppressions -- --dossier <dossier> --journal <journaux.log> [--appliquer]              # fichier JSON
+npm run sauvegarde:fermer-acces -- --base <nom> [--appliquer]        # PostgreSQL
+npm run sauvegarde:fermer-acces -- --dossier <dossier> [--appliquer]   # fichier JSON
 RUNAX_EXERCICE_DATABASE_URL=postgresql://…/postgres npm run sauvegarde:exercice -- --sorties 50000
 ```
 
@@ -114,8 +114,8 @@ RUNAX_EXERCICE_DATABASE_URL=postgresql://…/postgres npm run sauvegarde:exercic
 - `controler` relit le manifeste de la dernière sauvegarde réussie et recalcule l'empreinte de son fichier (`--rapide`
   saute ce recalcul). Il alerte aussi si la dernière tentative a échoué après cette sauvegarde.
 - `suppressions` supprime à nouveau, dans la base restaurée, les comptes supprimés depuis la sauvegarde (étape 6 de la
-  restauration). `--essai` annonce le bilan sans rien écrire. La commande n'affiche que des nombres.
-- `fermer-acces` retire, dans la copie restaurée, les accords « santé » et « récupération » et termine les suivis (étape 7
+  restauration). Sans `--appliquer`, elle annonce le bilan sans rien écrire. La commande n'affiche que des nombres.
+- `fermer-acces` ferme, dans la copie restaurée, tout accès qui a pu être retiré depuis la sauvegarde (étape 7
   de la restauration). Rien n'est touché dans la sauvegarde ; la quarantaine reste.
 - `pg_dump` doit avoir la même version majeure que le serveur, et `pg_restore` une version au moins égale à celle de la
   sauvegarde. Le serveur cible doit être de même version majeure ou plus récent. Sinon, refus avant toute écriture.
@@ -154,6 +154,11 @@ migrations présentes avant le changement.
 
 ## Restauration
 
+> **NO-GO.** Une copie restaurée reste en quarantaine : on ne pointe aucun serveur vers elle et on n'en redémarre aucun, ni
+> avec la version actuelle, ni avec une ancienne, tant que SEC-P0-B n'est pas validé. Aucune commande ne lève la quarantaine,
+> et il ne faut pas la contourner : ni renommer le fichier, ni retirer le réglage de la base, ni recopier les données ailleurs.
+> Ce que la reprise ferme et ce qu'elle perd : `docs/operations/sec-p0b-matrice-reprise.md`.
+
 La restauration ne vise jamais la base en service par défaut : elle se fait dans une base **vierge**, dont il faut
 retaper le nom (`--base`), désignée par `RUNAX_RESTAURATION_DATABASE_URL`. Dans l'ordre :
 
@@ -179,24 +184,26 @@ retaper le nom (`--base`), désignée par `RUNAX_RESTAURATION_DATABASE_URL`. Dan
    - le **journal de l'équipe de l'ancienne base** (action `compte.supprimer`), si elle est encore lisible, désignée
      par `RUNAX_ANCIENNE_DATABASE_URL` et lue seulement.
 
-   Lancer d'abord `npm run sauvegarde:suppressions -- --base <nom> --journal <fichier> --ancienne-base --essai`, puis la
-   même commande sans `--essai`. Chaque compte encore présent est supprimé avec tout ce qui en dépend, dans sa propre
+   Lancer d'abord `npm run sauvegarde:suppressions -- --base <nom> --journal <fichier> --ancienne-base`, qui
+   simule, puis la même commande avec `--appliquer`. Chaque compte encore présent est supprimé avec tout ce qui en dépend, dans sa propre
    transaction, et retrouve son entrée d'origine dans le journal de l'équipe (même identifiant, même date). Un compte
    déjà absent est compté, pas retraité : la commande peut être relancée sans risque. Une ligne marquée mais illisible
    est signalée : l'examiner à la main avant la remise en service.
 
-7. Fermer les accès qui ont pu être retirés depuis la sauvegarde : `npm run sauvegarde:fermer-acces -- --base <nom> --essai`,
-   puis sans `--essai`. **La fréquence cardiaque, les bilans de récupération et les alertes de santé de tout le monde sont
-   effacés de la copie**, comme lors d'un retrait : rien n'indique qui a retiré son accord depuis. Les suivis et les
-   propositions se terminent. Chaque personne peut redonner son accord ; l'équipe propose de nouveau les suivis. Les
-   données effacées restent dans la sauvegarde chiffrée, jusqu'à sa rotation.
-8. Faire pointer `RUNAX_DATABASE_URL` vers la base restaurée et redémarrer : le serveur refuse de démarrer si le schéma
-   n'est pas à la version du code.
+7. Fermer les accès qui ont pu être retirés depuis la sauvegarde : `npm run sauvegarde:fermer-acces -- --base <nom>`, qui
+   simule, puis avec `--appliquer`. Mots de passe, sessions, liens, suivis, rôles de coach, partages, connexions, invitations
+   et accès de partenaires sont fermés pour tout le monde ; clubs, challenges et événements sont masqués. **La fréquence
+   cardiaque, les bilans de récupération et les alertes de santé de tous sont effacés de la copie**, comme lors d'un retrait :
+   rien n'indique qui a retiré son accord depuis. Ils restent dans la sauvegarde chiffrée, jusqu'à sa rotation. Ce prix est
+   à accepter par le dirigeant avant tout usage réel.
+8. **S'arrêter ici.** Garder la copie en quarantaine et l'application hors service. La remise en service attend la validation
+   de SEC-P0-B et l'accord écrit du dirigeant.
 9. Consigner l'incident : heure, cause, données perdues (au plus 24 h). Évaluer s'il s'agit d'un incident de
    confidentialité au sens de la Loi 25 (perte de renseignements personnels) : registre, et avis si le risque est sérieux.
 
-Pour le stockage fichier : `--vers-dossier` restaure `donnees.json` dans un dossier qui n'en contient pas. On fait
-ensuite pointer `RUNAX_DATA_DIR` vers ce dossier, puis on redémarre.
+Pour le stockage fichier : `--vers-dossier` restaure la copie dans un dossier qui ne contient aucune donnée, sous le nom
+`donnees-en-quarantaine.json`. Les étapes 6 et 7 s'y font avec `--dossier`. Un serveur ne lit pas ce nom, et refuse le fichier
+s'il est renommé. Ne pas pointer `RUNAX_DATA_DIR` vers ce dossier.
 
 ### Revenir à la version précédente
 
@@ -205,11 +212,13 @@ changé le schéma, revenir en arrière demande la copie faite juste avant la mi
 
 1. Arrêter l'application. Garder la base migrée, sans y toucher.
 2. Restaurer cette copie dans une base vierge (étapes 3 et 4 ci-dessus).
-3. Réappliquer les suppressions de comptes faites depuis (étape 6).
-4. Redéployer l'ancien commit, faire pointer `RUNAX_DATABASE_URL` vers la base restaurée et redémarrer.
+3. Réappliquer les suppressions de comptes faites depuis (étape 6), puis fermer les accès (étape 7).
+4. **S'arrêter ici**, comme à l'étape 8. Ne pas redéployer l'ancien commit sur cette copie : une version antérieure au verrou
+   ne reconnaît pas la quarantaine et ouvrirait la base. Préférer une correction livrée sur la base migrée, restée intacte.
 
 **Ce qui a été écrit depuis la migration n'est pas dans la copie.** La base migrée le garde, pour l'examiner. Plus on
-attend, plus on perd : décider dans l'heure. Si le schéma n'a pas changé, redéployer l'ancien commit suffit.
+attend, plus on perd : décider dans l'heure. Si le schéma n'a pas changé, il n'y a rien à restaurer : redéployer
+l'ancien commit sur la base en service suffit.
 
 Répétition du 25 décembre 2026, en local, sur des données fictives : de la version d'avant les challenges (commit
 `e1f8cf9`, migration 0020) à celle d'aujourd'hui (0025), puis retour. 33 tables et 20 219 lignes au départ.

@@ -6,12 +6,36 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { definirPartagesSuivi, espaceCoachPour, programmesPubliesPour } from '@/lib/serveur/coaching';
 import { accorderConsentement, retirerConsentement } from '@/lib/serveur/consentements';
 import type { Stockage } from '@/lib/serveur/depots';
+import { FOURNISSEURS_CONNECTEURS as FOURNISSEURS } from '@/lib/domain/connecteurs';
+import { hacherMotDePasse } from '@/lib/serveur/mots-de-passe';
+import { authentifier, bloquer, ouvrirSession } from '@/lib/serveur/comptes';
+import { creerClub, creerInvitation, lireInvitation, pageClub, rejoindreClub } from '@/lib/serveur/clubs';
+import { profilPublic, sortieCommunautaire } from '@/lib/serveur/communaute';
+import { empreinteJeton, nouveauJeton } from '@/lib/serveur/sessions';
 import { creerSortie, journalDe, journalPourCoach } from '@/lib/serveur/journal';
 import { bilansDe, bilansPourCoach, enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
-import { fermerAcces } from '@/lib/serveur/sauvegarde/fermeture';
+import { fermerAcces, type BilanFermeture } from '@/lib/serveur/sauvegarde/fermeture';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
+const MOT = 'Fictif-Solide-2026!';
 const [A, B, C, P] = ['reprise-a', 'reprise-b', 'reprise-coach', 'reprise-propose'] as const;
+
+const RIEN: BilanFermeture = {
+  comptes: 0,
+  motsDePasse: 0,
+  liens: 0,
+  courrielsEnAttente: 0,
+  accords: 0,
+  suivis: 0,
+  coachs: 0,
+  profilsPublics: 0,
+  sortiesPartagees: 0,
+  connexions: 0,
+  avisParCourriel: 0,
+  invitations: 0,
+  accesMarques: 0,
+  contenusCollectifs: 0,
+};
 
 export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
   describe('reprise sans preuve des retraits : tout accès est fermé', () => {
@@ -86,7 +110,7 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
       const avant = [await expose(A), await expose(B)];
       expect(avant[0]).toMatchObject({ accords: 2, fc: [150], bilans: 1 });
       expect(avant[0]?.journalCoach).toHaveLength(1);
-      const attendu = { comptes: 4, accords: 4, suivis: 3 };
+      const attendu = { ...RIEN, comptes: 4, motsDePasse: 4, coachs: 1, accords: 4, suivis: 3 };
       expect(await fermerAcces(stockage, { ...le(26), essai: true })).toEqual(attendu);
       expect([await expose(A), await expose(B)]).toEqual(avant);
 
@@ -99,8 +123,171 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
       expect((await stockage.lire((d) => d.sorties.deAuteur(B)))[0]?.notes).toBe('Note personnelle.');
       // Relancée, elle ne trouve plus rien et ne change aucune date de retrait.
       const dates = await stockage.lire((d) => d.consentements.de(A));
-      expect(await fermerAcces(stockage, le(27))).toEqual({ comptes: 4, accords: 0, suivis: 0 });
+      expect(await fermerAcces(stockage, le(27))).toEqual({ ...RIEN, comptes: 4 });
       expect(await stockage.lire((d) => d.consentements.de(A))).toEqual(dates);
+    });
+
+    describe('tout ce qui a pu être révoqué depuis la sauvegarde', () => {
+      const vueB = { usagerId: B, estAdmin: false };
+      let sortieA: string;
+      let invitation: string;
+      let slug: string;
+      let session: string;
+      const ouvert = async () => ({
+        connexion: (await authentifier({ courriel: `${A}@example.test`, motDePasse: MOT }, le(26))) !== null,
+        session: (await stockage.lire((d) => d.sessions.parEmpreinte(empreinteJeton(session)))) !== null,
+        lien: (await stockage.lire((d) => d.jetons.de(A))).length > 0,
+        adresseDemandee: (await stockage.lire((d) => d.usagers.parId(A)))?.courrielEnAttente != null,
+        profil: (await profilPublic(vueB, `test-${A}`, le(26))) !== null,
+        sortie: await sortieCommunautaire(vueB, sortieA, le(26)).then(Boolean),
+        coach: (await stockage.lire((d) => d.coachs.parUsager(C))) !== null,
+        service: (await stockage.lire((d) => d.connexions.compter({ usagerId: A, statut: 'active' }))) > 0,
+        club: (await pageClub(B, slug, le(26))) !== null,
+        invitation: (await lireInvitation(B, invitation, le(26))) !== null,
+        marque: (await stockage.lire((d) => d.marqueAcces.liste())).length > 0,
+        avis: (await stockage.lire((d) => d.preferencesAvis.trouver({ usagerId: A })))?.courriel === true,
+        courriels: (await stockage.lire((d) => d.courriels.de(A))).some((c) => c.statut === 'en-attente'),
+      });
+      const tous = (valeur: boolean) =>
+        Object.fromEntries(
+          'connexion session lien adresseDemandee profil sortie coach service club invitation marque avis courriels'
+            .split(' ')
+            .map((cle) => [cle, valeur]),
+        );
+
+      beforeEach(async () => {
+        const debut = le(21).maintenant.toISOString();
+        const motDePasse = await hacherMotDePasse(MOT);
+        sortieA = (await journalDe(A, le(21)))[0]!.id;
+        session = (await ouvrirSession(A, le(26)))!.jeton;
+        await stockage.transaction(async (d) => {
+          await d.usagers.modifierMotDePasse(A, motDePasse);
+          await d.usagers.modifierProfil(A, {
+            pseudo: `test-${A}`,
+            pseudoNormalise: `test-${A}`,
+            biographie: 'Fictive.',
+            profilPublic: true,
+          });
+          await d.sorties.definirPartage(sortieA, 'membres', debut);
+          await d.usagers.definirCourrielEnAttente(A, 'autre@example.test', debut);
+          await d.jetons.inserer({
+            empreinte: empreinteJeton(nouveauJeton()),
+            type: 'reinitialisation',
+            usagerId: A,
+            creeLe: debut,
+            expireLe: le(30).maintenant.toISOString(),
+            utiliseLe: null,
+            courrielARetablir: null,
+          });
+          await d.courriels.inserer({
+            id: 'reprise-courriel',
+            modele: 'reinitialisation',
+            usagerId: A,
+            creeLe: debut,
+            aEnvoyerLe: debut,
+            perimeLe: le(30).maintenant.toISOString(),
+            statut: 'en-attente',
+            tentatives: 0,
+            verrouilleLe: null,
+            traiteLe: null,
+            erreur: null,
+            destinataire: null,
+            avisId: null,
+          });
+          await d.connexions.inserer({
+            usagerId: A,
+            fournisseur: FOURNISSEURS[0],
+            compteExterne: 'externe-fictif',
+            statut: 'active',
+            ouverteLe: debut,
+            retireeLe: null,
+            retireePar: null,
+            dernierMessageLe: null,
+          });
+          await d.preferencesAvis.inserer({
+            usagerId: A,
+            nouvellesSorties: true,
+            changements: true,
+            rappels: true,
+            publications: true,
+            challenges: true,
+            rappelsChallenge: true,
+            courriel: true,
+            modifieLe: debut,
+          });
+          await d.marques.inserer({
+            id: 'reprise-marque',
+            nom: 'Marque fictive',
+            site: null,
+            presentationFr: '',
+            presentationEn: '',
+            statut: 'prospect',
+            demonstration: true,
+            accordLe: null,
+            accordReference: null,
+            termineeLe: null,
+            creeLe: debut,
+            modifieLe: debut,
+          });
+          await d.marqueAcces.inserer({ marqueId: 'reprise-marque', usagerId: B, ouvertLe: debut, ouvertParId: null });
+        });
+        const club = await creerClub(
+          A,
+          {
+            nom: 'Club fictif',
+            description: 'Pour le test.',
+            acces: 'public',
+            publication: 'membres',
+            fuseau: 'America/Toronto',
+          },
+          le(21),
+        );
+        slug = club.slug;
+        await rejoindreClub(B, club.id, le(21));
+        invitation = (await creerInvitation(A, club.id, { places: '5', jours: '7' }, le(25))).jeton;
+      });
+
+      it('mots de passe, sessions, liens, rôles, partages et adhésions : rien ne se rouvre', async () => {
+        expect(await ouvert()).toEqual(tous(true));
+        await fermerAcces(stockage, { ...le(26), essai: true });
+        expect(await ouvert()).toEqual(tous(true));
+        const bilan = await fermerAcces(stockage, le(26));
+        expect(Object.values(bilan).every((nombre) => nombre > 0)).toBe(true);
+        expect(await ouvert()).toEqual(tous(false));
+        // Le contenu reste à son auteur ; relancée, la commande ne trouve plus rien.
+        expect(await journalDe(A, le(26))).toHaveLength(1);
+        expect(await fermerAcces(stockage, le(27))).toEqual({ ...RIEN, comptes: 4 });
+      });
+
+      it('interrompue au milieu, elle se relance et finit', async () => {
+        let transactions = 0;
+        const coupee: Stockage = {
+          type: stockage.type,
+          lire: (action) => stockage.lire(action),
+          transaction: (action) => {
+            if (++transactions === 3) throw new Error('coupure');
+            return stockage.transaction(action);
+          },
+          fermer: () => stockage.fermer(),
+        };
+        await expect(fermerAcces(coupee, le(26))).rejects.toThrow('coupure');
+        expect(
+          Object.values(await fermerAcces(stockage, { ...le(26), essai: true }))
+            .slice(1)
+            .some(Boolean),
+        ).toBe(true);
+        await fermerAcces(stockage, le(26));
+        expect(await ouvert()).toEqual(tous(false));
+        expect(await fermerAcces(stockage, { ...le(26), essai: true })).toEqual({ ...RIEN, comptes: 4 });
+      });
+
+      it('un blocage posé avant la sauvegarde reste ; un blocage oublié ne laisse rien voir', async () => {
+        await bloquer(P, A, le(22));
+        await fermerAcces(stockage, le(26));
+        expect(await stockage.lire((d) => d.blocages.existe(P, A))).toBe(true);
+        // B avait bloqué A depuis : la copie l'ignore, mais ni le profil ni la sortie de l'autre ne s'ouvrent.
+        expect(await ouvert()).toMatchObject({ profil: false, sortie: false, club: false });
+      });
     });
 
     it('un retrait déjà fait avant la sauvegarde garde sa date', async () => {

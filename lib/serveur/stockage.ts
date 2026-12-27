@@ -28,6 +28,11 @@ export interface Magasin {
 
 /** Nom du fichier de données dans RUNAX_DATA_DIR (lu aussi par l'outil de migration). */
 export const NOM_FICHIER = 'donnees.json';
+/**
+ * Copie restaurée, en quarantaine. Deux protections : un autre nom, qu'aucun serveur ne lit, même ancien ; et une marque
+ * écrite dans les données (`reprise`), qui suit la copie si on la renomme, la déplace ou l'atteint par un lien.
+ */
+export const NOM_FICHIER_REPRISE = 'donnees-en-quarantaine.json';
 const CLES_REQUISES = ['usagers', 'sessions', 'sorties', 'blocages', 'signalements'] as const;
 
 function formeValide(valeur: unknown): valeur is Donnees {
@@ -55,12 +60,17 @@ function formeValide(valeur: unknown): valeur is Donnees {
   return CLES_REQUISES.every((cle) => Array.isArray(objet[cle]));
 }
 
-async function charger(chemin: string): Promise<Donnees> {
+/** Message sans donnée personnelle : la commande de reprise peut l'afficher. */
+export class ErreurQuarantaineFichier extends Error {
+  override name = 'ErreurQuarantaineFichier';
+}
+
+async function charger(chemin: string, reprise = false): Promise<Donnees> {
   let texte: string;
   try {
     texte = await fs.readFile(chemin, 'utf8');
   } catch (erreur) {
-    if ((erreur as NodeJS.ErrnoException).code === 'ENOENT') return donneesVides();
+    if (!reprise && (erreur as NodeJS.ErrnoException).code === 'ENOENT') return donneesVides();
     throw erreur;
   }
   let lu: unknown;
@@ -73,6 +83,14 @@ async function charger(chemin: string): Promise<Donnees> {
   }
   if (!formeValide(lu)) {
     throw new Error(`Le fichier de données ${chemin} n'a pas la forme attendue. Il n'a pas été modifié.`);
+  }
+  const marquee = (lu as { reprise?: unknown }).reprise !== undefined;
+  if (marquee !== reprise) {
+    throw new ErreurQuarantaineFichier(
+      marquee
+        ? `Le fichier de données ${chemin} vient d'une restauration, en quarantaine : l'application ne l'ouvre pas.`
+        : `Le fichier ${chemin} ne porte pas la marque d'une restauration : la reprise ne l'ouvre pas.`,
+    );
   }
   // Un fichier d'avant le journal d'audit est complété ici ; il sera réécrit à la prochaine modification.
   return { ...lu, audit: lu.audit ?? [] };
@@ -95,12 +113,19 @@ function filesDuProcessus(): Map<string, Promise<unknown>> {
 }
 
 export function creerMagasin(dossier: string): Magasin {
-  const chemin = path.resolve(dossier, NOM_FICHIER);
+  return magasinSur(path.resolve(dossier, NOM_FICHIER), false);
+}
 
+/** Reprise seulement : la copie restaurée de ce dossier, jamais le fichier d'une application en service. */
+export function creerMagasinDeReprise(dossier: string): Magasin {
+  return magasinSur(path.resolve(dossier, NOM_FICHIER_REPRISE), true);
+}
+
+function magasinSur(chemin: string, reprise: boolean): Magasin {
   const transaction = <T>(action: (donnees: Donnees) => T | Promise<T>): Promise<T> => {
     const files = filesDuProcessus();
     const suivant = (files.get(chemin) ?? Promise.resolve()).then(async () => {
-      const donnees = await charger(chemin);
+      const donnees = await charger(chemin, reprise);
       const avant = JSON.stringify(donnees);
       const resultat = await action(donnees);
       const apres = JSON.stringify(donnees);
@@ -114,5 +139,5 @@ export function creerMagasin(dossier: string): Magasin {
     return suivant;
   };
 
-  return { chemin, lire: () => charger(chemin), transaction };
+  return { chemin, lire: () => charger(chemin, reprise), transaction };
 }
