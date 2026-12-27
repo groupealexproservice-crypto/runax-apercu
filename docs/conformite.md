@@ -166,6 +166,9 @@ Repères suivis, à relire par un juriste : RGPD, article 9 (données de santé,
 - **Ce que voit le coach** : de la récupération, la durée moyenne du sommeil sur 7 jours et les alertes de santé, avec
   l'accord ; jamais la fatigue, la qualité du sommeil ni une note. Sans accord, le sommeil est « non renseigné » : la page
   ne dit pas au coach que la personne a refusé. La liste complète de ce qu'il voit se lit avant d'accepter le suivi.
+- **Ce qui date d'avant le suivi** : le coach n'en voit rien. L'athlète coche les catégories qu'elle veut montrer (journal,
+  plans, tests, objectif, sommeil) et les retire quand elle veut ; la fin du suivi les retire aussi. Chaque choix est daté
+  dans son export (`partagesAuCoach`).
 - **Messages** : un fil s'ouvre quand l'athlète accepte le suivi ; après sa fin, il se lit encore mais ne s'écrit plus. Un
   message écrit par une alerte que le coach a confirmée est marqué comme automatique.
 - **Accès de l'équipe** : elle peut ouvrir un fil et y écrire, depuis Administration › Messages. Chaque ouverture et chaque

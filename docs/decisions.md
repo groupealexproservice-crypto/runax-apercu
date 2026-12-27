@@ -3444,3 +3444,43 @@ Trouvés et corrigés sur les branches `codex/…`, présents aussi ici, repris 
 - **Fichier coupé** : un FIT, GPX ou TCX incomplet est refusé, au lieu de donner un résumé partiel (`72d9a79`). La lecture
   XML, écrite trois fois ici, tient maintenant dans `lib/domain/xml.ts`, comme sur l'autre branche.
 - **Calculateur d'allure** : de 1 seconde à 72 heures, avec un message au-delà (`ba9e29e`).
+
+## Données d'un suivi et d'un accord : identifiants, et choix de l'athlète (27 décembre 2026)
+
+**Ne vaut que pour le candidat unifié** (`claude/benex-candidat-unifie`, schéma 0029). Remplace, sur cette branche, les
+règles par dates et la « limite connue » de la section sur la fin de suivi. Décisions du fondateur, 27 décembre :
+
+- « un renouvellement du consentement ne doit jamais réactiver automatiquement les anciennes alertes de santé » ;
+- « Un nouveau coach ne doit pas recevoir automatiquement les données d'un suivi précédent. L'athlète doit pouvoir
+  sélectionner les informations qu'il souhaite partager et retirer cette autorisation ».
+
+Ce qui en découle :
+
+- **Identifiants plutôt que dates** (migration 0029) : sorties, plans, programmes, messages, alertes, bilans et données du
+  laboratoire portent l'identifiant de leur suivi ; bilans, alertes et messages de santé, celui de leur accord. Une
+  horloge fixe ou qui recule ne change plus rien : le refus temporaire d'un accord renouvelé est retiré.
+- **Texte et accord** : une sortie retient l'accord sous lequel son ressenti et ses notes ont été écrits. Corriger la
+  distance ne ramène plus une ancienne note dans les alertes ; réécrire la note, oui.
+- **Partage choisi** : cinq catégories (journal, plans, tests, objectif, sommeil), aucune cochée au départ, chacune
+  retirable. La fin du suivi les retire. La règle vaut aussi pour un nouveau suivi avec le même coach. Un partage ouvre la
+  lecture ; il n'envoie jamais d'alerte au coach.
+- **Alertes** : le coach reçoit un signal seulement si les données de son suivi suffisent à le former. Sinon, il va à
+  l'athlète seule. Deux suivis ou deux accords peuvent avoir une alerte de même nature le même jour.
+- **Données déjà en base** : rattachées seulement si leur date tombe sans doute possible dans une période. Sinon, elles
+  restent chez l'athlète et le coach ne les voit pas. Une note d'avant la migration, sans accord connu, ne sert plus aux
+  alertes après un renouvellement.
+- **Contrôle** : `tests/partages/identites-suivi.ts` (13 cas, 10 en échec avant, sur chaque stockage),
+  `tests/partages/rattachement.ts`, `tests/postgres/migration-0029.test.ts`, `tests/e2e/coaching.spec.ts`.
+
+## Coach déterministe : se taire devant un mot inconnu (27 décembre 2026)
+
+La liste de mots de santé ne sera jamais complète. Mesuré sur 26 préoccupations écrites sans ses mots (« Mon genou craque
+et me lance, quel plan suivre ? ») : 26 recevaient un conseil d'entraînement. Le coach ne répond maintenant que si tous
+les mots de la question lui sont connus ; sinon il le dit et renvoie vers un professionnel de la santé. Résultat : aucun
+conseil sur les 26, et 24 questions ordinaires sur 24 toujours servies.
+
+- **Prix accepté** : il demande parfois de reformuler une question sans risque.
+- **Limites** : les questions ont été écrites par la même personne que la règle, donc elles ne mesurent pas ce que diront
+  de vraies personnes. Une préoccupation dite seulement avec des mots courants peut encore passer. Rien ici n'est validé
+  par une personne qualifiée en santé, et une réponse n'est jamais un diagnostic.
+- **Contrôle** : `tests/unit/corpus/questions-coach.ts`, `tests/unit/intelligence-lecture.test.ts`.
