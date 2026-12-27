@@ -5,7 +5,7 @@
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { accorder, type Formes } from '@/lib/i18n/remplir';
-import { alertesFatigue, chargeCumulee, type SeanceCharge } from './charge';
+import { alertesFatigue, chargeCumulee, rpeEleve, type SeanceCharge } from './charge';
 import { uneFois } from './comptage';
 import { ajouterJoursIso } from './validation';
 
@@ -132,9 +132,7 @@ export function signauxDeSuivi(
     immediat: false,
   }));
 
-  const joursEleves = recentes
-    .filter((seance) => seance.rpe !== null && seance.rpe >= RPE_JOUR_ELEVE)
-    .map((s) => s.date);
+  const joursEleves = recentes.filter((seance) => rpeEleve(seance.rpe, RPE_JOUR_ELEVE)).map((s) => s.date);
   if (joursConsecutifs(joursEleves)) {
     signaux.push({
       code: 'rpe-consecutif',
