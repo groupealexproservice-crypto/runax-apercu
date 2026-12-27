@@ -80,7 +80,7 @@ const fr = {
     disponibles: [
       'Six fiches de cours écrites',
       "Une section santé d'information générale",
-      'Quatre outils : chronomètre, intervalles, allure, import de sortie',
+      'Cinq outils : chronomètre, intervalles, allure, étiquettes, import de sortie',
       "Un générateur de plan d'exemple, à valider par un entraîneur",
     ],
     preparation: 'En préparation',
@@ -187,7 +187,7 @@ const en: TextesAccueil = {
     disponibles: [
       'Six written lessons',
       'A health section with general information',
-      'Four tools: stopwatch, intervals, pace, run import',
+      'Five tools: stopwatch, intervals, pace, labels, run import',
       'A sample plan generator, to be validated by a coach',
     ],
     preparation: 'In preparation',

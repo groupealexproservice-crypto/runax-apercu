@@ -3,6 +3,7 @@ import { BoutonEffacerMemoire, FormulaireCoachIa } from '@/components/espace/For
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterKm } from '@/lib/domain/formats';
+import { libelleDiscipline } from '@/lib/domain/onboarding';
 import { formaterTemps } from '@/lib/domain/temps';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
@@ -161,7 +162,9 @@ export default async function Page() {
             </p>
             <p className="small">
               {remplir(t.athleteProfil, {
-                discipline: instantane.athlete.discipline ?? '—',
+                discipline: instantane.athlete.discipline
+                  ? libelleDiscipline(instantane.athlete.discipline, langue)
+                  : '—',
                 objectif: instantane.athlete.objectif ?? '—',
               })}
             </p>

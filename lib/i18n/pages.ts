@@ -45,6 +45,7 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/outils/chronometre',
     '/outils/intervalles',
     '/outils/allure',
+    '/outils/nutrition',
     // Import d'une sortie (docs/decisions.md, « Import en anglais ») : ses textes dans lib/i18n/textes/import.ts, ceux
     // du formulaire et de sa validation dans messages/*.json (« run »). Page hors indexation (lib/seo.ts). La sortie
     // enregistrée s'ouvre sur sa page de Mon espace, dans la langue de l'import.
@@ -137,6 +138,8 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     // Académie et profil de coureur : textes dans lib/i18n/textes/coureur.ts, modules dans lib/domain/academie.ts.
     '/mon-espace/academie',
     '/mon-espace/onboarding',
+    // Calendrier : textes dans lib/i18n/textes/calendrier.ts ; titres et lieux montrés tels qu'écrits.
+    '/mon-espace/calendrier',
     // Notifications : textes dans lib/i18n/textes/avis.ts.
     '/mon-espace/notifications',
     // Partenaires des challenges : la page publique et l'espace d'une marque ; textes dans lib/i18n/textes/partenaires.ts,

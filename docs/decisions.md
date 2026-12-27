@@ -3479,6 +3479,16 @@ Ce qui en découle :
   seule une preuve durable des fins de suivi le corrige. Le format d'essai de cette preuve les couvre maintenant
   (version 2), mais aucune source durable réelle n'existe : SEC-P0-B reste ouvert.
 
+## Profil, calendrier et étiquettes nutritionnelles (27 décembre 2026)
+
+- **Profil lu par les moteurs** : discipline et objectif viennent du profil de coureur, que la personne corrige elle-même.
+  Avant, les moteurs lisaient une table sans écran et affichaient « — ». Pas de second formulaire.
+- **Calendrier** (`/mon-espace/calendrier`) : réunit la course visée, les séances prévues et les événements où la personne
+  vient. Il n'écrit rien, n'inscrit à rien, et respecte masquage, blocage et clubs privés.
+- **Addition d'étiquettes** (`/outils/nutrition`) : additionne des valeurs recopiées, dans le navigateur. Rien n'est envoyé ni
+  gardé ; ni objectif, ni limite, ni conseil. Une valeur absente reste inconnue, jamais zéro. Garder un historique
+  demanderait un accord particulier et une personne qualifiée.
+
 ## Coach déterministe : se taire devant un mot inconnu (27 décembre 2026)
 
 La liste de mots de santé ne sera jamais complète. Mesuré sur 26 préoccupations écrites sans ses mots (« Mon genou craque

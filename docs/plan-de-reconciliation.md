@@ -76,24 +76,26 @@ le candidat a le même défaut.
 
 ## 6. Les douze domaines et les huit moteurs
 
+Critère par critère, avec les fichiers qui le prouvent : [tableau de maturité](maturite.md).
+
 Aucun domaine n'est en service. États à ne pas confondre : **intégré** (une page, des données gardées, des tests),
 **aperçu fermé** (page réservée aux essais), **règles seules** (calcul testé, sans page ni données). Un modèle d'essai ne vit
 que dans les tests.
 
-| Domaine           | État             | Au lancement | Ce qui manque                                                                          |
-| ----------------- | ---------------- | ------------ | -------------------------------------------------------------------------------------- |
-| Athlete           | Intégré          | Oui          | Équipement et zones ; passeport de carrière en aperçu fermé                            |
-| Coach             | Intégré          | Oui          | Paiement, coupé ; durée de garde d'un suivi terminé                                    |
-| Performance Lab   | Intégré          | Oui          | Écrans du profil et des mesures ; stratégie de course en aperçu fermé                  |
-| Health & Recovery | Intégré          | Oui          | Relecture par une personne qualifiée ; deux lectures de récupération à réunir          |
-| Data Hub          | Intégré, partiel | Oui          | Accès réels aux montres : contrats et décision ; accès pour des tiers : modèle d'essai |
-| Community         | Intégré          | Oui          | Décision d'ouverture et de modération                                                  |
-| Academy           | Intégré, partiel | Oui          | Vidéos, aucune publiée ; suivi des compétences : règles seules                         |
-| Events            | Intégré, partiel | Ensuite      | Calendrier des compétitions : règles seules                                            |
-| Nutrition         | Règles seules    | Ensuite      | Page, stockage et accord particulier, avec une personne qualifiée                      |
-| Camps             | Règles seules    | Ensuite      | Lieu, dates, prix ; inscription                                                        |
-| Marketplace       | Intégré, partiel | Ensuite      | Partenaires et offres seulement ; aucune vente, paiement interdit                      |
-| Enterprise        | Modèle d'essai   | Ensuite      | Rôles d'organisation : dans les tests seulement, rien dans l'application               |
+| Domaine           | État             | Au lancement | Ce qui manque                                                                                          |
+| ----------------- | ---------------- | ------------ | ------------------------------------------------------------------------------------------------------ |
+| Athlete           | Intégré          | Oui          | Équipement et zones ; passeport de carrière en aperçu fermé                                            |
+| Coach             | Intégré          | Oui          | Paiement, coupé ; durée de garde d'un suivi terminé                                                    |
+| Performance Lab   | Intégré          | Oui          | Écran des mesures ; stratégie de course en aperçu fermé                                                |
+| Health & Recovery | Intégré          | Oui          | Relecture par une personne qualifiée ; deux lectures de récupération à réunir                          |
+| Data Hub          | Intégré, partiel | Oui          | Accès réels aux montres : contrats et décision ; accès pour des tiers : modèle d'essai                 |
+| Community         | Intégré          | Oui          | Décision d'ouverture et de modération                                                                  |
+| Academy           | Intégré, partiel | Oui          | Vidéos, aucune publiée ; suivi des compétences : règles seules                                         |
+| Events            | Intégré, partiel | Ensuite      | Une seule course visée à la fois ; aucun calendrier officiel relié                                     |
+| Nutrition         | Intégré, partiel | Ensuite      | Addition d’étiquettes seulement, rien de gardé ; historique : accord particulier et personne qualifiée |
+| Camps             | Règles seules    | Ensuite      | Lieu, dates, prix ; inscription                                                                        |
+| Marketplace       | Intégré, partiel | Ensuite      | Partenaires et offres seulement ; aucune vente, paiement interdit                                      |
+| Enterprise        | Modèle d'essai   | Ensuite      | Rôles d'organisation : dans les tests seulement, rien dans l'application                               |
 
 Les moteurs ont trois validations distinctes :
 
@@ -104,8 +106,8 @@ Les moteurs ont trois validations distinctes :
 | Scientifique | La règle convient-elle à de vraies personnes ?          | **Aucune, pour aucun moteur**                                                                        |
 
 Les huit moteurs (Intelligence, Digital Athlete, Race Predictor, Performance Score, Recovery Index, Risk Monitor,
-Adaptive Training, Data Hub) restent donc `termine: false`. Performance Score ne donne aucun score, faute de pondération
-documentée. Une séance prévue faite seulement sur Strava compte encore comme manquée, parce que Strava est exclu de ces calculs ; la phrase affichée le dit.
+Adaptive Training, Data Hub) restent donc `termine: false`. Performance Score donne un score quand ses six composantes
+existent, avec des poids choisis par le projet, sans étude à l'appui ([formules](science/formules-huit-moteurs.md)). Une séance prévue faite seulement sur Strava compte encore comme manquée, parce que Strava est exclu de ces calculs ; la phrase affichée le dit.
 
 ## 7. Ordre proposé, avec votre accord
 

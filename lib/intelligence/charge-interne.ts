@@ -44,7 +44,7 @@ export function chargeFenetre(seances: readonly SeanceChargeInterne[]): number |
 }
 
 /**
- * Rapport charge aiguë / charge chronique, lecture de type Banister simplifiée.
+ * Rapport charge aiguë / charge chronique, 7 et 28 jours couplés (Gabbett 2016, discuté depuis).
  * Aiguë : 7 jours. Chronique : moyenne hebdomadaire des 28 jours.
  * Ce rapport n’est pas un prédicteur fiable de blessure.
  */

@@ -10,6 +10,7 @@ const ROUTES_DEDIEES = new Set([
   '/outils/chronometre',
   '/outils/intervalles',
   '/outils/allure',
+  '/outils/nutrition',
   '/outils/import',
   '/abonnement',
   '/communaute',

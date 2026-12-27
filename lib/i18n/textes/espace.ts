@@ -29,6 +29,7 @@ interface TextesEspace {
     recap: string;
     pilotage: string;
     plans: string;
+    calendrier: string;
     academie: string;
     clubs: string;
     notifications: string;
@@ -233,6 +234,7 @@ const fr: TextesEspace = {
     recap: 'Récaps',
     pilotage: 'Poste de pilotage',
     plans: 'Plans enregistrés',
+    calendrier: 'Calendrier',
     academie: 'Académie',
     clubs: 'Clubs',
     notifications: 'Notifications',
@@ -472,6 +474,7 @@ const en: TextesEspace = {
     recap: 'Recaps',
     pilotage: 'Training dashboard',
     plans: 'Saved plans',
+    calendrier: 'Calendar',
     academie: 'Academy',
     clubs: 'Clubs',
     notifications: 'Notifications',

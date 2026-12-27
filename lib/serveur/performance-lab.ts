@@ -21,6 +21,7 @@ import { passagesObjectif } from '@/lib/performance-lab/race';
 import { dateDuJour, estDateIso } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
+import { profilPourMoteurs } from './profil-moteurs';
 import { versJournal, versJournalPourIa } from './journal';
 import type { AffectationStockee } from './modele';
 import type {
@@ -77,7 +78,7 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
       aujourdhui,
     );
     const course = await d.labCourses.trouver({ usagerId });
-    const profil = await d.labProfils.trouver({ usagerId });
+    const profil = await profilPourMoteurs(d, usagerId);
     const tests = await d.labTests.liste({ usagerId });
     const choix = choisirEffortPrediction(
       retenues.map((s) => ({
@@ -126,9 +127,7 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
       seancesRpeEleve: recentes.filter((s) => rpeEleve(s.rpe)).length,
       fatigueDeclaree: null,
       joursJournal: dates[0] ? joursEntre(dates[0], aujourdhui) : 0,
-      discipline: profil?.discipline ?? null,
-      objectif: profil?.objectif ?? null,
-      versionProfil: profil?.version ?? null,
+      ...profil,
       sorties: autorisees.map((s) => ({
         distanceM: s.distanceM,
         origine: s.origine,

@@ -164,6 +164,13 @@ export const sitePages: SitePage[] = [
     keywords: 'allure vitesse temps de passage riegel prédiction',
   },
   {
+    href: '/outils/nutrition',
+    title: 'Addition des étiquettes nutritionnelles',
+    titleEn: 'Nutrition label calculator',
+    section: 'entrainement',
+    keywords: 'nutrition étiquette glucides sodium protéines gel boisson',
+  },
+  {
     href: '/outils/import',
     title: 'Importer une sortie (GPX, TCX, FIT)',
     titleEn: 'Import a run (GPX, TCX, FIT)',

@@ -6,7 +6,7 @@ import { textesOutils } from '@/lib/i18n/textes/outils';
 
 /**
  * Mise en page commune des outils : fil d'Ariane, titre, description, puis l'outil. Les textes communs suivent la
- * langue de la page ; les quatre outils sont traduits (lib/i18n/pages.ts).
+ * langue de la page ; les outils sont traduits (lib/i18n/pages.ts).
  */
 export function PageOutil({
   langue,

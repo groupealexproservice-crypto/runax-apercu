@@ -193,6 +193,7 @@ describe('plan du site et robots.txt', () => {
       '/outils/chronometre',
       '/outils/intervalles',
       '/outils/allure',
+      '/outils/nutrition',
       '/entrainement/plans',
       '/apprendre',
       '/apprendre/cours/foulee-et-cadence',

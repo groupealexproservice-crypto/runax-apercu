@@ -13,6 +13,7 @@ vi.mock('@/lib/serveur/depots', () => ({
         usagers: { parId: async () => ({ id: 'test' }) },
         sorties: { deAuteur: sorties },
         labCourses: { trouver: async () => null },
+        profils: { de: async () => null },
         labProfils: { trouver: async () => null },
         labTests: { liste: async () => [] },
       }),

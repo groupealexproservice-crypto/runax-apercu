@@ -72,7 +72,7 @@ export const entrainementIndex: ContenuPage = {
     {
       titre: 'Ce qui est disponible aujourd’hui',
       paragraphes: [
-        "Un générateur de plan d'exemple, et quatre outils : chronomètre, minuteur d'intervalles, calculateur d'allure et import de sortie.",
+        "Un générateur de plan d'exemple, et cinq outils : chronomètre, minuteur d'intervalles, calculateur d'allure, addition d'étiquettes nutritionnelles et import de sortie.",
         "Avec un compte, Mon espace garde vos sorties et vos plans d'exemple, que vous pouvez placer dans un calendrier. La synchronisation avec une montre n'est pas ouverte : l'import d'un fichier la remplace pour l'instant.",
       ],
     },
@@ -88,7 +88,7 @@ export const entrainementIndex: ContenuPage = {
     {
       href: '/outils',
       titre: 'Outils',
-      texte: "Chronomètre, intervalles, allure et import d'une sortie.",
+      texte: "Chronomètre, intervalles, allure, étiquettes et import d'une sortie.",
     },
   ],
 };
@@ -98,7 +98,7 @@ export const outilsIndex: ContenuPage = {
   parent: { href: '/entrainement', titre: "S'entraîner" },
   kicker: 'Outils',
   titre: 'Outils pour le coureur',
-  lead: 'Quatre outils qui fonctionnent dans votre navigateur. Les calculs restent sur votre appareil.',
+  lead: 'Cinq outils qui fonctionnent dans votre navigateur. Les calculs restent sur votre appareil.',
   sections: [
     {
       titre: 'Ce que ces outils font, et ne font pas',
@@ -120,6 +120,11 @@ export const outilsIndex: ContenuPage = {
       href: '/outils/allure',
       titre: "Calculateur d'allure",
       texte: 'Allure à partir d’un temps, et estimations de Riegel (estimation).',
+    },
+    {
+      href: '/outils/nutrition',
+      titre: 'Addition des étiquettes',
+      texte: 'Additionnez les valeurs imprimées sur vos étiquettes. Aucun conseil, rien d’enregistré.',
     },
     {
       href: '/outils/import',

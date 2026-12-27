@@ -1,0 +1,109 @@
+# Formules des huit moteurs
+
+Relevé du code le 27 décembre 2026. Il dit ce que chaque moteur calcule, d'où viennent ses nombres et ce qu'il ne sait
+pas. **Aucun moteur n'est validé scientifiquement.** Un résultat est une estimation tirée de déclarations, jamais une
+mesure ni un diagnostic. Détail par moteur : [fiches](fiches-huit-moteurs.md) ; état :
+[tableau de maturité](../maturite.md).
+
+« Publié » : la formule vient d'une publication. « Choix du projet » : le nombre a été choisi pendant le développement,
+sans étude à l'appui ; il est à revoir par une personne qualifiée.
+
+## Règles communes
+
+- Sorties Strava, doublons, autres sports et dates futures écartés (`lib/intelligence/filtres.ts`).
+- Charge d'une séance : effort ressenti (1 à 10) × minutes. Publié : Foster et coll., 2001. Un effort ou une durée absents
+  rendent la charge de toute la fenêtre inconnue ; elle n'est pas remplacée par zéro.
+- « Hausse de charge » n'a pas la même fenêtre partout : 14 jours contre les 14 d'avant pour Performance Score, 7 jours
+  contre les 7 d'avant pour Recovery Index, Risk Monitor et Adaptive Training. Un même journal peut donc être « stable »
+  pour l'un et « en hausse » pour les autres. À trancher par une personne qualifiée.
+- Distances en mètres, durées en secondes, jours à l'heure de Montréal.
+
+## 1. Intelligence — `moteur.ts`
+
+Réunit les sept lectures et reprend la proposition d'Adaptive Training. Aucune formule propre. Limite : n'applique rien.
+
+## 2. Digital Athlete — `athlete-numerique.ts`
+
+- Sommes de distance sur 7 et 28 jours, allure médiane sur 28 jours, dernier test validé. Discipline et objectif : profil
+  de coureur.
+- Niveau, sur 28 jours : indéterminé sous 3 séances ; débutant sous 20 km ou au-delà de 6:30/km ; avancé à partir de 60 km
+  et à 4:30/km ou plus vite ; régulier sinon. Choix du projet.
+- Limite : le niveau ignore l'âge, le sexe, le terrain et le dénivelé. Un coureur de sentier peut être mal classé.
+
+## 3. Race Predictor — `prediction-course.ts`
+
+- T2 = T1 × (D2 / D1)^1,06. Publié : Riegel, 1981. Hypothèse : même forme, mêmes conditions.
+- Effort retenu : le test validé le plus récent, sinon le meilleur équivalent 10 km du journal. Refus sous 1 500 m et hors
+  de 2:30 à 12:00/km. Choix du projet.
+- Fourchette : ± 3 % si la cible fait entre la moitié et le double de la source, ± 6 % sinon, ± 8 % si l'effort a plus de
+  90 jours. Choix du projet ; ce n'est pas un intervalle statistique.
+- Limite : dénivelé, météo et terrain ne sont pas dans le calcul. Un dénivelé connu baisse seulement la confiance.
+
+## 4. Performance Score — `performance-score.ts`
+
+Les six composantes sont exigées. S'il en manque une, il n'y a pas de score. Poids et seuils : choix du projet.
+
+| Composante  | Poids | Calcul                                                                             |
+| ----------- | ----- | ---------------------------------------------------------------------------------- |
+| Régularité  | 25 %  | séances sur 28 jours / 12, au plus 1                                               |
+| Progression | 20 %  | 0,5 + (distance des 14 derniers jours − 14 jours d'avant) / (2 × 14 jours d'avant) |
+| Performance | 20 %  | 1 si une course fait au moins 3 km, sinon 0,3                                      |
+| Endurance   | 15 %  | 1 si une course fait au moins 15 km, sinon 0,4                                     |
+| Qualité     | 10 %  | 1 si toutes les séances ont un effort ressenti ; sinon composante absente          |
+| Tolérance   | 10 %  | 0,3 si la charge augmente de plus de 30 % d'une quinzaine à l'autre, sinon 1       |
+
+Limites : « performance » ne mesure aucune vitesse. Un spécialiste du 1 500 m perd 9 points faute de sortie de 15 km. Le
+score décrit surtout l'assiduité au journal.
+
+## 5. Recovery Index — `recovery-index.ts`
+
+Accord « récupération » exigé. Fatigue, durée et qualité du sommeil du dernier bilan exigées. Départ à 50, puis (choix du
+projet) :
+
+| Situation                                                  | Points |
+| ---------------------------------------------------------- | ------ |
+| Fatigue au-dessus de la moyenne personnelle de plus de 0,5 | −15    |
+| Sinon, fatigue de 4 ou 5                                   | −12    |
+| Sinon                                                      | +8     |
+| Sommeil sous la moyenne personnelle de plus de 30 minutes  | −12    |
+| Sinon, sommeil d'au moins 7 heures                         | +10    |
+| Qualité du sommeil de 1 ou 2                               | −8     |
+| Qualité du sommeil de 4 ou 5                               | +4     |
+| Charge en hausse de plus de 30 %                           | −10    |
+
+Le résultat va de 5 à 72, jamais jusqu'à 100. Une seconde lecture, « fatigue déclarée » (`recuperation.ts`), utilise
+une autre formule sur trois bilans : 100 − (fatigue récente − 1) / 4 × 100 + (moyenne − fatigue récente) × 10. Les deux
+portent des noms distincts ; choisir l'une ou l'autre revient à une personne qualifiée.
+
+## 6. Risk Monitor — `risque.ts`
+
+Signaux indépendants, sans total ni probabilité : hausse de charge de plus de 30 % ; deux séances ou plus à effort élevé ;
+fatigue déclarée de 4 ou 5 ; rapport 7/28 jours au-dessus de 1,5 ; dix jours sans séance ; monotonie de 2 ou plus ; allure
+ralentie ; journal de moins de 28 jours.
+
+- Rapport 7/28 jours = charge de 7 jours / (charge de 28 jours / 4). Publié : Gabbett, 2016 ; contesté comme prédicteur de
+  blessure par Impellizzeri et coll., 2020.
+- Monotonie = moyenne / écart type des 7 charges quotidiennes. Publié : Foster, 1998.
+- Seuils de 30 %, de dix jours et de deux séances : choix du projet.
+- Limite : l'absence de signal ne rassure sur rien. Aucun signal ne prédit une blessure.
+
+## 7. Adaptive Training — `adaptatif.ts`
+
+Première règle vraie : dix jours sans séance, reprise progressive ; fatigue de 4 ou 5, journée plus légère ; charge en
+hausse de plus de 30 %, allègement ; deux séances prévues manquées en 14 jours, pas d'augmentation. Choix du projet.
+Limites : une sortie Strava ne compte pas comme séance faite ; rien n'est modifié dans le plan.
+
+## 8. Data Hub — `hub.ts`
+
+Sommes et comptes par source. Une distance ou une durée absente rend le total inconnu. Limite : aucune montre reliée.
+
+## Sources
+
+- Riegel PS. Athletic records and human endurance. _American Scientist_, 1981.
+- Foster C. Monitoring training in athletes with reference to overtraining syndrome. _Med Sci Sports Exerc_, 1998.
+- Foster C et coll. A new approach to monitoring exercise training. _J Strength Cond Res_, 2001.
+- Gabbett TJ. The training-injury prevention paradox. _Br J Sports Med_, 2016.
+- Impellizzeri FM et coll. Acute:chronic workload ratio: conceptual issues and fundamental pitfalls. _Int J Sports Physiol
+  Perform_, 2020.
+
+Références reprises de `validation-scientifique-moteurs.md`. Les articles n'ont pas été relus pour ce relevé.

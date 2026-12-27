@@ -20,7 +20,7 @@ export const entrainementIndexEn: ContenuPage = {
     {
       titre: 'What is available today',
       paragraphes: [
-        'A sample plan generator, and four tools: stopwatch, interval timer, pace calculator and run import.',
+        'A sample plan generator, and five tools: stopwatch, interval timer, pace calculator, nutrition label calculator and run import.',
         'With an account, My space keeps your runs and your sample plans, which you can place on a calendar. Syncing with a watch is not open: importing a file replaces it for now.',
       ],
     },
@@ -46,7 +46,7 @@ export const outilsIndexEn: ContenuPage = {
   parent: { href: '/entrainement', titre: 'Train' },
   kicker: 'Tools',
   titre: 'Tools for runners',
-  lead: 'Four tools that run in your browser. The calculations stay on your device.',
+  lead: 'Five tools that run in your browser. The calculations stay on your device.',
   sections: [
     {
       titre: 'What these tools do, and do not do',
@@ -68,6 +68,11 @@ export const outilsIndexEn: ContenuPage = {
       href: '/outils/allure',
       titre: 'Pace calculator',
       texte: 'Pace from a time, and Riegel estimates (estimate).',
+    },
+    {
+      href: '/outils/nutrition',
+      titre: 'Nutrition label calculator',
+      texte: 'Add up the values printed on your labels. No advice, nothing saved.',
     },
     {
       href: '/outils/import',
