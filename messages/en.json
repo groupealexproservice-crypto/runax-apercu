@@ -170,7 +170,8 @@
       "partial": "partial data, {n} out of 7 days",
       "average": "{duration} per night on average, over {n} nights entered in 7 days"
     },
-    "consentRequired": "First give your consent for recovery check-ins: without it, no check-in is kept."
+    "consentRequired": "First give your consent for recovery check-ins: without it, no check-in is kept.",
+    "consentTooSoon": "The consent was not saved: try again in a moment."
   },
   "plan": {
     "errors": {

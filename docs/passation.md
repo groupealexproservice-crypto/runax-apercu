@@ -10,6 +10,9 @@ il permet de reprendre le travail sans l'historique des conversations. Il est mi
 > suivi est resserré, et cinq défauts de calcul ou de lecture de fichiers sont corrigés, repris des branches `codex/…`
 > avec leurs tests (`docs/decisions.md`, deux dernières sections).
 >
+> **Réconciliation avec le candidat intégré** (`937bbe3`, schéma 0028) : essayée sur une copie locale seulement.
+> Conflits, preuves, défauts trouvés, état des huit espaces et ordre proposé : `docs/plan-de-reconciliation.md`.
+>
 > **Module Challenges et récapitulatif** (demandé le 24 décembre) : il se construit à part, sur la branche
 > `feature/challenges-and-recap`, partie de celle-ci. Les migrations à partir de la 0021 lui sont réservées tant que cette
 > branche n'est pas réunie : ne pas en écrire une autre ici. Ses étapes 0 à 6 sont faites (25 décembre) : bilan dans
@@ -170,8 +173,8 @@ fois sans blocage (`docs/decisions.md` ne change pas : le site n'était pas en c
 | Suite                                                    | Résultat                                                                                                                                                                                                                        |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                                                       |
-| Tests unitaires (`npm test`)                             | 1 242 réussis, 84 fichiers                                                                                                                                                                                                      |
-| Tests PostgreSQL (`npm run test:postgres`)               | 326 réussis, 28 fichiers (PostgreSQL 16 local et CI), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                                               |
+| Tests unitaires (`npm test`)                             | 1 243 réussis, 84 fichiers                                                                                                                                                                                                      |
+| Tests PostgreSQL (`npm run test:postgres`)               | 327 réussis, 28 fichiers (PostgreSQL 16 local et CI), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                                               |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0020), dont trois cas de langue                                                                                                                                        |
 | Parcours navigateur (`npm run e2e`)                      | 370 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 356 sur le fichier JSON, où huit parcours propres à PostgreSQL (16 essais) sont sautés ; second serveur avec `fr,en` (CI)                      |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée)                                                                                  |

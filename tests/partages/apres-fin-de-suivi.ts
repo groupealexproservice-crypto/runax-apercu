@@ -282,6 +282,54 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
         });
       }
 
+      it('nouvelle version de l’accord avant que l’horloge ait dépassé les anciennes données : refusée, puis rien d’ancien ne revient', async () => {
+        await accorderConsentement(ATHLETE, 'recuperation', 'fr', le(20, 11));
+        await terminerMonCoaching(ATHLETE, SUIVI, le(22));
+        const suivi = await reprendre(le(22));
+        for (const jour of [21, 22]) await enregistrerBilanDuJour(ATHLETE, BILAN, le(jour, 9));
+        const alerte = (await postePourCoach(COACH, ATHLETE, le(22)))?.alertes[0]?.id ?? '';
+        await deciderAlerte(COACH, alerte, 'validee', '', le(22));
+        expect(await textesDuFil(COACH, ATHLETE, le(22))).toHaveLength(1);
+
+        // Le texte de l'accord change : l'accord en cours porte alors une version ancienne.
+        await stockage.transaction(async (d) => {
+          await d.consentements.retirer(ATHLETE, 'recuperation', le(22).maintenant.toISOString());
+          await d.consentements.inserer({
+            id: 'accord-version-ancienne',
+            usagerId: ATHLETE,
+            type: 'recuperation',
+            version: '2026-01-01',
+            langue: 'fr',
+            accordeLe: le(20, 11).maintenant.toISOString(),
+            retireLe: null,
+          });
+        });
+        const rienAncien = async (quand: ReturnType<typeof le>) => {
+          expect((await postePourCoach(COACH, ATHLETE, quand))?.alertes.map((a) => a.id)).not.toContain(alerte);
+          expect((await alertesDesAthletes(COACH, quand)).get(suivi)?.map((a) => a.id) ?? []).not.toContain(alerte);
+          expect(await textesDuFil(COACH, ATHLETE, quand)).toEqual([]);
+          expect(await exporte(COACH, quand)).not.toContain('Le coach confirme l’alerte');
+        };
+        await rienAncien(le(22));
+        await expect(accorderConsentement(ATHLETE, 'recuperation', 'fr', le(22))).rejects.toMatchObject({
+          cle: 'recovery.consentTooSoon',
+        });
+        await rienAncien(le(22));
+
+        // L'heure a avancé : l'accord passe, à sa date réelle, et une nouvelle alerte se lit.
+        await accorderConsentement(ATHLETE, 'recuperation', 'fr', le(22, 16));
+        const accords = await stockage.lire((d) => d.consentements.de(ATHLETE));
+        expect(accords.find((a) => a.type === 'recuperation' && a.retireLe === null)?.accordeLe).toBe(
+          le(22, 16).maintenant.toISOString(),
+        );
+        await rienAncien(le(22, 16));
+        await enregistrerBilanDuJour(ATHLETE, BILAN, le(23, 9));
+        const demain = (await postePourCoach(COACH, ATHLETE, le(23, 10)))?.alertes ?? [];
+        expect(demain.some((a) => a.code === 'fatigue-elevee' && a.id !== alerte)).toBe(true);
+        expect((await posteDe(ATHLETE, le(23, 10))).alertes.map((a) => a.id)).not.toEqual([]);
+        expect(await textesDuFil(ATHLETE, COACH, le(23, 10))).toHaveLength(1);
+      });
+
       it('limite connue : une ancienne alerte encore ouverte retient le même code jusqu’au lendemain', async () => {
         await accorderConsentement(ATHLETE, 'recuperation', 'fr', le(20, 11));
         for (const jour of [21, 22]) await enregistrerBilanDuJour(ATHLETE, BILAN, le(jour, 9));

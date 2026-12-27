@@ -170,7 +170,8 @@
       "partial": "données partielles, {n} sur 7 jours",
       "average": "{duration} par nuit en moyenne, sur {n} nuits saisies en 7 jours"
     },
-    "consentRequired": "Donnez d’abord votre accord pour les bilans de récupération : sans lui, aucun bilan n’est gardé."
+    "consentRequired": "Donnez d’abord votre accord pour les bilans de récupération : sans lui, aucun bilan n’est gardé.",
+    "consentTooSoon": "L’accord n’a pas été enregistré : réessayez dans un instant."
   },
   "plan": {
     "errors": {
