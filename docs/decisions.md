@@ -3406,6 +3406,16 @@ avant lui. Le défaut a été relevé par la revue de ChatGPT (registre n° 46).
   lit plus sur la fiche, ne se modifie plus et ne se publie plus avec un nouveau suivi ; la fiche dit combien il y en a,
   et le texte reste dans l'export du coach (point B). Le suivi se déduit des dates, sans nouvelle colonne : les
   migrations 0021 et suivantes sont réservées.
+- **Anciennes alertes** : le coach ne lit et ne décide que les alertes détectées pendant son suivi, même par leur
+  identifiant. Une plus ancienne reste chez l'athlète, sans « à valider par le coach », et n'empêche pas un nouveau
+  signal (registre n° 46, PRIVACY-06 et CLAUDE-P0-03).
+- **Frontière entre deux suivis** : à date égale, l'objet est refusé. Pour ne pas refuser aussi un objet légitime, le
+  début d'un nouveau suivi est toujours daté après tout ce qui existe déjà (suivis, programmes, messages, alertes), et
+  chaque écriture du suivi est datée après ce début, même si l'horloge n'avance pas ou recule (`debutNouveauSuivi`,
+  `instantDuSuivi`). Un seul suivi peut être ouvert par athlète : l'index unique de la base le garantit.
+- **Limite connue** : l'index `alertes_suivi_ouverte_key` interdit deux alertes ouvertes de même code le même jour. Si
+  l'ancienne est encore ouverte le jour où le nouveau suivi commence, le signal de même code attend le lendemain. Le
+  lever demanderait une colonne de suivi sur les alertes et un nouvel index, donc une migration, à prévoir après 0028.
 - **Messages** : l'envoi d'un message verrouille lui aussi le suivi. Ajouté ici : SEC-P1-D le laissait hors périmètre, et
   un message pouvait s'écrire juste après la fin du suivi (`tests/partages/messages-fin-de-suivi.ts`).
 - **Origine** : correctifs SEC-P0-A (`20b21b5`), SEC-P1-C (`b257c3e`) et SEC-P1-D (`bcbdf51`) des branches `codex/…`,

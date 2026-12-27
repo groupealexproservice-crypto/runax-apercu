@@ -83,7 +83,10 @@ vi.mock('@/lib/serveur/journal', () => ({
   journalDe: serveur('journal'),
 }));
 vi.mock('@/lib/serveur/pilotage', () => ({ posteDe: serveur('poste'), postePourCoach: serveur('poste') }));
-vi.mock('@/lib/serveur/acces-coach', () => ({ suiviCoachActif: async () => true }));
+vi.mock('@/lib/serveur/acces-coach', async (original) => ({
+  ...(await original<typeof import('@/lib/serveur/acces-coach')>()),
+  suiviCoachActif: async () => true,
+}));
 vi.mock('@/lib/serveur/plans-enregistres', () => ({
   plansDe: serveur('plans'),
   plansPourCoach: serveur('plansDuCoach'),

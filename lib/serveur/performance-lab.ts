@@ -3,7 +3,7 @@
  * Chaque écriture revérifie le compte, le coach et l'affectation active.
  */
 
-import { coachSuitAthlete, dateDuSuivi, suiviActifDe } from './acces-coach';
+import { coachSuitAthlete, dateDuSuivi, instantDuSuivi, suiviActifDe } from './acces-coach';
 import { randomUUID } from 'node:crypto';
 import { assemblerLab, type SortieLab } from '@/lib/performance-lab/assemblage';
 import { assemblerMoteurs, type MoteursLab } from '@/lib/performance-lab/moteurs';
@@ -326,9 +326,9 @@ export async function proposerAvisLab(
 ): Promise<LabAvisStocke> {
   const propre = validerTexteAvis(texte);
   if (!propre || !estDateIso(date) || coachId === athleteId) throw new ErreurMetier(REFUS);
-  const instant = maintenantDe(options).toISOString();
+  const maintenant = maintenantDe(options);
   return stockageDe(options).transaction(async (d) => {
-    await verrouillerSuivi(d, coachId, athleteId);
+    const suivi = await verrouillerSuivi(d, coachId, athleteId);
     const ligne: LabAvisStocke = {
       id: randomUUID(),
       athleteId,
@@ -336,7 +336,7 @@ export async function proposerAvisLab(
       texte: propre,
       date,
       statut: 'brouillon',
-      creeLe: instant,
+      creeLe: instantDuSuivi(suivi, maintenant),
       publieLe: null,
     };
     await d.labAvis.inserer(ligne);

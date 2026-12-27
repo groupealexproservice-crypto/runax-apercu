@@ -1,6 +1,6 @@
 /** Avis du Performance Lab à la fin d'un suivi : données fictives, vraies transactions sur chaque stockage. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { terminerMonCoaching } from '@/lib/serveur/coaching';
+import { proposerAffectation, repondreAProposition, terminerMonCoaching } from '@/lib/serveur/coaching';
 import type { Stockage } from '@/lib/serveur/depots';
 import { proposerAvisLab, publierAvisLab } from '@/lib/serveur/performance-lab';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
@@ -75,6 +75,19 @@ export function suiteLabFinDeSuivi(fabrique: FabriqueStockage, coursesReelles = 
       expect(await avis()).toEqual([ancien]);
       const nouveau = await proposerAvisLab(COACH, ATHLETE, TEXTE, '2026-12-24', le(24));
       expect((await publierAvisLab(COACH, nouveau.id, le(24, 16))).statut).toBe('publie');
+    });
+
+    it('fin et reprise dans la même milliseconde : l’ancien brouillon reste fermé, le nouveau se publie', async () => {
+      const ancien = await proposerAvisLab(COACH, ATHLETE, TEXTE, '2026-12-22', le(22));
+      await terminerMonCoaching(ATHLETE, 'suivi-1', le(22));
+      const vue = { usagerId: COACH, estAdmin: true };
+      await proposerAffectation(vue, { coachPseudo: `test-${COACH}`, athletePseudo: `test-${ATHLETE}` }, le(22));
+      const suivis = await stockage.lire((d) => d.affectations.deAthlete(ATHLETE));
+      const propose = suivis.find((a) => a.statut === 'proposee')?.id ?? '';
+      await repondreAProposition(ATHLETE, propose, true, { ...le(22), avertissementLu: true });
+      await expect(publierAvisLab(COACH, ancien.id, le(22))).rejects.toMatchObject({ name: 'ErreurMetier' });
+      const nouveau = await proposerAvisLab(COACH, ATHLETE, TEXTE, '2026-12-22', le(22));
+      expect((await publierAvisLab(COACH, nouveau.id, le(22))).statut).toBe('publie');
     });
 
     if (coursesReelles) {

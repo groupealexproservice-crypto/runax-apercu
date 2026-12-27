@@ -4,9 +4,10 @@
  * - Une décision de coach change le statut de l'alerte et peut écrire dans le fil. Elle ne change aucun programme.
  */
 
-import { coachSuitAthlete } from './acces-coach';
+import { coachSuitAthlete, dateDuSuivi, instantDuSuivi, suiviActifDe } from './acces-coach';
 import { randomUUID } from 'node:crypto';
 import { doublonsParmi } from '@/lib/domain/doublons';
+import type { Consentement } from '@/lib/domain/consentements';
 import { validerMessage } from '@/lib/domain/messages-coach';
 import {
   alerteOuverte,
@@ -25,7 +26,13 @@ import { signauxRecuperation } from '@/lib/domain/recuperation';
 import { ajouterJoursIso, dateDuJour } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import type { AlerteSuiviStockee, PreferenceRappelStockee, RappelEnvoyeStocke, SortieStockee } from './modele';
+import type {
+  AffectationStockee,
+  AlerteSuiviStockee,
+  PreferenceRappelStockee,
+  RappelEnvoyeStocke,
+  SortieStockee,
+} from './modele';
 import { accordRecuperationEnCours, deriveSanteVisible, recuperationPermise, versBilan } from './recuperation';
 
 /** Au plus une actualisation par heure et par compte, et au plus ce nombre de comptes par tour de la tâche planifiée. */
@@ -50,8 +57,15 @@ function visiblesCoach(sorties: readonly SortieStockee[]): SortieStockee[] {
   return sorties.filter((sortie) => sortie.origine !== 'strava');
 }
 
-async function coachActif(d: Depots, athleteId: string): Promise<boolean> {
-  return (await d.affectations.deAthlete(athleteId)).some((affectation) => affectation.statut === 'active');
+/** Suivi actif de la personne, quel que soit le coach : la base n'en permet qu'un à la fois. */
+async function suiviEnCours(d: Depots, athleteId: string): Promise<AffectationStockee | null> {
+  return (await d.affectations.deAthlete(athleteId)).find((affectation) => affectation.statut === 'active') ?? null;
+}
+
+/** Ce que le coach de ce suivi peut lire et décider : jamais une alerte détectée avant le début du suivi. */
+function alerteDuSuivi(suivi: AffectationStockee, accord: Consentement | null) {
+  return ({ code, detecteeLe }: AlerteSuiviStockee): boolean =>
+    dateDuSuivi(suivi, detecteeLe) && deriveSanteVisible(accord, code, detecteeLe);
 }
 
 async function programmePublie(d: Depots, athleteId: string): Promise<boolean> {
@@ -89,16 +103,37 @@ export async function actualiserCompte(
     calculeLe: maintenant,
   });
 
-  const actif = await coachActif(d, usagerId);
+  const suivi = await suiviEnCours(d, usagerId);
   const accord = await accordRecuperationEnCours(d, usagerId);
   const deja = await d.alertesSuivi.deAthlete(usagerId);
-  const dejaVisibles = deja.filter((a) => deriveSanteVisible(accord, a.code, a.detecteeLe));
+  // Avec un coach, seules les alertes de son suivi comptent : une plus ancienne, qu'il ne voit pas, ne bloque rien.
+  const dejaVisibles = deja.filter(
+    suivi ? alerteDuSuivi(suivi, accord) : (a) => deriveSanteVisible(accord, a.code, a.detecteeLe),
+  );
+  // « À valider par le coach » seulement pour les alertes du suivi en cours. Une alerte de santé masquée par un retrait
+  // d'accord garde son statut : seul le suivi compte ici. À faire avant d'ouvrir les nouvelles, que cette remise toucherait aussi.
+  const duSuivi = (alerte: AlerteSuiviStockee) => suivi !== null && dateDuSuivi(suivi, alerte.detecteeLe);
+  const aValider = deja.filter((alerte) => alerte.statut === 'a_valider_coach');
+  const aRendre = aValider.some((alerte) => !duSuivi(alerte));
+  if (aRendre) await d.alertesSuivi.rendreDetectees(usagerId);
+  const aPromouvoir = [
+    ...(aRendre ? aValider.filter(duSuivi) : []),
+    ...(suivi ? dejaVisibles.filter((alerte) => alerte.statut === 'detectee') : []),
+  ];
+  for (const alerte of aPromouvoir) await d.alertesSuivi.promouvoir(alerte.id);
+
   for (const signal of await signauxDuJour(d, usagerId, pourAlerte, aujourdhui)) {
     // Une alerte ouverte reste la même ; une alerte décidée aujourd'hui, même ouverte un autre jour, ne se rouvre pas.
     // Une ancienne ligne masquée ne bloque pas les nouveaux signaux après réaccord. On conserve toutefois
-    // une seule détection par code/jour, notamment la contrainte d'unicité des alertes ouvertes.
+    // une seule détection par code/jour, notamment la contrainte d'unicité des alertes ouvertes. Une alerte déjà décidée
+    // dans un suivi précédent ne retient rien : le nouveau suivi a droit à son propre signal.
     const dejaTraitee =
-      deja.some((alerte) => alerte.code === signal.code && alerte.fenetreFin === aujourdhui) ||
+      deja.some(
+        (alerte) =>
+          alerte.code === signal.code &&
+          alerte.fenetreFin === aujourdhui &&
+          (alerteOuverte(alerte.statut) || suivi === null || dateDuSuivi(suivi, alerte.detecteeLe)),
+      ) ||
       dejaVisibles.some(
         (alerte) =>
           alerte.code === signal.code &&
@@ -110,19 +145,13 @@ export async function actualiserCompte(
       id: randomUUID(),
       athleteId: usagerId,
       code: signal.code,
-      statut: statutInitial(actif),
+      statut: statutInitial(suivi !== null),
       fenetreFin: aujourdhui,
       detail: signal.detail,
-      detecteeLe: maintenant,
+      detecteeLe: suivi ? instantDuSuivi(suivi, new Date(maintenant)) : maintenant,
       decideeLe: null,
       motifDecision: null,
     });
-  }
-
-  // « À valider par le coach » seulement tant qu'un coach suit la personne.
-  if (!actif) await d.alertesSuivi.rendreDetectees(usagerId);
-  for (const alerte of dejaVisibles) {
-    if (actif && alerte.statut === 'detectee') await d.alertesSuivi.promouvoir(alerte.id);
   }
 
   const preference = await d.preferencesRappels.de(usagerId);
@@ -213,13 +242,10 @@ export async function postePourCoach(
   });
   if (!autorise) return null;
   return stockage.lire(async (d) => {
-    if (!(await coachSuitAthlete(d, coachId, athleteId))) return null;
+    const suivi = await suiviActifDe(d, coachId, athleteId);
+    if (!suivi) return null;
     const accord = await accordRecuperationEnCours(d, athleteId);
-    return {
-      alertes: (await d.alertesSuivi.deAthlete(athleteId)).filter((a) =>
-        deriveSanteVisible(accord, a.code, a.detecteeLe),
-      ),
-    };
+    return { alertes: (await d.alertesSuivi.deAthlete(athleteId)).filter(alerteDuSuivi(suivi, accord)) };
   });
 }
 
@@ -263,11 +289,10 @@ export async function alertesDesAthletes(
       if (affectation.statut !== 'active') continue;
       const accord = await accordRecuperationEnCours(d, affectation.athleteId);
       const alertes = await d.alertesSuivi.deAthlete(affectation.athleteId);
+      const duSuivi = alerteDuSuivi(affectation, accord);
       parAffectation.set(
         affectation.id,
-        alertes.filter(
-          (alerte) => alerteOuverte(alerte.statut) && deriveSanteVisible(accord, alerte.code, alerte.detecteeLe),
-        ),
+        alertes.filter((alerte) => alerteOuverte(alerte.statut) && duSuivi(alerte)),
       );
     }
     return parAffectation;
@@ -291,7 +316,7 @@ export async function deciderAlerte(
   if (decision === 'ignoree' && !MOTIFS_IGNORE.includes(motif)) {
     throw ErreurMetier.traduite('coaching.alert.unknownReason');
   }
-  const decideeLe = maintenantDe(options).toISOString();
+  const maintenant = maintenantDe(options);
   return stockageDe(options).transaction(async (d) => {
     const alerte = await d.alertesSuivi.de(alerteId);
     if (!alerte) throw ErreurMetier.traduite('coaching.alert.notFound');
@@ -313,13 +338,15 @@ export async function deciderAlerte(
     ) {
       throw ErreurMetier.traduite('coaching.alert.notYours');
     }
-    // Même verrou du compte que le retrait : une alerte santé d'une ancienne période n'est plus décidée.
+    // Même verrou du compte que le retrait : une alerte d'un suivi précédent, ou de santé d'une ancienne période
+    // d'accord, n'est plus décidée.
     const accord = await accordRecuperationEnCours(d, courante.athleteId);
-    if (!deriveSanteVisible(accord, courante.code, courante.detecteeLe)) {
+    if (!alerteDuSuivi(suiviActif, accord)(courante)) {
       throw ErreurMetier.traduite('coaching.alert.notFound');
     }
     if (!alerteOuverte(courante.statut)) throw ErreurMetier.traduite('coaching.alert.alreadyDecided');
     const suivi = { affectationId: affectation.id, athleteId: courante.athleteId };
+    const decideeLe = instantDuSuivi(suiviActif, maintenant);
     const statut =
       decision === 'validee' || decision === 'validee_envoyee'
         ? 'validee'
