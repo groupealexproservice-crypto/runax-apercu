@@ -45,7 +45,7 @@ Règle contrôlée : une donnée physiologique manquante ne doit pas être rempl
 | Sport absent dans Digital Athlete                            | `athlete-numerique.ts`                 | séance non comptée                                                         | corrigé : le sport absent n’est plus assimilé à `course`             |
 | `joursSansSeance` omis dans la prédiction                    | `prediction-course.ts`                 | confiance au plus `moyenne`                                                | corrigé : plus de confiance élevée sans cette donnée                 |
 | Page Intelligence, fourchette                                | `app/mon-espace/intelligence/page.tsx` | texte d’indisponibilité si une borne manque                                | corrigé : plus de `basS ?? 0` ni `hautS ?? 0`                        |
-| Jour sans séance dans la monotonie                           | `moteur.ts`                            | charge quotidienne **0**                                                   | repos réel, pas une mesure physiologique manquante                   |
+| Jour sans séance dans la monotonie                           | `moteur.ts`                            | charge quotidienne **indisponible**                                        | l’absence de saisie n’atteste pas un repos ; pas de monotonie        |
 | Hub sans aucune séance                                       | `hub.ts`                               | `metres = 0`, `dureeS = 0`                                                 | journal vide, pas une distance manquante                             |
 | Hub, séance retenue sans distance                            | `hub.ts`                               | `metres = null`                                                            | corrigé sur cette branche                                            |
 | Bilan complet, base de calcul 50                             | `recovery-index.ts`                    | indice chiffré seulement si fatigue, sommeil et qualité sont tous présents | constante de formule, plus un remplacement de donnée manquante       |
@@ -70,7 +70,7 @@ Assembler les sept autres moteurs à partir du journal autorisé. Exclure Strava
 
 ### Algorithmes implémentés
 
-Fenêtres glissantes de 7, 14 et 28 jours. Charge de Foster ou somme des RPE. ACWR = charge 7 j / (charge 28 j / 4) après 28 jours. Monotonie de Foster sur 7 charges quotidiennes. Un jour sans séance compte 0. Un jour avec séances sans charge calculable annule la monotonie. Les bilans postérieurs au jour du calcul sont écartés.
+Fenêtres glissantes de 7, 14 et 28 jours. Charge de Foster (RPE × minutes, arrondie). L’ACWR = charge 7 j / (charge 28 j / 4) requiert 28 journées de charge calculable dans le journal autorisé. La monotonie de Foster requiert 7 journées de charge calculable. Un jour sans séance retenue est inconnu, pas un repos attesté ; un vrai zéro calculé reste valide. Les sommes des séances enregistrées restent visibles sans prétendre mesurer une journée entière. Les bilans postérieurs au jour du calcul sont écartés.
 
 ### Sources scientifiques
 

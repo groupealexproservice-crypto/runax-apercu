@@ -26,7 +26,7 @@ Chaque lecture rend :
 | `indisponible` | Des séances retenues existent, aucune n’est mesurable | `null`                                       |
 | `vide`         | Aucune séance retenue dans la fenêtre                 | `null`                                       |
 
-Un jour sans séance est un repos mesuré : `lireChargeQuotidienne` rend `0` et `complete`. Une séance sans RPE n’est pas ce repos. Une comparaison n’utilise `valeur` que si `etat = complete` (`valeurComparable`).
+Une journée sans séance retenue n’atteste pas un repos : `lireChargeQuotidienne` rend `null` et `vide`, y compris si les seules sorties sont exclues. Le modèle courant ne stocke pas d’attestation de repos. Une charge de séance valide arrondie à zéro reste `0` et `complete`. Une comparaison n’utilise `valeur` que si `etat = complete` (`valeurComparable`). La monotonie et la contrainte requièrent 7 journées avec charge enregistrée calculable ; le rapport aigu/chronique requiert 28 journées couvertes. Cette règle ne certifie pas que toutes les activités ont été consignées : les sommes restent des charges enregistrées. Voir Foster (1998, https://pubmed.ncbi.nlm.nih.gov/9662690/), Foster et al. (2001, https://pubmed.ncbi.nlm.nih.gov/11708692/) et l’étude sur les données manquantes (2021, https://pubmed.ncbi.nlm.nih.gov/33971793/). Le ratio n’est pas un prédicteur de blessure (https://pubmed.ncbi.nlm.nih.gov/32502973/).
 
 Méthode canonique de charge : `foster-rpe-minutes` (`chargeSeance`, RPE × minutes, arrondi). Pas de somme de RPE. Pas de `?? 0`.
 

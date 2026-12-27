@@ -159,7 +159,8 @@ export function tendanceCharge(semaines: SemaineSuivie[]): TendanceCharge {
 
 function chargeDuJour(seances: readonly SeanceSuivie[], jour: string): number | null {
   const charge = chargeCumulee(uneFois(seances).filter((seance) => seance.date === jour));
-  return charge.etat === 'vide' ? 0 : charge.etat === 'complete' ? charge.valeur : null;
+  // Aucun modèle de repos attesté : seuls les jours avec charge enregistrée sont comparables.
+  return charge.etat === 'complete' ? charge.valeur : null;
 }
 
 function chargesQuotidiennes(seances: readonly SeanceSuivie[], aujourdhui: string, jours: number): number[] | null {
@@ -192,7 +193,7 @@ export function monotonieDe(seances: readonly SeanceSuivie[], aujourdhui: string
     return {
       code: 'donnees-incompletes',
       ok: false,
-      message: 'Des charges de séance sont indisponibles. La monotonie n’est pas calculée.',
+      message: 'Des charges quotidiennes sont absentes ou incomplètes. La monotonie n’est pas calculée.',
       monotonie: null,
       contrainte: null,
     };
@@ -239,7 +240,7 @@ export interface LectureAcwr {
 
 /**
  * Semaine comparée à la semaine moyenne des 28 jours.
- * Seulement après 28 jours réels de journal, et seulement si la charge chronique est positive.
+ * Seulement après 28 jours de charge quotidienne enregistrée, et si la charge chronique est positive.
  */
 export function acwrDe(seances: readonly SeanceSuivie[], aujourdhui: string): LectureAcwr {
   const dates = seances.map((seance) => seance.date).sort();
@@ -258,7 +259,7 @@ export function acwrDe(seances: readonly SeanceSuivie[], aujourdhui: string): Le
     return {
       code: 'donnees-incompletes',
       ok: false,
-      message: 'Des charges de séance sont indisponibles. Le rapport n’est pas calculé.',
+      message: 'Des charges quotidiennes sont absentes ou incomplètes. Le rapport n’est pas calculé.',
       valeur: null,
     };
   }
