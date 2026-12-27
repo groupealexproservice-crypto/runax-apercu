@@ -29,16 +29,18 @@ export function PartagesSuivi({
         <p className="small" id={`${id}-aide`}>
           {typographierPour(langue, t.partagesAide)}
         </p>
-        {CATEGORIES_PARTAGE.map((categorie) => (
-          <ChampCase
-            // La clé suit la valeur enregistrée : après l'envoi, la case montre ce que le serveur a gardé.
-            key={`${categorie}-${partages.includes(categorie)}`}
-            id={`${id}-${categorie}`}
-            nom={categorie}
-            label={typographierPour(langue, t.partagesCategories[categorie])}
-            defaut={partages.includes(categorie)}
-          />
-        ))}
+        <div className="cases-en-colonnes">
+          {CATEGORIES_PARTAGE.map((categorie) => (
+            <ChampCase
+              // La clé suit la valeur enregistrée : après l'envoi, la case montre ce que le serveur a gardé.
+              key={`${categorie}-${partages.includes(categorie)}`}
+              id={`${id}-${categorie}`}
+              nom={categorie}
+              label={typographierPour(langue, t.partagesCategories[categorie])}
+              defaut={partages.includes(categorie)}
+            />
+          ))}
+        </div>
       </fieldset>
       <div className="btn-row">
         <button type="submit" className="btn btn--sm btn--ghost" disabled={enCours}>

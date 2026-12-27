@@ -409,8 +409,35 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await pageAthlete.getByRole('button', { name: 'Accepter' }).click();
     await expect(pageAthlete.getByRole('status').filter({ hasText: 'Coaching accepté' })).toBeVisible();
     await verifierSansAutoSante();
-    await pageCoach.goto('/mon-espace/coach');
+
+    // Rien d'avant ce suivi ne passe sans un choix de l'athlète, catégorie par catégorie, et ce choix se retire.
+    const partages = pageAthlete.getByRole('group', { name: 'Ce que mon coach voit d’avant ce suivi' });
+    await expect(partages.getByRole('checkbox')).toHaveCount(5);
+    await expect(partages.getByRole('checkbox', { checked: true })).toHaveCount(0);
+    const sortiesLues = async () => {
+      await pageCoach.goto('/mon-espace/coach');
+      return pageCoach.getByText('Seconde course fictive SEC-P0-A').count();
+    };
+    expect(await sortiesLues()).toBe(0);
+    const anciennes = partages.getByRole('checkbox', { name: /^Mes sorties plus anciennes/ });
+    await anciennes.check();
+    await pageAthlete.getByRole('button', { name: 'Enregistrer mes choix' }).click();
+    await expect(pageAthlete.getByRole('status').filter({ hasText: 'Vos choix sont enregistrés' })).toBeVisible();
+    await expect(anciennes).toBeChecked();
+    await expect(partages.getByRole('checkbox', { checked: true })).toHaveCount(1);
+    await verifierAccessibilite(pageAthlete);
+    expect(await sortiesLues()).toBeGreaterThan(0);
     await pageCoach.getByRole('link', { name: 'Ouvrir le suivi' }).click();
+    await expect(pageCoach.getByText(/d’avant ce suivi\s: ses sorties\./)).toBeVisible();
+    await anciennes.uncheck();
+    await pageAthlete.getByRole('button', { name: 'Enregistrer mes choix' }).click();
+    await expect(partages.getByRole('checkbox', { checked: true })).toHaveCount(0);
+    await pageAthlete.reload();
+    await expect(partages.getByRole('checkbox', { checked: true })).toHaveCount(0);
+    expect(await sortiesLues()).toBe(0);
+
+    await pageCoach.getByRole('link', { name: 'Ouvrir le suivi' }).click();
+    await expect(pageCoach.getByText(/L’athlète n’a rien partagé d’avant/)).toBeVisible();
     await expect(pageCoach.getByText(/^1\sprogramme d’un suivi précédent reste dans votre export/)).toBeVisible();
     await expect(pageCoach.getByRole('heading', { name: titre })).toHaveCount(0);
     await expect(pageCoach.getByRole('button', { name: 'Publier' })).toHaveCount(0);
