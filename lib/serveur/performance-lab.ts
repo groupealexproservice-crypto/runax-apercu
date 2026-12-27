@@ -70,7 +70,10 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
     if (!usager) throw new ErreurMetier(REFUS);
     const sorties = versJournalPourIa(await d.sorties.deAuteur(usagerId));
     const autorisees = sorties.filter((s) => usageIaAutorise(s.origine) && s.date <= aujourdhui);
-    const retenues = autorisees.filter((s) => s.doublonDe === null && s.sport === 'course');
+    const retenues = seancesAutorisees(
+      autorisees.filter((s) => s.sport === 'course'),
+      aujourdhui,
+    );
     const course = await d.labCourses.trouver({ usagerId });
     const profil = await d.labProfils.trouver({ usagerId });
     const tests = await d.labTests.liste({ usagerId });
@@ -108,10 +111,7 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
     const dates = retenues.map((s) => s.date).sort();
     // L'interruption de la prédiction suit exactement le filtre Intelligence et n'est pas l'âge de l'effort choisi.
     // Elle vaut zéro pour une course autorisée le jour même, contrairement au compteur inclusif joursJournal.
-    const derniereDate = seancesAutorisees(retenues, aujourdhui)
-      .map((s) => s.date)
-      .sort()
-      .at(-1);
+    const derniereDate = dates.at(-1);
     const joursSansSeance = derniereDate === undefined ? null : joursCivilsEntre(derniereDate, aujourdhui);
     return assemblerMoteurs({
       aujourdhui,
