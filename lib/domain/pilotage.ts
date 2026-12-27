@@ -64,10 +64,11 @@ export interface SyntheseHebdo {
   fin: string;
   seancesRpe: number;
   /**
-   * Champ persisté non nullable. `0` n’est une charge réelle que si `suffisant` est vrai.
-   * Une semaine partielle ou indisponible reste `suffisant: false` : le zéro sentinelle n’est pas affiché.
+   * Charge Foster de la semaine, ou `null` si elle n’est pas comparable.
+   * Les lignes historiques déjà stockées à `0` restent `0` : aucune conversion automatique.
+   * L’affichage n’utilise la charge que si `suffisant` est vrai.
    */
-  charge: number;
+  charge: number | null;
   suffisant: boolean;
   chargeEtat: 'complete' | 'partielle' | 'indisponible' | 'vide';
 }
@@ -95,7 +96,7 @@ export function syntheseHebdo(seances: readonly SeancePilotage[], aujourdhui: st
   return {
     fin: aujourdhui,
     seancesRpe: lecture.connues,
-    charge: suffisant && lecture.valeur !== null ? lecture.valeur : 0,
+    charge: suffisant && lecture.valeur !== null ? lecture.valeur : null,
     suffisant,
     chargeEtat: lecture.etat,
   };

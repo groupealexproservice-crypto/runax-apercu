@@ -26,7 +26,7 @@ export function assemblerMoteurs(entree: {
   chargePrecedente: number | null;
   seancesRpeEleve: number;
   fatigueDeclaree: number | null;
-  joursJournal: number;
+  joursJournal: number | null;
   discipline: string | null;
   objectif: string | null;
   versionProfil: number | null;

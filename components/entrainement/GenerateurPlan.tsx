@@ -18,6 +18,7 @@ import {
   type Niveau,
   type ParametresPlan,
 } from '@/lib/domain/plan';
+import { formaterKm } from '@/lib/domain/formats';
 import { remplir } from '@/lib/i18n/remplir';
 import { textesPlans } from '@/lib/i18n/textes/plans';
 
@@ -107,11 +108,21 @@ export interface PlanAModifier {
  * Générateur de plan d'exemple, dans la langue de la page (lib/i18n/textes/plans.ts) : libellés, objectifs, jours,
  * messages de la validation et plan généré. Dans Mon espace, le même formulaire modifie un plan enregistré.
  */
-export function GenerateurPlan({ connecte, modification }: { connecte: boolean; modification?: PlanAModifier }) {
+export function GenerateurPlan({
+  connecte,
+  modification,
+  depart,
+  journal,
+}: {
+  connecte: boolean;
+  modification?: PlanAModifier;
+  depart?: ParametresPlan;
+  journal?: { minutes: number; metres: number; courses: number; source: 'journal' | 'profil' | 'defaut' };
+}) {
   const langue = useLangue();
   const t = textesPlans[langue];
   const [etape, setEtape] = useState(0);
-  const [p, setP] = useState<ParametresPlan>(modification?.parametres ?? DEFAUT);
+  const [p, setP] = useState<ParametresPlan>(modification?.parametres ?? depart ?? DEFAUT);
   const [genere, setGenere] = useState<ReturnType<typeof genererPlan> | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -153,6 +164,22 @@ export function GenerateurPlan({ connecte, modification }: { connecte: boolean; 
 
   return (
     <div className="outil">
+      {journal ? (
+        <aside className="callout" aria-labelledby="journal-plan-titre">
+          <h2 id="journal-plan-titre">{t.journal.titre}</h2>
+          <p>
+            {journal.source === 'journal'
+              ? remplir(t.journal.avecCourses, {
+                  minutes: journal.minutes,
+                  km: formaterKm(journal.metres, langue),
+                })
+              : journal.source === 'profil'
+                ? remplir(t.journal.depuisProfil, { minutes: journal.minutes })
+                : t.journal.sansCourse}
+          </p>
+          <p className="small">{t.journal.exemple}</p>
+        </aside>
+      ) : null}
       <ol className="etapes" aria-label={t.etapes.legende}>
         {etapes.map((nom, i) => (
           <li key={nom} aria-current={i === etape ? 'step' : undefined}>

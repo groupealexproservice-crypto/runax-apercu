@@ -161,7 +161,7 @@ export async function actualiserPilotage(options: OptionsStockage = {}): Promise
 }
 
 export interface PostePilotage {
-  synthese: { fin: string; seancesRpe: number; charge: number; suffisant: boolean };
+  synthese: { fin: string; seancesRpe: number; charge: number | null; suffisant: boolean };
   alertes: AlerteSuiviStockee[];
   preference: PreferenceRappelStockee | null;
   rappels: RappelEnvoyeStocke[];
@@ -177,7 +177,7 @@ export async function posteDe(usagerId: string, options?: OptionsStockage): Prom
     synthese: (await d.synthesesHebdo.de(usagerId, aujourdhui)) ?? {
       fin: aujourdhui,
       seancesRpe: 0,
-      charge: 0,
+      charge: null,
       suffisant: false,
     },
     alertes: await d.alertesSuivi.deAthlete(usagerId),

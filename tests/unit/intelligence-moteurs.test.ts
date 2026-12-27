@@ -266,7 +266,7 @@ describe('indice de récupération version 3', () => {
       chargePrecedente: null,
     });
     expect(partiel.valeur).toBeNull();
-    expect(partiel.facteurs).toContain('donnees-recuperation-partielles');
+    expect(partiel.facteurs).toContain('bilan-sans-mesure');
     expect(partiel.confiance).toBe('insuffisante');
 
     const favorable = indiceRecuperation({
@@ -743,7 +743,7 @@ describe('revue : données manquantes, bilans futurs et monotonie', () => {
     });
     expect(indice.valeur).toBeNull();
     expect(indice.version).toBe(5);
-    expect(indice.facteurs).toEqual(['donnees-recuperation-partielles']);
+    expect(indice.facteurs).toEqual(['bilan-sans-mesure']);
   });
 
   it('n’utilise pas un bilan futur pour l’adaptation ni les signaux', () => {

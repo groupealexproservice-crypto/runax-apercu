@@ -46,7 +46,7 @@ export default async function Page() {
             <p>
               {remplir(t.synthese, {
                 n: poste.synthese.seancesRpe,
-                charge: formaterEntier(poste.synthese.charge, langue),
+                charge: formaterEntier(poste.synthese.charge ?? 0, langue),
               })}
             </p>
           ) : (

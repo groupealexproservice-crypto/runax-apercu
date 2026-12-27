@@ -83,6 +83,9 @@ export function indiceRecuperation(entree: {
   const sommeil = sommeilValide(dernier.sommeilMin) ? dernier.sommeilMin : null;
   const qualite = qualiteValide(dernier.qualiteSommeil) ? dernier.qualiteSommeil : null;
 
+  if (fatigue === null && sommeil === null && qualite === null) {
+    return vide(['bilan-sans-mesure']);
+  }
   if (fatigue === null || sommeil === null || qualite === null) {
     return vide(['donnees-recuperation-partielles']);
   }

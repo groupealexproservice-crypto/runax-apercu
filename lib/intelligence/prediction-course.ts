@@ -19,6 +19,7 @@ export interface EffortSource {
   origine?: string;
   doublonDe?: string | null;
   sport?: string;
+  deniveleM?: number | null;
 }
 
 export interface TestCourse {
@@ -162,6 +163,8 @@ export function predireCourseIntelligence(
   if (age !== null && age > 90) confiance = 'moyenne';
   if (reprise && confiance === 'elevee') confiance = 'moyenne';
   if (!joursConnus) confiance = 'moyenne';
+  const deniveleConnu = effort.deniveleM !== null && effort.deniveleM !== undefined && effort.deniveleM > 0;
+  if (deniveleConnu && confiance === 'elevee') confiance = 'moyenne';
 
   const facteurs = [
     'prediction-riegel',
@@ -179,8 +182,12 @@ export function predireCourseIntelligence(
     hautS: Math.round(estimeS * (1 + marge)),
     confiance,
     source: options.source ?? 'effort-journal',
-    hypotheses: HYPOTHESES_FR,
-    hypothesesEn: HYPOTHESES_EN,
+    hypotheses: deniveleConnu
+      ? `${HYPOTHESES_FR} Dénivelé enregistré : ${effort.deniveleM} m. Il n’est pas intégré au calcul.`
+      : HYPOTHESES_FR,
+    hypothesesEn: deniveleConnu
+      ? `${HYPOTHESES_EN} Recorded elevation: ${effort.deniveleM} m. It is not included in the calculation.`
+      : HYPOTHESES_EN,
     facteurs,
     explications: expliquerFacteurs(facteurs),
     nature: 'estimation',

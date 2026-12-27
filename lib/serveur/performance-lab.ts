@@ -80,6 +80,7 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
         origine: s.origine,
         doublonDe: s.doublonDe,
         sport: s.sport,
+        deniveleM: s.deniveleM,
       })),
       tests.map((t) => ({
         protocole: t.protocole,
@@ -91,7 +92,12 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
       aujourdhui,
     );
     const effort = choix
-      ? { distanceM: choix.effort.distanceM, dureeS: choix.effort.dureeS, date: choix.effort.date }
+      ? {
+          distanceM: choix.effort.distanceM,
+          dureeS: choix.effort.dureeS,
+          date: choix.effort.date,
+          deniveleM: choix.effort.deniveleM,
+        }
       : null;
     const veille = ajouterJoursIso(aujourdhui, -7);
     const quinzaine = ajouterJoursIso(aujourdhui, -14);

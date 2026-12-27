@@ -109,6 +109,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0025_avis_challenges.sql',
   '0026_performance_lab.sql',
   '0027_coach_intelligence.sql',
+  '0028_synthese_charge_nullable.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */
@@ -198,6 +199,59 @@ decrireSiPostgres('migrations sur PostgreSQL', () => {
         [base.schema],
       );
       expect(tables.rows.map((r) => r.table_name)).toEqual(TABLES);
+    } finally {
+      client.release();
+    }
+  });
+
+  it('la migration 0028 rend la charge nullable sans réécrire les zéros historiques', async () => {
+    const client = await base.pool.connect();
+    try {
+      await garderAvant('0028_synthese_charge_nullable.sql');
+      await appliquerMigrations(client, { dossier: dossierEssai });
+      await client.query(
+        `INSERT INTO usagers (id, pseudo, pseudo_normalise, courriel, mot_de_passe, profil_public, biographie, cree_le,
+           politique_version, consentement_le, pays, age_minimum)
+         VALUES ('athlete', 'test-athlete', 'test-athlete', 'athlete@example.test', 'non-utilisé', false, '', $1,
+           '2026-12-12', $1, 'CA-QC', 14)`,
+        ['2026-12-12T15:00:00.000Z'],
+      );
+      await client.query(
+        `INSERT INTO syntheses_hebdo (usager_id, fin, seances_rpe, charge, suffisant, calcule_le)
+         VALUES ('athlete', '2026-12-12', 1, 0, false, $1)`,
+        ['2026-12-12T15:00:00.000Z'],
+      );
+      await copyFile(
+        path.join(DOSSIER_MIGRATIONS, '0028_synthese_charge_nullable.sql'),
+        path.join(dossierEssai, '0028_synthese_charge_nullable.sql'),
+      );
+      expect(await appliquerMigrations(client, { dossier: dossierEssai })).toMatchObject({
+        appliquees: ['0028_synthese_charge_nullable.sql'],
+      });
+      const historique = await client.query(
+        `SELECT charge, suffisant FROM syntheses_hebdo WHERE usager_id = 'athlete'`,
+      );
+      expect(historique.rows).toEqual([{ charge: 0, suffisant: false }]);
+      await client.query(
+        `INSERT INTO syntheses_hebdo (usager_id, fin, seances_rpe, charge, suffisant, calcule_le)
+         VALUES ('athlete', '2026-12-19', 0, NULL, false, $1)`,
+        ['2026-12-19T15:00:00.000Z'],
+      );
+      const nulle = await client.query(`SELECT charge FROM syntheses_hebdo WHERE fin = '2026-12-19'`);
+      expect(nulle.rows).toEqual([{ charge: null }]);
+      await expect(
+        client.query(
+          `INSERT INTO syntheses_hebdo (usager_id, fin, seances_rpe, charge, suffisant, calcule_le)
+           VALUES ('athlete', '2026-12-26', 0, -1, false, $1)`,
+          ['2026-12-26T15:00:00.000Z'],
+        ),
+      ).rejects.toThrow();
+      const colonne = await client.query(
+        `SELECT is_nullable FROM information_schema.columns
+         WHERE table_schema = $1 AND table_name = 'syntheses_hebdo' AND column_name = 'charge'`,
+        [base.schema],
+      );
+      expect(colonne.rows).toEqual([{ is_nullable: 'YES' }]);
     } finally {
       client.release();
     }

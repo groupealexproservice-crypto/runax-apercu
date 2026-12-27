@@ -23,6 +23,7 @@ import { lireHub, type LectureHub } from './hub';
 import { scorePerformance, type ScorePerformance } from './performance-score';
 import { choisirEffortPrediction, predireCourseIntelligence, type PredictionCourse } from './prediction-course';
 import { indiceRecuperation, type BilanIndex, type IndiceRecuperation } from './recovery-index';
+import { allureRalentie } from '@/lib/performance-lab/signaux';
 import { signauxPrudents, type SignalPrudent } from './risque';
 import { VERSIONS_MOTEURS } from './version';
 
@@ -34,6 +35,7 @@ export interface SortieIntelligence {
   doublonDe: string | null;
   sport: string;
   origine: OrigineSortie;
+  deniveleM?: number | null;
 }
 
 export interface InstantaneIntelligence {
@@ -58,6 +60,8 @@ export interface InstantaneIntelligence {
   acwr: number | null;
   facteurs: FacteurExplique[];
   avertissement: typeof AVERTISSEMENT_NON_MEDICAL;
+  sourcePrediction: 'test-valide' | 'journal' | 'aucune';
+  allureComparable: boolean | null;
 }
 
 export interface IntelligenceEtContrat {
@@ -132,11 +136,16 @@ export function assemblerIntelligence(entree: {
     scoreLecture.etat !== 'complete' && scoreNatif.valeur !== null
       ? { ...scoreNatif, valeur: null, etat: scoreLecture.etat, confiance: 'insuffisante' as const }
       : scoreNatif;
-  const choix = choisirEffortPrediction(retenues, entree.tests, entree.aujourdhui);
+  const choix = choisirEffortPrediction(
+    retenues.map((s) => ({ ...s, deniveleM: s.deniveleM })),
+    entree.tests,
+    entree.aujourdhui,
+  );
   const prediction = predireCourseIntelligence(choix?.effort ?? null, entree.distanceCibleM, entree.aujourdhui, {
     source: choix?.source,
     joursSansSeance,
   });
+  const allureComparable = allureRalentie(retenues, entree.aujourdhui);
   const facteursCodes = [
     ...(stravaExclues > 0 ? ['strava-exclu'] : []),
     ...score.facteurs,
@@ -167,6 +176,7 @@ export function assemblerIntelligence(entree: {
       acwr,
       joursSansSeance,
       monotonie,
+      allureRalentie: allureComparable,
     }),
     athlete: assemblerAthleteNumerique({
       aujourdhui: entree.aujourdhui,
@@ -209,6 +219,8 @@ export function assemblerIntelligence(entree: {
     acwr,
     facteurs: expliquerFacteurs([...new Set(facteursCodes)]),
     avertissement: AVERTISSEMENT_NON_MEDICAL,
+    sourcePrediction: choix?.source === 'test-valide' ? 'test-valide' : choix ? 'journal' : 'aucune',
+    allureComparable,
   };
 }
 

@@ -2582,6 +2582,8 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
     const {
       prix,
       paiementFerme,
+      cycleAbonnement,
+      suiviApercu,
       detailPrix,
       messages,
       plansTitre,
@@ -2601,6 +2603,9 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
         'Le paiement n’est pas encore ouvert.',
         'Voir le détail du prix',
       ]),
+    );
+    expect([cycleAbonnement, suiviApercu]).toEqual(
+      typographier(['Cycle d’abonnement : {cycle}.', 'Le suivi d’aperçu reste ouvert sans encaissement.']),
     );
     expect([messages, plansTitre]).toEqual(['Ouvrir les messages', 'Mes plans d’entraînement']);
     expect(variables(plansTexte)).toEqual(['max', 'min']);

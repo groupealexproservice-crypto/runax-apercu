@@ -14,7 +14,8 @@ export type CodeSignal =
   | 'historique-court'
   | 'acwr-eleve'
   | 'reprise-apres-interruption'
-  | 'monotonie-elevee';
+  | 'monotonie-elevee'
+  | 'allure-ralentie';
 
 export interface SignalPrudent {
   code: CodeSignal;
@@ -33,6 +34,7 @@ export interface EntreeSignaux {
   acwr: number | null;
   joursSansSeance: number | null;
   monotonie: number | null;
+  allureRalentie?: boolean | null;
 }
 
 const HAUSSE = 1.3;
@@ -62,5 +64,6 @@ export function signauxPrudents(entree: EntreeSignaux): SignalPrudent[] {
     signaux.push(signal('reprise-apres-interruption'));
   }
   if (entree.monotonie !== null && entree.monotonie >= MONOTONIE_ELEVEE) signaux.push(signal('monotonie-elevee'));
+  if (entree.allureRalentie) signaux.push(signal('allure-ralentie'));
   return signaux;
 }

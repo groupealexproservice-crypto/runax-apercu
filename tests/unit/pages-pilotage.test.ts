@@ -40,7 +40,7 @@ vi.mock('@/lib/serveur/pilotage', () => {
   };
   return {
     posteDe: async () => ({
-      synthese: { fin: '2026-12-23', seancesRpe: 1, charge: 0, suffisant: false },
+      synthese: { fin: '2026-12-23', seancesRpe: 1, charge: null, suffisant: false },
       alertes: [],
       preference: { actif: true, delaiJours: 3 },
       rappels: etat.rappels,

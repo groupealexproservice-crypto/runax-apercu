@@ -16,6 +16,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: textesIntelligence[await langueDeLaRequete()].metaTitre, robots: { index: false, follow: false } };
 }
 
+function lectureComposante(valeur: number | null, absente: string): string | number {
+  return valeur === null ? absente : Math.round(valeur * 100);
+}
+
 export default async function Page() {
   const usager = await exigerUsager('/mon-espace/intelligence');
   const langue = await langueDeLaRequete();
@@ -41,6 +45,7 @@ export default async function Page() {
       <section className="sec">
         <div className="wrap pile">
           <p className="small">{t.limites}</p>
+          <p className="small">{t.inacheve}</p>
           {instantane.stravaExclues > 0 ? <p>{remplir(t.strava, { n: instantane.stravaExclues })}</p> : null}
 
           <article className="seance-jour pile">
@@ -58,15 +63,32 @@ export default async function Page() {
                 etat: instantane.charge7Etat,
               })}
             </p>
+            {score.valeur === null ? null : (
+              <p className="small">
+                {remplir(t.scoreComposantes, {
+                  regularite: lectureComposante(score.composantes.regularite, t.scoreComposanteAbsente),
+                  progression: lectureComposante(score.composantes.progression, t.scoreComposanteAbsente),
+                  performance: lectureComposante(score.composantes.performance, t.scoreComposanteAbsente),
+                  endurance: lectureComposante(score.composantes.endurance, t.scoreComposanteAbsente),
+                  qualite: lectureComposante(score.composantes.qualite, t.scoreComposanteAbsente),
+                  tolerance: lectureComposante(score.composantes.tolerance, t.scoreComposanteAbsente),
+                })}
+              </p>
+            )}
           </article>
 
           <article className="seance-jour pile">
             <h2>{t.recuperationTitre}</h2>
             <p>
               {recuperation.valeur === null
-                ? t.recuperationVide
+                ? recuperation.facteurs.includes('bilan-sans-mesure')
+                  ? t.recuperationSansMesure
+                  : t.recuperationVide
                 : remplir(t.recuperationValeur, { n: recuperation.valeur, confiance: recuperation.confiance })}
             </p>
+            {recuperation.facteurs.length === 0 ? null : (
+              <p className="small">{remplir(t.recuperationFacteurs, { facteurs: recuperation.facteurs.join(', ') })}</p>
+            )}
           </article>
 
           <article className="seance-jour pile">
@@ -81,6 +103,13 @@ export default async function Page() {
                     confiance: prediction.confiance,
                   })}
             </p>
+            {prediction.estimeS === null ? null : (
+              <p className="small">
+                {instantane.sourcePrediction === 'test-valide' ? t.predictionSourceTest : t.predictionSourceJournal}
+              </p>
+            )}
+            {prediction.estimeS === null ? null : <p className="small">{prediction.hypotheses}</p>}
+            <p className="small">{t.predictionAbsents}</p>
           </article>
 
           <article className="seance-jour pile">
@@ -94,6 +123,7 @@ export default async function Page() {
                 ))}
               </ul>
             )}
+            {instantane.allureComparable === null ? <p className="small">{t.allureIndisponible}</p> : null}
           </article>
 
           <article className="seance-jour pile">
@@ -109,11 +139,34 @@ export default async function Page() {
                 km: formaterKm(instantane.athlete.metresConnus, langue),
               })}
             </p>
+            <p className="small">
+              {remplir(t.athleteProfil, {
+                discipline: instantane.athlete.discipline ?? '—',
+                objectif: instantane.athlete.objectif ?? '—',
+              })}
+            </p>
+            <p className="small">
+              {instantane.athlete.dernierTestValide
+                ? remplir(t.athleteTest, {
+                    protocole: instantane.athlete.dernierTestValide.protocole,
+                    date: instantane.athlete.dernierTestValide.date,
+                  })
+                : t.athleteSansTest}
+            </p>
+            <p className="small">{t.athleteAbsents}</p>
           </article>
 
           <article className="seance-jour pile">
             <h2>{t.hubTitre}</h2>
             <p>{remplir(t.hubTexte, { n: instantane.hub.seances, doublons: instantane.hub.doublons })}</p>
+            <p className="small">
+              {remplir(t.hubSources, {
+                saisie: instantane.hub.sources.saisie,
+                fichier: instantane.hub.sources.fichier,
+                autre: instantane.hub.sources.autre,
+              })}
+            </p>
+            <p className="small">{t.hubAbsents}</p>
           </article>
 
           <article className="seance-jour pile">

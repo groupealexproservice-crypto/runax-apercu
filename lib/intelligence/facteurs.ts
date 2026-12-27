@@ -118,6 +118,14 @@ export const CATALOGUE_FACTEURS = {
     fr: 'Le dernier bilan est incomplet. Les champs absents ne sont pas traités comme des zéros.',
     en: 'The latest check-in is incomplete. Missing fields are not treated as zeros.',
   },
+  'bilan-sans-mesure': {
+    fr: 'Le dernier bilan n’a ni fatigue, ni sommeil, ni qualité de sommeil. L’indice reste vide.',
+    en: 'The latest check-in has no fatigue, sleep, or sleep quality. The index stays empty.',
+  },
+  'allure-ralentie': {
+    fr: 'L’allure médiane récente est plus lente que la référence personnelle. Ce n’est pas un avis médical.',
+    en: 'Recent median pace is slower than the personal reference. This is not medical advice.',
+  },
   'historique-court': {
     fr: 'Moins de 28 jours de journal. Les comparaisons de charge restent incomplètes.',
     en: 'Fewer than 28 days of log. Load comparisons remain incomplete.',

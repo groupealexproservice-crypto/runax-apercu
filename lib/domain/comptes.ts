@@ -250,10 +250,30 @@ export function confirmationSuppressionValide(brut: string, langue: Locale): boo
  * Chemin où renvoyer une personne après la connexion. Seul un chemin interne est accepté,
  * pour qu'un lien piégé ne puisse pas envoyer ailleurs.
  */
+function contientControle(valeur: string): boolean {
+  for (const caractere of valeur) {
+    const code = caractere.codePointAt(0) ?? 0;
+    if (code < 32 || code === 127) return true;
+  }
+  return false;
+}
+
+function cheminInterne(valeur: string): boolean {
+  const chemin = valeur.split('?')[0] ?? valeur;
+  return chemin.startsWith('/') && !chemin.startsWith('//') && !chemin.includes('\\') && !contientControle(valeur);
+}
+
 export function suiteSure(brut: string, defaut = '/mon-espace'): string {
   const chemin = brut.trim();
   if (chemin.length === 0 || chemin.length > 200) return defaut;
-  if (!chemin.startsWith('/') || chemin.startsWith('//') || chemin.includes('\\')) return defaut;
+  if (!cheminInterne(chemin)) return defaut;
+  let decode = chemin;
+  try {
+    decode = decodeURIComponent(chemin);
+  } catch {
+    return defaut;
+  }
+  if (!cheminInterne(decode)) return defaut;
   return chemin;
 }
 

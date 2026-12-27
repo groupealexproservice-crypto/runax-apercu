@@ -4,6 +4,8 @@
 
 **Aucun déploiement n'a été fait.** Le domaine `runax.ca`, le DNS et la boutique Shopify actuelle n'ont pas été modifiés. Aucun forfait payant n'a été souscrit et aucun service n'a été activé.
 
+Le fondateur a demandé que `runax.ca` serve ensuite cette plateforme Next.js, et que la boutique Shopify ne reste pas sur ce domaine. Shopify ne peut pas exécuter ce serveur. La marche à suivre, et le blocage actuel, sont dans `docs/mise-en-ligne-runax-ca.md`. Ce lot ne change ni le DNS ni la boutique.
+
 ## Avant une mise en ligne
 
 La liste complète et ordonnée (décider, faire relire, acheter, configurer, vérifier, ouvrir) est dans
@@ -22,7 +24,7 @@ La liste complète et ordonnée (décider, faire relire, acheter, configurer, v�
 
 ## Domaine
 
-Le nom public est **BENEX ATHLETIC** ; le nom de domaine reste à choisir (`docs/mise-en-ligne.md`, point 1.1). Aucun
+Le nom public est **BENEX ATHLETIC**. Le domaine visé est `runax.ca` (`docs/mise-en-ligne-runax-ca.md`). Aucun
 domaine n'est écrit en dur dans le code :
 
 - `NEXT_PUBLIC_SITE_URL` : adresse publique, protocole et hôte seulement (par exemple `https://www.<domaine>`).
@@ -114,8 +116,8 @@ Aucune base hébergée n'existe. Le jour où elle existera, avec l'accord écrit
 
 ## Ne jamais faire sans validation
 
-- Pointer le DNS de `runax.ca` vers le nouveau site.
-- Remplacer la boutique Shopify actuelle, la modifier, ou créer une seconde boutique.
+- Pointer le DNS de `runax.ca` vers le nouveau site, tant que l’hébergeur Node, la copie des données et `/api/sante` ne sont pas vérifiés.
+- Supprimer la boutique Shopify. La retirer du domaine, le moment venu, est un geste distinct, réservé à la personne autorisée.
 - Modifier les prix ou les paiements.
 - Activer les paiements (`STRIPE_PAYMENTS_ENABLED=true`) : ne pas le faire tant que le paiement n'est pas implémenté, testé en mode test et validé par RUNAX.
 - Créer un compte au nom de RUNAX ou du fondateur, ou ajouter des comptes de test sur une instance publique.

@@ -92,9 +92,9 @@ describe('compatibilité PR 39 × PR 36 — charges, durées, persisté', () => 
     expect(acwrDe(incompletes, JOUR).ok).toBe(false);
   });
 
-  it('garde le zéro sentinelle persisté de syntheseHebdo, sans le présenter comme une charge réelle', () => {
+  it('écrit une charge nulle quand la semaine n’est pas comparable, sans convertir un zéro historique', () => {
     const une = syntheseHebdo([{ date: JOUR, rpe: 6, dureeS: 1800, doublonDe: null, ressenti: '', notes: '' }], JOUR);
-    expect(une).toMatchObject({ suffisant: false, charge: 0, chargeEtat: 'complete', seancesRpe: 1 });
+    expect(une).toMatchObject({ suffisant: false, charge: null, chargeEtat: 'complete', seancesRpe: 1 });
 
     const partielle = syntheseHebdo(
       [
@@ -105,7 +105,7 @@ describe('compatibilité PR 39 × PR 36 — charges, durées, persisté', () => 
       JOUR,
     );
     expect(partielle.suffisant).toBe(false);
-    expect(partielle.charge).toBe(0);
+    expect(partielle.charge).toBeNull();
     expect(partielle.chargeEtat).toBe('partielle');
 
     const complete = syntheseHebdo(

@@ -34,6 +34,7 @@ interface TextesPerformance {
   chargeJauge: string;
   /** Marques « {charge} » et « {plafond} ». */
   chargeJaugeAria: string;
+  chargeAbsente: string;
   reperes: string;
   chargeASurveiller: string;
   alertes: {
@@ -51,10 +52,22 @@ interface TextesPerformance {
   };
   /** Marques « {km7} » et « {km28} ». */
   distances: string;
-  monotonie: { 'peu-de-jours': string; 'sans-variation': string; calculee: string; 'donnees-incompletes': string };
+  monotonie: {
+    'peu-de-jours': string;
+    'sans-variation': string;
+    calculee: string;
+    'donnees-incompletes': string;
+    'charge-incomplete': string;
+  };
   /** Marques « {monotonie} » et « {contrainte} ». */
   monotonieValeurs: string;
-  acwr: { 'historique-court': string; 'chronique-nulle': string; calcule: string; 'donnees-incompletes': string };
+  acwr: {
+    'historique-court': string;
+    'chronique-nulle': string;
+    calcule: string;
+    'donnees-incompletes': string;
+    'charge-incomplete': string;
+  };
   /** Marque « {valeur} ». */
   acwrValeur: string;
   zones: string;
@@ -123,6 +136,7 @@ interface TextesPerformance {
     'rpe-eleve': string;
     'fatigue-declaree': string;
     'historique-court': string;
+    'allure-ralentie': string;
   };
   labMethode: {
     'riegel-1981': string;
@@ -160,6 +174,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     kmParMois: 'Kilomètres par mois',
     chargeJauge: 'Charge des 7 derniers jours : {charge}. Semaine précédente : {precedente}.',
     chargeJaugeAria: 'Charge {charge} sur {plafond}',
+    chargeAbsente: 'indisponible',
     reperes:
       'Repères indicatifs d’entraînement, qui ne remplacent pas un avis médical. Ils ne changent rien à votre plan.',
     chargeASurveiller: 'Charge à surveiller',
@@ -180,6 +195,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       'peu-de-jours': 'Moins de 3 jours avec une charge notée. La monotonie n’est pas calculée.',
       'sans-variation': 'Les charges de la semaine ne varient pas. La monotonie n’est pas calculée.',
       'donnees-incompletes': 'Des charges de séance sont indisponibles. La monotonie n’est pas calculée.',
+      'charge-incomplete': 'Une séance de la semaine n’a pas d’effort ressenti. La monotonie n’est pas calculée.',
       calculee: 'Monotonie et contrainte calculées sur les 7 charges quotidiennes notées.',
     },
     monotonieValeurs: 'Monotonie : {monotonie}. Contrainte : {contrainte}.',
@@ -187,6 +203,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       'historique-court': 'Il faut 28 jours de journal réel avant de comparer la semaine à la moyenne.',
       'chronique-nulle': 'La charge des 28 jours est nulle. Le rapport n’est pas calculé.',
       'donnees-incompletes': 'Des charges de séance sont indisponibles. Le rapport n’est pas calculé.',
+      'charge-incomplete': 'Une séance des 28 jours n’a pas d’effort ressenti. Le rapport n’est pas calculé.',
       calcule: 'Semaine comparée à la semaine moyenne des 28 jours.',
     },
     acwrValeur: 'Rapport : {valeur}.',
@@ -259,6 +276,8 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       'rpe-eleve': 'Au moins deux séances récentes ont un effort ressenti élevé.',
       'fatigue-declaree': 'Une fatigue forte a été déclarée. Ce n’est pas un avis médical.',
       'historique-court': 'Moins de 28 jours de journal. Les comparaisons de charge restent incomplètes.',
+      'allure-ralentie':
+        'L’allure médiane des 7 derniers jours est plus lente d’au moins 8 % que celle des 21 jours d’avant. Ce n’est pas un avis médical.',
     },
     labMethode: {
       'riegel-1981': 'Prédiction de Riegel : estimation, avec fourchette. Ce n’est pas un chrono promis.',
@@ -294,6 +313,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     kmParMois: 'Kilometres per month',
     chargeJauge: 'Load over the last 7 days: {charge}. Previous week: {precedente}.',
     chargeJaugeAria: 'Load {charge} out of {plafond}',
+    chargeAbsente: 'unavailable',
     reperes: 'Indicative training markers, which do not replace medical advice. They change nothing in your plan.',
     chargeASurveiller: 'Load to watch',
     alertes: {
@@ -312,6 +332,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       'peu-de-jours': 'Fewer than 3 days with a logged load. Monotony is not calculated.',
       'sans-variation': 'The week’s loads do not vary. Monotony is not calculated.',
       'donnees-incompletes': 'Some session loads are unavailable. Monotony is not calculated.',
+      'charge-incomplete': 'A session this week has no perceived effort. Monotony is not calculated.',
       calculee: 'Monotony and strain calculated from the 7 logged daily loads.',
     },
     monotonieValeurs: 'Monotony: {monotonie}. Strain: {contrainte}.',
@@ -319,6 +340,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       'historique-court': 'It takes 28 days of real log before comparing the week to the average.',
       'chronique-nulle': 'The 28-day load is zero. The ratio is not calculated.',
       'donnees-incompletes': 'Some session loads are unavailable. The ratio is not calculated.',
+      'charge-incomplete': 'A session in the last 28 days has no perceived effort. The ratio is not calculated.',
       calcule: 'Week compared with the average week of the last 28 days.',
     },
     acwrValeur: 'Ratio: {valeur}.',
@@ -390,6 +412,8 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       'rpe-eleve': 'At least two recent sessions have a high perceived effort.',
       'fatigue-declaree': 'High fatigue was declared. This is not medical advice.',
       'historique-court': 'Fewer than 28 days of log. Load comparisons stay incomplete.',
+      'allure-ralentie':
+        'Median pace over the last 7 days is at least 8% slower than the 21 days before. This is not medical advice.',
     },
     labMethode: {
       'riegel-1981': 'Riegel prediction: an estimate, with a range. It is not a promised time.',
