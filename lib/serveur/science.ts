@@ -22,7 +22,7 @@ import type { InstantaneIntelligence } from '@/lib/intelligence/moteur';
 import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import { lireIntelligenceDe } from './intelligence';
-import { versJournal } from './journal';
+import { versJournal, versJournalPourIa } from './journal';
 import { lireMoteursDe } from './performance-lab';
 
 const REFUS = 'Accès refusé.';
@@ -65,7 +65,7 @@ export async function lireContratIntelligenceDe(
   const seances = await stockageDe(options).lire(async (d) => {
     const usager = await d.usagers.parId(usagerId);
     if (!usager) throw new ErreurMetier(REFUS);
-    return seancesDeJournal(versJournal(await d.sorties.deAuteur(usagerId)));
+    return seancesDeJournal(versJournalPourIa(await d.sorties.deAuteur(usagerId)));
   });
   return {
     instantane,
@@ -81,7 +81,7 @@ export async function lireContratLabDe(usagerId: string, options?: OptionsStocka
   const seances = await stockageDe(options).lire(async (d) => {
     const usager = await d.usagers.parId(usagerId);
     if (!usager) throw new ErreurMetier(REFUS);
-    return seancesDeJournal(versJournal(await d.sorties.deAuteur(usagerId)));
+    return seancesDeJournal(versJournalPourIa(await d.sorties.deAuteur(usagerId)));
   });
   return { lab: adapterPerformanceLab(moteurs, seances, aujourdhui) };
 }
@@ -91,8 +91,9 @@ export async function lireContratDomaineDe(usagerId: string, options?: OptionsSt
   return stockageDe(options).lire(async (d) => {
     const usager = await d.usagers.parId(usagerId);
     if (!usager) throw new ErreurMetier(REFUS);
-    const sorties = versJournal(await d.sorties.deAuteur(usagerId));
-    const seances = seancesDeJournal(sorties);
+    const sortiesBrutes = await d.sorties.deAuteur(usagerId);
+    const sorties = versJournal(sortiesBrutes);
+    const seances = seancesDeJournal(versJournalPourIa(sortiesBrutes));
     const semaine = semainesDe(sorties, aujourdhui, 1)[0];
     return {
       semaine,

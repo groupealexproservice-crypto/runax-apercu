@@ -6,6 +6,7 @@ import { repondreCoach } from '@/lib/intelligence/coach';
 import { lireIntelligenceEtContratDe } from '@/lib/serveur/intelligence';
 import { creerSortie, journalDe } from '@/lib/serveur/journal';
 import { enregistrerCourseLab, enregistrerPrevuLab, lireMoteursDe } from '@/lib/serveur/performance-lab';
+import { lireContratIntelligenceDe, lireContratLabDe, lireContratDomaineDe } from '@/lib/serveur/science';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const COURSE: SortieValidee = {
@@ -71,6 +72,14 @@ export function suiteNonInterferenceStravaIa(fabrique: FabriqueStockage): void {
       expect(instantane.adaptation).toEqual(temoin.instantane.adaptation);
       expect(contrat.charge7.valeur).toBe(125);
       expect(contrat.volume7.valeur).toBe(5000);
+      for (const lecture of [
+        (await lireContratIntelligenceDe('ana', le(J))).canonique,
+        (await lireContratLabDe('ana', le(J))).lab,
+        (await lireContratDomaineDe('ana', le(J))).canonique,
+      ]) {
+        expect(lecture.charge7).toMatchObject({ valeur: 125, etat: 'complete' });
+        expect(lecture.volume7).toMatchObject({ valeur: 5000, etat: 'complete' });
+      }
       expect(lab.athlete.metresConnus).toBe(5000);
       expect(lab.prediction).toEqual(labTemoin.prediction);
       expect(lab.signaux).toEqual(labTemoin.signaux);
@@ -105,6 +114,14 @@ export function suiteNonInterferenceStravaIa(fabrique: FabriqueStockage): void {
     expect(instantane.prediction.estimeS).toBeNull();
     expect(instantane.score.valeur).toBeNull();
     expect(contrat.charge7.valeur).toBeNull();
+    for (const lecture of [
+      (await lireContratIntelligenceDe('ana', le(J))).canonique,
+      (await lireContratLabDe('ana', le(J))).lab,
+      (await lireContratDomaineDe('ana', le(J))).canonique,
+    ]) {
+      expect(lecture.charge7).toMatchObject({ valeur: null, etat: 'vide' });
+      expect(lecture.volume7).toMatchObject({ valeur: null, etat: 'vide' });
+    }
     expect(lab.athlete.seancesJournal).toBe(0);
     expect(lab.prediction.estimeS).toBeNull();
   });

@@ -120,17 +120,27 @@ describe('distinction des deux lectures de récupération', () => {
       joursSansSeance: 1,
       seancesManquees: 0,
     };
-    const avec = assemblerIntelligence({ ...entree, accordRecuperation: true });
-    expect(avec.recoveryIndex.indice).toBe(67);
+    const historique = assemblerIntelligence({ ...entree, accordRecuperation: true });
+    expect(historique.recoveryIndex.indice).toBe(67);
+    expect(historique.adaptiveTraining.code).toBe('aucune');
+    expect(historique.riskMonitor.signaux.map((signal) => signal.code)).toEqual(['historique-court']);
+    expect(historique.intelligence.signaux).toBe(1);
+    const bilanDuJour = { date: JOUR, fatigue: 4, sommeilMin: 420, qualiteSommeil: 3, note: null };
+    const entreeDuJour = { ...entree, bilans: [...bilans, bilanDuJour] };
+    const avec = assemblerIntelligence({ ...entreeDuJour, accordRecuperation: true });
     expect(avec.adaptiveTraining.code).toBe('recuperer');
     expect(avec.riskMonitor.signaux.map((signal) => signal.code)).toEqual(['historique-court', 'fatigue-declaree']);
     expect(avec.intelligence.signaux).toBe(2);
-    const sansFatigue = assemblerIntelligence({ ...entree, accordRecuperation: true, fatigueDeclaree: null });
+    const sansFatigue = assemblerIntelligence({
+      ...entreeDuJour,
+      accordRecuperation: true,
+      bilans: [...bilans, { ...bilanDuJour, fatigue: null }],
+    });
     expect(sansFatigue.riskMonitor.signaux.map((signal) => signal.code)).toEqual(['historique-court']);
     expect(sansFatigue.adaptiveTraining.code).toBe('aucune');
     for (const lecture of [
-      assemblerIntelligence(entree),
-      assemblerIntelligence({ ...entree, accordRecuperation: false }),
+      assemblerIntelligence(entreeDuJour),
+      assemblerIntelligence({ ...entreeDuJour, accordRecuperation: false }),
     ]) {
       expect(lecture.recoveryIndex.indice).toBeNull();
       expect(lecture.recoveryIndex.appellation).toBe('Indice de fatigue déclarée');
@@ -141,10 +151,24 @@ describe('distinction des deux lectures de récupération', () => {
       expect(lecture.intelligence.signaux).toBe(1);
       expect(lecture.intelligence.recommandations).toEqual([]);
     }
-    for (const fatigueDeclaree of [0, 6, 4.5, Number.NaN, Number.POSITIVE_INFINITY]) {
-      const invalide = assemblerIntelligence({ ...entree, accordRecuperation: true, fatigueDeclaree });
+    for (const fatigue of [0, 6, 4.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const invalide = assemblerIntelligence({
+        ...entreeDuJour,
+        accordRecuperation: true,
+        bilans: [...bilans, { ...bilanDuJour, fatigue }],
+      });
       expect(invalide.adaptiveTraining.code).toBe('aucune');
       expect(invalide.riskMonitor.signaux.map((signal) => signal.code)).toEqual(['historique-court']);
+    }
+    for (const date of ['2026-01-01', '2026-12-24', '2026-12-27', 'invalid']) {
+      const eloigne = assemblerIntelligence({
+        ...entree,
+        aujourdhui: '2026-12-25',
+        accordRecuperation: true,
+        bilans: [{ ...bilanDuJour, date, fatigue: 5 }],
+      });
+      expect(eloigne.adaptiveTraining.code).toBe('aucune');
+      expect(eloigne.riskMonitor.signaux.map((signal) => signal.code)).toEqual(['historique-court']);
     }
   });
 

@@ -14,6 +14,7 @@ import { entrainementAdaptatif, type EntrainementAdaptatif } from './adaptatif';
 import { moteurCentral, type MoteurCentral } from './central';
 import type { FicheMoteur } from './contrat';
 import { indiceRecuperation, type IndiceRecuperation } from './recuperation';
+import { fatigueDeclareeDuJour } from './recovery-index';
 import { scorePerformance, type ScorePerformance } from './score';
 
 export interface AthleteMoteur extends FicheMoteur {
@@ -101,9 +102,7 @@ export function assemblerIntelligence(entree: {
     : null;
   // Un accord explicite est nécessaire pour toute dérivée du bilan, y compris le moniteur de risque.
   const accord = entree.accordRecuperation === true;
-  const fatigue = entree.fatigueDeclaree;
-  const fatigueAutorisee =
-    accord && fatigue !== null && Number.isInteger(fatigue) && fatigue >= 1 && fatigue <= 5 ? fatigue : null;
+  const fatigueAutorisee = fatigueDeclareeDuJour(entree.bilans, entree.aujourdhui, accord);
   const signaux = signauxPrudents({
     chargeRecente: entree.chargeRecente,
     chargePrecedente: entree.chargePrecedente,
