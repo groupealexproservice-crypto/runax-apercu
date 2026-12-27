@@ -95,11 +95,16 @@ export function assemblerIntelligence(entree: {
         entree.aujourdhui,
       )
     : null;
+  // Un accord explicite est nécessaire pour toute dérivée du bilan, y compris le moniteur de risque.
+  const accord = entree.accordRecuperation === true;
+  const fatigue = entree.fatigueDeclaree;
+  const fatigueAutorisee =
+    accord && fatigue !== null && Number.isInteger(fatigue) && fatigue >= 1 && fatigue <= 5 ? fatigue : null;
   const signaux = signauxPrudents({
     chargeRecente: entree.chargeRecente,
     chargePrecedente: entree.chargePrecedente,
     seancesRpeEleve: entree.seancesRpeEleve,
-    fatigueDeclaree: entree.fatigueDeclaree,
+    fatigueDeclaree: fatigueAutorisee,
     joursJournal: entree.joursJournal,
     allureRalentie: allureComparable,
   });
@@ -110,12 +115,12 @@ export function assemblerIntelligence(entree: {
     seances: utilisables,
     tests: entree.tests,
   });
-  const recuperation = indiceRecuperation(entree.bilans, entree.aujourdhui, entree.accordRecuperation ?? true);
+  const recuperation = indiceRecuperation(entree.bilans, entree.aujourdhui, accord);
   // L’adaptation lit la fatigue déclarée brute, jamais l’indice composite ni l’indice de fatigue déclarée.
   const adaptation = entrainementAdaptatif({
     chargeRecente: entree.chargeRecente,
     chargePrecedente: entree.chargePrecedente,
-    fatigueDeclaree: entree.accordRecuperation === false ? null : entree.fatigueDeclaree,
+    fatigueDeclaree: fatigueAutorisee,
     joursSansSeance: entree.joursSansSeance,
     seancesManquees: entree.seancesManquees,
   });

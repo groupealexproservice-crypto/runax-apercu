@@ -34,6 +34,7 @@ export async function enregistrerBilan(_etat: EtatForm, formData: FormData): Pro
     throw erreur;
   }
   revalidatePath('/mon-espace');
+  revalidatePath('/mon-espace/intelligence');
   revalidatePath('/mon-espace/pilotage');
   return { reussi: true, message: t('recovery.saved') };
 }
