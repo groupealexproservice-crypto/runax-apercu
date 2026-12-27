@@ -52,7 +52,8 @@ export const ICONES = [
 ];
 
 /**
- * Seuls fichiers permis dans public/ : les icônes, la page hors ligne et le service worker. Aucune photo de RUNAX, de
+ * Seuls fichiers permis dans public/ : les icônes, la page hors ligne, le service worker et les deux avis de polices.
+ * Aucune photo de RUNAX, de
  * membre ou de tiers ne doit y entrer sans décision écrite.
  */
 export const FICHIERS_PUBLICS = [
@@ -60,6 +61,8 @@ export const FICHIERS_PUBLICS = [
   'public/hors-ligne.html',
   'public/hors-ligne.css',
   'public/sw.js',
+  'public/licences/barlow-condensed-OFL-1.1.txt',
+  'public/licences/inter-OFL-1.1.txt',
 ];
 
 /** SVG d'une icône carrée : fond graphite (arrondi ou plein) et symbole centré à l'échelle donnée. */

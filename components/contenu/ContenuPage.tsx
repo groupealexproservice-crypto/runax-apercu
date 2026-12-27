@@ -55,6 +55,17 @@ export function ContenuPage({ page, langue = defaultLocale }: { page: Page; lang
                     ))}
                   </ul>
                 ) : null}
+                {s.liens && s.liens.length > 0 ? (
+                  <ul>
+                    {s.liens.map((lien) => (
+                      <li key={lien.href}>
+                        <a href={lien.href} hrefLang={lien.hrefLang}>
+                          {lien.texte}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </section>
             ))}
           </div>

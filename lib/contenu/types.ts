@@ -11,6 +11,8 @@ export interface SectionContenu {
   titre: string;
   paragraphes: string[];
   liste?: string[];
+  /** Liens vers des ressources ou avis écrits, non traduits automatiquement par le routeur. */
+  liens?: { href: string; texte: string; hrefLang?: Locale }[];
 }
 
 export interface CarteContenu {
