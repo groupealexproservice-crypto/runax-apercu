@@ -11,6 +11,8 @@ import { usageIaAutorise } from '@/lib/domain/sorties';
 import { ajouterJoursIso } from '@/lib/domain/validation';
 import { chargeFenetre } from '@/lib/intelligence/charge-interne';
 import { choisirEffortPrediction } from '@/lib/intelligence/prediction-course';
+import { joursEntre as joursCivilsEntre } from '@/lib/intelligence/dates';
+import { seancesAutorisees } from '@/lib/intelligence/filtres';
 import { planApplicable, validerTexteAvis } from '@/lib/performance-lab/coaching';
 import type { LabV1 } from '@/lib/performance-lab/contrat';
 import { validerResultatTest } from '@/lib/performance-lab/essais';
@@ -104,9 +106,18 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
     const recentes = retenues.filter((s) => s.date > veille && s.date <= aujourdhui);
     const precedentes = retenues.filter((s) => s.date > quinzaine && s.date <= veille);
     const dates = retenues.map((s) => s.date).sort();
+    // L'interruption de la prédiction suit exactement le filtre Intelligence et n'est pas l'âge de l'effort choisi.
+    // Elle vaut zéro pour une course autorisée le jour même, contrairement au compteur inclusif joursJournal.
+    const derniereDate = seancesAutorisees(retenues, aujourdhui)
+      .map((s) => s.date)
+      .sort()
+      .at(-1);
+    const joursSansSeance = derniereDate === undefined ? null : joursCivilsEntre(derniereDate, aujourdhui);
     return assemblerMoteurs({
       aujourdhui,
       effort,
+      sourcePrediction: choix?.source,
+      joursSansSeance,
       distanceCibleM: course?.distanceM ?? null,
       chargeRecente: chargeFenetre(recentes),
       chargePrecedente: chargeFenetre(precedentes),

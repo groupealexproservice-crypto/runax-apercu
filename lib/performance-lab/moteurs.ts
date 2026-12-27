@@ -21,6 +21,8 @@ export interface MoteursLab {
 export function assemblerMoteurs(entree: {
   aujourdhui: string;
   effort: EffortSource | null;
+  sourcePrediction?: 'test-valide' | 'effort-journal';
+  joursSansSeance?: number | null;
   distanceCibleM: number | null;
   chargeRecente: number | null;
   chargePrecedente: number | null;
@@ -36,7 +38,10 @@ export function assemblerMoteurs(entree: {
   return {
     version: 1,
     methodes: METHODES,
-    prediction: predireCourse(entree.effort, entree.distanceCibleM, entree.aujourdhui),
+    prediction: predireCourse(entree.effort, entree.distanceCibleM, entree.aujourdhui, {
+      source: entree.sourcePrediction,
+      joursSansSeance: entree.joursSansSeance,
+    }),
     signaux: signauxPrudents({
       chargeRecente: entree.chargeRecente,
       chargePrecedente: entree.chargePrecedente,
