@@ -10,6 +10,7 @@
  * en français.
  */
 
+import { dateDuSuivi } from './acces-coach';
 import { randomUUID } from 'node:crypto';
 import {
   affectationOuverte,
@@ -83,7 +84,10 @@ export interface EspaceCoach {
   affectationId: string;
   athleteId: string;
   athletePseudo: string;
+  /** Programmes de ce suivi seulement. */
   programmes: ProgrammeCoach[];
+  /** Nombre de programmes d'un suivi précédent : gardés dans l'export du coach, ni modifiables ni publiables. */
+  programmesPrecedents: number;
 }
 
 export interface CoachEquipe {
@@ -167,6 +171,8 @@ async function programmeDuCoachActif(d: Depots, coachId: string, programmeId: st
   if (!programme || programme.coachId !== coachId || programme.athleteId !== courante.athleteId) {
     throw ErreurMetier.traduite('coaching.program.notFound');
   }
+  // Un programme d'un suivi précédent ne revient pas avec un nouvel accord de la même personne.
+  if (!dateDuSuivi(courante, programme.creeLe)) throw ErreurMetier.traduite('coaching.program.ended');
   return programme;
 }
 
@@ -459,7 +465,9 @@ export async function espaceCoachPour(
     if (!(await estCoachDans(d, coachId))) return null;
     const affectation = await d.affectations.parId(affectationId);
     if (!affectation || affectation.coachId !== coachId || affectation.statut !== 'active') return null;
-    const programmes = (await d.programmes.dePaire(coachId, affectation.athleteId))
+    const dePaire = await d.programmes.dePaire(coachId, affectation.athleteId);
+    const duSuivi = dePaire.filter((p) => dateDuSuivi(affectation, p.creeLe));
+    const programmes = duSuivi
       .map((p) => ({
         id: p.id,
         titre: p.titre,
@@ -475,6 +483,7 @@ export async function espaceCoachPour(
       athleteId: affectation.athleteId,
       athletePseudo: pseudoDe(affectation.athleteId),
       programmes,
+      programmesPrecedents: dePaire.length - duSuivi.length,
     };
   });
 }

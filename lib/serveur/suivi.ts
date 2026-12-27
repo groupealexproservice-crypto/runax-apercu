@@ -11,7 +11,7 @@ import { noterEvenement } from './audit';
 import type { OnboardingValide } from '@/lib/domain/onboarding';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import { accordRecuperationEnCours, deriveSanteVisible } from './recuperation';
+import { accordRecuperationEnCours, deriveSanteVisible, filtreMessagesDuCoach } from './recuperation';
 import type { MessageCoachStocke, ProfilCoureurStocke } from './modele';
 
 export async function profilCoureurDe(
@@ -107,14 +107,26 @@ async function suiviEntre(d: Depots, lecteurId: string, correspondantId: string)
   return suivis.find((suivi) => suivi?.active) ?? suivis.find((suivi) => suivi !== null) ?? null;
 }
 
+/** Messages que ce lecteur peut lire. L'athlète lit tout son historique ; l'équipe suit l'accord, et sa lecture est notée. */
+async function filtreDuFil(
+  d: Depots,
+  { athleteId, coachId }: Suivi,
+  lecteur: 'athlete' | 'coach' | 'equipe',
+): Promise<(message: MessageCoachStocke) => boolean> {
+  if (lecteur === 'athlete') return () => true;
+  if (lecteur === 'coach') return filtreMessagesDuCoach(d, coachId, athleteId);
+  const accord = await accordRecuperationEnCours(d, athleteId);
+  return (m) => deriveSanteVisible(accord, m.alerteCode, m.creeLe);
+}
+
 async function filDuSuivi(
   d: Depots,
   suivi: Suivi,
   ecriture: boolean,
-  historiqueProprietaire: boolean,
+  lecteur: 'athlete' | 'coach' | 'equipe',
 ): Promise<FilCoach> {
   const { athleteId, coachId, affectationId } = suivi;
-  const accord = historiqueProprietaire ? null : await accordRecuperationEnCours(d, athleteId);
+  const lisible = await filtreDuFil(d, suivi, lecteur);
   const comptes = await d.usagers.parIds([athleteId, coachId]);
   const pseudoDe = (id: string) => comptes.find((compte) => compte.id === id)?.pseudo ?? '';
   return {
@@ -123,7 +135,7 @@ async function filDuSuivi(
     affectationId,
     pseudos: { athlete: pseudoDe(athleteId), coach: pseudoDe(coachId) },
     messages: (await d.messagesCoach.duFil(athleteId, coachId))
-      .filter((m) => historiqueProprietaire || deriveSanteVisible(accord, m.alerteCode, m.creeLe))
+      .filter(lisible)
       .map((m) => ({ ...m, auteur: auteurDuMessage(m.auteurId, athleteId, coachId) })),
     ecriture,
   };
@@ -179,7 +191,7 @@ export async function filPour(
 ): Promise<FilCoach | null> {
   return stockageDe(options).lire(async (d) => {
     const suivi = await suiviEntre(d, lecteurId, correspondantId);
-    return suivi && filDuSuivi(d, suivi, suivi.active, suivi.athleteId === lecteurId);
+    return suivi && filDuSuivi(d, suivi, suivi.active, suivi.athleteId === lecteurId ? 'athlete' : 'coach');
   });
 }
 
@@ -197,7 +209,7 @@ export async function filPourEquipe(
     const suivi = await suiviDe(d, athleteId, coachId);
     if (!suivi) return null;
     await noterAccesEquipe(d, 'fil.lire', lecteurId, suivi, maintenant);
-    return filDuSuivi(d, suivi, true, false);
+    return filDuSuivi(d, suivi, true, 'equipe');
   });
 }
 

@@ -61,6 +61,8 @@ interface TextesEspaceCoach {
     nouveau: string;
     programmes: string;
     aucun: string;
+    /** Programmes d'un suivi terminé avec la même personne ; marque « {n} ». */
+    precedents: Formes;
     /** À la suite du statut ; marque « {date} ». */
     modifie: string;
     publie: string;
@@ -114,6 +116,11 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       nouveau: 'Nouveau programme',
       programmes: 'Programmes',
       aucun: 'Aucun programme pour l’instant.',
+      precedents: {
+        un: '{n} programme d’un suivi précédent reste dans votre export. Il ne se modifie plus et ne se publie plus.',
+        plusieurs:
+          '{n} programmes d’un suivi précédent restent dans votre export. Ils ne se modifient plus et ne se publient plus.',
+      },
       modifie: 'modifié le {date}',
       publie: 'dernière publication le {date}',
       modifier: 'Modifier ce programme',
@@ -170,6 +177,10 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       nouveau: 'New program',
       programmes: 'Programs',
       aucun: 'No programs yet.',
+      precedents: {
+        un: '{n} program from earlier coaching stays in your export. It can no longer be edited or published.',
+        plusieurs: '{n} programs from earlier coaching stay in your export. They can no longer be edited or published.',
+      },
       modifie: 'edited on {date}',
       publie: 'last published on {date}',
       modifier: 'Edit this program',

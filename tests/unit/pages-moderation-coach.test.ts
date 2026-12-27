@@ -859,6 +859,7 @@ describe('espace coach, dans chaque langue', () => {
     athleteId: 'compte-athlete',
     athletePseudo: 'test-athlete',
     programmes,
+    programmesPrecedents: 0,
   });
 
   it('le suivi d’une personne : chaque statut a son nom, ses dates et ses boutons ; le programme reste tel qu’écrit', async () => {

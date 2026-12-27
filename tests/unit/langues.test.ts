@@ -2946,7 +2946,18 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
       '1 published program',
       '2 published programs',
     ]);
-    expect(Object.values(suivi)).toEqual(
+    const { precedents, ...suiviTraduit } = suivi;
+    expect([1, 2].map((n) => accorder(precedents, n, 'fr'))).toEqual(
+      typographier([
+        '1 programme d’un suivi précédent reste dans votre export. Il ne se modifie plus et ne se publie plus.',
+        '2 programmes d’un suivi précédent restent dans votre export. Ils ne se modifient plus et ne se publient plus.',
+      ]),
+    );
+    expect([1, 2].map((n) => accorder(textesEspaceCoach.en.suivi.precedents, n, 'en'))).toEqual([
+      '1 program from earlier coaching stays in your export. It can no longer be edited or published.',
+      '2 programs from earlier coaching stay in your export. They can no longer be edited or published.',
+    ]);
+    expect(Object.values(suiviTraduit)).toEqual(
       typographier([
         'Suivi athlète',
         'Suivi de {pseudo}',

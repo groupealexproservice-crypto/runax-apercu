@@ -6,14 +6,14 @@
  * alerte de santé n'est calculée et le coach ne lit rien. Avec lui, le coach ne lit que la durée du sommeil
  * (bilansPourCoach), jamais la fatigue, la qualité du sommeil ni la note. La personne relit toujours ses bilans gardés.
  */
-import { coachSuitAthlete } from './acces-coach';
+import { coachSuitAthlete, dateDuSuivi, suiviActifDe } from './acces-coach';
 import { accordEnCours, type Consentement } from '@/lib/domain/consentements';
 import { CODES_ALERTE_SANTE, type CodeAlerte } from '@/lib/domain/pilotage';
 import type { BilanRecuperation } from '@/lib/domain/recuperation';
 import { dateDuJour } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import type { BilanRecuperationStocke, ConsentementStocke } from './modele';
+import type { BilanRecuperationStocke, ConsentementStocke, MessageCoachStocke } from './modele';
 
 export function versBilan(bilan: BilanRecuperationStocke): BilanRecuperation {
   return {
@@ -35,13 +35,33 @@ export async function recuperationPermise(d: Depots, usagerId: string): Promise<
   return (await accordRecuperationEnCours(d, usagerId)) !== null;
 }
 
+function estAlerteSante(code: CodeAlerte | null): boolean {
+  return code !== null && CODES_ALERTE_SANTE.includes(code);
+}
+
 /** Une alerte ou un message automatique de santé ancien ne redevient pas visible au réaccord. */
 export function deriveSanteVisible(accord: Consentement | null, code: CodeAlerte | null, creeLe: string): boolean {
-  if (code === null || !CODES_ALERTE_SANTE.includes(code)) return true;
+  if (!estAlerteSante(code)) return true;
   if (!accord) return false;
   const debut = Date.parse(accord.accordeLe);
   const creation = Date.parse(creeLe);
   return Number.isFinite(debut) && Number.isFinite(creation) && creation >= debut;
+}
+
+/**
+ * Ce que le coach lit d'un fil : les messages écrits à la main, et les messages automatiques de santé seulement pendant
+ * son suivi, s'ils datent de ce suivi et de l'accord en cours. Après la fin du suivi, il ne lit plus aucun de ceux-là.
+ */
+export async function filtreMessagesDuCoach(
+  d: Depots,
+  coachId: string,
+  athleteId: string,
+): Promise<(message: Pick<MessageCoachStocke, 'alerteCode' | 'creeLe'>) => boolean> {
+  const suivi = await suiviActifDe(d, coachId, athleteId);
+  const accord = suivi && (await accordRecuperationEnCours(d, athleteId));
+  return ({ alerteCode, creeLe }) =>
+    !estAlerteSante(alerteCode) ||
+    (suivi !== null && dateDuSuivi(suivi, creeLe) && deriveSanteVisible(accord, alerteCode, creeLe));
 }
 
 export async function bilansDe(usagerId: string, options?: OptionsStockage): Promise<BilanRecuperation[]> {

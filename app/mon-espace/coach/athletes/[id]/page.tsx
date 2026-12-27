@@ -19,7 +19,7 @@ import { alerteOuverte, libelleAlerte } from '@/lib/domain/pilotage';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
 import { formaterJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
-import { remplir } from '@/lib/i18n/remplir';
+import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 import { espaceCoachPour } from '@/lib/serveur/coaching';
@@ -108,6 +108,9 @@ export default async function Page({
           <FormulaireProgramme affectationId={id} />
 
           <h2>{t.programmes}</h2>
+          {suivi.programmesPrecedents > 0 ? (
+            <p className="small">{accorder(t.precedents, suivi.programmesPrecedents, langue)}</p>
+          ) : null}
           {suivi.programmes.length === 0 ? (
             <p className="callout">{t.aucun}</p>
           ) : (

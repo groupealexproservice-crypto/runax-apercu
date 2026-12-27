@@ -304,6 +304,8 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await expect(alerteAthlete).toHaveText(`${signal} En attente de votre coach.`);
     await pageCoach.goto('/mon-espace/coach');
     await pageCoach.getByRole('link', { name: 'Ouvrir le suivi' }).click();
+    // La navigation se fait sans rechargement : sans cette attente, l'adresse lue serait encore celle de la liste.
+    await expect(pageCoach).toHaveURL(/\/mon-espace\/coach\/athletes\/[^/]+$/);
     const cheminSuivi = new URL(pageCoach.url()).pathname;
     const alerteSante = pageCoach.locator('li.callout--warn').filter({ hasText: signal });
     await expect(alerteSante).toBeVisible();
@@ -342,6 +344,15 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await rejouerDecision(pageCoach, actionDecision);
     await verifierSansAutoSante();
 
+    // Nouvelle période d'accord : une nouvelle alerte se calcule, le coach la confirme et lit de nouveau le message.
+    await pageAthlete.goto('/mon-espace/pilotage');
+    await expect(alerteAthlete).toBeVisible();
+    await pageCoach.goto(cheminSuivi);
+    await alerteSante.getByRole('button', { name: 'Valider', exact: true }).click();
+    await expect(pageCoach).toHaveURL(/avis=alerte-validee/);
+    await pageCoach.goto(cheminFilCoach);
+    await expect(pageCoach.getByText(autoSante, { exact: true })).toBeVisible();
+
     // 6. Une personne sans suivi ne voit ni l'espace coach ni le programme.
     expect((await tiersSession.page.goto('/mon-espace/coach'))?.status()).toBe(404);
     await tiersSession.page.goto('/mon-espace/coaching');
@@ -368,6 +379,32 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await expect(athleteSession.page.getByText(/^Ce fil est en lecture/)).toBeVisible();
     await expect(athleteSession.page.getByLabel('Message', { exact: true })).toHaveCount(0);
     await verifierAccessibilite(athleteSession.page);
+
+    // 8. L'ancien coach ne lit plus le message de santé, dans le fil ni dans son export ; l'athlète garde le sien.
+    await verifierSansAutoSante();
+    await expect(pageAthlete.getByText(autoSante, { exact: true })).toBeVisible();
+    expect(JSON.stringify(await (await pageAthlete.request.get('/mon-espace/export')).json())).toContain(autoSante);
+
+    // 9. Nouveau suivi du même couple : ni l'ancien message de santé ni l'ancien programme ne reviennent.
+    await adminSession.page.goto('/administration/coachs');
+    await adminSession.page.getByLabel('Pseudo du compte').fill(coach.pseudo);
+    await adminSession.page.getByRole('button', { name: 'Accorder le rôle coach' }).click();
+    await expect(adminSession.page.getByRole('status').filter({ hasText: 'Rôle coach accordé' })).toBeVisible();
+    await adminSession.page.getByLabel('Pseudo du coach').fill(coach.pseudo);
+    await adminSession.page.getByLabel('Pseudo de l’athlète').fill(athlete.pseudo);
+    await adminSession.page.getByRole('button', { name: 'Proposer l’affectation' }).click();
+    await expect(adminSession.page.getByRole('status').filter({ hasText: 'Proposition envoyée' })).toBeVisible();
+    await pageAthlete.goto('/mon-espace/coaching');
+    await pageAthlete.getByLabel('J’ai lu cet avertissement et je l’accepte.').check();
+    await pageAthlete.getByRole('button', { name: 'Accepter' }).click();
+    await expect(pageAthlete.getByRole('status').filter({ hasText: 'Coaching accepté' })).toBeVisible();
+    await verifierSansAutoSante();
+    await pageCoach.goto('/mon-espace/coach');
+    await pageCoach.getByRole('link', { name: 'Ouvrir le suivi' }).click();
+    await expect(pageCoach.getByText(/^1\sprogramme d’un suivi précédent reste dans votre export/)).toBeVisible();
+    await expect(pageCoach.getByRole('heading', { name: titre })).toHaveCount(0);
+    await expect(pageCoach.getByRole('button', { name: 'Publier' })).toHaveCount(0);
+    await verifierAccessibilite(pageCoach);
   } finally {
     for (const session of [adminSession, coachSession, athleteSession, tiersSession]) {
       await session.contexte.close();
