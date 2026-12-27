@@ -85,6 +85,17 @@ interface TextesEspace {
       suivi: string;
       libre: string;
     };
+    premierParcours: {
+      titre: string;
+      profilAction: string;
+      profilAbsent: string;
+      profilEnregistre: string;
+      sortieAbsente: string;
+      sortieEnregistree: string;
+      planFacultatif: string;
+      planEnregistre: string;
+      apresDeuxEtapes: string;
+    };
     programme: { titre: string; texte: string };
     volume: {
       titre: string;
@@ -273,6 +284,17 @@ const fr: TextesEspace = {
       aucune: 'Aucune séance datée pour aujourd’hui',
       suivi: 'Les programmes de votre coach apparaissent ici dès qu’ils sont publiés.',
       libre: 'Suivez un plan gratuit, ou notez votre sortie du jour.',
+    },
+    premierParcours: {
+      titre: 'Premiers pas',
+      profilAction: 'Renseigner mon profil de coureur',
+      profilAbsent: 'Profil de coureur : à renseigner.',
+      profilEnregistre: 'Profil de coureur : enregistré.',
+      sortieAbsente: 'Première sortie : à ajouter ou à importer.',
+      sortieEnregistree: 'Première sortie : enregistrée au journal.',
+      planFacultatif: 'Plan facultatif : aucun plan enregistré.',
+      planEnregistre: 'Plan : enregistré.',
+      apresDeuxEtapes: 'Votre profil et votre première sortie sont enregistrés. Un plan reste facultatif.',
     },
     programme: {
       titre: 'Programme publié',
@@ -501,6 +523,17 @@ const en: TextesEspace = {
       aucune: 'No session dated for today',
       suivi: 'Your coach programs appear here as soon as they are published.',
       libre: 'Follow a free plan, or log your run of the day.',
+    },
+    premierParcours: {
+      titre: 'Getting started',
+      profilAction: 'Set up my runner profile',
+      profilAbsent: 'Runner profile: not saved yet.',
+      profilEnregistre: 'Runner profile: saved.',
+      sortieAbsente: 'First session: add or import it.',
+      sortieEnregistree: 'First session: saved in your log.',
+      planFacultatif: 'Optional plan: no plan saved.',
+      planEnregistre: 'Plan: saved.',
+      apresDeuxEtapes: 'Your runner profile and first session are saved. A plan is optional.',
     },
     programme: {
       titre: 'Published program',
