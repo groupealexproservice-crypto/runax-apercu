@@ -63,15 +63,22 @@ for (const { locale, prefix, baseURL } of scenarios) {
       await expect(form.getByRole('alert')).toContainText(t.errors.name);
       await expect(download).toHaveCount(0);
       await form.getByLabel(t.name, { exact: true }).uncheck();
+      // Les traces CI exposent les noms accessibles des combobox; getByLabel exact peut inclure le texte des options.
+      async function choose(name: string, value: string) {
+        const field = form.getByRole('combobox', { name, exact: true });
+        await expect(field).toBeVisible({ timeout: 10000 });
+        await field.selectOption(value, { timeout: 10000 });
+        await expect(field).toHaveValue(value);
+      }
       await form.getByLabel(t.result, { exact: true }).check();
-      await form.getByLabel(t.resultDiscipline, { exact: true }).selectOption('road-running');
+      await choose(t.resultDiscipline, 'road-running');
       const eventDate = dateDuJour(new Date());
       await form.getByLabel(t.resultDate, { exact: true }).fill(eventDate);
       await form.getByLabel(t.resultDistance, { exact: true }).fill('10000');
       await form.getByLabel(t.resultTime, { exact: true }).fill('2700');
-      await form.getByLabel(t.method, { exact: true }).selectOption('self-timed');
-      await form.getByLabel(t.state, { exact: true }).selectOption('to-review');
-      await form.getByLabel(t.source, { exact: true }).selectOption('athlete-statement'); // non choisi.
+      await choose(t.method, 'self-timed');
+      await choose(t.state, 'to-review');
+      await choose(t.source, 'athlete-statement'); // non choisi.
       const submit = form.getByRole('button', { name: t.prepare, exact: true });
       await submit.focus();
       await a.page.keyboard.press('Enter');
@@ -93,7 +100,7 @@ for (const { locale, prefix, baseURL } of scenarios) {
       expect(JSON.parse((await preview.locator('pre').textContent())!)).toEqual(expected);
       await expect(preview).not.toContainText(marker);
 
-      const [file] = await Promise.all([a.page.waitForEvent('download'), download.click()]);
+      const [file] = await Promise.all([a.page.waitForEvent('download', { timeout: 10000 }), download.click()]);
       expect(file.suggestedFilename()).toMatch(/^benex-(passport-draft|passeport-brouillon)-v1\.json$/);
       expect(JSON.parse(await readFile(await file.path(), 'utf8'))).toEqual(expected);
       expect(observed.some((request) => request.includes(marker))).toBe(false);
