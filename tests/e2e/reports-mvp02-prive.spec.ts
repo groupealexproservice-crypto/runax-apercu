@@ -15,9 +15,12 @@ const ENTETES = {
 };
 
 async function telecharger(page: Page, bouton: string) {
-  const telechargement = page.waitForEvent('download');
-  await page.getByRole('button', { name: bouton, exact: true }).click();
-  const fichier = await telechargement;
+  const action = page.getByRole('button', { name: bouton, exact: true });
+  await expect(action).toBeVisible({ timeout: 10_000 });
+  const [fichier] = await Promise.all([
+    page.waitForEvent('download', { timeout: 20_000 }),
+    action.click({ timeout: 10_000 }),
+  ]);
   expect(fichier.suggestedFilename()).toBe('benex-charge-volume.json');
   expect(await fichier.failure()).toBeNull();
   const texte = await readFile(await fichier.path(), 'utf8');
@@ -27,12 +30,15 @@ async function telecharger(page: Page, bouton: string) {
 
 async function saisir(page: Page, date: string, distance: string, duree: string, effort: string) {
   await page.goto('/mon-espace/sorties/nouvelle');
-  await page.getByLabel('Date', { exact: true }).fill(date);
-  await page.getByLabel('Titre').fill('PRIVATE_E2E');
-  await page.getByLabel('Distance (km)').fill(distance);
-  await page.getByLabel('Durée', { exact: true }).fill(duree);
-  await page.getByLabel('Effort ressenti, de 1 à 10 (facultatif)').fill(effort);
-  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  // Noms accessibles exacts observés dans les traces PR58, interfaces FR réelles.
+  const champDate = page.getByLabel('Date de la sortie', { exact: true });
+  await expect(champDate).toBeVisible({ timeout: 10_000 });
+  await champDate.fill(date, { timeout: 10_000 });
+  await page.getByLabel('Titre (facultatif)', { exact: true }).fill('PRIVATE_E2E', { timeout: 10_000 });
+  await page.getByLabel('Distance (km)', { exact: true }).fill(distance, { timeout: 10_000 });
+  await page.getByLabel('Durée', { exact: true }).fill(duree, { timeout: 10_000 });
+  await page.getByLabel('Effort ressenti, de 1 à 10 (facultatif)', { exact: true }).fill(effort, { timeout: 10_000 });
+  await page.getByRole('button', { name: 'Enregistrer la sortie', exact: true }).click({ timeout: 10_000 });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('PRIVATE_E2E');
 }
 
