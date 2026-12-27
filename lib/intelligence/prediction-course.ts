@@ -116,12 +116,21 @@ export function choisirEffortPrediction(
       source: 'test-valide',
     };
   }
-  const candidats = efforts.filter((e) => effortPredictionValide(e, aujourdhui));
-  if (candidats.length === 0) return null;
-  const meilleur = [...candidats].sort(
-    (a, b) => equivalent10k(a) - equivalent10k(b) || b.date.localeCompare(a.date),
-  )[0];
-  return meilleur ? { effort: meilleur, source: 'effort-journal' } : null;
+  // Chercher seulement le premier élément du tri historique, sans construire ni trier la liste.
+  // La clé Riegel est calculée une fois par effort admissible ; une égalité complète conserve
+  // le premier effort du journal, comme le tri stable (équivalent 10 km puis date décroissante).
+  let meilleur: { effort: EffortSource; equivalent: number } | null = null;
+  for (const effort of efforts) {
+    if (!effortPredictionValide(effort, aujourdhui)) continue;
+    const equivalent = equivalent10k(effort);
+    if (
+      meilleur === null ||
+      (equivalent - meilleur.equivalent || meilleur.effort.date.localeCompare(effort.date)) < 0
+    ) {
+      meilleur = { effort, equivalent };
+    }
+  }
+  return meilleur ? { effort: meilleur.effort, source: 'effort-journal' } : null;
 }
 
 function vide(distanceCibleM: number | null, facteurs: string[]): PredictionCourse {
