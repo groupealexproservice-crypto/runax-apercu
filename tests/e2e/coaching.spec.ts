@@ -289,14 +289,17 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await pageAthlete.getByLabel(/J’accepte que BENEX ATHLETIC garde mes bilans de récupération/).check();
     await pageAthlete.getByRole('button', { name: 'Accepter les bilans de récupération' }).click();
     await expect(pageAthlete.getByRole('status').filter({ hasText: 'Accord enregistré.' })).toBeVisible();
-    await pageAthlete.goto('/mon-espace/sorties/nouvelle');
-    await pageAthlete.getByLabel('Date').fill(dateDuJour(new Date()));
-    await pageAthlete.getByLabel('Titre').fill('Course fictive SEC-P0-A');
-    await pageAthlete.getByLabel('Distance (km)').fill('5,5');
-    await pageAthlete.getByLabel('Durée', { exact: true }).fill('30:00');
-    await pageAthlete.getByLabel('Notes (facultatif)').fill('Douleur synthétique de test.');
-    await pageAthlete.getByRole('button', { name: 'Enregistrer la sortie' }).click();
-    await expect(pageAthlete.getByRole('heading', { level: 1 })).toHaveText('Course fictive SEC-P0-A');
+    const noterUneDouleur = async (titreSortie: string, km: string) => {
+      await pageAthlete.goto('/mon-espace/sorties/nouvelle');
+      await pageAthlete.getByLabel('Date').fill(dateDuJour(new Date()));
+      await pageAthlete.getByLabel('Titre').fill(titreSortie);
+      await pageAthlete.getByLabel('Distance (km)').fill(km);
+      await pageAthlete.getByLabel('Durée', { exact: true }).fill('30:00');
+      await pageAthlete.getByLabel('Notes (facultatif)').fill('Douleur synthétique de test.');
+      await pageAthlete.getByRole('button', { name: 'Enregistrer la sortie' }).click();
+      await expect(pageAthlete.getByRole('heading', { level: 1 })).toHaveText(titreSortie);
+    };
+    await noterUneDouleur('Course fictive SEC-P0-A', '5,5');
     await pageAthlete.goto('/mon-espace/pilotage');
     // Le poste athlète affiche le signal ET le statut dans le même élément de liste.
     const alerteAthlete = pageAthlete.getByRole('listitem').filter({ hasText: signal });
@@ -344,7 +347,14 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await rejouerDecision(pageCoach, actionDecision);
     await verifierSansAutoSante();
 
-    // Nouvelle période d'accord : une nouvelle alerte se calcule, le coach la confirme et lit de nouveau le message.
+    // Nouvelle période d'accord : la note d'avant n'ouvre aucune alerte, ni chez l'athlète ni chez le coach (CLAUDE-P0-04).
+    await pageAthlete.goto('/mon-espace/pilotage');
+    await expect(pageAthlete.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(alerteAthlete).toHaveCount(0);
+    await pageCoach.goto(cheminSuivi);
+    await expect(alerteSante).toHaveCount(0);
+    // Une nouvelle note en ouvre une : le coach la confirme et lit de nouveau le message.
+    await noterUneDouleur('Seconde course fictive SEC-P0-A', '6,5');
     await pageAthlete.goto('/mon-espace/pilotage');
     await expect(alerteAthlete).toBeVisible();
     await pageCoach.goto(cheminSuivi);
