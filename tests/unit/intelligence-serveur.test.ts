@@ -12,6 +12,7 @@ import {
   poserQuestionCoach,
 } from '@/lib/serveur/intelligence';
 import { creerSortie } from '@/lib/serveur/journal';
+import { enregistrerPrevuLab, enregistrerTestLab } from '@/lib/serveur/performance-lab';
 import { creerMagasin } from '@/lib/serveur/stockage';
 import { QUEBEC } from '../partages/stockages';
 
@@ -89,5 +90,36 @@ describe('intelligence côté serveur', () => {
     expect(await memoireCoachDe(cree.usagerId, options())).toHaveLength(1);
     expect(await effacerMemoireCoach(cree.usagerId, options())).toBe(1);
     expect(await memoireCoachDe(cree.usagerId, options())).toHaveLength(0);
+  });
+
+  it('lit une séance prévue manquée et un test validé depuis le stockage', async () => {
+    const cree = await creerCompte(
+      {
+        pseudo: 'test-intel-lab',
+        courriel: 'intel-lab@example.test',
+        motDePasse: 'une phrase de passe de test',
+        ...QUEBEC,
+      },
+      options(),
+    );
+    await enregistrerPrevuLab(cree.usagerId, { date: '2026-12-20', dureeS: 2400, distanceM: 8_000 }, options());
+    await enregistrerPrevuLab(cree.usagerId, { date: '2026-12-22', dureeS: 1800, distanceM: 6_000 }, options());
+    await enregistrerTestLab(
+      cree.usagerId,
+      {
+        protocole: '10 km',
+        contexte: 'piste',
+        date: '2026-12-21',
+        distanceM: 10_000,
+        dureeS: 2400,
+        valideHumain: true,
+      },
+      options(),
+    );
+    const instantane = await lireIntelligenceDe(cree.usagerId, options());
+    expect(instantane.adaptation.code).toBe('alleger');
+    expect(instantane.adaptation.appliquee).toBe(false);
+    expect(instantane.sourcePrediction).toBe('test-valide');
+    expect(instantane.athlete.dernierTestValide?.protocole).toBe('10 km');
   });
 });

@@ -37,8 +37,15 @@ function dansFenetre(date: string, debutExclus: string, finIncluse: string): boo
   return date > debutExclus && date <= finIncluse;
 }
 
-function somme(seances: SeanceCharge[]): number {
-  return seances.reduce((total, seance) => total + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0);
+function somme(seances: SeanceCharge[]): number | null {
+  if (seances.length === 0) return 0;
+  let total = 0;
+  for (const seance of seances) {
+    const charge = chargeSeance(seance.rpe, seance.dureeS);
+    if (charge === null) return null;
+    total += charge;
+  }
+  return total;
 }
 
 /**
@@ -63,7 +70,13 @@ export function alertesFatigue(seances: readonly SeanceCharge[], aujourdhui: str
   const chargeRecente = somme(recentes);
   const chargePrecedente = somme(precedentes);
   const seancesNoteesAvant = precedentes.filter((s) => s.rpe !== null).length;
-  if (seancesNoteesAvant >= 2 && chargePrecedente > 0 && chargeRecente > chargePrecedente * HAUSSE_CHARGE) {
+  if (
+    chargeRecente !== null &&
+    chargePrecedente !== null &&
+    seancesNoteesAvant >= 2 &&
+    chargePrecedente > 0 &&
+    chargeRecente > chargePrecedente * HAUSSE_CHARGE
+  ) {
     alertes.push({
       code: 'charge-hausse',
       message: `Charge des 7 derniers jours (${formaterEntier(chargeRecente)}) au-dessus de la semaine précédente (${formaterEntier(chargePrecedente)}).`,

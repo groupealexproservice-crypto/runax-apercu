@@ -31,9 +31,9 @@ export function proposerAdaptation(entree: {
   chargeRecente: number | null;
   chargePrecedente: number | null;
   fatigueDeclaree: number | null;
-  joursSansSeance: number;
+  joursSansSeance: number | null;
 }): PropositionAdaptation {
-  if (entree.joursSansSeance >= 10) {
+  if (entree.joursSansSeance !== null && entree.joursSansSeance >= 10) {
     return {
       version: 1,
       code: 'reprendre',
@@ -85,15 +85,25 @@ export function proposerAdaptation(entree: {
   };
 }
 
+/** Une séance prévue avant aujourd’hui, sans sortie autorisée le même jour, compte comme manquée. */
+export function compterSeancesManquees(
+  prevus: readonly { date: string }[],
+  datesJournal: readonly string[],
+  aujourdhui: string,
+): number {
+  const faites = new Set(datesJournal);
+  return prevus.filter((prevu) => prevu.date < aujourdhui && !faites.has(prevu.date)).length;
+}
+
 export function entrainementAdaptatif(entree: {
   chargeRecente: number | null;
   chargePrecedente: number | null;
   fatigueDeclaree: number | null;
-  joursSansSeance: number;
-  seancesManquees?: number;
+  joursSansSeance: number | null;
+  seancesManquees: number;
 }): EntrainementAdaptatif {
   const proposition = proposerAdaptation({
-    seancesManquees: entree.seancesManquees ?? 0,
+    seancesManquees: entree.seancesManquees,
     chargeRecente: entree.chargeRecente,
     chargePrecedente: entree.chargePrecedente,
     fatigueDeclaree: entree.fatigueDeclaree,

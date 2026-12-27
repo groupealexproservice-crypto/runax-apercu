@@ -44,9 +44,13 @@ export function indiceRecuperation(bilans: readonly BilanRecuperation[], aujourd
   };
   if (fenetre.length < 3) return base;
 
-  const moyenne = fenetre.reduce((somme, bilan) => somme + (bilan.fatigue ?? 0), 0) / fenetre.length;
+  const fatigues = fenetre.map((bilan) => bilan.fatigue).filter((fatigue): fatigue is number => fatigue !== null);
+  const moyenne = fatigues.reduce((somme, fatigue) => somme + fatigue, 0) / fatigues.length;
   const recents = [...fenetre].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
-  const fatigueRecente = recents.reduce((somme, bilan) => somme + (bilan.fatigue ?? 0), 0) / recents.length;
+  const fatiguesRecentes = recents
+    .map((bilan) => bilan.fatigue)
+    .filter((fatigue): fatigue is number => fatigue !== null);
+  const fatigueRecente = fatiguesRecentes.reduce((somme, fatigue) => somme + fatigue, 0) / fatiguesRecentes.length;
   const brut = 100 - ((fatigueRecente - 1) / 4) * 100;
   const ajuste = brut + (moyenne - fatigueRecente) * 10;
   const indice = Math.max(0, Math.min(100, Math.round(ajuste)));

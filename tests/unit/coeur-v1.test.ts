@@ -78,6 +78,19 @@ describe('charge et alertes', () => {
       [],
     );
   });
+
+  it('ne compare pas une charge dont une séance n’a pas d’effort ressenti', () => {
+    const alertes = alertesFatigue(
+      [
+        { date: '2026-12-01', rpe: 5, dureeS: 3600, doublonDe: null },
+        { date: '2026-12-02', rpe: 5, dureeS: 1800, doublonDe: null },
+        { date: '2026-12-10', rpe: 8, dureeS: 3600, doublonDe: null },
+        { date: '2026-12-11', rpe: null, dureeS: 3600, doublonDe: null },
+      ],
+      '2026-12-12',
+    );
+    expect(alertes.map((a) => a.code)).not.toContain('charge-hausse');
+  });
 });
 
 describe('messagerie', () => {

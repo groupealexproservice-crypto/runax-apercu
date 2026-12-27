@@ -63,7 +63,7 @@ export interface SeancePilotage extends SeanceCharge {
 export interface SyntheseHebdo {
   fin: string;
   seancesRpe: number;
-  charge: number;
+  charge: number | null;
   suffisant: boolean;
 }
 
@@ -85,12 +85,19 @@ function dansFenetre(date: string, aujourdhui: string): boolean {
 /** Synthèse des 7 derniers jours. Moins de deux efforts notés : rien n'est estimé. */
 export function syntheseHebdo(seances: readonly SeancePilotage[], aujourdhui: string): SyntheseHebdo {
   const recentes = uneFois(seances).filter((seance) => dansFenetre(seance.date, aujourdhui) && seance.rpe !== null);
-  const charge = recentes.reduce((total, seance) => total + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0);
+  let charge = 0;
+  let complete = true;
+  for (const seance of recentes) {
+    const valeur = chargeSeance(seance.rpe, seance.dureeS);
+    if (valeur === null) complete = false;
+    else charge += valeur;
+  }
+  const suffisant = recentes.length >= SEANCES_RPE_MIN && complete;
   return {
     fin: aujourdhui,
     seancesRpe: recentes.length,
-    charge: recentes.length >= SEANCES_RPE_MIN ? charge : 0,
-    suffisant: recentes.length >= SEANCES_RPE_MIN,
+    charge: suffisant ? charge : null,
+    suffisant,
   };
 }
 
