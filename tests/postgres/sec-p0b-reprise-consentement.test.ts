@@ -1,10 +1,10 @@
 /**
  * SEC-P0-B — test de sécurité diagnostique, sur deux bases PostgreSQL jetables et données fictives uniquement.
- * Ne pas intégrer tant que la réconciliation des retraits n'est pas conçue et corrigée.
- * La restauration fidèle est attendue ; la non-réanimation après la procédure de reprise est le garde-fou.
+ * Le diagnostic rouge reste figé sur PR50. Cette suite ajoute le verrou et la preuve de reprise synthétique ;
+ * aucune ouverture de production n'est proposée. Le garde-fou final de non-réanimation est conservé.
  */
 import { spawnSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -14,12 +14,28 @@ import { accordEnCours } from '@/lib/domain/consentements';
 import type { SortieValidee } from '@/lib/domain/sorties';
 import { accorderConsentement, consentementsDe, retirerConsentement } from '@/lib/serveur/consentements';
 import type { Stockage } from '@/lib/serveur/depots';
-import { creerPoolPostgres, creerStockagePostgres } from '@/lib/serveur/depots/postgres';
+import {
+  creerPoolPostgres,
+  creerStockagePostgres,
+  creerStockagePostgresPourReprise,
+} from '@/lib/serveur/depots/postgres';
+import { etatBasePostgres } from '@/lib/serveur/demarrage';
+import { etatDuStockage } from '@/lib/serveur/sante';
 import { creerSortie, journalDe } from '@/lib/serveur/journal';
 import { bilansDe, bilansPourCoach, enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
 import { identifiantCle } from '@/lib/serveur/sauvegarde/chiffrement';
 import { cheminSauvegarde } from '@/lib/serveur/sauvegarde/manifeste';
 import { restaurerPostgres, sauvegarderPostgres } from '@/lib/serveur/sauvegarde/postgres';
+import {
+  etatReprisePostgres,
+  exigerBaseOuverte,
+  exigerVerrouRestauration,
+} from '@/lib/serveur/sauvegarde/quarantaine-postgres';
+import {
+  octetsPreuveFixture,
+  reconcilierPreuveFixture,
+  type PreuveFixtureReprise,
+} from '@/lib/serveur/sauvegarde/preuve-reprise';
 import { appliquerMigrations } from '../../scripts/db-migrer.mjs';
 import { COURSE, insererUsagers, usagerDeTest } from '../partages/stockages';
 import { decrireSiPostgres, URL_TEST } from './aide';
@@ -121,10 +137,10 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       url.pathname = `/${nom}`;
       return { nom, url: url.href };
     };
-    const stockageDeBase = (url: string) => {
+    const poolDeBase = (url: string) => {
       const pool = creerPoolPostgres(url, { nomApplication: 'runax-test-p0b' });
       pools.push(pool);
-      return creerStockagePostgres(pool);
+      return pool;
     };
     try {
       const source = await nouvelleBase();
@@ -135,7 +151,7 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       } finally {
         await client.end();
       }
-      const enService = stockageDeBase(source.url);
+      const enService = creerStockagePostgres(poolDeBase(source.url));
       await insererUsagers(enService, usagerDeTest(A), usagerDeTest(B));
       for (const compte of [A, B]) {
         const options = { stockage: enService, maintenant: ACCORD };
@@ -166,6 +182,23 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       expect(await enService.lire((d) => d.audit.suppressionsDeComptes())).toHaveLength(0);
 
       const cible = await nouvelleBase();
+      // Connexion de pool ouverte AVANT la restauration, pour prouver que le marqueur n'est pas limité aux nouvelles sessions.
+      const poolCible = poolDeBase(cible.url);
+      await poolCible.query('SELECT 1');
+      const verrouAvant = new pg.Client({ connectionString: cible.url });
+      await verrouAvant.connect();
+      try {
+        // Avant même l'écriture des marqueurs, le verrou exclusif interdit les transactions applicatives.
+        await exigerVerrouRestauration(verrouAvant);
+        await expect(creerStockagePostgres(poolCible).lire(async () => 'lecture atteinte')).rejects.toThrow(
+          /quarantaine/,
+        );
+        await expect(creerStockagePostgres(poolCible).transaction(async () => 'mutation atteinte')).rejects.toThrow(
+          /quarantaine/,
+        );
+      } finally {
+        await verrouAvant.end();
+      }
       const rapport = await restaurerPostgres({
         fichier: cheminSauvegarde(dossier, manifeste.nom),
         url: cible.url,
@@ -208,15 +241,140 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       expect(resultat.stdout).toContain('0 suppression(s) distincte(s)');
       expect(resultat.stdout).toContain('0 compte(s) supprimé(s) à nouveau');
 
-      const restauree = stockageDeBase(cible.url);
+      const restauree = creerStockagePostgres(poolCible);
+      const maintenance = creerStockagePostgresPourReprise(poolCible, manifeste.fichier.sha256);
+      // Intégrité seule et suppression 0 ne débloquent jamais l'application.
+      await expect(etat(restauree, A)).rejects.toThrow(/quarantaine/);
+      await expect(
+        restauree.transaction(async () => {
+          throw new Error('mutation atteinte');
+        }),
+      ).rejects.toThrow(/quarantaine/);
+      expect(await etatDuStockage({ stockage: restauree, journal: { error: () => {} } })).toBe('indisponible');
+      // Ne pas blanchir une cible non réconciliée en reprenant une nouvelle sauvegarde.
+      await expect(
+        sauvegarderPostgres({
+          url: cible.url,
+          dossier: path.join(dossier, 'copie-interdite'),
+          cle,
+          raison: 'manuelle',
+        }),
+      ).rejects.toThrow(/quarantaine/);
+      await expect(etat(creerStockagePostgresPourReprise(poolCible, 'f'.repeat(64)), A)).rejects.toThrow(/quarantaine/);
+      const clientCible = await poolCible.connect();
+      try {
+        expect(await etatBasePostgres(clientCible)).toMatch(/quarantaine/);
+        expect(await etatReprisePostgres(clientCible)).toEqual({
+          etape: 'integrite',
+          sha256: manifeste.fichier.sha256,
+        });
+        // Une modification de GUC de session n'est pas le marqueur effectif de la base.
+        await clientCible.query("SET runax.reprise_quarantaine TO ''");
+        await expect(exigerBaseOuverte(clientCible)).rejects.toThrow(/quarantaine/);
+      } finally {
+        clientCible.release();
+      }
+      // Supprimer ou altérer une seule des deux traces attendues demeure un refus, même avec un pool déjà ouvert.
+      expect(cible.nom).toMatch(/^runax_p0b_[a-f0-9]{12}_test$/);
+      const marque = `integrite:${manifeste.fichier.sha256}`;
+      const commentaire = `runax:reprise-quarantaine:${marque}`;
+      await administrer(`ALTER DATABASE ${cible.nom} RESET runax.reprise_quarantaine`);
+      await expect(etat(restauree, A)).rejects.toThrow(/quarantaine/);
+      await expect(etat(maintenance, A)).rejects.toThrow(/quarantaine/);
+      await administrer(`ALTER DATABASE ${cible.nom} SET runax.reprise_quarantaine TO '${marque}'`);
+      await administrer(`COMMENT ON DATABASE ${cible.nom} IS NULL`);
+      await expect(etat(restauree, A)).rejects.toThrow(/quarantaine/);
+      await expect(etat(maintenance, A)).rejects.toThrow(/quarantaine/);
+      await administrer(`COMMENT ON DATABASE ${cible.nom} IS 'runax:reprise-quarantaine:alteree'`);
+      await expect(etat(restauree, A)).rejects.toThrow(/quarantaine/);
+      await expect(etat(maintenance, A)).rejects.toThrow(/quarantaine/);
+      await administrer(`COMMENT ON DATABASE ${cible.nom} IS '${commentaire}'`);
       expect(await etat(enService, A)).toEqual(RETIRE);
       expect(await etat(enService, B)).toEqual(CONSENTI);
-      expect(await etat(restauree, B)).toEqual(CONSENTI);
+      // Le contenu de S est bien restauré mais n'est accessible qu'en maintenance isolée.
+      expect(await etat(maintenance, A)).toEqual(CONSENTI);
+      expect(await etat(maintenance, B)).toEqual(CONSENTI);
 
-      // PORTE DE SÉCURITÉ : après les étapes actuelles et AVANT exposition de la base,
-      // A doit rester retiré sans supprimer son compte ni sa sortie.
-      // Un rouge ici, après les témoins précédents, démontre une faille de la reprise.
-      // Ne pas transformer cette assertion en acceptation de la réanimation.
+      // HARNAIS SYNTHÉTIQUE : un émetteur de preuve indépendant fictif atteste une fenêtre exacte.
+      // Il ne s'agit ni de l'ancienne base seule, ni d'une infrastructure de journal réelle.
+      const cleFixture = randomBytes(32);
+      const attendue = {
+        sha256Sauvegarde: manifeste.fichier.sha256,
+        sauvegardeLe: manifeste.creeLe,
+        coupureLe: new Date(retrait.getTime() + 1).toISOString(),
+      };
+      const preuve: PreuveFixtureReprise = {
+        ...attendue,
+        version: 1,
+        origine: 'fixture-independante',
+        complet: true,
+        total: 2,
+        retraits: [
+          { sequence: 1, evenement: 'p0b-retrait-1', compte: A, type: 'sante', retireLe: retrait.toISOString() },
+          { sequence: 2, evenement: 'p0b-retrait-2', compte: A, type: 'recuperation', retireLe: retrait.toISOString() },
+        ],
+      };
+      const signer = (p: PreuveFixtureReprise) => ({
+        preuve: p,
+        signature: createHmac('sha256', cleFixture).update(octetsPreuveFixture(p)).digest('hex'),
+      });
+      for (const invalide of [
+        undefined,
+        { ...signer(preuve), signature: '0'.repeat(64) },
+        signer({ ...preuve, total: 3 }),
+        signer({ ...preuve, retraits: [...preuve.retraits].reverse() }),
+        signer({ ...preuve, retraits: [preuve.retraits[0]!, { ...preuve.retraits[1]!, compte: 'inconnu' }] }),
+      ]) {
+        await expect(reconcilierPreuveFixture(poolCible, invalide, attendue, cleFixture)).rejects.toThrow(
+          /Preuve de retraits/,
+        );
+        expect(await etat(maintenance, A)).toEqual(CONSENTI);
+        expect(await etat(maintenance, B)).toEqual(CONSENTI);
+        await expect(etat(restauree, A)).rejects.toThrow(/quarantaine/);
+      }
+      // Même une preuve valide ne peut être traitée sur la base source de service.
+      const poolSourceInadequat = poolDeBase(source.url);
+      await expect(reconcilierPreuveFixture(poolSourceInadequat, signer(preuve), attendue, cleFixture)).rejects.toThrow(
+        /quarantaine/,
+      );
+      expect(await etat(enService, B)).toEqual(CONSENTI);
+      // Réapplication complète puis rejeu : aucune réanimation, aucune altération de B.
+      for (let i = 0; i < 2; i++) {
+        expect(await reconcilierPreuveFixture(poolCible, signer(preuve), attendue, cleFixture)).toBe(2);
+        expect(await etat(maintenance, A)).toEqual(RETIRE);
+        expect(await etat(maintenance, B)).toEqual(CONSENTI);
+        expect(await consentementsDe(A, { stockage: maintenance })).toEqual(
+          await consentementsDe(A, { stockage: enService }),
+        );
+        await expect(etat(restauree, A)).rejects.toThrow(/quarantaine/);
+      }
+      // Un réaccord source postérieur n'est pas une instruction de ressusciter l'ancien instantané.
+      const apresReaccord = new Date(Date.parse(attendue.coupureLe) + 1);
+      await accorderConsentement(A, 'sante', 'fr', { stockage: enService, maintenant: apresReaccord });
+      await accorderConsentement(A, 'recuperation', 'fr', { stockage: enService, maintenant: apresReaccord });
+      expect(await etat(enService, A)).toEqual({ ...RETIRE, santeActif: true, recuperationActive: true });
+      const autreFenetre = { ...attendue, coupureLe: new Date(apresReaccord.getTime() + 1).toISOString() };
+      const preuveApresReaccord = { ...preuve, ...autreFenetre };
+      expect(await reconcilierPreuveFixture(poolCible, signer(preuveApresReaccord), autreFenetre, cleFixture)).toBe(2);
+      expect(await etat(maintenance, A)).toEqual(RETIRE);
+      expect(await etat(maintenance, B)).toEqual(CONSENTI);
+      await expect(etat(restauree, A)).rejects.toThrow(/quarantaine/);
+      // Le marqueur n'est levé que par le HARNAIS DE TEST, après vérification de l'état.
+      // Aucune fonction/commande d'ouverture production n'est livrée. Base randomisée locale uniquement.
+      expect(cible.nom).toMatch(/^runax_p0b_[a-f0-9]{12}_test$/);
+      await administrer(`ALTER DATABASE ${cible.nom} RESET runax.reprise_quarantaine`);
+      // Enlever une seule trace, même après preuve, ne peut pas ouvrir la base.
+      await expect(etat(restauree, A)).rejects.toThrow(/quarantaine/);
+      await administrer(`COMMENT ON DATABASE ${cible.nom} IS NULL`);
+      const clientRepris = await poolCible.connect();
+      try {
+        expect(await etatReprisePostgres(clientRepris)).toBeNull();
+        expect(await etatBasePostgres(clientRepris)).toBeNull();
+      } finally {
+        clientRepris.release();
+      }
+      expect(await etat(restauree, B)).toEqual(CONSENTI);
+      // Garde-fou exact de PR50 : le compte et la sortie restent, accord/FC/bilan retirés.
       expect(await etat(restauree, A)).toEqual(RETIRE);
     } finally {
       try {
