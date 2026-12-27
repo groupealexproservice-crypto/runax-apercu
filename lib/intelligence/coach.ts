@@ -142,8 +142,8 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
       version: 1,
       intention,
       texte: fr
-        ? `Indice de récupération estimé : ${instantane.recuperation.valeur}/100, confiance ${instantane.recuperation.confiance}. Ce n’est pas un avis médical.`
-        : `Estimated recovery index: ${instantane.recuperation.valeur}/100, confidence ${instantane.recuperation.confiance}. This is not medical advice.`,
+        ? `Indice de récupération estimé : ${instantane.recuperation.valeur}/100, confiance ${instantane.recuperation.confiance}. Bilan du ${instantane.recuperation.dateBilan ?? 'jour non renseigné'} et charge récente si disponible : ce n’est ni une mesure physiologique du jour ni un avis médical.`
+        : `Estimated recovery index: ${instantane.recuperation.valeur}/100, confidence ${instantane.recuperation.confiance}. Check-in dated ${instantane.recuperation.dateBilan ?? 'unknown'} and recent load when available: not a physiological measurement today or medical advice.`,
       sources,
       fournisseur: 'regles',
       diagnostic: false,
