@@ -345,7 +345,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       }
       await actualiserPilotage({ stockage, maintenant: new Date('2026-12-23T16:00:00Z') });
       const alertes = await stockage.lire((d) => d.alertesSuivi.deAthlete('membre'));
-      const recuperation = alertes.find((a) => a.code === 'fatigue-elevee');
+      const recuperation = alertes.find((a) => a.affectationId && a.code === 'fatigue-elevee');
       // Un coach suit la personne : l'alerte attend sa validation.
       expect(recuperation?.statut).toBe('a_valider_coach');
       await deciderAlerte('createur', recuperation?.id ?? '', 'validee', '', options());
@@ -373,8 +373,9 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
 
       await accorderConsentement('membre', 'recuperation', 'fr', options());
       await posteDe('membre', options());
-      expect(await alertes()).toEqual(['mots-cles a_valider_coach']);
-      const [alerte] = await stockage.lire((d) => d.alertesSuivi.deAthlete('membre'));
+      // Deux lectures : le suivi, que le coach valide, et tout le journal, que la personne voit seule.
+      expect(await alertes()).toEqual(['mots-cles a_valider_coach', 'mots-cles detectee']);
+      const alerte = await duSuivi();
       await deciderAlerte('createur', alerte?.id ?? '', 'validee', '', options());
 
       await retirerConsentement('membre', 'recuperation', options());
@@ -441,12 +442,12 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       await courir('2026-12-21', { rpe: 9 });
       await courir('2026-12-22', { rpe: 9 });
       await posteDe('membre', instant(22));
-      const [ouverte] = await stockage.lire((d) => d.alertesSuivi.deAthlete('membre'));
+      const ouverte = await duSuivi();
       await deciderAlerte('createur', ouverte?.id ?? '', 'ignoree', 'Hors sujet', instant(23));
       await posteDe('membre', instant(23, 16));
-      expect(await alertes()).toEqual(['rpe-eleve ignoree']);
+      expect(await alertes()).toEqual(['rpe-eleve detectee', 'rpe-eleve ignoree']);
       await posteDe('membre', instant(24));
-      expect(await alertes()).toEqual(['rpe-eleve a_valider_coach', 'rpe-eleve ignoree']);
+      expect(await alertes()).toEqual(['rpe-eleve a_valider_coach', 'rpe-eleve detectee', 'rpe-eleve ignoree']);
     });
 
     it('le suivi terminé, une alerte n’attend plus un coach', async () => {
@@ -454,14 +455,18 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       await courir('2026-12-21', { rpe: 9 });
       await courir('2026-12-22', { rpe: 9 });
       await posteDe('membre', options());
-      expect(await alertes()).toEqual(['rpe-eleve a_valider_coach']);
+      expect(await alertes()).toEqual(['rpe-eleve a_valider_coach', 'rpe-eleve detectee']);
       await stockage.transaction((d) =>
         d.affectations.modifier('aff-1', { statut: 'terminee', termineeLe: MAINTENANT.toISOString() }),
       );
       await posteDe('membre', options());
-      expect(await alertes()).toEqual(['rpe-eleve detectee']);
+      expect(await alertes()).toEqual(['rpe-eleve detectee', 'rpe-eleve detectee']);
     });
   });
+
+  /** Alerte du suivi : la seule que le coach lit et décide. */
+  const duSuivi = async () =>
+    (await stockage.lire((d) => d.alertesSuivi.deAthlete('membre'))).find((a) => a.affectationId);
 
   function courir(date: string, champs: Partial<SortieValidee>): Promise<string> {
     const sortie: SortieValidee = {

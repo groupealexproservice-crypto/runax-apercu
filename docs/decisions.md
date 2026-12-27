@@ -3501,6 +3501,12 @@ coach voyait pourtant une différence, par ce qui manquait :
 - **Prix accepté** : au début d'un suivi, le coach attend. La hausse de charge ne lui parvient qu'après 14 jours de suivi, le
   silence après 7, car une semaine entamée passerait pour une semaine calme. L'athlète, lui, garde ces deux signaux
   aussitôt, sur tout son journal. Aucune formule ni aucun seuil n'a changé.
+- **Deux lectures, deux décisions** : l'athlète voit les alertes de tout son journal, que personne d'autre ne lit, et
+  celles de son suivi, que son coach décide. Même code ou non, décider l'une ne ferme pas l'autre.
+- **Données insuffisantes** : pendant ces jours d'attente, le coach lit « Données insuffisantes » et la date où chaque
+  signal se lira, en français et en anglais, pas « aucune alerte ».
+- **Formulaire resté ouvert** : le choix des séances du laboratoire porte l'identifiant du suivi affiché. Envoyé après un
+  changement de coach, il est refusé et ne partage rien avec le nouveau.
 - **Limite** : un ancien journal partagé s'affiche chez le coach, mais n'entre pas dans ses alertes.
 - **Contrôle** : `tests/partages/confidentialite-charge.ts`, sur les deux stockages.
 

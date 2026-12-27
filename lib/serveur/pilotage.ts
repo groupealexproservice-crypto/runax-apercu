@@ -4,7 +4,7 @@
  * - Une décision de coach change le statut de l'alerte et peut écrire dans le fil. Elle ne change aucun programme.
  */
 
-import { coachSuitAthlete, debutDuSuivi, duSuivi, instantDuSuivi, suiviActifDe, suiviEnCours } from './acces-coach';
+import { coachSuitAthlete, duSuivi, instantDuSuivi, jourDebutDuSuivi, suiviActifDe, suiviEnCours } from './acces-coach';
 import { randomUUID } from 'node:crypto';
 import { doublonsParmi } from '@/lib/domain/doublons';
 import { validerMessage } from '@/lib/domain/messages-coach';
@@ -15,6 +15,7 @@ import {
   LIMITES_RAPPEL,
   MOTIFS_IGNORE,
   motifRappel,
+  signauxEnAttente,
   signauxDeSuivi,
   statutInitial,
   syntheseHebdo,
@@ -68,17 +69,8 @@ async function programmePublie(d: Depots, athleteId: string): Promise<boolean> {
 }
 
 type Signal = Pick<SignalPilotage, 'code' | 'detail'>;
-/** Signal du jour, et le suivi dont il relève : null quand il vient au moins en partie de données d'avant. */
+/** Signal du jour, et sa portée : le suivi en cours, ou null pour tout le journal de la personne. */
 type SignalDuJour = Signal & { affectationId: string | null };
-
-/** Jours que lit un signal qui dépend aussi de l'absence de séances ou d'une comparaison entre deux semaines. */
-const JOURS_COUVERTS: Partial<Record<Signal['code'], number>> = { 'charge-hausse': 14, silence: 7 };
-
-/** Le suivi a commencé avant le premier jour lu : une semaine entamée passerait sinon pour une semaine calme. */
-function suiviCouvre(suivi: AffectationStockee, code: Signal['code'], aujourdhui: string): boolean {
-  const jours = JOURS_COUVERTS[code];
-  return jours === undefined || dateDuJour(new Date(debutDuSuivi(suivi))) <= ajouterJoursIso(aujourdhui, -jours);
-}
 
 /**
  * Signaux du jour : ceux des séances, et ceux de santé seulement avec l'accord « recuperation » en cours. Après un
@@ -86,7 +78,8 @@ function suiviCouvre(suivi: AffectationStockee, code: Signal['code'], aujourdhui
  *
  * Avec un coach, lui reviennent les signaux tirés des seules données de son suivi. Le journal complet n'y ajoute ni n'y
  * retire rien : sa sortie privée se devinerait à une alerte absente. Un signal qui compare des semaines ou constate un
- * silence attend que le suivi les couvre (JOURS_COUVERTS). Les autres signaux du journal complet restent à la personne.
+ * silence attend que le suivi les couvre (signauxEnAttente). Les signaux du journal complet, eux, restent à la personne :
+ * même code ou non, ce sont deux lectures, et la décision de l'une ne vaut pas pour l'autre.
  */
 async function signauxDuJour(
   d: Depots,
@@ -119,17 +112,16 @@ async function signauxDuJour(
     return [...signaux, ...signauxRecuperation(bilans.filter(retenue).map(versBilan), aujourdhui, codes)];
   };
 
+  const enAttente = suivi ? signauxEnAttente(jourDebutDuSuivi(suivi), aujourdhui) : [];
   const propres = suivi
     ? calculer(
         (ligne) => duSuivi(suivi, ligne),
-        ({ code }) => suiviCouvre(suivi, code, aujourdhui),
+        ({ code }) => !enAttente.some((attendu) => attendu.code === code),
       )
     : [];
   return [
     ...propres.map((signal) => ({ ...signal, affectationId: suivi?.id ?? null })),
-    ...calculer(() => true)
-      .filter(({ code }) => !propres.some((propre) => propre.code === code))
-      .map((signal) => ({ ...signal, affectationId: null })),
+    ...calculer(() => true).map((signal) => ({ ...signal, affectationId: null })),
   ];
 }
 
@@ -173,12 +165,11 @@ export async function actualiserCompte(
     const { code, detail, affectationId } = signal;
     const consentementId = CODES_ALERTE_SANTE.includes(code) ? (accord?.id ?? null) : null;
     // Une alerte ouverte reste la même ; une alerte décidée aujourd'hui, même ouverte un autre jour, ne se rouvre pas.
-    // Pour un signal du suivi, seules les alertes de ce suivi comptent ; pour les autres, toutes celles que la personne
-    // voit. Une alerte d'un accord précédent, qu'elle ne voit plus, ne retient rien, même ouverte le même jour.
+    // Seules les alertes de même portée comptent : ce suivi, ou tout le journal. Une alerte d'un accord précédent, qu'elle ne voit plus, ne retient rien, même ouverte le même jour.
     const dejaTraitee = deja.some(
       (alerte) =>
         alerte.code === code &&
-        (affectationId === null || alerte.affectationId === affectationId) &&
+        (alerte.affectationId ?? null) === affectationId &&
         deriveSanteVisible(accord, code, alerte) &&
         (alerteOuverte(alerte.statut) ||
           alerte.fenetreFin === aujourdhui ||

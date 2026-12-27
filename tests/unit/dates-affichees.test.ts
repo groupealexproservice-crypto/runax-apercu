@@ -522,6 +522,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
       affectationId: 'affectation-test',
       athleteId: 'athlete-test',
       athletePseudo: 'test-coureur',
+      debut: '2026-01-01',
       programmesPrecedents: 0,
       partages: [],
       programmes: [

@@ -412,7 +412,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
                 titre: sortie.titre,
                 distanceM: sortie.distanceM,
               }))}
-            suiviActif={actifs.length > 0}
+            suiviId={actifs[0]?.id ?? null}
           />
         </div>
       </section>

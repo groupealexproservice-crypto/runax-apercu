@@ -4,6 +4,7 @@ import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterEntier } from '@/lib/domain/formats';
 import { alerteOuverte, libelleAlerte, libelleRappel } from '@/lib/domain/pilotage';
+import { formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -23,6 +24,10 @@ export default async function Page() {
   const t = textesPilotage[langue];
   const poste = await posteDe(usager.id);
   const ouvertes = poste.alertes.filter((alerte) => alerteOuverte(alerte.statut));
+  // Deux lectures distinctes : tout le journal, et ce qui date du suivi. Une décision du coach ne vaut que pour la seconde.
+  const duJournal = ouvertes.filter((alerte) => !alerte.affectationId);
+  const duSuivi = ouvertes.filter((alerte) => alerte.affectationId);
+  const jour = (alerte: { fenetreFin: string }) => formaterDateLongue(alerte.fenetreFin, langue);
   const nonLus = poste.rappels
     .filter((rappel) => rappel.luLe === null)
     .map((rappel) => ({ id: rappel.id, texte: libelleRappel(rappel.motif, langue) }));
@@ -66,13 +71,35 @@ export default async function Page() {
           {ouvertes.length === 0 ? (
             <p>{t.aucuneAlerte}</p>
           ) : (
-            <ul>
-              {ouvertes.map((alerte) => (
-                <li key={alerte.id}>
-                  {libelleAlerte(alerte, langue)} {alerte.statut === 'a_valider_coach' ? t.attenteCoach : t.sansCoach}
-                </li>
-              ))}
-            </ul>
+            <>
+              {duJournal.length > 0 ? (
+                <>
+                  <h3>{t.journalTitre}</h3>
+                  <ul>
+                    {duJournal.map((alerte) => (
+                      <li key={alerte.id}>
+                        {jour(alerte)}. {libelleAlerte(alerte, langue)}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="small">{t.journalNote}</p>
+                </>
+              ) : null}
+              {duSuivi.length > 0 ? (
+                <>
+                  <h3>{t.suiviTitre}</h3>
+                  <ul>
+                    {duSuivi.map((alerte) => (
+                      <li key={alerte.id}>
+                        {jour(alerte)}. {libelleAlerte(alerte, langue)}{' '}
+                        {alerte.statut === 'a_valider_coach' ? t.attenteCoach : t.sansCoach}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="small">{t.suiviNote}</p>
+                </>
+              ) : null}
+            </>
           )}
           <p>{t.alertesNote}</p>
 

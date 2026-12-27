@@ -2,6 +2,9 @@ import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DECISION_HUMAINE, descriptionRegle, libelleRegle } from '@/lib/domain/moderation';
+import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
+import { remplir } from '@/lib/i18n/remplir';
+import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 import type { AthleteDeCoach, EspaceCoach, ProgrammeCoach } from '@/lib/serveur/coaching';
 import type { SignalementEquipe } from '@/lib/serveur/communaute';
 import type { SortieJournal } from '@/lib/serveur/journal';
@@ -593,6 +596,7 @@ describe('espace coach, dans chaque langue', () => {
     athletePseudo: 'test-athlete',
     statut: 'active',
     proposeeLe: '2026-06-01T15:00:00.000Z',
+    debut: '2026-01-01',
     nbProgrammesPublies: 0,
     ...autres,
   });
@@ -681,6 +685,32 @@ describe('espace coach, dans chaque langue', () => {
     }
   });
 
+  it('un suivi trop récent : données insuffisantes, jamais « aucune alerte », et le jour où chaque signal se lira', async () => {
+    const debut = dateDuJour(new Date());
+    etat.athletes = [athlete({ debut })];
+    etat.alertes = new Map();
+    for (const langue of ['fr', 'en'] as const) {
+      const t = textesEspaceCoach[langue].alertes;
+      const html = textes(await rendre(langue, ouvrirListe()))
+        .join(' ')
+        .replaceAll('\u00a0', ' ');
+      expect(html).toContain(t.insuffisant);
+      expect(html).not.toContain(t.aucune);
+      for (const [texte, jours] of [
+        [t.debut, 0],
+        [t.silenceDes, 7],
+        [t.chargeDes, 14],
+      ] as const) {
+        expect(html).toContain(
+          remplir(texte, { date: formaterDateLongue(ajouterJoursIso(debut, jours), langue) }).replaceAll('\u00a0', ' '),
+        );
+      }
+      etat.athletes = [athlete({ debut: ajouterJoursIso(debut, -14) })];
+      expect(textes(await rendre(langue, ouvrirListe())).join(' ')).not.toContain(t.insuffisant);
+      etat.athletes = [athlete({ debut })];
+    }
+  });
+
   it('le résumé d’une personne suivie : chiffres de la semaine, sommeil saisi, alerte à décider, semaine et dernière sortie', async () => {
     // Le mercredi 10 juin 2026 à Montréal.
     vi.useFakeTimers({ now: new Date('2026-06-10T16:00:00.000Z'), toFake: ['Date'] });
@@ -753,6 +783,7 @@ describe('espace coach, dans chaque langue', () => {
           ...['Valider', 'Ajuster', 'Motif pour ignorer', 'Choisir un motif'],
           ...['Déjà vu avec l’athlète', 'Hors sujet', 'Données insuffisantes', 'Ignorer'],
           '2 alertes à examiner',
+          textesEspaceCoach.fr.alertes.limite,
           'Semaine en cours',
           ...['lundi', 'Aucune sortie', 'mardi', 'SORTIE-1, SORTIE-2', 'mercredi', 'Aucune sortie'],
           ...['jeudi', 'Aucune sortie', 'vendredi', 'Aucune sortie', 'samedi', 'Aucune sortie'],
@@ -782,6 +813,7 @@ describe('espace coach, dans chaque langue', () => {
           ...['Confirm', 'Adjust', 'Reason for ignoring', 'Choose a reason'],
           ...['Already discussed with the athlete', 'Not relevant', 'Not enough data', 'Ignore'],
           '2 alerts to review',
+          textesEspaceCoach.en.alertes.limite,
           'Current week',
           ...['Monday', 'No run', 'Tuesday', 'SORTIE-1, SORTIE-2', 'Wednesday', 'No run'],
           ...['Thursday', 'No run', 'Friday', 'No run', 'Saturday', 'No run'],
@@ -889,6 +921,7 @@ describe('espace coach, dans chaque langue', () => {
     athleteId: 'compte-athlete',
     athletePseudo: 'test-athlete',
     programmes,
+    debut: '2026-01-01',
     programmesPrecedents: 0,
     partages: [],
   });

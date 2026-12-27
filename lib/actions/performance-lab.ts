@@ -138,7 +138,7 @@ export async function enregistrerSelectionAthlete(_etat: EtatForm, formData: For
   const usager = await exigerUsager('/mon-espace/performance');
   return executer(async () => {
     const ids = formData.getAll('sortieId').filter((valeur): valeur is string => typeof valeur === 'string');
-    await definirSelectionLab(usager.id, ids);
+    await definirSelectionLab(usager.id, ids, texteDe(formData, 'affectationId') || null);
     rafraichirAthlete();
     return { reussi: true, message: getT(langue)('lab.shareSaved') };
   });

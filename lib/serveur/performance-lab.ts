@@ -3,7 +3,7 @@
  * Chaque écriture revérifie le compte, le coach et l'affectation active.
  */
 
-import { coachSuitAthlete, duSuivi, instantDuSuivi, lisiblesParCoach, suiviActifDe, suiviEnCours } from './acces-coach';
+import { duSuivi, instantDuSuivi, lisiblesParCoach, suiviActifDe, suiviEnCours } from './acces-coach';
 import { randomUUID } from 'node:crypto';
 import { assemblerLab, type SortieLab } from '@/lib/performance-lab/assemblage';
 import { assemblerMoteurs, type MoteursLab } from '@/lib/performance-lab/moteurs';
@@ -397,13 +397,19 @@ export async function validerTestLab(
   });
 }
 
+/** `affectationId` : le suivi affiché quand la personne a coché, ou null sans suivi. Un autre suivi en cours, refus. */
 export async function definirSelectionLab(
   usagerId: string,
   sortieIds: readonly string[],
+  affectationId: string | null,
   options?: OptionsStockage,
 ): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
     await d.usagers.verrouiller(usagerId);
+    // Un formulaire ouvert avant un changement de coach partagerait ces séances avec le nouveau.
+    if (((await suiviEnCours(d, usagerId))?.id ?? null) !== affectationId) {
+      throw ErreurMetier.traduite('coaching.followUpNotFound');
+    }
     const siennes = new Set((await d.sorties.deAuteur(usagerId)).map((s) => s.id));
     if (sortieIds.some((id) => !siennes.has(id))) throw new ErreurMetier(REFUS);
     await d.labSelection.supprimer({ usagerId });

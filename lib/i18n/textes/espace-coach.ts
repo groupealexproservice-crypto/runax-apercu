@@ -48,6 +48,12 @@ interface TextesEspaceCoach {
     /** Marque « {n} ». */
     ouvertes: Formes;
     aucune: string;
+    insuffisant: string;
+    /** Marque « {date} », comme les deux suivantes. */
+    debut: string;
+    silenceDes: string;
+    chargeDes: string;
+    limite: string;
     valider: string;
     ajuster: string;
     ignorer: string;
@@ -134,6 +140,12 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
         '« Valider » envoie à l’athlète un message qui cite l’alerte. « Ajuster » ouvre un message à écrire vous-même. « Ignorer » demande un motif. Aucune de ces décisions ne change un programme, et une alerte n’est pas un diagnostic.',
       ouvertes: { un: '{n} alerte à examiner', plusieurs: '{n} alertes à examiner' },
       aucune: 'Aucune alerte à examiner',
+      insuffisant: 'Données insuffisantes.',
+      debut: 'Ce suivi a commencé le {date}. Il faut plus de jours pour certains signaux :',
+      silenceDes: 'L’absence de séance se lit à partir du {date}.',
+      chargeDes: 'La hausse de charge se lit à partir du {date}, si l’effort ressenti est noté.',
+      limite:
+        'Les alertes lisent seulement ce que l’athlète a saisi pendant ce suivi. Ne pas en voir ne veut pas dire qu’il n’y a aucun risque.',
       valider: 'Valider',
       ajuster: 'Ajuster',
       ignorer: 'Ignorer',
@@ -231,6 +243,12 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
         '“Confirm” sends the athlete a message that quotes the alert. “Adjust” opens a message for you to write. “Ignore” asks for a reason. None of these decisions changes a program, and an alert is not a diagnosis.',
       ouvertes: { un: '{n} alert to review', plusieurs: '{n} alerts to review' },
       aucune: 'No alerts to review',
+      insuffisant: 'Not enough data.',
+      debut: 'This coaching started on {date}. These signals need more days:',
+      silenceDes: 'A gap in training can be read from {date}.',
+      chargeDes: 'A rise in load can be read from {date}, if perceived effort is logged.',
+      limite:
+        'Alerts only read what the athlete logged during this coaching. Seeing none does not mean there is no risk.',
       valider: 'Confirm',
       ajuster: 'Adjust',
       ignorer: 'Ignore',

@@ -163,6 +163,21 @@ export function signauxDeSuivi(
 }
 
 /**
+ * Jours que lit un signal qui dépend de l'absence de séances ou compare deux semaines. Tant qu'un suivi ne les couvre pas,
+ * le coach ne le reçoit pas : une semaine entamée passerait pour une semaine calme.
+ */
+const JOURS_COUVERTS: Partial<Record<CodeAlerte, number>> = { silence: 7, 'charge-hausse': 14 };
+
+/** Signaux que le coach ne peut pas encore recevoir, et le jour où ils se liront. `debut` : jour où le suivi commence. */
+export function signauxEnAttente(debut: string, aujourdhui: string): { code: CodeAlerte; des: string }[] {
+  return CODES_ALERTE.flatMap((code) => {
+    const jours = JOURS_COUVERTS[code];
+    const des = jours === undefined ? null : ajouterJoursIso(debut, jours);
+    return des !== null && des > aujourdhui ? [{ code, des }] : [];
+  });
+}
+
+/**
  * Statut d'une nouvelle alerte : à valider par le coach seulement si un coach suit la personne ; sinon détectée, et
  * visible d'elle seule. Une alerte urgente (rouge) n'y change rien : sans coach, personne ne pourrait la valider.
  */

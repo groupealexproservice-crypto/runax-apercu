@@ -301,10 +301,12 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     };
     await noterUneDouleur('Course fictive SEC-P0-A', '5,5');
     await pageAthlete.goto('/mon-espace/pilotage');
-    // Le poste athlète affiche le signal ET le statut dans le même élément de liste.
-    const alerteAthlete = pageAthlete.getByRole('listitem').filter({ hasText: signal });
+    // Le poste affiche deux lectures : tout le journal, pour la personne seule, et le suivi, avec le statut du coach.
+    const alertesPersonne = pageAthlete.getByRole('listitem').filter({ hasText: signal });
+    const alerteAthlete = alertesPersonne.filter({ hasText: 'En attente de votre coach.' });
+    await expect(alertesPersonne).toHaveCount(2);
+    await verifierAccessibilite(pageAthlete);
     await expect(alerteAthlete).toBeVisible();
-    await expect(alerteAthlete).toHaveText(`${signal} En attente de votre coach.`);
     await pageCoach.goto('/mon-espace/coach');
     await pageCoach.getByRole('link', { name: 'Ouvrir le suivi' }).click();
     // La navigation se fait sans rechargement : sans cette attente, l'adresse lue serait encore celle de la liste.
@@ -312,6 +314,8 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     const cheminSuivi = new URL(pageCoach.url()).pathname;
     const alerteSante = pageCoach.locator('li.callout--warn').filter({ hasText: signal });
     await expect(alerteSante).toBeVisible();
+    // Au premier jour du suivi, les deux signaux de durée sont annoncés comme illisibles, pas comme absents.
+    await expect(pageCoach.getByText(/La hausse de charge se lit à partir du/)).toBeVisible();
     const demandeDecision = pageCoach.waitForRequest(
       (r) => r.method() === 'POST' && Boolean(r.headers()['next-action']),
     );
@@ -350,7 +354,7 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     // Nouvelle période d'accord : la note d'avant n'ouvre aucune alerte, ni chez l'athlète ni chez le coach (CLAUDE-P0-04).
     await pageAthlete.goto('/mon-espace/pilotage');
     await expect(pageAthlete.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(alerteAthlete).toHaveCount(0);
+    await expect(alertesPersonne).toHaveCount(0);
     await pageCoach.goto(cheminSuivi);
     await expect(alerteSante).toHaveCount(0);
     // Une nouvelle note en ouvre une : le coach la confirme et lit de nouveau le message.
@@ -430,12 +434,9 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await pageCoach.getByRole('link', { name: 'Ouvrir le suivi' }).click();
     await expect(pageCoach.getByText(/d’avant ce suivi\s: ses sorties\./)).toBeVisible();
     await anciennes.uncheck();
-    // La case est vide avant même l'envoi : attendre la réponse, sinon le rechargement annule la demande.
-    const retraitEnvoye = pageAthlete.waitForResponse(
-      (r) => r.request().method() === 'POST' && Boolean(r.request().headers()['next-action']),
-    );
     await pageAthlete.getByRole('button', { name: 'Enregistrer mes choix' }).click();
-    expect((await (await retraitEnvoye).finished()) ?? null).toBeNull();
+    // La case est vide avant même l'envoi : attendre l'effet chez le coach, sinon le rechargement annule la demande.
+    await expect.poll(sortiesLues).toBe(0);
     await expect(partages.getByRole('checkbox', { checked: true })).toHaveCount(0);
     await pageAthlete.reload();
     await expect(partages.getByRole('checkbox', { checked: true })).toHaveCount(0);
@@ -449,7 +450,8 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await verifierAccessibilite(pageCoach);
   } finally {
     for (const session of [adminSession, coachSession, athleteSession, tiersSession]) {
-      await session.contexte.close();
+      // Après un délai dépassé, la fermeture échoue aussi et cacherait la vraie erreur.
+      await session.contexte.close().catch(() => undefined);
     }
   }
 });

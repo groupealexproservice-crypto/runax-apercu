@@ -80,7 +80,7 @@ export function suiteRevocationLab(fabrique: FabriqueStockage): void {
         });
       });
       suivi = await suivre(C, 20);
-      await definirSelectionLab(A, ['s'], le(21));
+      await definirSelectionLab(A, ['s'], suivi, le(21));
       await enregistrerCourseLab(
         A,
         { date: '2027-03-01', distanceM: 10_000, objectifS: 3000, resultatS: null },
@@ -98,7 +98,7 @@ export function suiteRevocationLab(fabrique: FabriqueStockage): void {
     });
     afterEach(() => base.fermer());
     it('l’athlète décoche ses séances : le coach ne les lit plus', async () => {
-      await definirSelectionLab(A, [], le(22));
+      await definirSelectionLab(A, [], suivi, le(22));
       expect((await lu(C, 22)).seances).toEqual([]);
     });
     for (const [nom, fin] of [
@@ -124,10 +124,12 @@ export function suiteRevocationLab(fabrique: FabriqueStockage): void {
       });
     it('un autre coach suit ensuite : ni ancien partage, ni course ou test d’avant, ni avis du précédent ; un nouveau choix fonctionne', async () => {
       await terminerMonCoaching(A, suivi, le(22));
-      await suivre(N, 23);
+      const nouveau = await suivre(N, 23);
       expect(await lu(N, 24)).toEqual({ seances: [], course: null, tests: 0, avis: 0 });
       expect(await lu(C, 24)).toEqual(FERME);
-      await definirSelectionLab(A, ['s'], le(24));
+      await expect(definirSelectionLab(A, ['s'], suivi, le(24))).rejects.toMatchObject({ name: 'ErreurMetier' });
+      expect((await lu(N, 24)).seances).toEqual([]);
+      await definirSelectionLab(A, ['s'], nouveau, le(24));
       expect((await lu(N, 24)).seances).toEqual(['s']);
     });
   });

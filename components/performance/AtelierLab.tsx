@@ -34,7 +34,7 @@ export function AtelierLab({
   tests,
   selection,
   sorties,
-  suiviActif,
+  suiviId,
 }: {
   aujourdhui: string;
   prevus: { id: string; date: string; dureeS: number; distanceM: number | null }[];
@@ -55,7 +55,8 @@ export function AtelierLab({
   }[];
   selection: readonly string[];
   sorties: SortiePartageable[];
-  suiviActif: boolean;
+  /** Suivi en cours, envoyé avec le choix : un formulaire resté ouvert ne vaut pas pour un autre coach. */
+  suiviId: string | null;
 }) {
   const langue = useLangue();
   const t = textesPerformance[langue].atelier;
@@ -283,12 +284,13 @@ export function AtelierLab({
       <section className="panel pile" aria-labelledby={`${id}-partage`}>
         <h3 id={`${id}-partage`}>{t.partageTitre}</h3>
         <p>{t.partageLead}</p>
-        {!suiviActif ? (
+        {suiviId === null ? (
           <p>{t.sansCoach}</p>
         ) : sorties.length === 0 ? (
           <p>{t.aucunPartage}</p>
         ) : (
           <form action={actionPartage} className="form">
+            <input type="hidden" name="affectationId" value={suiviId} />
             <ul className="liste-simple">
               {sorties.map((sortie) => (
                 <li key={sortie.id}>

@@ -10,7 +10,14 @@
  * en français.
  */
 
-import { debutNouveauSuivi, duSuivi, instantApres, instantDuSuivi, partagesDuSuivi } from './acces-coach';
+import {
+  debutNouveauSuivi,
+  duSuivi,
+  instantApres,
+  instantDuSuivi,
+  jourDebutDuSuivi,
+  partagesDuSuivi,
+} from './acces-coach';
 import { estCategoriePartage, type CategoriePartage } from '@/lib/domain/partages-suivi';
 import { randomUUID } from 'node:crypto';
 import {
@@ -74,6 +81,8 @@ export interface AthleteDeCoach {
   athletePseudo: string;
   statut: StatutAffectation;
   proposeeLe: string;
+  /** Jour où le suivi a commencé ; null avant l'accord. */
+  debut: string | null;
   nbProgrammesPublies: number;
 }
 
@@ -90,6 +99,8 @@ export interface EspaceCoach {
   affectationId: string;
   athleteId: string;
   athletePseudo: string;
+  /** Jour où le suivi a commencé. */
+  debut: string;
   /** Programmes de ce suivi seulement. */
   programmes: ProgrammeCoach[];
   /** Nombre de programmes d'un suivi précédent : gardés dans l'export du coach, ni modifiables ni publiables. */
@@ -496,6 +507,7 @@ export async function athletesDeCoach(coachId: string, options?: OptionsStockage
         athletePseudo: pseudoDe(a.athleteId),
         statut: a.statut,
         proposeeLe: a.proposeeLe,
+        debut: a.statut === 'active' ? jourDebutDuSuivi(a) : null,
         nbProgrammesPublies: programmes.filter((p) => p.athleteId === a.athleteId && p.statut === 'publie').length,
       }))
       .sort((x, y) => x.athletePseudo.localeCompare(y.athletePseudo, 'fr'));
@@ -529,6 +541,7 @@ export async function espaceCoachPour(
       affectationId,
       athleteId: affectation.athleteId,
       athletePseudo: pseudoDe(affectation.athleteId),
+      debut: jourDebutDuSuivi(affectation),
       programmes,
       programmesPrecedents: dePaire.length - courants.length,
       partages: await partagesDuSuivi(d, affectation),

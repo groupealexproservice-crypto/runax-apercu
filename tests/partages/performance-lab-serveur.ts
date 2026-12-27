@@ -183,7 +183,7 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
 
   it('la révocation du rôle coach coupe la sélection et les avis, dès la lecture suivante', async () => {
     const id = await creerSortie('ana', COURSE, 'saisie', le('2026-12-21'));
-    await definirSelectionLab('ana', [id], le('2026-12-21'));
+    await definirSelectionLab('ana', [id], 'aff-1', le('2026-12-21'));
     expect(await selectionPourCoach('coach', 'ana', le('2026-12-22'))).toHaveLength(1);
     await retirerRoleCoach({ usagerId: 'tiers', estAdmin: true }, 'coach', le('2026-12-22'));
     expect(await selectionPourCoach('coach', 'ana', le('2026-12-22'))).toBeNull();
@@ -250,7 +250,7 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
 
   it('partage seulement la sélection, et suit correction, export et suppression du compte', async () => {
     const id = await creerSortie('ana', COURSE, 'saisie', le('2026-12-21'));
-    await definirSelectionLab('ana', [id], le('2026-12-21'));
+    await definirSelectionLab('ana', [id], 'aff-1', le('2026-12-21'));
     expect(await selectionPourCoach('coach', 'ana', le('2026-12-22'))).toEqual([
       { id, date: '2026-12-21', metres: 10_000, dureeS: 2400 },
     ]);

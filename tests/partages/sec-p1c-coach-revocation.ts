@@ -216,7 +216,7 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
         }
         await creerSortie(id, { ...course, titre: id === A ? TITRE : 'Sortie fictive P1C B' }, 'saisie', opts());
       }
-      alerte = (await posteDe(A, opts())).alertes.find((a) => a.code === 'mots-cles')?.id ?? '';
+      alerte = (await posteDe(A, opts())).alertes.find((a) => a.affectationId && a.code === 'mots-cles')?.id ?? '';
       expect(alerte).not.toBe('');
       expect((await journalPourCoach(C, A, opts()))?.[0]?.titre).toBe(TITRE);
       expect(await journalPourCoach(C, B, opts())).toBeNull();

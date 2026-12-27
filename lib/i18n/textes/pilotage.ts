@@ -24,6 +24,11 @@ interface TextesPilotage {
   aucuneAlerte: string;
   attenteCoach: string;
   sansCoach: string;
+  /** Alertes de tout le journal, que la personne seule voit. */
+  journalTitre: string;
+  journalNote: string;
+  suiviTitre: string;
+  suiviNote: string;
   alertesNote: string;
   rappelsTitre: string;
   rappelActif: string;
@@ -53,7 +58,12 @@ export const textesPilotage = textesParLangue<TextesPilotage>({
     alertesTitre: 'Alertes',
     aucuneAlerte: 'Aucune alerte ouverte sur cette fenêtre.',
     attenteCoach: 'En attente de votre coach.',
-    sansCoach: 'Détectée, sans coach actif : personne ne la valide.',
+    sansCoach: 'Suivi terminé : personne ne la valide.',
+    journalTitre: 'Sur tout votre journal',
+    journalNote: 'Personne d’autre que vous ne voit ces alertes, même avec un coach.',
+    suiviTitre: 'Sur votre suivi avec un coach',
+    suiviNote:
+      'Calculées seulement sur ce que vous avez saisi pendant ce suivi. Elles peuvent donc différer de celles de votre journal.',
     alertesNote: 'Une alerte validée, ajustée ou ignorée ne change pas le programme. Le coach décide.',
     rappelsTitre: 'Rappels',
     rappelActif: 'Me rappeler si je n’ai pas noté de séance',
@@ -80,7 +90,11 @@ export const textesPilotage = textesParLangue<TextesPilotage>({
     alertesTitre: 'Alerts',
     aucuneAlerte: 'No open alert in this window.',
     attenteCoach: 'Waiting for your coach.',
-    sansCoach: 'Detected, with no active coach: nobody reviews it.',
+    sansCoach: 'Coaching ended: nobody reviews it.',
+    journalTitre: 'From your whole log',
+    journalNote: 'Nobody but you can see these alerts, even with a coach.',
+    suiviTitre: 'From your coaching',
+    suiviNote: 'Calculated only from what you logged during this coaching. They can differ from those of your log.',
     alertesNote: 'An alert that is confirmed, adjusted or dismissed does not change the program. The coach decides.',
     rappelsTitre: 'Reminders',
     rappelActif: 'Remind me if I have not logged a session',

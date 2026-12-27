@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { CouvertureAlertes } from '@/components/coaching/CouvertureAlertes';
 import { DecisionAlerte } from '@/components/coaching/DecisionAlerte';
 import { TraceSvg } from '@/components/espace/TraceSvg';
 import { Lien } from '@/components/i18n/Langue';
@@ -10,7 +11,7 @@ import { libelleStatutAffectation } from '@/lib/domain/coaching';
 import { semainesDe } from '@/lib/domain/fenetres';
 import { formaterKm } from '@/lib/domain/formats';
 import { libelleChargeEtat } from '@/lib/science';
-import { libelleAlerte } from '@/lib/domain/pilotage';
+import { libelleAlerte, signauxEnAttente } from '@/lib/domain/pilotage';
 import { libelleSommeil } from '@/lib/domain/recuperation';
 import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
 import { intlLocale, type Locale } from '@/lib/i18n/locales';
@@ -148,7 +149,11 @@ export default async function Page({
                           </h3>
                           {a.statut === 'active' ? (
                             <>
-                              <Pastille nombre={alertes.get(a.affectationId)?.length ?? 0} langue={langue} />
+                              <Pastille
+                                nombre={alertes.get(a.affectationId)?.length ?? 0}
+                                debut={a.debut}
+                                langue={langue}
+                              />
                               <p>
                                 <Lien href={`/mon-espace/coach/athletes/${a.affectationId}`}>{t.ouvrir}</Lien>
                               </p>
@@ -182,11 +187,12 @@ export default async function Page({
 }
 
 /** Nombre d'alertes à examiner. Aucun niveau de risque n'est affiché : une alerte n'est pas un diagnostic. */
-function Pastille({ nombre, langue }: { nombre: number; langue: Locale }) {
+function Pastille({ nombre, debut, langue }: { nombre: number; debut: string | null; langue: Locale }) {
   const t = textesEspaceCoach[langue].alertes;
+  const court = debut !== null && signauxEnAttente(debut, dateDuJour(new Date())).length > 0;
   return (
     <p className={`pastille-statut${nombre > 0 ? ' pastille-statut--ambre' : ''}`}>
-      {nombre > 0 ? accorder(t.ouvertes, nombre, langue) : t.aucune}
+      {nombre > 0 ? accorder(t.ouvertes, nombre, langue) : court ? t.insuffisant : t.aucune}
     </p>
   );
 }
@@ -260,9 +266,10 @@ function Resume({
             </p>
           ) : null}
         </>
-      ) : (
-        <p>{ta.aucune}</p>
-      )}
+      ) : null}
+      {athlete.debut ? (
+        <CouvertureAlertes vide={!premiere} debut={athlete.debut} aujourdhui={aujourdhui} langue={langue} />
+      ) : null}
 
       <h3>{textesEspace[langue].tableau.semaine.nom}</h3>
       <ol className="semaine-exemple">

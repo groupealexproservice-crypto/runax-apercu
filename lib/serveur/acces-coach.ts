@@ -1,6 +1,7 @@
 import type { Depots, OptionsStockage } from './depots';
 import { stockageDe } from './depots';
 import type { AffectationStockee } from './modele';
+import { dateDuJour } from '@/lib/domain/validation';
 import { CATEGORIES_PARTAGE, type CategoriePartage } from '@/lib/domain/partages-suivi';
 
 /** Garde acteur/sujet dans le même snapshot que la lecture protégée. */
@@ -11,6 +12,11 @@ export async function coachSuitAthlete(d: Depots, coachId: string, athleteId: st
 /** Début du suivi, à son acceptation. */
 export function debutDuSuivi(affectation: AffectationStockee): string {
   return affectation.repondueLe ?? affectation.proposeeLe;
+}
+
+/** Le même, en jour civil. */
+export function jourDebutDuSuivi(affectation: AffectationStockee): string {
+  return dateDuJour(new Date(debutDuSuivi(affectation)));
 }
 
 interface Rattachee {

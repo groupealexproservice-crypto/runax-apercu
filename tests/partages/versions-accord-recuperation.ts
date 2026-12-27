@@ -161,7 +161,7 @@ export function suiteVersionsAccord(fabrique: FabriqueStockage): void {
       await courir(24, 'Encore une douleur.', le(24, 10));
       const alertes = (await postePourCoach(COACH, ATHLETE, le(24)))?.alertes ?? [];
       expect(alertes.map((a) => a.code).sort()).toEqual(expect.arrayContaining(['fatigue-elevee', 'mots-cles']));
-      const nouvelle = alertes.find((a) => a.code === 'fatigue-elevee')?.id ?? '';
+      const nouvelle = alertes.find((a) => a.affectationId && a.code === 'fatigue-elevee')?.id ?? '';
       expect(nouvelle).not.toBe(decidee);
       await deciderAlerte(COACH, nouvelle, 'validee', '', le(24, 16));
       const lue = await santeLue(le(24, 17));

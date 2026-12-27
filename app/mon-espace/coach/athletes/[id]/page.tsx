@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { BoutonCoaching } from '@/components/coaching/BoutonCoaching';
+import { CouvertureAlertes } from '@/components/coaching/CouvertureAlertes';
 import { DecisionAlerte } from '@/components/coaching/DecisionAlerte';
 import { FormulaireProgramme } from '@/components/coaching/FormulaireProgramme';
 import { PropositionAllure } from '@/components/coaching/PropositionAllure';
@@ -99,9 +100,7 @@ export default async function Page({
           </p>
 
           <h2 id="alertes-titre">{ta.titre}</h2>
-          {ouvertes.length === 0 ? (
-            <p>{ta.aucune}</p>
-          ) : (
+          {ouvertes.length === 0 ? null : (
             <>
               <p className="small">{ta.explication}</p>
               <ul className="liste-simple">
@@ -114,6 +113,8 @@ export default async function Page({
               </ul>
             </>
           )}
+
+          <CouvertureAlertes vide={ouvertes.length === 0} debut={suivi.debut} aujourdhui={aujourdhui} langue={langue} />
 
           <PropositionAllure
             affectationId={id}

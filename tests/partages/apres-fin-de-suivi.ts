@@ -112,7 +112,9 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
       beforeEach(async () => {
         await accorderConsentement(ATHLETE, 'recuperation', 'fr', le(20, 11));
         for (const jour of [21, 22]) await enregistrerBilanDuJour(ATHLETE, BILAN, le(jour));
-        const alerte = (await posteDe(ATHLETE, le(22))).alertes.find((a) => a.code === 'fatigue-elevee');
+        const alerte = (await posteDe(ATHLETE, le(22))).alertes.find(
+          (a) => a.affectationId && a.code === 'fatigue-elevee',
+        );
         await deciderAlerte(COACH, alerte?.id ?? '', 'validee', '', le(22, 16));
         await envoyerMessage(ATHLETE, COACH, MANUEL, le(22, 17));
         const messages = await stockage.lire((d) => d.messagesCoach.duFil(ATHLETE, COACH));
@@ -143,7 +145,7 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
         await enregistrerBilanDuJour(ATHLETE, BILAN, le(25));
         await enregistrerBilanDuJour(ATHLETE, BILAN, le(26));
         const nouvelle = (await posteDe(ATHLETE, le(26))).alertes.find(
-          (a) => a.code === 'fatigue-elevee' && a.decideeLe === null,
+          (a) => a.affectationId && a.code === 'fatigue-elevee' && a.decideeLe === null,
         );
         await deciderAlerte(COACH, nouvelle?.id ?? '', 'validee', '', le(26, 16));
         const lus = (await filPour(COACH, ATHLETE, le(26, 17)))?.messages ?? [];
@@ -204,7 +206,9 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
       beforeEach(async () => {
         await accorderConsentement(ATHLETE, 'recuperation', 'fr', le(20, 11));
         for (const jour of [21, 22]) await enregistrerBilanDuJour(ATHLETE, BILAN, le(jour));
-        ancienne = (await posteDe(ATHLETE, le(22))).alertes.find((a) => a.code === 'fatigue-elevee')?.id ?? '';
+        ancienne =
+          (await posteDe(ATHLETE, le(22))).alertes.find((a) => a.affectationId && a.code === 'fatigue-elevee')?.id ??
+          '';
         expect(await ouvertesDuPoste(le(22, 16))).toContain(ancienne);
       });
 
@@ -234,7 +238,7 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
         await reprendre(le(23, 10));
         for (const jour of [23, 24]) await enregistrerBilanDuJour(ATHLETE, BILAN, le(jour, 11));
         const nouvelles = (await postePourCoach(COACH, ATHLETE, le(24, 12)))?.alertes ?? [];
-        const nouvelle = nouvelles.find((a) => a.code === 'fatigue-elevee');
+        const nouvelle = nouvelles.find((a) => a.affectationId && a.code === 'fatigue-elevee');
         expect(nouvelle?.id).toBeDefined();
         expect(nouvelle?.id).not.toBe(ancienne);
         await deciderAlerte(COACH, nouvelle?.id ?? '', 'validee', '', le(24, 13));
@@ -253,8 +257,8 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
           for (const jour of [21, 22]) await enregistrerBilanDuJour(ATHLETE, BILAN, le(jour, 9));
           const alertes = (await posteDe(ATHLETE, le(22))).alertes;
           const [validee, ouverte] = [
-            alertes.find((a) => a.code === 'fatigue-elevee')?.id ?? '',
-            alertes.find((a) => a.code !== 'fatigue-elevee')?.id ?? '',
+            alertes.find((a) => a.affectationId && a.code === 'fatigue-elevee')?.id ?? '',
+            alertes.find((a) => a.affectationId && a.code !== 'fatigue-elevee')?.id ?? '',
           ];
           expect(ouverte).not.toBe('');
           await deciderAlerte(COACH, validee, 'validee', '', le(22));
@@ -350,7 +354,9 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
       it('une ancienne alerte encore ouverte ne retient plus le même code, même le jour même', async () => {
         await accorderConsentement(ATHLETE, 'recuperation', 'fr', le(20, 11));
         await noter('Une douleur au mollet.', le(22, 9));
-        const ancienne = (await posteDe(ATHLETE, le(22))).alertes.find((a) => a.code === 'mots-cles');
+        const ancienne = (await posteDe(ATHLETE, le(22))).alertes.find(
+          (a) => a.affectationId && a.code === 'mots-cles',
+        );
         await terminerMonCoaching(ATHLETE, SUIVI, le(22, 16));
         await reprendre(le(22, 17));
         expect((await postePourCoach(COACH, ATHLETE, le(22, 18)))?.alertes).toEqual([]);
@@ -411,7 +417,9 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
         it('fin du suivi pendant la décision d’une alerte : refusée, aucun message, l’alerte reste ouverte', async () => {
           await accorderConsentement(ATHLETE, 'recuperation', 'fr', le(20, 11));
           for (const jour of [21, 22]) await enregistrerBilanDuJour(ATHLETE, BILAN, le(jour, 9));
-          const alerte = (await posteDe(ATHLETE, le(22))).alertes.find((a) => a.code === 'fatigue-elevee');
+          const alerte = (await posteDe(ATHLETE, le(22))).alertes.find(
+            (a) => a.affectationId && a.code === 'fatigue-elevee',
+          );
           const autre = intercaler(() => terminerMonCoaching(ATHLETE, SUIVI, le(22, 16)));
           await expect(
             deciderAlerte(COACH, alerte?.id ?? '', 'validee', '', { ...le(22, 17), stockage: autre }),
@@ -423,7 +431,9 @@ export function suiteApresFinDeSuivi(fabrique: FabriqueStockage, coursesReelles 
         it('décision et fin de suivi lancées ensemble, puis reprise : l’ancienne alerte ne parle plus au coach', async () => {
           await accorderConsentement(ATHLETE, 'recuperation', 'fr', le(20, 11));
           for (const jour of [21, 22]) await enregistrerBilanDuJour(ATHLETE, BILAN, le(jour, 9));
-          const alerte = (await posteDe(ATHLETE, le(22))).alertes.find((a) => a.code === 'fatigue-elevee');
+          const alerte = (await posteDe(ATHLETE, le(22))).alertes.find(
+            (a) => a.affectationId && a.code === 'fatigue-elevee',
+          );
           const [, fin] = await Promise.allSettled([
             deciderAlerte(COACH, alerte?.id ?? '', 'validee', '', le(22, 16)),
             terminerMonCoaching(ATHLETE, SUIVI, le(22, 16)),

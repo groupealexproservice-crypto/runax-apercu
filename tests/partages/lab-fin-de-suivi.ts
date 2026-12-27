@@ -1,6 +1,7 @@
 /** Avis du Performance Lab à la fin d'un suivi : données fictives, vraies transactions sur chaque stockage. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { proposerAffectation, repondreAProposition, terminerMonCoaching } from '@/lib/serveur/coaching';
+import { suiviEnCours } from '@/lib/serveur/acces-coach';
 import type { Stockage } from '@/lib/serveur/depots';
 import {
   atelierLabDe,
@@ -93,6 +94,7 @@ export function suiteLabFinDeSuivi(fabrique: FabriqueStockage, coursesReelles = 
       await suivre('suivi-1', 20);
     });
     afterEach(() => base.fermer());
+    const suiviCourant = async () => (await stockage.lire((d) => suiviEnCours(d, ATHLETE)))?.id ?? null;
 
     it('un ancien brouillon ne se publie pas avec un nouveau suivi ; un nouveau, oui', async () => {
       const ancien = await proposerAvisLab(COACH, ATHLETE, TEXTE, '2026-12-21', le(21));
@@ -144,13 +146,20 @@ export function suiteLabFinDeSuivi(fabrique: FabriqueStockage, coursesReelles = 
           modifieLe: creeLe,
         }),
       );
-      await definirSelectionLab(ATHLETE, [id], le(21));
+      await definirSelectionLab(ATHLETE, [id], 'suivi-1', le(21));
       expect((await selectionPourCoach(COACH, ATHLETE, le(21)))?.map((s) => s.id)).toEqual([id]);
       await terminerMonCoaching(ATHLETE, 'suivi-1', le(22));
       await accepterNouveauSuivi(23);
       expect(await selectionPourCoach(COACH, ATHLETE, le(24))).toEqual([]);
       expect((await atelierLabDe(ATHLETE, le(24))).selection).toEqual([]);
-      await definirSelectionLab(ATHLETE, [id], le(24));
+      // Un formulaire ouvert pendant l'ancien suivi, ou sans suivi, ne partage rien avec le nouveau coach.
+      for (const ancien of ['suivi-1', null, 'inconnu']) {
+        await expect(definirSelectionLab(ATHLETE, [id], ancien, le(24))).rejects.toMatchObject({
+          name: 'ErreurMetier',
+        });
+      }
+      expect(await selectionPourCoach(COACH, ATHLETE, le(24))).toEqual([]);
+      await definirSelectionLab(ATHLETE, [id], await suiviCourant(), le(24));
       expect((await selectionPourCoach(COACH, ATHLETE, le(24)))?.map((s) => s.id)).toEqual([id]);
     });
 

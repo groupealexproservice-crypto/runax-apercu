@@ -89,9 +89,9 @@ export function suiteSecP0aConsentementAlertes(fabrique: FabriqueStockage): void
       await creerSortie(A, COURSE, 'saisie', le(25));
       await creerSortie(A, { ...COURSE, date: '2026-12-26', notes: '', distanceM: 7000 }, 'saisie', le());
       const poste = await posteDe(A, le());
-      ouverte = poste.alertes.find((a) => a.code === 'mots-cles')?.id ?? '';
-      validee = poste.alertes.find((a) => a.code === 'fatigue-elevee')?.id ?? '';
-      nonSante = poste.alertes.find((a) => a.code === 'rpe-eleve')?.id ?? '';
+      ouverte = poste.alertes.find((a) => a.affectationId && a.code === 'mots-cles')?.id ?? '';
+      validee = poste.alertes.find((a) => a.affectationId && a.code === 'fatigue-elevee')?.id ?? '';
+      nonSante = poste.alertes.find((a) => a.affectationId && a.code === 'rpe-eleve')?.id ?? '';
       expect([ouverte, validee, nonSante].every(Boolean)).toBe(true);
       expect((await alertesDesAthletes(C, le())).get(AFF)?.map((a) => a.id)).toContain(ouverte);
       await deciderAlerte(C, validee, 'validee', '', le());

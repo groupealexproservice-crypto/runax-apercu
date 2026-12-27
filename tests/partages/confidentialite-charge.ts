@@ -8,6 +8,7 @@ import { syntheseHebdo } from '@/lib/domain/pilotage';
 import type { SortieValidee } from '@/lib/domain/sorties';
 import * as coaching from '@/lib/serveur/coaching';
 import { exporterDonnees } from '@/lib/serveur/comptes';
+import { accorderConsentement } from '@/lib/serveur/consentements';
 import type { Stockage } from '@/lib/serveur/depots';
 import { creerSortie, journalDe, journalPourCoach } from '@/lib/serveur/journal';
 import {
@@ -16,9 +17,9 @@ import {
   selectionPourCoach,
   testsPourCoach,
 } from '@/lib/serveur/performance-lab';
-import { alertesDesAthletes, posteDe, postePourCoach } from '@/lib/serveur/pilotage';
+import { alertesDesAthletes, deciderAlerte, posteDe, postePourCoach } from '@/lib/serveur/pilotage';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
-import { bilansPourCoach } from '@/lib/serveur/recuperation';
+import { bilansPourCoach, enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
 import { insererUsagers, usagerDeTest, type FabriqueStockage } from './stockages';
 
 const [A, C, N] = ['jumeau-athlete', 'jumeau-coach', 'jumeau-nouveau'] as const;
@@ -42,8 +43,8 @@ export function suiteConfidentialiteCharge(fabrique: FabriqueStockage): void {
     ressenti: '',
     ...champs,
   });
-  const suivre = async (stockage: Stockage, coach: string, jour: number) => {
-    const quand = le(stockage, jour, 10);
+  const suivre = async (stockage: Stockage, coach: string, jour: number, heure = 10) => {
+    const quand = le(stockage, jour, heure);
     const paire = { coachPseudo: `test-${coach}`, athletePseudo: `test-${A}` };
     await coaching.proposerAffectation({ usagerId: C, estAdmin: true }, paire, quand);
     const id = (await coaching.coachingDeAthlete(A, quand)).propositions[0]?.id ?? '';
@@ -76,6 +77,12 @@ export function suiteConfidentialiteCharge(fabrique: FabriqueStockage): void {
   };
   const codes = (vu: Awaited<ReturnType<typeof vuPar>>) => vu.poste?.alertes.map((a) => a.code).sort() ?? null;
 
+  /** Alertes de l'athlète : code, portée (tout son journal, ou son suivi) et statut. */
+  const siennes = async (stockage: Stockage, jour: number, heure = 15) =>
+    (await posteDe(A, le(stockage, jour, heure))).alertes
+      .map((a) => `${a.code} ${a.affectationId ? 'suivi' : 'journal'} ${a.statut}`)
+      .sort();
+
   /** Joue le même scénario deux fois, sans puis avec la sortie privée. */
   async function jumeaux<T>(privee: SortieValidee, scenario: (s: Stockage) => Promise<T>): Promise<[T, T]> {
     const jouer = async (avec: boolean) => {
@@ -105,7 +112,7 @@ export function suiteConfidentialiteCharge(fabrique: FabriqueStockage): void {
         const suivi = await suivre(stockage, C, 10);
         const partagee = await creerSortie(A, course(10, 9), 'saisie', le(stockage, 10, 12));
         await creerSortie(A, course(11, 9, { distanceM: 8000, dureeS: 2700 }), 'saisie', le(stockage, 11, 12));
-        await definirSelectionLab(A, [partagee], le(stockage, 11, 13));
+        await definirSelectionLab(A, [partagee], suivi, le(stockage, 11, 13));
         const avant = await vuPar(stockage, C, suivi, 12);
         await coaching.definirPartagesSuivi(A, suivi, ['journal'], le(stockage, 12, 16));
         const pendant = await vuPar(stockage, C, suivi, 12, 17);
@@ -189,6 +196,52 @@ export function suiteConfidentialiteCharge(fabrique: FabriqueStockage): void {
       });
       expect(avec).toEqual(sans);
       expect(avec.map(codes)).toEqual([[], ['silence']]);
+    });
+
+    it('la décision du coach sur son suivi ne décide pas l’alerte du journal de l’athlète, et inversement', async () => {
+      // La copie privée, notée 3, remplace la séance notée 9 dans le journal complet : l'effort élevé n'y est pas répété.
+      const [sans, avec] = await jumeaux(course(10, 3), async (stockage) => {
+        await suivre(stockage, C, 10);
+        await creerSortie(A, course(10, 9), 'saisie', le(stockage, 10, 12));
+        await creerSortie(A, course(11, 9, { distanceM: 8000, dureeS: 2700 }), 'saisie', le(stockage, 11, 12));
+        const ouvertes = await siennes(stockage, 12);
+        const alerte = (await postePourCoach(C, A, le(stockage, 12, 16)))?.alertes[0]?.id ?? '';
+        await deciderAlerte(C, alerte, 'ignoree', 'Hors sujet', le(stockage, 12, 17));
+        const decidees = await siennes(stockage, 12, 18);
+        return { ouvertes, decidees, lendemain: await siennes(stockage, 13) };
+      });
+      expect(sans.ouvertes).toEqual(['rpe-eleve journal detectee', 'rpe-eleve suivi a_valider_coach']);
+      expect(sans.decidees).toEqual(['rpe-eleve journal detectee', 'rpe-eleve suivi ignoree']);
+      // Le lendemain, la condition dure : nouvelle alerte du suivi seulement, celle du journal est encore ouverte.
+      expect(sans.lendemain).toEqual([...sans.decidees, 'rpe-eleve suivi a_valider_coach'].sort());
+      expect(avec.ouvertes).toEqual(['rpe-eleve suivi a_valider_coach']);
+      expect(avec.decidees).toEqual(['rpe-eleve suivi ignoree']);
+    });
+
+    it('suivi commencé tard le soir : le quatorzième jour se compte à Montréal, surcharge combinée comprise', async () => {
+      const [sans, avec] = await jumeaux(course(9, 9, { dureeS: 9000 }), async (stockage) => {
+        // Le 11 à 3 h UTC, il est 22 h le 10 à Montréal.
+        const suivi = await suivre(stockage, C, 11, 3);
+        await accorderConsentement(A, 'recuperation', 'fr', le(stockage, 11, 4));
+        for (const jour of [13, 15]) await creerSortie(A, course(jour, 3), 'saisie', le(stockage, jour, 12));
+        for (const jour of [19, 21, 23]) await creerSortie(A, course(jour, 6), 'saisie', le(stockage, jour, 12));
+        const bilan = { fatigue: 5, sommeilMin: 480, qualiteSommeil: 3, note: '' };
+        for (const jour of [22, 23]) await enregistrerBilanDuJour(A, bilan, le(stockage, jour, 13));
+        const veille = await vuPar(stockage, C, suivi, 23);
+        const personne = await siennes(stockage, 23, 16);
+        // Le 24 à 4 h UTC, c'est encore le 23 à Montréal ; à 6 h, c'est le 24.
+        const presque = await vuPar(stockage, C, suivi, 24, 4);
+        return { veille, personne, presque, jourDit: await vuPar(stockage, C, suivi, 24, 6) };
+      });
+      expect(avec.veille).toEqual(sans.veille);
+      expect(avec.jourDit).toEqual(sans.jourDit);
+      expect(codes(avec.veille)).toEqual(['fatigue-elevee']);
+      expect(codes(avec.presque)).toEqual(['fatigue-elevee']);
+      expect(codes(avec.jourDit)).toEqual(['charge-hausse', 'fatigue-elevee', 'surcharge-combinee']);
+      expect(avec.veille.espace?.debut).toBe('2026-12-10');
+      expect(avec.personne).toEqual(
+        expect.arrayContaining(['charge-hausse journal detectee', 'surcharge-combinee journal detectee']),
+      );
     });
 
     it('charge nulle et données insuffisantes restent distinctes', () => {
