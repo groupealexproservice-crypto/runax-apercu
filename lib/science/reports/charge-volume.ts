@@ -35,10 +35,10 @@ const METHODS = {
   charge: {
     code: METHODE_CHARGE_FOSTER,
     unite: 'points-foster',
-    libelle: { fr: 'Charge de course (Foster)', en: 'Running load (Foster)' },
+    libelle: { fr: 'Charge de course dérivée (Foster)', en: 'Derived running load (Foster)' },
     limite: {
-      fr: 'Somme des RPE × minutes arrondis par séance ; mesure déclarative, pas un diagnostic.',
-      en: 'Sum of RPE × minutes rounded per session; self-reported measure, not a diagnosis.',
+      fr: 'Somme des RPE déclarés × minutes, arrondie par séance ; estimation dérivée, pas une mesure physiologique directe ni un diagnostic.',
+      en: 'Sum of self-reported RPE × minutes, rounded per session; derived estimate, not a direct physiological measurement or diagnosis.',
     },
   },
   volume: {
@@ -46,8 +46,8 @@ const METHODS = {
     unite: 'm',
     libelle: { fr: 'Volume de course', en: 'Running volume' },
     limite: {
-      fr: 'Somme des distances positives connues des courses retenues ; ne mesure pas la fatigue.',
-      en: 'Sum of known positive distances of retained runs; does not measure fatigue.',
+      fr: 'Somme dérivée des distances positives connues des courses retenues ; ne garantit pas une mesure directe des distances et ne mesure pas la fatigue.',
+      en: 'Sum derived from known positive distances of retained runs; does not guarantee direct distance measurement or measure fatigue.',
     },
   },
 } as const;
@@ -57,7 +57,7 @@ export interface MesureRapport {
   libelle: TexteBilingue;
   etat: EtatLecture;
   valeur: number | null;
-  natureValeur: 'total-mesure' | 'sous-total-connu' | 'absence';
+  natureValeur: 'total-connu' | 'sous-total-connu' | 'absence';
   unite: 'points-foster' | 'm';
   methode: typeof METHODE_CHARGE_FOSTER | typeof METHODE_VOLUME_COURSE;
   couverture: { connues: number; inconnues: number; totalRetenues: number; fraction: number | null };
@@ -154,7 +154,7 @@ function projeter(lecture: LectureScientifique, genre: Genre) {
     libelle: { ...methode.libelle },
     etat,
     valeur: valeur === 0 ? 0 : valeur,
-    natureValeur: connues === 0 ? 'absence' : etat === 'complete' ? 'total-mesure' : 'sous-total-connu',
+    natureValeur: connues === 0 ? 'absence' : etat === 'complete' ? 'total-connu' : 'sous-total-connu',
     unite: methode.unite,
     methode: methode.code,
     couverture: { connues, inconnues, totalRetenues, fraction: totalRetenues === 0 ? null : connues / totalRetenues },

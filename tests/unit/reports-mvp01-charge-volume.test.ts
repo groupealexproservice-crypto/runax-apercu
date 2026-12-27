@@ -45,7 +45,7 @@ describe('REPORTS-MVP-01 : contrat scientifique des agrégats exportés', () => 
         mesure: 'charge',
         etat: 'complete',
         valeur: 420,
-        natureValeur: 'total-mesure',
+        natureValeur: 'total-connu',
         unite: 'points-foster',
         methode: 'foster-rpe-minutes',
         couverture: { connues: 2, inconnues: 0, totalRetenues: 2, fraction: 1 },
@@ -56,7 +56,7 @@ describe('REPORTS-MVP-01 : contrat scientifique des agrégats exportés', () => 
         mesure: 'volume',
         etat: 'complete',
         valeur: 15000,
-        natureValeur: 'total-mesure',
+        natureValeur: 'total-connu',
         unite: 'm',
         methode: 'somme-metres-course',
         couverture: { connues: 2, inconnues: 0, totalRetenues: 2, fraction: 1 },
@@ -64,6 +64,18 @@ describe('REPORTS-MVP-01 : contrat scientifique des agrégats exportés', () => 
         motifAbstention: null,
       },
     ]);
+    expect(r.mesures[0].libelle).toEqual({
+      fr: 'Charge de course dérivée (Foster)',
+      en: 'Derived running load (Foster)',
+    });
+    expect(r.mesures[0].limite).toEqual({
+      fr: expect.stringMatching(/RPE déclarés.*estimation dérivée.*pas une mesure physiologique directe/),
+      en: expect.stringMatching(/self-reported RPE.*derived estimate.*not a direct physiological measurement/),
+    });
+    expect(r.mesures[1].limite).toEqual({
+      fr: expect.stringMatching(/Somme dérivée.*ne garantit pas une mesure directe/),
+      en: expect.stringMatching(/Sum derived.*does not guarantee direct distance measurement/),
+    });
     expect(JSON.parse(serialiserRapportChargeVolume(lectures))).toEqual(r);
   });
 
@@ -72,7 +84,7 @@ describe('REPORTS-MVP-01 : contrat scientifique des agrégats exportés', () => 
     expect(charge).toMatchObject({
       etat: 'complete',
       valeur: 0,
-      natureValeur: 'total-mesure',
+      natureValeur: 'total-connu',
       eligibleComparaison: true,
     });
     expect(volume).toMatchObject({ etat: 'complete', valeur: 1 });
@@ -168,8 +180,9 @@ describe('REPORTS-MVP-01 : contrat scientifique des agrégats exportés', () => 
     expect(serialiserRapportChargeVolume(lire([...donnees].reverse()))).toBe(
       serialiserRapportChargeVolume(lire(donnees)),
     );
+    // Refuse l’origine brute "direct", pas le mot « directe » dans la limite scientifique fixe.
     expect(serialiserRapportChargeVolume(lire(donnees))).not.toMatch(
-      /strava|synthetic-duplicate|direct|fichier|doublon/i,
+      /strava|synthetic-duplicate|"direct"|fichier|doublon|"origines"|"sports"|"sources"/i,
     );
   });
 

@@ -6,7 +6,7 @@ Branche indépendante `codex/reports-mvp01-charge-volume`, base `937bbe30a32aa70
 
 `lib/science/reports/charge-volume.ts` reçoit les deux seules lectures canoniques `LecturesCanoniques.charge7` et `volume7` **déjà autorisées**. Ce module pur ne recherche ni compte ni journal, ne persiste rien, et ne produit aucun calcul de charge, volume ou score supplémentaire.
 
-Le JSON UTF-8 est versionné (`schema: "benex.rapport.charge-volume"`, `versionSchema: 1`). Le numéro est la version de représentation, non une nouvelle version scientifiquement validée des moteurs. JSON conserve explicitement `null`, les nombres et les structures, sans séparateur ambigu ou formule CSV. L'export n'est pas HTML ou Markdown rendu. Il ne constitue pas un rapport PDF signé, une certification ou l'anonymisation d'informations individuelles.
+Le JSON UTF-8 est versionné (`schema: "benex.rapport.charge-volume"`, `versionSchema: 1`). Le numéro est la version de représentation, non une nouvelle version scientifiquement validée des moteurs. La représentation v1 est encore un prototype non raccordé et non figé ; la revue sémantique remplace `total-mesure` de la première livraison par `total-connu`, sans modifier les calculs ni la complétude. JSON conserve explicitement `null`, les nombres et les structures, sans séparateur ambigu ou formule CSV. L'export n'est pas HTML ou Markdown rendu. Il ne constitue pas un rapport PDF signé, une certification ou l'anonymisation d'informations individuelles.
 
 - Périmètre : mêmes courses autorisées retenues, fenêtre civile Montréal de sept jours, borne initiale exclue et fin incluse. Les deux lectures doivent avoir la même fenêtre et pile canonique, population retenue en nombre et provenance interne cohérente. Ce contrôle ne prouve pas à lui seul qu'elles concernent la même personne : seul un appel authentifié et cohérent peut le garantir.
 - Méthodes inchangées : `foster-rpe-minutes`, points Foster (somme des RPE × minutes, arrondis par séance) ; `somme-metres-course`, mètres positifs connus. Aucune promesse de chrono, diagnostic, seuil clinique, recommandation d'entraînement ou score.
@@ -15,14 +15,14 @@ Le JSON UTF-8 est versionné (`schema: "benex.rapport.charge-volume"`, `versionS
 - Motifs/limites explicites en français et anglais. `comparaison: null` dans tous les cas : `eligibleComparaison` est une condition minimale de complétude pour un futur calcul, jamais une comparaison ni une autorisation de comparer des fenêtres ou personnes différentes.
 - Refus fermé des incohérences de contrat, états/valeurs contradictoires, compteurs invalides, fenêtre ou méthode étrangère, origine interdite, somme non finie. L'erreur générique fixe ne restitue pas l'entrée ; `JSON.stringify` ne peut donc pas transformer une valeur infinie en null ambigu.
 
-| État         | Valeur       | Nature           | Couverture   | Éligible comparaison |
-| ------------ | ------------ | ---------------- | ------------ | -------------------- |
-| complete     | total mesuré | total-mesure     | 1            | oui (minimum)        |
-| partielle    | connu seul   | sous-total-connu | entre 0 et 1 | non                  |
-| indisponible | null         | absence          | 0            | non                  |
-| vide         | null         | absence          | null         | non                  |
+| État         | Valeur      | Nature           | Couverture   | Éligible comparaison |
+| ------------ | ----------- | ---------------- | ------------ | -------------------- |
+| complete     | total connu | total-connu      | 1            | oui (minimum)        |
+| partielle    | connu seul  | sous-total-connu | entre 0 et 1 | non                  |
+| indisponible | null        | absence          | 0            | non                  |
+| vide         | null        | absence          | null         | non                  |
 
-Un zéro Foster obtenu par arrondi d'une séance valide peut être complet ; un sous-total connu zéro peut être partiel, jamais un total. Le volume actuel ne retient que les distances strictement positives : un zéro complet du volume n'est pas possible avec cette méthode ; le prototype refuse cette incohérence sans changer le moteur. Une fenêtre vide n'est pas une attestation de repos. Une absence n'est jamais convertie en zéro.
+Un zéro Foster obtenu par arrondi d'une séance valide peut être complet ; un sous-total connu zéro peut être partiel, jamais un total. `total-connu` décrit la complétude sur les courses retenues, non le statut de mesure directe : le total Foster est une estimation dérivée du RPE déclaré et de la durée, et le volume est un agrégat dérivé de distances dont le mode de mesure individuel n’est pas garanti par ce rapport. Le volume actuel ne retient que les distances strictement positives : un zéro complet du volume n'est pas possible avec cette méthode ; le prototype refuse cette incohérence sans changer le moteur. Une fenêtre vide n'est pas une attestation de repos. Une absence n'est jamais convertie en zéro.
 
 ## Exemples synthétiques reproductibles
 
@@ -88,6 +88,8 @@ npm run typecheck
 npm run verif
 ```
 
-Résultats locaux à partir de la base exacte : **56/56** nouveaux tests, **65/65** ciblés avec le Scientific Core, **2 244/2 244** en régression (177 fichiers).
+Résultats locaux de la première livraison, puis rejoués sur la revue sémantique : **56/56** nouveaux tests, **65/65** ciblés avec le Scientific Core, **2 244/2 244** en régression (177 fichiers).
+
+Le premier rejeu après nouvelle formulation a détecté un faux positif de l’assertion anti-fuite : la sous-chaîne `direct` capturait dorénavant le texte fixe « mesure directe ». L’assertion refuse désormais la valeur JSON exacte `"direct"` et les champs de source bruts, en conservant les autres interdictions et le différentiel de non-interférence octet à octet. Aucune protection produit n’a changé.
 
 Le prototype couvre uniquement une représentation synthétique de deux lectures existantes. Aucun test serveur PostgreSQL/Playwright, rendu PDF, authentification, consentement ni intégration de bout en bout n'est revendiqué. Aucun nouveau besoin de CI diagnostique : module pur non appelé par le produit. Les contrôles de sécurité et le NO-GO production restent distincts ; aucune fusion, activation, dépense, déploiement ni modification d'automatisation.
