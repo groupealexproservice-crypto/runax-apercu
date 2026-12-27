@@ -53,9 +53,9 @@ EXIT_TROU:1
 
 ## Audit du périmètre — 81 fichiers contre `e2ec3f66`
 
-Comparaison : `git diff --name-only origin/feature/challenges-and-recap...HEAD` = 81 fichiers.
+Comparaison initiale à `7a3d427` : 81 fichiers. Après l’audit des écrivains : 82 fichiers, le ajout étant `tests/partages/journal-serveur.ts`.
 
-Aucun fichier étranger à la Mission 2 n’a été trouvé. Les 81 fichiers se répartissent ainsi :
+Aucun fichier étranger à la Mission 2 n’a été trouvé. Les fichiers se répartissent ainsi :
 
 - Scientific Core, contrat, Foster, score, 8 moteurs : `lib/science/*`, `lib/intelligence/*`, `lib/domain/{charge,fenetres,pilotage}.ts`, `lib/performance-lab/*`
 - Interfaces et textes des 4 états : `app/mon-espace/{coach,intelligence,performance,pilotage,page}.tsx`, `lib/i18n/textes/{intelligence,performance}.ts`
