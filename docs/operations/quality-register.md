@@ -2,6 +2,22 @@
 
 Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 17 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
 
+## Mission 3 — audit des huit moteurs, 27 décembre 2026
+
+Branche `cursor/phase2-audit-8-moteurs-841a`. Contrôles locaux après correctifs, distincts de la CI GitHub.
+
+| Commande                | Résultat lu                                  |
+| ----------------------- | -------------------------------------------- |
+| `npm run lint`          | code 0                                       |
+| `npm run typecheck`     | code 0                                       |
+| `npm run format:check`  | `All matched files use Prettier code style!` |
+| `npm test`              | 159 fichiers, 2063 tests réussis             |
+| `npm run verif`         | `Vérifications de marque : OK.`              |
+| `npm run build`         | `Compiled successfully`                      |
+| `npm run test:postgres` | 32 fichiers, 549 tests réussis               |
+
+Distinction récupération : `tests/unit/audit-8-moteurs-recuperation-distinction.test.ts`. Combinaison PR nº 39 `c8cf19c5` (contient `7a3d4272`) + PR nº 43 `8890ddc3` : 168 fichiers, 2138 tests ; PostgreSQL 556 tests ; `schema_migrations=0028`. Détail : `docs/operations/etat-phase2-audit-8-moteurs.md`. Aucun moteur n’est déclaré scientifiquement validé.
+
 ## Réconciliation v2 — contrôles locaux du 26 décembre 2026 vers 18 h 15 HNE
 
 Tête de code : `2c47cb6254fe9a8368d1465e9cf93f1ef321a343`. Ces chiffres sont des exécutions locales, distinctes de la CI GitHub.
