@@ -42,3 +42,9 @@ Conserver le SHA candidat et arbre exact, comparaison des têtes/parents/deltas,
 Référence : [matrice d'autorisation](./matrice-decision-phase2-codex.md) ; [dossier Phase II](./dossier-phase2-codex.md) ; [passation](./handover-chatgpt-codex.md).
 
 **Décision actuelle : pas encore de GO technique du candidat, NO-GO absolu production.** Une fois preuves sur arbre commun, recommandation d'intégration officielle soumise à nouvelle autorisation expresse.
+
+## Relevé 22 h 00 — construction locale
+
+Agent unique rapporte les trois merges réalisés dans le clone du candidat : #41 sans conflit ; #39 fusion automatique performance/page ; #43 conflits handover-log et athlete-numerique résolus, conservation des deux passations et contraintes finitude/course/non-Strava. Tête locale intermédiaire `5b7ac8c`. Vérification rapportée `git diff --stat 9681441 HEAD` : exactement 11 fichiers et 625 ajouts/12 retraits de #41, donc combinaison scientifique intacte et delta sécurité intégral. Huit cherry-picks des correctifs et du test E2E/NBSP sans conflit, tête locale intermédiaire `36f02ae`. Ces SHA ne sont pas encore publiés sur GitHub ; pas de CI commune déclarée.
+
+Régressions constatées sur candidat par tests rouges réels : 6 échecs/11 réussis, dont cinq lectures canoniques masquant séance autorisée à cause Strava et un conseil du second assembleur déclenché par bilan ancien. Correction ciblée dans `lib/serveur/science.ts` (préfiltrage des projections canoniques seulement) et `lib/intelligence/assemblage.ts` (fatigue du jour consentie), tests partagés et distinctions renforcés. Réexécution en cours, ne pas annoncer vert avant preuve. Aucune branche d'origine modifiée.
