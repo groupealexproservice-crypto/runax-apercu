@@ -14,6 +14,7 @@ import {
   indicateurs,
   libelleType,
   peutPartager,
+  usageIaAutorise,
   type DepartSortie,
   type OrigineSortie,
   type SortieValidee,
@@ -147,6 +148,20 @@ export function versJournal(sorties: SortieStockee[]): SortieJournal[] {
   return [...sorties]
     .sort(parDateDecroissante)
     .map((sortie) => ({ ...versDetail(sortie), doublonDe: doublons.get(sortie.id) ?? null }));
+}
+
+/**
+ * Journal destiné aux calculs IA : une sortie d'origine exclue ne peut jamais
+ * installer son identifiant comme doublon d'une sortie autorisée. Les deux
+ * ensembles sont dédoublonnés indépendamment ; les lignes exclues sont gardées
+ * uniquement pour permettre aux moteurs de compter leurs exclusions, et doivent
+ * être filtrées par usageIaAutorise avant toute lecture sportive.
+ * Le journal personnel et ses règles de présentation restent inchangés.
+ */
+export function versJournalPourIa(sorties: SortieStockee[]): SortieJournal[] {
+  const autorisees = sorties.filter((s) => usageIaAutorise(s.origine));
+  const exclues = sorties.filter((s) => !usageIaAutorise(s.origine));
+  return [...versJournal(autorisees), ...versJournal(exclues)];
 }
 
 function parDateDecroissante(a: SortieStockee, b: SortieStockee): number {
