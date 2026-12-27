@@ -430,7 +430,12 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await pageCoach.getByRole('link', { name: 'Ouvrir le suivi' }).click();
     await expect(pageCoach.getByText(/d’avant ce suivi\s: ses sorties\./)).toBeVisible();
     await anciennes.uncheck();
+    // La case est vide avant même l'envoi : attendre la réponse, sinon le rechargement annule la demande.
+    const retraitEnvoye = pageAthlete.waitForResponse(
+      (r) => r.request().method() === 'POST' && Boolean(r.request().headers()['next-action']),
+    );
     await pageAthlete.getByRole('button', { name: 'Enregistrer mes choix' }).click();
+    expect((await (await retraitEnvoye).finished()) ?? null).toBeNull();
     await expect(partages.getByRole('checkbox', { checked: true })).toHaveCount(0);
     await pageAthlete.reload();
     await expect(partages.getByRole('checkbox', { checked: true })).toHaveCount(0);
