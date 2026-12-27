@@ -21,7 +21,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE.
 | DF-009 | Réconciliation de `feature/grok-super-lab-a` et `e40afc7`                     | deux travaux validés                 | PR nº 22 fusionnée ; `feature/challenges-and-recap` à `e2ec3f66` ; CI de cette tête lue au vert                         | écraser l’une des deux branches                                     |
 | DF-010 | Comptes Apple, Google Play, montres, envoi réel de courriel                   | accès manquants                      | connecteurs `non_connecte` ; pas d’application native dans le dépôt                                                     | déclarer un connecteur ou une application publiés                   |
 | DF-011 | Mise en production                                                            | anomalies bloquantes encore ouvertes | voir `quality-register.md`                                                                                              | déployer                                                            |
-| DF-012 | Autoriser une intégration selon `integration-rules.md`                        | fusion de travaux validés            | lot 3 ouvert vers `feature/challenges-and-recap` ; PR nº 26 et nº 28 en conflit ; aucune fusion de ce lot               | fusionner, écraser une branche, intégrer une CI en échec            |
+| DF-012 | Autoriser une intégration selon `integration-rules.md`                        | fusion de travaux validés            | PR nº 42 ouverte, CI de `da9fd34c` lue au vert ; PR nº 26 et nº 28 en conflit ; aucune fusion de ce lot                 | fusionner, écraser une branche, intégrer une CI en échec            |
 
 ## Déjà tranché pour ce lot, sans nouvelle dépense
 

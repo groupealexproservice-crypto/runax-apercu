@@ -1,6 +1,6 @@
 # Tableau de pilotage consolidé
 
-Section 14 de la directive Phase II. Relevé vérifié le 26 décembre 2026 vers 19 h 40 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Un job en file ou en cours n’est pas un succès.
+Section 14 de la directive Phase II. Relevé vérifié le 26 décembre 2026 vers 19 h 57 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Un job en file ou en cours n’est pas un succès.
 
 Branche de ce lot : `cursor/phase2-integration-lot3`. Point de départ : `feature/challenges-and-recap` à `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af` (fusion de la PR nº 22). Base de la pull request : `feature/challenges-and-recap`.
 
@@ -18,14 +18,14 @@ Aucune écriture sur `main`, `gh-pages`, `codex/*`, `feature/challenges-and-reca
 
 ## État des six niveaux
 
-| Niveau           | État au relevé                                                                                                                                             |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codé             | PR nº 34, nº 37 et nº 31 intégrées par merge dans cette branche ; verrou Shopify conservé                                                                  |
-| Testé localement | lint, typecheck, format:check, 2051 tests unitaires, verif, build, 551 tests PostgreSQL, Playwright 402 réussis et 18 ignorés                              |
-| CI GitHub        | tête `e2ec3f66` de `feature/challenges-and-recap` : `qualite`, `postgres`, `parcours` et `docker-preprod` succès, lus le 26 décembre 2026 vers 19 h 11 HNE |
-| Intégré          | dans cette branche seulement ; aucune fusion de pull request de ce lot                                                                                     |
-| Préproduction    | non relancée dans ce lot                                                                                                                                   |
-| Production       | non ; `runax.ca` n’est pas la plateforme Next.js                                                                                                           |
+| Niveau           | État au relevé                                                                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codé             | PR nº 34, nº 37 et nº 31 intégrées par merge dans cette branche ; verrou Shopify conservé                                                     |
+| Testé localement | lint, typecheck, format:check, 2051 tests unitaires, verif, build, 551 tests PostgreSQL, Playwright 402 réussis et 18 ignorés                 |
+| CI GitHub        | tête `e2ec3f66` au vert ; tête `da9fd34c` de la PR nº 42 : `qualite`, `postgres`, `parcours` et `docker-preprod` succès, lus vers 19 h 57 HNE |
+| Intégré          | dans cette branche seulement ; aucune fusion de pull request de ce lot                                                                        |
+| Préproduction    | non relancée dans ce lot                                                                                                                      |
+| Production       | non ; `runax.ca` n’est pas la plateforme Next.js                                                                                              |
 
 ## Verrou commercial
 
@@ -90,7 +90,18 @@ Commandes exécutées sur `c58896224820cd1306cfddb928639bf95ad5ee52`, après ajo
 | `npm run test:postgres` | `Test Files  32 passed (32)` ; `Tests  551 passed (551)` ; code 0        |
 | `npm run e2e`           | `402 passed` ; `18 skipped` ; code 0                                     |
 
-La CI GitHub de `cursor/phase2-integration-lot3` n’existait pas encore au moment de ces exécutions locales.
+## CI GitHub de la PR nº 42
+
+Tête lue : `da9fd34cf3259fa3a871de1f9d5d84706a7a8779`. PR ouverte, `mergeable: true`, `clean`. Non fusionnée.
+
+| Job                   | Conclusion | Début UTC            | Fin UTC              |
+| --------------------- | ---------- | -------------------- | -------------------- |
+| `qualite`             | success    | 2026-12-27T00:40:24Z | 2026-12-27T00:42:46Z |
+| `postgres`            | success    | 2026-12-27T00:40:30Z | 2026-12-27T00:56:11Z |
+| `parcours`            | success    | 2026-12-27T00:40:23Z | 2026-12-27T00:53:36Z |
+| `docker-preprod`      | success    | 2026-12-27T00:40:23Z | 2026-12-27T00:43:26Z |
+| Cursor Approval Agent | success    | 2026-12-27T00:40:16Z | 2026-12-27T00:43:42Z |
+| Cursor Security Agent | success    | 2026-12-27T00:40:15Z | 2026-12-27T00:43:47Z |
 
 ## Pull requests reportées
 
@@ -133,7 +144,7 @@ La CI GitHub de `cursor/phase2-integration-lot3` n’existait pas encore au mome
 
 ## Prochaines actions
 
-1. Lire la CI GitHub de cette pull request jusqu’à conclusion.
+1. Laisser la PR nº 42 ouverte, sans la fusionner depuis ce chantier.
 2. Traiter ensuite la PR nº 26, puis nº 30, nº 35 et nº 36, seulement après résolution des conflits.
 3. Comparer la PR nº 28 à la pile de la PR nº 29 avant toute fusion.
 4. Relire les parcours restants, sans toucher la branche de la PR nº 41 tant que ce chantier n’est pas clos.

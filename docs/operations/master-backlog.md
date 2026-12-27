@@ -1,6 +1,6 @@
 # Backlog maître
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 17 HNE. Lot 3 : 19 h 40 HNE. Les estimations de valorisation restent dans `docs/valuation/`. Elles ne sont pas des tâches terminées. 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 17 HNE. Lot 3 : 19 h 57 HNE. Les estimations de valorisation restent dans `docs/valuation/`. Elles ne sont pas des tâches terminées. 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible.
 
 Légende : `P0` bloque la coordination ou la mise en ligne. `ouvert` n’est pas commencé dans ce registre. `en_cours` a une session observée. `fait` a une preuve dans ce lot. `bloque` attend une décision, un accès ou une autre branche.
 
@@ -30,7 +30,7 @@ Légende : `P0` bloque la coordination ou la mise en ligne. `ouvert` n’est pas
 | B-02   | Applications mobiles natives                                                                                  | B           | bloque   | aucun projet iOS ou Android dans ce dépôt ; comptes de publication non ouverts ici                                                                  |
 | C-01   | Documenter hébergement, intégrations, préproduction                                                           | C           | en_cours | `f32f00c` intégré dans `cursor/phase2-reconciliation-v2` ; PR nº 29 toujours ouverte, non fusionnée ; verrou Shopify conservé                       |
 | INT-P2 | Réconciliation Phase II : `f32f00c` + tableau de pilotage                                                     | intégration | fait     | PR nº 40 fusionnée ; `docs/operations/tableau-pilotage.md`                                                                                          |
-| INT-P3 | Intégration lot 3 : PR nº 34, nº 37, nº 31 après la PR nº 22                                                  | intégration | fait     | branche `cursor/phase2-integration-lot3` ; merges `38e439e2`, `13461415`, `c5889622` ; contrôles locaux rejoués ; CI de cette PR encore à lire      |
+| INT-P3 | Intégration lot 3 : PR nº 34, nº 37, nº 31 après la PR nº 22                                                  | intégration | fait     | PR nº 42 ouverte ; tête `da9fd34c` ; CI `qualite`/`postgres`/`parcours`/`docker-preprod` succès ; non fusionnée                                     |
 | C-02   | Mise en production sur `runax.ca`                                                                             | C           | bloque   | `runax.ca` sert encore Shopify à 15 h 59 HNE ; DNS, dépense et déploiement interdits sans décision du fondateur ; contrôles obligatoires non réunis |
 | C-03   | Abonnements et paiements réels                                                                                | C           | bloque   | checkout fermé ; décision du fondateur requise                                                                                                      |
 | D-01   | Tests, sécurité, performances, anomalies                                                                      | D           | en_cours | PR nº 27 fusionnée (`64e756e`) ; PR nº 31 à `6c447b27` intégrée dans le lot 3 seulement ; PR nº 31 encore ouverte                                   |

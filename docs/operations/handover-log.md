@@ -24,7 +24,8 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 - Reporté : PR nº 26 et nº 28 en conflit ; nº 30, 35 et 36 après nº 26 ; nº 33 ; nº 25 ; nº 41 non touchée.
 - Non fait : aucune fusion de ce lot, aucune écriture sur `main`, `gh-pages`, `codex/*` ou `feature/challenges-and-recap`, aucun paiement, aucune modification de `runax.ca`.
 - Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible.
-- Suite : lire la CI de la pull request de ce lot.
+- CI lue ensuite sur `da9fd34cf3259fa3a871de1f9d5d84706a7a8779` (PR nº 42) : `qualite`, `postgres`, `parcours` et `docker-preprod` succès. PR `mergeable: true`, `clean`. Non fusionnée.
+- Suite : laisser la PR nº 42 ouverte ; traiter plus tard les PR nº 26 et nº 28 après résolution de conflit.
 
 ### 2026-12-26 18 h 15 HNE — Cellule centrale — Phase II, réconciliation v2
 

@@ -1,6 +1,6 @@
 # Registre qualité
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 17 HNE. Lot 3 : 19 h 40 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 17 HNE. Lot 3 : 19 h 57 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
 
 ## Intégration lot 3 — 26 décembre 2026 vers 19 h 40 HNE
 
@@ -32,7 +32,9 @@ Contrôles locaux après intégration des PR nº 34, nº 37 et nº 31, tête `c5
 | `npm run test:postgres` | 32 fichiers, 551 tests réussis               |
 | `npm run e2e`           | 402 réussis, 18 ignorés                      |
 
-Verrou Shopify : `tests/unit/verrou-shopify.test.ts`, `tests/unit/checkout-shopify.test.ts` et `tests/e2e/coaching-commercial-ferme.spec.ts` (bureau et mobile) réussis. La CI GitHub de `cursor/phase2-integration-lot3` n’était pas encore lue à ce relevé.
+Verrou Shopify : `tests/unit/verrou-shopify.test.ts`, `tests/unit/checkout-shopify.test.ts` et `tests/e2e/coaching-commercial-ferme.spec.ts` (bureau et mobile) réussis.
+
+CI GitHub lue sur `da9fd34cf3259fa3a871de1f9d5d84706a7a8779` (PR nº 42) : `qualite` success à 00:42:46Z, `parcours` success à 00:53:36Z, `postgres` success à 00:56:11Z, `docker-preprod` success. Cursor Approval et Cursor Security : success. PR `mergeable: true`, `clean`. Non fusionnée.
 
 ## Réconciliation v2 — contrôles locaux du 26 décembre 2026 vers 18 h 15 HNE
 
