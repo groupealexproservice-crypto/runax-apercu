@@ -25,6 +25,8 @@ const etat = vi.hoisted(() => ({
   acteur: '',
   apresListe: null as (() => Promise<void>) | null,
   apresDetail: null as (() => Promise<void>) | null,
+  apresBilans: null as (() => Promise<void>) | null,
+  apresPoste: null as (() => Promise<void>) | null,
 }));
 
 // Les lectures et écritures métier restent réelles. Seuls le contexte de requête et les deux barrières sont injectés.
@@ -46,28 +48,55 @@ vi.mock('next/navigation', async (original) => ({
   },
 }));
 vi.mock('@/lib/serveur/depots', async (original) => {
-  const module = await original<typeof import('@/lib/serveur/depots')>();
+  const reel = await original<typeof import('@/lib/serveur/depots')>();
   return {
-    ...module,
-    stockageDe: (options?: OptionsStockage) => options?.stockage ?? etat.stockage ?? module.stockageDe(options),
+    ...reel,
+    stockageDe: (options?: OptionsStockage) => options?.stockage ?? etat.stockage ?? reel.stockageDe(options),
     maintenantDe: (options?: OptionsStockage) => options?.maintenant ?? etat.maintenant,
   };
 });
 vi.mock('@/lib/serveur/coaching', async (original) => {
-  const module = await original<typeof import('@/lib/serveur/coaching')>();
+  const reel = await original<typeof import('@/lib/serveur/coaching')>();
   return {
-    ...module,
-    athletesDeCoach: async (...args: Parameters<typeof module.athletesDeCoach>) => {
-      const resultat = await module.athletesDeCoach(...args);
+    ...reel,
+    athletesDeCoach: async (...args: Parameters<typeof reel.athletesDeCoach>) => {
+      const resultat = await reel.athletesDeCoach(...args);
       const suite = etat.apresListe;
       etat.apresListe = null;
       if (suite) await suite();
       return resultat;
     },
-    espaceCoachPour: async (...args: Parameters<typeof module.espaceCoachPour>) => {
-      const resultat = await module.espaceCoachPour(...args);
+    espaceCoachPour: async (...args: Parameters<typeof reel.espaceCoachPour>) => {
+      const resultat = await reel.espaceCoachPour(...args);
       const suite = etat.apresDetail;
       etat.apresDetail = null;
+      if (suite) await suite();
+      return resultat;
+    },
+  };
+});
+
+vi.mock('@/lib/serveur/recuperation', async (original) => {
+  const reel = await original<typeof import('@/lib/serveur/recuperation')>();
+  return {
+    ...reel,
+    bilansPourCoach: async (...args: Parameters<typeof reel.bilansPourCoach>) => {
+      const resultat = await reel.bilansPourCoach(...args);
+      const suite = etat.apresBilans;
+      etat.apresBilans = null;
+      if (suite) await suite();
+      return resultat;
+    },
+  };
+});
+vi.mock('@/lib/serveur/pilotage', async (original) => {
+  const reel = await original<typeof import('@/lib/serveur/pilotage')>();
+  return {
+    ...reel,
+    postePourCoach: async (...args: Parameters<typeof reel.postePourCoach>) => {
+      const resultat = await reel.postePourCoach(...args);
+      const suite = etat.apresPoste;
+      etat.apresPoste = null;
       if (suite) await suite();
       return resultat;
     },
@@ -79,10 +108,10 @@ const { default: Dashboard } = await import('@/app/mon-espace/coach/page');
 const { default: Detail } = await import('@/app/mon-espace/coach/athletes/[id]/page');
 const { athletesDeCoach, espaceCoachPour, terminerMonCoaching, retirerRoleCoach, enregistrerProgramme } =
   await import('@/lib/serveur/coaching');
-const { journalPourCoach, creerSortie } = await import('@/lib/serveur/journal');
+const { journalPourCoach, creerSortie, sortiePourLecteur } = await import('@/lib/serveur/journal');
 const { accorderConsentement, retirerConsentement } = await import('@/lib/serveur/consentements');
-const { enregistrerBilanDuJour } = await import('@/lib/serveur/recuperation');
-const { posteDe, deciderAlerte } = await import('@/lib/serveur/pilotage');
+const { enregistrerBilanDuJour, bilansPourCoach } = await import('@/lib/serveur/recuperation');
+const { posteDe, deciderAlerte, postePourCoach } = await import('@/lib/serveur/pilotage');
 
 async function rendre(page: () => Promise<ReactNode>): Promise<string> {
   try {
@@ -117,14 +146,14 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
       etat.acteur = C;
       jour = dateDuJour(new Date());
       etat.maintenant = new Date(jour + 'T17:00:00.000Z');
-      etat.apresListe = etat.apresDetail = null;
+      etat.apresListe = etat.apresDetail = etat.apresBilans = etat.apresPoste = null;
       await insererUsagers(stockage, ...[A, B, C, D, E].map((id) => usagerDeTest(id)));
       const avant = ajouterJoursIso(jour, -4) + 'T17:00:00.000Z';
       await stockage.transaction(async (d) => {
         for (const [coachId, athleteId, id] of [
           [C, A, AFF],
           [D, B, AUTRE],
-        ]) {
+        ] as const) {
           await d.coachs.inserer({ usagerId: coachId, accordeLe: avant, accordeParId: E });
           await d.affectations.inserer({
             id,
@@ -172,7 +201,7 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
     });
     afterEach(async () => {
       etat.stockage = null;
-      etat.apresListe = etat.apresDetail = null;
+      etat.apresListe = etat.apresDetail = etat.apresBilans = etat.apresPoste = null;
       await base.fermer();
     });
 
@@ -226,7 +255,10 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
       });
 
       it('actions anciennes après ' + mode + ' : refus et isolement, accord santé distinct', async () => {
+        const sortie = (await journalPourCoach(C, A, opts()))?.[0]?.id ?? '';
+        expect(sortie).not.toBe('');
         await retirer(mode);
+        expect(await sortiePourLecteur({ id: C, estAdmin: false }, sortie, opts())).toBeNull();
         expect(await espaceCoachPour(C, AFF, opts())).toBeNull();
         expect(await athletesDeCoach(C, opts())).toEqual([]);
         expect(await detail()).toBe(ABSENT);
@@ -241,37 +273,66 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
         expect(await detail(AUTRE)).toContain(SIGNAL);
       });
     }
+    it('point de contrôle final dashboard après collecte autorisée, avant rendu', async () => {
+      const barriere = vi.fn(() => retirer('affectation'));
+      etat.apresBilans = barriere;
+      const html = await dashboard();
+      expect(barriere).toHaveBeenCalledOnce();
+      expect(html).not.toContain(SOMMEIL);
+      expect(html).not.toContain(TITRE);
+      expect(html).not.toContain(SIGNAL);
+    });
+    it('point de contrôle final détail après collecte autorisée, avant rendu', async () => {
+      const barriere = vi.fn(() => retirer('role'));
+      etat.apresPoste = barriere;
+      expect(await detail()).toBe(ABSENT);
+      expect(barriere).toHaveBeenCalledOnce();
+    });
+    it('acteur courant : sommeil minimal, poste autorisé, décision positive ; témoin et acteur croisé', async () => {
+      expect((await bilansPourCoach(C, A, opts())).map((b) => b.sommeilMin)).toEqual([433, 433, 433]);
+      expect((await bilansPourCoach(C, A, opts())).every((b) => b.fatigue === null && b.note === null)).toBe(true);
+      expect(await bilansPourCoach(D, A, opts())).toEqual([]);
+      expect(await postePourCoach(D, A, opts())).toBeNull();
+      expect((await postePourCoach(C, A, opts()))?.alertes.map((a) => a.id)).toContain(alerte);
+      await deciderAlerte(C, alerte, 'validee', '', opts());
+      expect((await stockage.lire((d) => d.messagesCoach.duFil(A, C))).map((m) => m.alerteCode)).toEqual(['mots-cles']);
+      expect((await postePourCoach(D, B, opts()))?.alertes.some((a) => a.code === 'mots-cles')).toBe(true);
+    });
+
     if (testerCoursePg) {
-      it('PG : décision démarrée, retrait commis après lecture du lien et avant verrou/mutation', async () => {
-        let declenchee = false;
-        const barriere: Stockage = {
-          ...stockage,
-          transaction: (action) =>
-            stockage.transaction(async (d) => {
-              const deAthlete = d.affectations.deAthlete;
-              return action({
-                ...d,
-                affectations: {
-                  ...d.affectations,
-                  deAthlete: async (id) => {
-                    const lignes = await deAthlete(id);
-                    if (id === A && !declenchee) {
-                      declenchee = true;
-                      await retirer('affectation');
-                    }
-                    return lignes;
+      it.each(['affectation', 'role'] as const)(
+        'PG : décision démarrée, retrait de %s commis après lecture du lien et avant verrou/mutation',
+        async (mode) => {
+          let declenchee = false;
+          const barriere: Stockage = {
+            ...stockage,
+            transaction: (action) =>
+              stockage.transaction(async (d) => {
+                const deAthlete = d.affectations.deAthlete;
+                return action({
+                  ...d,
+                  affectations: {
+                    ...d.affectations,
+                    deAthlete: async (id) => {
+                      const lignes = await deAthlete(id);
+                      if (id === A && !declenchee) {
+                        declenchee = true;
+                        await retirer(mode);
+                      }
+                      return lignes;
+                    },
                   },
-                },
-              });
-            }),
-        };
-        await expect(
-          deciderAlerte(C, alerte, 'validee', '', { stockage: barriere, maintenant: etat.maintenant }),
-        ).rejects.toThrow();
-        expect(declenchee).toBe(true);
-        expect(await stockage.lire((d) => d.messagesCoach.duFil(A, C))).toEqual([]);
-        expect((await stockage.lire((d) => d.alertesSuivi.de(alerte)))?.statut).toBe('a_valider_coach');
-      });
+                });
+              }),
+          };
+          await expect(
+            deciderAlerte(C, alerte, 'validee', '', { stockage: barriere, maintenant: etat.maintenant }),
+          ).rejects.toThrow();
+          expect(declenchee).toBe(true);
+          expect(await stockage.lire((d) => d.messagesCoach.duFil(A, C))).toEqual([]);
+          expect((await stockage.lire((d) => d.alertesSuivi.de(alerte)))?.statut).toBe('a_valider_coach');
+        },
+      );
     }
     it('consentement santé retiré indépendamment du suivi : journal autorisé, santé absente, acteur B refusé', async () => {
       await retirerConsentement(A, 'recuperation', opts());

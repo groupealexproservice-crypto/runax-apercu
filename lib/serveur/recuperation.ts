@@ -6,6 +6,7 @@
  * alerte de santé n'est calculée et le coach ne lit rien. Avec lui, le coach ne lit que la durée du sommeil
  * (bilansPourCoach), jamais la fatigue, la qualité du sommeil ni la note. La personne relit toujours ses bilans gardés.
  */
+import { coachSuitAthlete } from './acces-coach';
 import { accordEnCours, type Consentement } from '@/lib/domain/consentements';
 import { CODES_ALERTE_SANTE, type CodeAlerte } from '@/lib/domain/pilotage';
 import type { BilanRecuperation } from '@/lib/domain/recuperation';
@@ -51,9 +52,13 @@ export async function bilansDe(usagerId: string, options?: OptionsStockage): Pro
  * Ce que le coach lit des bilans d'une personne qu'il suit : la date et la durée du sommeil, pour la moyenne. Rien sans
  * l'accord « recuperation ».
  */
-export async function bilansPourCoach(athleteId: string, options?: OptionsStockage): Promise<BilanRecuperation[]> {
+export async function bilansPourCoach(
+  coachId: string,
+  athleteId: string,
+  options?: OptionsStockage,
+): Promise<BilanRecuperation[]> {
   return stockageDe(options).lire(async (d) => {
-    if (!(await recuperationPermise(d, athleteId))) return [];
+    if (!(await coachSuitAthlete(d, coachId, athleteId)) || !(await recuperationPermise(d, athleteId))) return [];
     return (await d.bilansRecuperation.deAthlete(athleteId)).map((bilan) => ({
       date: bilan.dateBilan,
       fatigue: null,

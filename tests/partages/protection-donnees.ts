@@ -320,11 +320,12 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
 
   describe('accord « recuperation »', () => {
     it('sans accord, aucun bilan n’est gardé ; avec lui, le coach ne lit que le sommeil', async () => {
+      await suivi();
       expect(await refus(enregistrerBilanDuJour('membre', BILAN_LOURD, options()))).toBe('recovery.consentRequired');
       expect(await stockage.lire((d) => d.bilansRecuperation.deAthlete('membre'))).toEqual([]);
       await accorderConsentement('membre', 'recuperation', 'fr', options());
       await enregistrerBilanDuJour('membre', BILAN_LOURD, options());
-      expect(await bilansPourCoach('membre', options())).toEqual([
+      expect(await bilansPourCoach('createur', 'membre', options())).toEqual([
         { date: '2026-12-23', fatigue: null, sommeilMin: 300, qualiteSommeil: null, note: null },
       ]);
     });
@@ -348,7 +349,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       expect(automatique?.alerteCode).toBe('fatigue-elevee');
       await envoyerMessage('membre', 'createur', 'Message écrit à la main.', options());
 
-      expect(await bilansPourCoach('membre', options())).toHaveLength(4);
+      expect(await bilansPourCoach('createur', 'membre', options())).toHaveLength(4);
       await retirerConsentement('membre', 'recuperation', options());
       expect(await stockage.lire((d) => d.bilansRecuperation.deAthlete('membre'))).toEqual([]);
       expect(
@@ -357,7 +358,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       expect((await stockage.lire((d) => d.messagesCoach.duFil('membre', 'createur'))).map((m) => m.texte)).toEqual([
         'Message écrit à la main.',
       ]);
-      expect(await bilansPourCoach('membre', options())).toEqual([]);
+      expect(await bilansPourCoach('createur', 'membre', options())).toEqual([]);
     });
 
     it('un mot comme « douleur » dans les notes n’ouvre une alerte qu’avec l’accord ; le retrait l’efface', async () => {

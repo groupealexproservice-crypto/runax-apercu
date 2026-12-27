@@ -105,7 +105,7 @@ export function suiteSecP0aConsentementAlertes(fabrique: FabriqueStockage): void
     it('version ancienne : lectures actuelles cachent les alertes santé, mais pas le non-santé ni historique propriétaire', async () => {
       await perimer();
       expect((await lireIntelligenceDe(A, le(27))).recuperation.valeur).toBeNull();
-      expect(await bilansPourCoach(A, le(27))).toEqual([]);
+      expect(await bilansPourCoach(C, A, le(27))).toEqual([]);
       const brut = await alertes();
       expect(codesSante(brut).length).toBeGreaterThan(0);
       const dashboard = (await alertesDesAthletes(C, le(27))).get(AFF) ?? [];

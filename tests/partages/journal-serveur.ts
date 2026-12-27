@@ -56,8 +56,9 @@ export function suiteJournalServeur(fabrique: FabriqueStockage): void {
 
   /** Suivi accepté : « coach » lit le journal d'« ana ». */
   const suivre = () =>
-    stockage.transaction((d) =>
-      d.affectations.inserer({
+    stockage.transaction(async (d) => {
+      await d.coachs.inserer({ usagerId: 'coach', accordeLe: JEUDI.toISOString(), accordeParId: 'coach' });
+      await d.affectations.inserer({
         id: 'suivi',
         athleteId: 'ana',
         coachId: 'coach',
@@ -66,8 +67,8 @@ export function suiteJournalServeur(fabrique: FabriqueStockage): void {
         proposeeParId: 'coach',
         repondueLe: JEUDI.toISOString(),
         termineeLe: null,
-      }),
-    );
+      });
+    });
 
   it('l’heure de départ, qui dit des habitudes, n’est lue que par la personne', async () => {
     await suivre();
