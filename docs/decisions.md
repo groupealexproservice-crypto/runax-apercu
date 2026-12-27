@@ -3055,6 +3055,10 @@ avant lui. Le défaut a été relevé par la revue de ChatGPT (registre n° 46).
   début d'un nouveau suivi est toujours daté après tout ce qui existe déjà (suivis, programmes, messages, alertes), et
   chaque écriture du suivi est datée après ce début, même si l'horloge n'avance pas ou recule (`debutNouveauSuivi`,
   `instantDuSuivi`). Un seul suivi peut être ouvert par athlète : l'index unique de la base le garantit.
+- **Nouvelle version de l'accord de récupération** : les données d'un suivi peuvent être datées juste après l'horloge.
+  Un accord renouvelé avant cette date aurait rendu visibles d'anciennes alertes de santé. Il est refusé jusqu'à ce que
+  l'heure les dépasse, et sa date reste la vraie (registre n° 46, AUDIT-CLAUDE-P0-03B). Si l'horloge du serveur recule
+  d'une heure, le refus peut durer une heure : la protection passe avant.
 - **Limite connue** : l'index `alertes_suivi_ouverte_key` interdit deux alertes ouvertes de même code le même jour. Si
   l'ancienne est encore ouverte le jour où le nouveau suivi commence, le signal de même code attend le lendemain. Le
   lever demanderait une colonne de suivi sur les alertes et un nouvel index, donc une migration, à prévoir après 0028.

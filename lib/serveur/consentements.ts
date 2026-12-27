@@ -32,6 +32,7 @@ export async function accorderDans(
 ): Promise<ConsentementStocke> {
   const enCours = accordEnCours(await d.consentements.de(usagerId), type);
   if (enCours) return enCours;
+  if (type === 'recuperation') await refuserSiDonneesPosterieures(d, usagerId, maintenant);
   const instant = maintenant.toISOString();
   await d.consentements.retirer(usagerId, type, instant);
   const accord: ConsentementStocke = {
@@ -45,6 +46,23 @@ export async function accorderDans(
   };
   await d.consentements.inserer(accord);
   return accord;
+}
+
+/**
+ * La date de l'accord sépare les alertes et messages de santé qu'il couvre des précédents. Ceux d'un suivi sont datés
+ * après son début, donc parfois après l'horloge (instantDuSuivi). Un accord donné avant leur date les rendrait visibles :
+ * il est refusé jusqu'à ce que l'heure les dépasse, sans jamais écrire une fausse date d'accord.
+ */
+async function refuserSiDonneesPosterieures(d: Depots, usagerId: string, maintenant: Date): Promise<void> {
+  const dates = (await d.alertesSuivi.deAthlete(usagerId)).flatMap((a) => [a.detecteeLe, a.decideeLe]);
+  const coachs = new Set((await d.affectations.deAthlete(usagerId)).map((a) => a.coachId));
+  for (const coachId of coachs) {
+    const automatiques = (await d.messagesCoach.duFil(usagerId, coachId)).filter((m) => m.alerteCode !== null);
+    dates.push(...automatiques.map((m) => m.creeLe));
+  }
+  if (dates.some((date) => date !== null && Date.parse(date) >= maintenant.getTime())) {
+    throw ErreurMetier.traduite('recovery.consentTooSoon');
+  }
 }
 
 /** Accord donné sur la page, dont la langue est celle du texte lu. */
