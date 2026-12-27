@@ -65,13 +65,14 @@ vi.mock('@/lib/serveur/coaching', () => ({
 }));
 vi.mock('@/lib/serveur/pilotage', () => ({
   alertesDesAthletes: serveur('alertes', () => etat.alertes),
-  posteDe: serveur('poste', () => ({
+  postePourCoach: serveur('poste', () => ({
     synthese: null,
     alertes: [...etat.alertes.values()].flat(),
     preference: null,
     rappels: [],
   })),
 }));
+vi.mock('@/lib/serveur/acces-coach', () => ({ suiviCoachActif: serveur('suiviActif', () => true) }));
 vi.mock('@/lib/serveur/journal', () => ({ journalPourCoach: serveur('journal', () => etat.sorties) }));
 vi.mock('@/lib/serveur/performance-lab', () => ({
   selectionPourCoach: serveur('selectionLab', () => [
@@ -793,7 +794,9 @@ describe('espace coach, dans chaque langue', () => {
         ['athletes', 'compte-test'],
         ['alertes', 'compte-test'],
         ['journal', 'compte-test', 'compte-athlete'],
-        ['bilans', 'compte-athlete'],
+        ['bilans', 'compte-test', 'compte-athlete'],
+        ['estCoach', 'compte-test'],
+        ['athletes', 'compte-test'],
       ]);
       if (langue === 'en') verifierAnglais(html);
     }
@@ -828,7 +831,14 @@ describe('espace coach, dans chaque langue', () => {
       expect(textes(html).join('\n'), `${langue} ${q}`).toContain(message);
       expect(textes(html), `${langue} ${q}`).toContain(sansSuivi);
       expect(resume(html)).toBe('');
-      expect(etat.appels.map(([nom]) => nom)).toEqual(['exiger', 'estCoach', 'athletes', 'alertes']);
+      expect(etat.appels.map(([nom]) => nom)).toEqual([
+        'exiger',
+        'estCoach',
+        'athletes',
+        'alertes',
+        'estCoach',
+        'athletes',
+      ]);
     }
   });
 
@@ -1038,11 +1048,12 @@ describe('espace coach, dans chaque langue', () => {
     expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune alerte à examiner');
     expect(textes(await rendre('en', ouvrir()))).toContain('No alerts to review');
     // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
-    expect(etat.appels.slice(-4)).toEqual([
+    expect(etat.appels.slice(-5)).toEqual([
       ['espace', 'compte-test', 'affectation-test'],
-      ['poste', 'compte-athlete'],
+      ['poste', 'compte-test', 'compte-athlete'],
       ['plans', 'compte-test', 'affectation-test'],
       ['selectionLab', 'compte-test', 'compte-athlete'],
+      ['suiviActif', 'compte-test', 'affectation-test'],
     ]);
   });
 
