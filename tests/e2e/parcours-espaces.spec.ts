@@ -141,7 +141,13 @@ test('athlète, laboratoire, intelligence, administration et coaching 35 $ reste
       /(?:^|\D)1\s+séances?\s+autorisées?,\s+5,5\s+km connus/,
     );
     await expect(carte(athleteSession.page, 'Hub de données')).toContainText(/(?:^|\D)1\s+séances?\s+lues?\b/);
-    await expect(carte(athleteSession.page, 'Score de progression')).toContainText(/Pas encore assez de séances/);
+    // Une seule séance : le moteur expose un score indisponible, jamais un score artificiel.
+    const scoreAthlete = carte(athleteSession.page, 'Score de progression').getByTestId('score-etat');
+    await expect(scoreAthlete).toHaveAttribute('data-etat', 'indisponible');
+    await expect(scoreAthlete).toHaveText(
+      'Score indisponible : journal trop court ou donnée manquante. Aucun score artificiel n’est affiché.',
+    );
+    await expect(scoreAthlete).not.toContainText(/\d+\s*\/\s*100/);
     await verifierAccessibilite(athleteSession.page);
 
     await athleteSession.page.goto('/mon-espace/performance');
@@ -157,6 +163,10 @@ test('athlète, laboratoire, intelligence, administration et coaching 35 $ reste
 
     await autreSession.page.goto('/mon-espace/intelligence');
     await expect(carte(autreSession.page, 'Hub de données')).toContainText(/(?:^|\D)0\s+séances?\s+lues?\b/);
+    const scoreAutre = carte(autreSession.page, 'Score de progression').getByTestId('score-etat');
+    await expect(scoreAutre).toHaveAttribute('data-etat', 'vide');
+    await expect(scoreAutre).toHaveText('Score vide : aucune course autorisée sur 28 jours.');
+    await expect(scoreAutre).not.toContainText(/\d+\s*\/\s*100/);
     await expect(autreSession.page.getByText(titre, { exact: true })).toHaveCount(0);
     expect((await autreSession.page.goto(cheminSortie))?.status()).toBe(404);
     expect((await autreSession.page.goto('/administration'))?.status()).toBe(404);
