@@ -1,7 +1,8 @@
 /**
- * BENEX Race Predictor — estimation chronométrique, version 2.
+ * BENEX Race Predictor — estimation chronométrique, version 3.
  * Formule de Riegel (1981) : T2 = T1 × (D2 / D1)^1,06.
- * Un test validé est préféré. Un effort trop court, trop ancien ou d’allure invraisemblable est refusé.
+ * Un test validé est préféré. Un effort trop court ou d’allure invraisemblable est refusé.
+ * Un effort ancien élargit la fourchette illustrative, sans prétendre mesurer la forme actuelle.
  * Le résultat est une estimation, jamais un chrono promis.
  */
 
@@ -11,6 +12,11 @@ import { expliquerFacteurs, type FacteurExplique } from './facteurs';
 import { estOrigineStrava } from './filtres';
 
 export type ConfiancePrediction = 'insuffisante' | 'moyenne' | 'elevee';
+
+export interface OptionsPrediction {
+  source?: 'test-valide' | 'effort-journal';
+  joursSansSeance?: number | null;
+}
 
 export interface EffortSource {
   distanceM: number;
@@ -51,8 +57,10 @@ export const DISTANCE_MIN_PREDICTION_M = 1500;
 export const ALLURE_MIN_S_KM = 150;
 export const ALLURE_MAX_S_KM = 720;
 
-const HYPOTHESES_FR = 'Forme et conditions comparables. Distance source et cible strictement positives.';
-const HYPOTHESES_EN = 'Comparable fitness and conditions. Source and target distances strictly positive.';
+const HYPOTHESES_FR =
+  'Forme et conditions comparables. Distance source et cible strictement positives. Fourchette illustrative, pas un intervalle statistique.';
+const HYPOTHESES_EN =
+  'Comparable fitness and conditions. Source and target distances strictly positive. Illustrative range, not a statistical interval.';
 
 /** Fourchette documentée : 3 % si les distances sont proches, 6 % sinon, 8 % si l’effort a plus de 90 jours. */
 export function margePrediction(distanceSourceM: number, distanceCibleM: number, ageJours: number | null): number {
@@ -62,19 +70,26 @@ export function margePrediction(distanceSourceM: number, distanceCibleM: number,
 }
 
 export function allureSKm(distanceM: number, dureeS: number): number | null {
-  if (distanceM <= 0 || dureeS <= 0) return null;
-  return dureeS / (distanceM / 1000);
+  if (!Number.isFinite(distanceM) || !Number.isFinite(dureeS) || distanceM <= 0 || dureeS <= 0) return null;
+  const allure = dureeS / (distanceM / 1000);
+  return Number.isFinite(allure) ? allure : null;
+}
+
+/** Motif commun au choix d’un effort et à la lecture directe. */
+function effortInvalide(effort: EffortSource, aujourdhui: string): string | null {
+  if (estOrigineStrava(effort.origine)) return 'strava-exclu';
+  if (effort.doublonDe !== undefined && effort.doublonDe !== null) return 'doublon-ignore';
+  if (effort.sport !== undefined && effort.sport !== 'course') return 'prediction-riegel';
+  const age = joursEntre(effort.date, aujourdhui);
+  if (age === null || age < 0) return 'prediction-riegel';
+  if (effort.distanceM < DISTANCE_MIN_PREDICTION_M || effort.dureeS <= 0) return 'effort-trop-court';
+  const allure = allureSKm(effort.distanceM, effort.dureeS);
+  if (allure === null || allure < ALLURE_MIN_S_KM || allure > ALLURE_MAX_S_KM) return 'allure-invraisemblable';
+  return null;
 }
 
 export function effortPredictionValide(effort: EffortSource, aujourdhui: string): boolean {
-  if (estOrigineStrava(effort.origine)) return false;
-  if (effort.doublonDe) return false;
-  if (effort.sport !== undefined && effort.sport !== 'course') return false;
-  if (effort.date > aujourdhui) return false;
-  if (effort.distanceM < DISTANCE_MIN_PREDICTION_M || effort.dureeS <= 0) return false;
-  const allure = allureSKm(effort.distanceM, effort.dureeS);
-  if (allure === null || allure < ALLURE_MIN_S_KM || allure > ALLURE_MAX_S_KM) return false;
-  return true;
+  return effortInvalide(effort, aujourdhui) === null;
 }
 
 function equivalent10k(effort: EffortSource): number {
@@ -132,29 +147,31 @@ export function predireCourseIntelligence(
   effort: EffortSource | null,
   distanceCibleM: number | null,
   aujourdhui: string,
-  options: { source?: 'test-valide' | 'effort-journal'; joursSansSeance?: number | null } = {},
+  options: OptionsPrediction = {},
 ): PredictionCourse {
   if (distanceCibleM === null || !Number.isFinite(distanceCibleM) || distanceCibleM <= 0) {
     return vide(distanceCibleM, ['cible-absente']);
   }
   if (!effort) return vide(distanceCibleM, ['prediction-riegel']);
-  if (estOrigineStrava(effort.origine)) return vide(distanceCibleM, ['strava-exclu']);
-  if (effort.distanceM < DISTANCE_MIN_PREDICTION_M || effort.dureeS <= 0) {
-    return vide(distanceCibleM, ['effort-trop-court']);
-  }
-  const allure = allureSKm(effort.distanceM, effort.dureeS);
-  if (allure === null || allure < ALLURE_MIN_S_KM || allure > ALLURE_MAX_S_KM) {
-    return vide(distanceCibleM, ['allure-invraisemblable']);
-  }
+  const motifInvalide = effortInvalide(effort, aujourdhui);
+  if (motifInvalide !== null) return vide(distanceCibleM, [motifInvalide]);
 
-  const estimeS = Math.round(predireRiegel(effort.dureeS, effort.distanceM / 1000, distanceCibleM / 1000));
+  const cibleKm = distanceCibleM / 1000;
+  if (cibleKm <= 0) return vide(distanceCibleM, ['prediction-riegel']);
+  const estimeS = Math.round(predireRiegel(effort.dureeS, effort.distanceM / 1000, cibleKm));
   const age = joursEntre(effort.date, aujourdhui);
   const marge = margePrediction(effort.distanceM, distanceCibleM, age);
+  const basS = Math.round(estimeS * (1 - marge));
+  const hautS = Math.round(estimeS * (1 + marge));
+  if (![estimeS, basS, hautS].every((valeur) => Number.isSafeInteger(valeur) && valeur > 0)) {
+    return vide(distanceCibleM, ['prediction-riegel']);
+  }
   const rapport = distanceCibleM / effort.distanceM;
   const joursConnus =
     options.joursSansSeance !== undefined &&
     options.joursSansSeance !== null &&
-    Number.isFinite(options.joursSansSeance);
+    Number.isInteger(options.joursSansSeance) &&
+    options.joursSansSeance >= 0;
   const reprise = joursConnus && (options.joursSansSeance ?? 0) >= 10;
   let confiance: ConfiancePrediction =
     joursConnus && age !== null && age >= 0 && age <= 90 && rapport >= 0.7 && rapport <= 1.5 && effort.distanceM >= 3000
@@ -163,7 +180,11 @@ export function predireCourseIntelligence(
   if (age !== null && age > 90) confiance = 'moyenne';
   if (reprise && confiance === 'elevee') confiance = 'moyenne';
   if (!joursConnus) confiance = 'moyenne';
-  const deniveleConnu = effort.deniveleM !== null && effort.deniveleM !== undefined && effort.deniveleM > 0;
+  const deniveleConnu =
+    effort.deniveleM !== null &&
+    effort.deniveleM !== undefined &&
+    Number.isFinite(effort.deniveleM) &&
+    effort.deniveleM > 0;
   if (deniveleConnu && confiance === 'elevee') confiance = 'moyenne';
 
   const facteurs = [
@@ -178,8 +199,8 @@ export function predireCourseIntelligence(
     methodeId: 'riegel-1981',
     distanceCibleM,
     estimeS,
-    basS: Math.round(estimeS * (1 - marge)),
-    hautS: Math.round(estimeS * (1 + marge)),
+    basS,
+    hautS,
     confiance,
     source: options.source ?? 'effort-journal',
     hypotheses: deniveleConnu

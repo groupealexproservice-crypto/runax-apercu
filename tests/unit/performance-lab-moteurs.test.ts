@@ -22,10 +22,11 @@ describe('méthodes, prédiction, signaux, athlète et hub', () => {
 
   it('prédit avec la formule de Riegel, une fourchette et une confiance, sans promettre le chrono', () => {
     const effort = { distanceM: 10_000, dureeS: 2400, date: '2026-12-21' };
-    const prediction = predireCourse(effort, 10_000, '2026-12-25');
+    const prediction = predireCourse(effort, 10_000, '2026-12-25', { joursSansSeance: 4 });
     expect(prediction.estimeS).toBe(Math.round(predireRiegel(2400, 10, 10)));
     expect(prediction.nature).toBe('estimation');
     expect(prediction.confiance).toBe('elevee');
+    expect(predireCourse(effort, 10_000, '2026-12-25').confiance).toBe('moyenne');
     expect(prediction.basS).toBe(Math.round(2400 * 0.97));
     expect(prediction.hautS).toBe(Math.round(2400 * 1.03));
     expect(margePrediction(5_000, 42_195)).toBe(0.06);
