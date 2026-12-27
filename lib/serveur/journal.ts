@@ -180,6 +180,25 @@ export async function journalDe(usagerId: string, options?: OptionsStockage): Pr
   return versJournal(await stockageDe(options).lire((d) => d.sorties.deAuteur(usagerId)));
 }
 
+/** Une seule lecture propriétaire : journal historique intact et projection minimale pour le nouveau bilan.
+ *  Exclure Strava avant de rechercher les doublons pour ne pas écarter une activité autorisée. */
+export async function journalEtActivitesChargeDe(usagerId: string, options?: OptionsStockage) {
+  const sorties = await stockageDe(options).lire((d) => d.sorties.deAuteur(usagerId));
+  const autorisees = sorties.filter((s) => usageIaAutorise(s.origine));
+  const doublons = doublonsParmi(autorisees);
+  return {
+    journal: versJournal(sorties),
+    activitesCharge: autorisees.map((s) => ({
+      date: s.date,
+      sport: s.sport,
+      distanceM: s.distanceM,
+      dureeS: s.dureeS,
+      rpe: s.rpe,
+      doublonDe: doublons.get(s.id) ?? null,
+    })),
+  };
+}
+
 export async function sortieDeJournal(
   usagerId: string,
   sortieId: string,

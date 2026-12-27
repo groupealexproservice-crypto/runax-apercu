@@ -31,6 +31,7 @@ interface TextesEspaces {
     lecture: Record<Charge, string>;
     note: string;
   };
+  resumeCharge: { titre: string; duree: string; charge: string; vide: string; couverture: string; note: string };
   aide: { titre: string; texte: string };
   parcours: {
     titre: string;
@@ -77,19 +78,27 @@ const fr: TextesEspaces = {
   journal: { titre: 'Votre journal', connexion: '<lien>Connectez-vous</lien> pour voir vos totaux.' },
   totaux: {
     titre: 'D’après votre journal',
-    sorties: 'Sorties au journal',
+    sorties: 'Activités au journal',
     distance: 'Kilomètres courus',
     semaine: 'Cette semaine, depuis lundi',
     memeJour: 'Semaine précédente, au même jour',
     precedente: 'Semaine précédente, en entier',
     lecture: {
-      vide: 'Aucune sortie au journal pour le moment.',
-      reprise: 'Cette semaine reprend après une semaine sans sortie.',
+      vide: 'Aucune activité au journal pour le moment.',
+      reprise: 'La course à pied reprend cette semaine, après une semaine sans kilomètres courus enregistrés.',
       hausse: 'Au même jour, la semaine en cours est au-dessus de la précédente.',
       stable: 'Au même jour, la semaine en cours est proche de la précédente.',
       baisse: 'Au même jour, la semaine en cours est en dessous de la précédente.',
     },
     note: 'Ce sont des sommes, du lundi au dimanche ; les kilomètres sont ceux de la course à pied. Ce n’est pas une lecture médicale, et cela ne fixe aucune allure.',
+  },
+  resumeCharge: {
+    titre: 'Cette semaine, depuis lundi',
+    duree: 'Durée enregistrée (toutes activités admissibles) : {duree}.',
+    charge: 'Charge RPE estimée (points) : {charge}.',
+    vide: 'aucune activité admissible au calcul',
+    couverture: 'Activités avec charge calculable : {connues}/{total}.',
+    note: 'Ce bilan exclut les activités Strava avant dédoublonnage. Effort ressenti multiplié par les minutes, arrondi par activité. Une charge partielle ne représente que les activités dont la charge est calculable.',
   },
   aide: {
     titre: 'Ce que l’aide fait',
@@ -147,19 +156,27 @@ const en: TextesEspaces = {
   journal: { titre: 'Your log', connexion: '<lien>Sign in</lien> to see your totals.' },
   totaux: {
     titre: 'From your log',
-    sorties: 'Runs in the log',
+    sorties: 'Activities in the log',
     distance: 'Kilometres run',
     semaine: 'This week, since Monday',
     memeJour: 'Previous week, by the same day',
     precedente: 'Previous week, in full',
     lecture: {
-      vide: 'No runs in the log yet.',
-      reprise: 'This week starts again after a week without a run.',
+      vide: 'No activities in the log yet.',
+      reprise: 'Running resumes this week, after a week with no logged running kilometres.',
       hausse: 'By the same day, the current week is above the previous one.',
       stable: 'By the same day, the current week is close to the previous one.',
       baisse: 'By the same day, the current week is below the previous one.',
     },
     note: 'These are sums, from Monday to Sunday; kilometres come from running only. They are not a medical reading and they do not set a pace.',
+  },
+  resumeCharge: {
+    titre: 'This week, since Monday',
+    duree: 'Recorded duration (all eligible activities): {duree}.',
+    charge: 'Estimated RPE load (points): {charge}.',
+    vide: 'no activity eligible for calculation',
+    couverture: 'Activities with calculable load: {connues}/{total}.',
+    note: 'This summary excludes Strava activities before deduplication. Perceived effort multiplied by minutes, rounded per activity. A partial load represents only activities with calculable load.',
   },
   aide: {
     titre: 'What the aid does',
