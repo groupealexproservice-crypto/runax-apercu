@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { TexteDuPlan } from '@/components/entrainement/PlanAffiche';
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
+import { ApercuObjectifPrive } from '@/components/race/ApercuObjectifPrive';
 import { LIMITE_PLANS_PAR_COMPTE, planDansLaLangue } from '@/lib/domain/plans-enregistres';
 import { premierDuMois } from '@/lib/domain/validation';
 import { intlLocale, type Locale } from '@/lib/i18n/locales';
@@ -11,6 +12,7 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
 import { plansDe } from '@/lib/serveur/plans-enregistres';
+import { apercuObjectifAutoriseEnEssai } from '@/lib/race-strategy/apercu-essai';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
@@ -79,6 +81,7 @@ export default async function Page() {
               {t.liste.retour}
             </Lien>
           </div>
+          {apercuObjectifAutoriseEnEssai(usager) ? <ApercuObjectifPrive /> : null}
         </div>
       </section>
     </>
