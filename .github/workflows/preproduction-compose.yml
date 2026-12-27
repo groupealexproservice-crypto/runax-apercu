@@ -27,17 +27,18 @@ jobs:
       - name: Démarrage de la pile jetable
         run: docker compose -f infra/preproduction/compose.yml up -d --wait
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
       - name: Migrations appliquées
         run: |
           docker compose -f infra/preproduction/compose.yml ps -a
           docker compose -f infra/preproduction/compose.yml logs migrate --no-color
-          version=$(docker compose -f infra/preproduction/compose.yml exec -T postgres \
-            psql -U runax -d runax_preprod -tAc "SELECT max(version) FROM schema_migrations")
-          attendue=$(basename "$(ls db/migrations/*.sql | sort | tail -n 1)" | cut -c1-4)
-          echo "schema_migrations=$version"
-          echo "schema_attendue=$attendue"
-          test -n "$attendue"
-          test "$version" = "$attendue"
+          docker compose -f infra/preproduction/compose.yml exec -T postgres \
+            psql -U runax -d runax_preprod -tAc "SELECT version FROM schema_migrations ORDER BY version" \
+            | node scripts/verifier-schema-migrations.mjs
 
       - name: Healthcheck et santé applicative
         run: |
@@ -69,11 +70,6 @@ jobs:
           test "$code_stripe" = "404"
           test "$code_shopify" = "404"
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
       - name: Parcours navigateur contre la pile compose
         run: |
           npm ci
@@ -99,13 +95,9 @@ jobs:
             -e RUNAX_SAUVEGARDE_CLE="$cle" \
             -e RUNAX_RESTAURATION_DATABASE_URL="postgresql://runax:${RUNAX_PREPROD_PG_PASSWORD:-preprod-local-seulement}@postgres:5432/runax_preprod_restore" \
             app npm run preprod:restaurer -- --fichier "$fichier" --base runax_preprod_restore
-          version=$(docker compose -f infra/preproduction/compose.yml exec -T postgres \
-            psql -U runax -d runax_preprod_restore -tAc "SELECT max(version) FROM schema_migrations")
-          attendue=$(basename "$(ls db/migrations/*.sql | sort | tail -n 1)" | cut -c1-4)
-          echo "restore_schema_migrations=$version"
-          echo "schema_attendue=$attendue"
-          test -n "$attendue"
-          test "$version" = "$attendue"
+          docker compose -f infra/preproduction/compose.yml exec -T postgres \
+            psql -U runax -d runax_preprod_restore -tAc "SELECT version FROM schema_migrations ORDER BY version" \
+            | node scripts/verifier-schema-migrations.mjs
 
       - name: Retour arrière à blanc, sans déploiement
         run: |
