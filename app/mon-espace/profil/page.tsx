@@ -3,6 +3,8 @@ import { Lien } from '@/components/i18n/Langue';
 import { debloquerMembre } from '@/lib/actions/communaute';
 import { FormulaireProfil } from '@/components/compte/FormulaireProfil';
 import { PageHero } from '@/components/ui/PageHero';
+import { careerText } from '@/lib/career/labels';
+import { careerTrialAccount } from '@/lib/career/private-trial';
 import { avisMesuresProfil } from '@/lib/domain/moderation';
 import { getT } from '@/lib/i18n/messages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -57,6 +59,11 @@ export default async function Page() {
               biographie={profil.biographie}
               profilPublic={profil.profilPublic}
             />
+          ) : null}
+          {careerTrialAccount(process.env, usager.courriel) ? (
+            <p>
+              <Lien href="/mon-espace/carriere">{careerText(langue).link}</Lien>
+            </p>
           ) : null}
           {profil?.profilPublic ? (
             <p className="small">
