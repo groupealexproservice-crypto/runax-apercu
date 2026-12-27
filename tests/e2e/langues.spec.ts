@@ -509,10 +509,19 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     const estimations = page.getByRole('table', { name: 'Estimates for other distances (Riegel method)' });
     await expect(estimations).toContainText('Half marathon');
     await expect(estimations).toContainText('1,500 m');
-    await page.getByLabel('Time achieved').fill('vingt');
-    await expect(page.locator('main [role="alert"]')).toHaveText(
-      'Time not recognized. Enter, for example, 25:00 or 1:23:45.',
-    );
+    const temps = page.getByLabel('Time achieved');
+    for (const invalide of ['vingt', '9'.repeat(309), '72:00:01', '0']) {
+      await temps.fill(invalide);
+      await expect(page.locator('main [role="alert"]')).toHaveText(
+        'Time not recognized or out of range (1 second to 72 hours). Enter, for example, 25:00 or 1:23:45.',
+      );
+      await expect(temps).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.locator('.outil__resultat')).toHaveCount(0);
+      await expect(estimations).toHaveCount(0);
+    }
+    await temps.fill('25:00');
+    await expect(page.locator('main [role="alert"]')).toHaveCount(0);
+    await expect(estimations).toContainText('Half marathon');
 
     // La page française garde ses nombres à la française.
     await page.goto('/outils/allure');
