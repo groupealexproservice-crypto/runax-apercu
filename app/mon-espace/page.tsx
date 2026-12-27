@@ -239,7 +239,7 @@ export default async function Page() {
               {synthese.suffisant
                 ? remplir(t.volume.synthese, {
                     n: synthese.seancesRpe,
-                    charge: formaterEntier(synthese.charge, langue),
+                    charge: formaterEntier(synthese.charge ?? 0, langue),
                   })
                 : t.volume.insuffisant}{' '}
               <Lien href="/mon-espace/pilotage">{t.volume.lien}</Lien>

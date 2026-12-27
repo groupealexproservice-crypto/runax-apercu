@@ -13,6 +13,15 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-27 — Pôle A — réconciliation scientifique de la PR nº 39
+
+- Branche : `cursor/phase2-scientific-core-moteurs`. Référence lue : `feature/challenges-and-recap` à `e2ec3f66`.
+- Conservé : contrat à 4 états, Foster, score non renormalisé, convergence Intelligence / Lab, corrections PR nº 22, verrou Shopify/Stripe.
+- Migration préparée : `0028_synthese_charge_nullable`. Aucun zéro historique converti en `null`.
+- Codex : lecture seule de `codex/benex-donnees-absentes` (`f7bc620`). Aucune écriture `codex/*`.
+- Aucun moteur n’est déclaré scientifiquement terminé. Détail : `docs/operations/reconciliation-pr39.md`.
+- Aucune fusion.
+
 ### 2026-12-26 18 h 15 HNE — Cellule centrale — Phase II, réconciliation v2
 
 - Branche : `cursor/phase2-reconciliation-v2`, départ `6190cc40809c54796b56ace68c22ec04eadc32fc` (PR nº 38).

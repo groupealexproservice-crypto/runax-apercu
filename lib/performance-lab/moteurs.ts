@@ -30,7 +30,7 @@ export function assemblerMoteurs(entree: {
   discipline: string | null;
   objectif: string | null;
   versionProfil: number | null;
-  sorties: readonly { distanceM: number; origine: string; doublonDe: string | null }[];
+  sorties: readonly { distanceM: number; origine: string; doublonDe: string | null; sport?: string }[];
   tests: readonly { protocole: string; date: string; distanceM: number; dureeS: number; valideHumain: boolean }[];
 }): MoteursLab {
   return {

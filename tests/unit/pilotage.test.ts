@@ -318,7 +318,7 @@ describe('lectures de charge', () => {
     ];
     const lecture = monotonieDe(seances, JOUR);
     expect(lecture.ok).toBe(false);
-    expect(lecture.code).toBe('charge-incomplete');
+    expect(lecture.code).toBe('donnees-incompletes');
     expect(lecture.monotonie).toBeNull();
   });
 });

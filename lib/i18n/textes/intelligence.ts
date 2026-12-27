@@ -12,7 +12,10 @@ interface TextesIntelligence {
   fil: string;
   scoreTitre: string;
   scoreVide: string;
+  scoreVideJournal: string;
   scoreValeur: string;
+  chargeTitre: string;
+  chargeTexte: string;
   scoreComposantes: string;
   scoreComposanteAbsente: string;
   recuperationTitre: string;
@@ -63,18 +66,21 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     lead: 'Lectures calculées à partir de votre journal autorisé. Aucune estimation n’est un avis médical.',
     fil: 'Intelligence',
     scoreTitre: 'Score de progression',
-    scoreVide: 'Pas encore assez de séances autorisées pour un score.',
+    scoreVide: 'Score indisponible : journal trop court ou donnée manquante. Aucun score artificiel n’est affiché.',
+    scoreVideJournal: 'Score vide : aucune course autorisée sur 28 jours.',
     scoreValeur: 'Score estimé : {n}/100. Confiance : {confiance}.',
+    chargeTitre: 'Charge des 7 derniers jours',
+    chargeTexte: 'Charge : {charge}. État : {etat}. Une charge partielle n’entre pas dans les comparaisons.',
+    recuperationTitre: 'Indice de récupération',
+    recuperationVide: 'Indice indisponible : accord de récupération, bilan manquant ou bilan incomplet.',
     scoreComposantes:
       'Composantes : régularité {regularite}, progression {progression}, performance {performance}, endurance {endurance}, qualité {qualite}, tolérance {tolerance}.',
     scoreComposanteAbsente: 'indisponible',
-    recuperationTitre: 'Indice de récupération',
-    recuperationVide: 'Indice indisponible : accord de récupération ou bilan manquant.',
     recuperationSansMesure: 'Indice indisponible : le dernier bilan n’a ni fatigue, ni sommeil, ni qualité de sommeil.',
     recuperationValeur: 'Indice estimé : {n}/100. Confiance : {confiance}.',
     recuperationFacteurs: 'Facteurs lus : {facteurs}.',
     predictionTitre: 'Estimation de course',
-    predictionVide: 'Pas encore d’effort autorisé pour une estimation.',
+    predictionVide: 'Estimation indisponible : effort autorisé, distance cible ou fourchette manquante.',
     predictionValeur: 'Estimation : {estime} s, fourchette {bas}–{haut} s. Confiance : {confiance}.',
     predictionSourceTest: 'Source : dernier test validé par une personne.',
     predictionSourceJournal: 'Source : dernière sortie autorisée du journal.',
@@ -115,18 +121,21 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     lead: 'Readings calculated from your authorized log. No estimate is medical advice.',
     fil: 'Intelligence',
     scoreTitre: 'Progress score',
-    scoreVide: 'Not enough authorized sessions yet for a score.',
+    scoreVide: 'Score unavailable: log too short or missing data. No artificial score is shown.',
+    scoreVideJournal: 'Empty score: no authorized run over 28 days.',
     scoreValeur: 'Estimated score: {n}/100. Confidence: {confiance}.',
+    chargeTitre: 'Load over the last 7 days',
+    chargeTexte: 'Load: {charge}. State: {etat}. A partial load is not used in comparisons.',
+    recuperationTitre: 'Recovery index',
+    recuperationVide: 'Index unavailable: recovery consent, check-in missing or check-in incomplete.',
     scoreComposantes:
       'Components: regularity {regularite}, progression {progression}, performance {performance}, endurance {endurance}, quality {qualite}, tolerance {tolerance}.',
     scoreComposanteAbsente: 'unavailable',
-    recuperationTitre: 'Recovery index',
-    recuperationVide: 'Index unavailable: recovery consent or check-in missing.',
     recuperationSansMesure: 'Index unavailable: the latest check-in has no fatigue, sleep, or sleep quality.',
     recuperationValeur: 'Estimated index: {n}/100. Confidence: {confiance}.',
     recuperationFacteurs: 'Factors read: {facteurs}.',
     predictionTitre: 'Race estimate',
-    predictionVide: 'No authorized effort yet for an estimate.',
+    predictionVide: 'Estimate unavailable: authorized effort, target distance or range missing.',
     predictionValeur: 'Estimate: {estime} s, range {bas}–{haut} s. Confidence: {confiance}.',
     predictionSourceTest: 'Source: latest test validated by a person.',
     predictionSourceJournal: 'Source: latest authorized run in the log.',
