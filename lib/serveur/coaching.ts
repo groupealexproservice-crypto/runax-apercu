@@ -136,13 +136,30 @@ async function terminerAffectation(d: Depots, affectation: AffectationStockee, m
   await d.programmes.archiverPubliesDePaire(affectation.coachId, affectation.athleteId, instant);
 }
 
-/** Retrouve, verrouillé, un programme du coach dont l'affectation est encore active. Appelée dans la transaction. */
+/** Retrouve un programme du coach et verrouille son lien actif AVANT le programme (même ordre que la fin de suivi). */
 async function programmeDuCoachActif(d: Depots, coachId: string, programmeId: string): Promise<ProgrammeStocke> {
   await exigerCoach(d, coachId);
-  const programme = await d.programmes.parId(programmeId, { verrouiller: true });
-  if (!programme || programme.coachId !== coachId) throw ErreurMetier.traduite('coaching.program.notFound');
-  if (!(await affectationActive(d, coachId, programme.athleteId)))
+  const initial = await d.programmes.parId(programmeId);
+  if (!initial || initial.coachId !== coachId) throw ErreurMetier.traduite('coaching.program.notFound');
+  const affectation = await affectationActive(d, coachId, initial.athleteId);
+  if (!affectation) throw ErreurMetier.traduite('coaching.program.ended');
+
+  // La terminaison verrouille/met à jour d'abord l'affectation, puis archive les programmes publiés.
+  // Reprendre la même ligne sous verrou : une lecture antérieure ne prouve pas que le lien est toujours actif.
+  const courante = await d.affectations.parId(affectation.id, { verrouiller: true });
+  if (
+    !courante ||
+    courante.coachId !== coachId ||
+    courante.athleteId !== initial.athleteId ||
+    courante.statut !== 'active'
+  )
     throw ErreurMetier.traduite('coaching.program.ended');
+  await exigerCoach(d, coachId);
+
+  const programme = await d.programmes.parId(programmeId, { verrouiller: true });
+  if (!programme || programme.coachId !== coachId || programme.athleteId !== courante.athleteId) {
+    throw ErreurMetier.traduite('coaching.program.notFound');
+  }
   return programme;
 }
 
