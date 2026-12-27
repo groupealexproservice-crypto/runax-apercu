@@ -19,7 +19,8 @@ export interface AnalyseFusion {
 /** Lit un temps `m:ss` ou `h:mm:ss`. */
 export function duration(texte: string): number {
   const propre = texte.trim();
-  if (!/^\d{1,3}:[0-5]\d(:[0-5]\d)?$/.test(propre)) throw new Error('Temps attendu en m:ss ou h:mm:ss.');
+  if (!/^(?:\d{1,4}:[0-5]\d|\d{1,3}:[0-5]\d:[0-5]\d)$/.test(propre))
+    throw new Error('Temps attendu en m:ss ou h:mm:ss.');
   const secondes = propre.split(':').reduce((total, partie) => total * 60 + Number(partie), 0);
   if (!secondes) throw new Error('Le temps doit être positif.');
   return secondes;
