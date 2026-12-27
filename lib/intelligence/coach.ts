@@ -13,7 +13,16 @@ import type { InstantaneIntelligence } from './moteur';
 export const QUESTION_MAX = 400;
 
 export type IntentionCoach =
-  'volume' | 'derniere' | 'prediction' | 'recuperation' | 'score' | 'risque' | 'plan' | 'sante' | 'inconnue';
+  | 'volume'
+  | 'derniere'
+  | 'prediction'
+  | 'recuperation'
+  | 'score'
+  | 'risque'
+  | 'plan'
+  | 'sante'
+  | 'incertaine'
+  | 'inconnue';
 
 export interface ReponseCoach {
   version: 1;
@@ -26,8 +35,8 @@ export interface ReponseCoach {
 
 /**
  * Mots de santé, sans accents, au début d'un mot : pluriels, accords et formes voisines compris. Dans le doute, le coach
- * renvoie vers un professionnel plutôt que de répondre sur l'entraînement. Une liste de mots reste incomplète : une
- * tournure absente reçoit encore une réponse d'entraînement. Elle ne remplace ni l'avertissement affiché ni un humain.
+ * renvoie vers un professionnel plutôt que de répondre sur l'entraînement. Une liste de mots reste incomplète : ce qu'elle
+ * manque est repris par l'abstention (motInconnu). Ni l'une ni l'autre ne remplace l'avertissement affiché ou un humain.
  */
 const SANTE = new RegExp(
   '(?<![a-z])(?:' +
@@ -35,6 +44,7 @@ const SANTE = new RegExp(
       'douleur|douloureu|bless(?:e|ure)|malad|malaise|vertige|etourdi|evanou|enceinte|grossesse|fievre|grippe',
       'medic|diagnos|tendinit|fractur|entorse|palpitation|infecti|chirurg|operation|poitrine',
       '(?:ai|as|a|fait|font|faire|avoir) (?:tres |trop |si |un peu |encore |toujours )?mal(?! dormi)(?![a-z])',
+      'pas (?:tres |trop |vraiment )?bien(?! dormi)(?![a-z])',
       'injur|hurt|sick|dizz|faint|fever|sprain|sore(?![a-z])|pregnan|illness|surger|chest',
       '(?:pains?|painful|aches?|aching|ill)(?![a-z])',
       'crampe|enfle|gonfle|periostit|foulure|asthm|respirer|essouffl|engourd|saign|convuls',
@@ -52,15 +62,62 @@ function plier(texte: string): string {
     .toLowerCase();
 }
 
+/**
+ * Mots qu'une question d'entraînement emploie, sans accents. Un mot hors de cette liste peut dire une préoccupation de
+ * santé que SANTE ne connaît pas (« mon genou craque ») : le coach s'abstient alors de répondre. Il se trompe donc plutôt
+ * en demandant de reformuler. N'ajouter ici ni partie du corps, ni sensation, ni aliment, ni médicament.
+ */
+const CONNUS = new Set(
+  (
+    'a ai ait as au aux avait c avant avec avoir avons ca ce cela ces cet cette ceux chaque chez ci combien comme comment ' +
+    'd dans de depuis des dois doit donc du elle elles en encore ensuite entre es est et etait etaient ete etre eu faire ' +
+    'fais fait faut il ils j je jusqu l la le les leur ma mais me mes moi moins mon n ne ni non nos notre nous on ou par ' +
+    'pas pendant peu peut peux plus pour pourquoi pouvoir prochain prochaine puis qu quand que quel quelle quelles quels ' +
+    'qui quoi s sa sans se selon sera ses si son sont suis sur t ta te tes toi ton toujours tous tout toute toutes tres ' +
+    'trop tu un une va vais vers veux voudrais vous y est-ce assez aussi bien bon bonne mieux nouveau nouvelle ' +
+    'aujourd hui demain hier jour jours semaine semaines mois an annee ans matin soir heure heures minute minutes seconde ' +
+    'secondes h min lundi mardi mercredi jeudi vendredi samedi dimanche dernier derniere dernieres derniers passe passee ' +
+    'premier premiere deux trois quatre cinq six sept huit dix ' +
+    'about am an and any are be been before by can could did do does down enough expect far fast for from get give go goal ' +
+    'had has have high how i in is it last less long low m many more most much my next not number of or our out over per ' +
+    'ready right run runs running ran s should since so than that the there this time to today tomorrow too up was week ' +
+    'weeks weekly were what when which why will with would year yesterday you month months day days hour hours tell show me ' +
+    'coach entrainement entrainements entraine entrainer training train course courses courir couru courue courus courues ' +
+    'cours coureur coureuse race races runner sortie sorties seance seances plan plans programme programmes program ' +
+    'programs workout workouts session sessions rythme allure allures vitesse pace paces speed distance distances volume ' +
+    'volumes kilometre kilometres kilometrage kilometer kilometers mile miles mileage km metre metres denivele route piste ' +
+    'sentier trail road track marathon marathons semi demi half chrono chronos temps record records objectif objectifs but ' +
+    'viser vise cible finir finish prediction predictions predire predict estimation estimer estimate estimated score ' +
+    'scores progression progresser progres progress improve improving indice index charge charges load risque risques risk ' +
+    'risks signal signaux signals surveiller recuperation recuperer recovery recover recovered recovering sommeil dormi ' +
+    'dormir dors nuit nuits sleep slept fatigue bilan bilans repos rest frequence cardiaque effort efforts intensite ' +
+    'fractionne interval intervals intervalle intervalles tempo endurance facile faciles easy hard debutant debutante ' +
+    'beginner niveau level adapte adaptee adapter adapt general generale moyen moyenne moyennes average total resume ' +
+    'baisse baisser monte monter augmente augmenter augmentation hausse haut haute bas basse eleve elevee estelle suivre ' +
+    'suivi suivante suivant prepare preparer preparation prepare prevu prevue prevus commencer commence start reprendre ' +
+    'acheter souliers soulier chaussures shoes mal journal log strava donnees data bonjour merci hello thanks please stp svp'
+  ).split(' '),
+);
+
+/** Premier mot de la question que le coach ne connaît pas, ou null. */
+function motInconnu(q: string): string | null {
+  return (q.match(/[a-z]+/g) ?? []).find((mot) => !CONNUS.has(mot)) ?? null;
+}
+
 export function intentionDe(question: string): IntentionCoach {
   const q = plier(question);
   if (SANTE.test(q)) return 'sante';
+  const intention = intentionEntrainement(q);
+  return intention !== 'inconnue' && motInconnu(q) !== null ? 'incertaine' : intention;
+}
+
+function intentionEntrainement(q: string): IntentionCoach {
   if (/(chrono|predi|race|10 ?km|marathon|semi)/.test(q)) return 'prediction';
   if (/(volume|kilom|km|semaine|week)/.test(q)) return 'volume';
   if (/(derniere|last run)/.test(q)) return 'derniere';
   if (/(recup|sommeil|dormi|fatigue|sleep|recover)/.test(q)) return 'recuperation';
   if (/(score|progression|indice)/.test(q)) return 'score';
-  if (/(risque|signal|charge|risk)/.test(q)) return 'risque';
+  if (/(risque|signa(?:l|ux)|charge|risk|training load)/.test(q)) return 'risque';
   if (/(plan|seance|programme|workout)/.test(q)) return 'plan';
   return 'inconnue';
 }
@@ -82,6 +139,19 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
       texte: fr
         ? 'Je ne pose aucun diagnostic. Si une douleur, une blessure ou un malaise vous inquiète, parlez-en à un professionnel de la santé. Je peux seulement relire votre journal d’entraînement.'
         : 'I do not make any diagnosis. If pain, an injury or feeling unwell worries you, speak with a health professional. I can only review your training log.',
+      sources: [],
+      fournisseur: 'regles',
+      diagnostic: false,
+    };
+  }
+
+  if (intention === 'incertaine') {
+    return {
+      version: 1,
+      intention,
+      texte: fr
+        ? 'Je n’ai pas compris toute votre question : je préfère ne pas répondre. Si elle concerne votre santé ou une sensation inhabituelle, parlez-en à un professionnel de la santé. Sinon, reposez-la plus simplement, par exemple « Quel est mon volume cette semaine ? ».'
+        : 'I did not understand your whole question, so I would rather not answer. If it is about your health or an unusual sensation, speak with a health professional. Otherwise, ask it more simply, for example “What is my volume this week?”.',
       sources: [],
       fournisseur: 'regles',
       diagnostic: false,

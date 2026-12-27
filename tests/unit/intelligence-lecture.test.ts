@@ -1,4 +1,5 @@
 /** Page Intelligence et coach : renvoi vers un professionnel, langue de la page, chronos lisibles. Données fictives. */
+import { ORDINAIRES, PREOCCUPATIONS } from './corpus/questions-coach';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -111,6 +112,22 @@ describe('coach : une question de santé ne reçoit jamais de conseil d’entra�
     ['What is my last run?', 'derniere'],
     ['What pace for my race?', 'prediction'],
   ])('question ordinaire inchangée : %s', (question, intention) => {
+    expect(intentionDe(question)).toBe(intention);
+  });
+});
+
+describe('coach : un mot inconnu fait taire le conseil', () => {
+  it.each(PREOCCUPATIONS)('aucun conseil : %s', (question) => {
+    for (const langue of ['fr', 'en'] as const) {
+      const reponse = repondreCoach(question, instantane(), langue);
+      expect(['sante', 'incertaine']).toContain(reponse.intention);
+      expect(reponse.texte).toContain(langue === 'fr' ? 'professionnel de la santé' : 'health professional');
+      expect(reponse.sources).toEqual([]);
+      expect(reponse.diagnostic).toBe(false);
+    }
+  });
+
+  it.each(ORDINAIRES)('question d’entraînement toujours servie : %s', (question, intention) => {
     expect(intentionDe(question)).toBe(intention);
   });
 });

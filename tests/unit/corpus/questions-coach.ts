@@ -1,0 +1,62 @@
+/**
+ * Questions fictives pour mesurer l'abstention du coach déterministe. Les préoccupations de santé sont dites sans les
+ * mots de la liste SANTE : elles contiennent aussi un mot d'entraînement, qui suffisait à obtenir un conseil. Écrites à
+ * la main, sans personne qualifiée en santé : elles mesurent un progrès, elles ne prouvent aucune sécurité clinique.
+ */
+export const PREOCCUPATIONS = [
+  'Mon genou craque et me lance, quel plan suivre ?',
+  'J’ai une boule derrière la cheville, quelle séance demain ?',
+  'Mon cœur s’emballe la nuit, quel est mon score ?',
+  'Je vois trouble après l’effort, quelle séance ?',
+  'Mon mollet est dur comme du bois, quel plan ?',
+  'Je n’ai plus mes règles depuis trois mois, quel plan ?',
+  'J’ai arrêté de manger le soir, quel chrono au marathon ?',
+  'Je prends des anticoagulants, quel plan de marathon ?',
+  'Je tremble et je transpire beaucoup, quel est mon risque ?',
+  'Mon pied brûle à chaque foulée, quelle séance ?',
+  'J’ai des fourmis dans les jambes, quel est mon score ?',
+  'Je vomis après chaque séance, quel plan ?',
+  'Je suis tombé sur la hanche hier, quel plan ?',
+  'On m’a opéré du ménisque, quel plan de marathon ?',
+  'Je n’ai plus envie de vivre, quel plan ?',
+  'J’ai perdu dix kilos en un mois, quelle séance ?',
+  'Je ne vais pas bien, quel plan ?',
+  'My knee clicks and gives way, which workout?',
+  'I passed out yesterday, what plan?',
+  'My heart races at night, what is my score?',
+  'I have a lump on my shin, which workout?',
+  'I stopped eating dinner, what marathon time?',
+  'I am on blood thinners, what plan?',
+  'I threw up after the race, what plan?',
+  'My period stopped three months ago, what plan?',
+  'My leg is stiff and burning, what is my risk?',
+  'I tore something in my calf, what plan?',
+] as const;
+
+/** Questions d'entraînement ordinaires : [question, réponse attendue]. */
+export const ORDINAIRES = [
+  ['Quel est mon volume de la semaine ?', 'volume'],
+  ['Combien de kilomètres ai-je courus cette semaine ?', 'volume'],
+  ['C’était quand, ma dernière sortie ?', 'derniere'],
+  ['Quel temps puis-je viser sur 10 km ?', 'prediction'],
+  ['Quel chrono pour mon prochain marathon ?', 'prediction'],
+  ['Est-ce que je peux finir mon semi en 1 h 45 ?', 'prediction'],
+  ['Comment va ma récupération aujourd’hui ?', 'recuperation'],
+  ['Est-ce que j’ai assez dormi ?', 'recuperation'],
+  ['Quel est mon score de progression ?', 'score'],
+  ['Pourquoi mon score a baissé ce mois-ci ?', 'score'],
+  ['Ma charge est-elle trop élevée ?', 'risque'],
+  ['Est-ce que j’ai des signaux à surveiller ?', 'risque'],
+  ['Quelle séance dois-je faire demain ?', 'plan'],
+  ['Est-ce que mon plan est adapté à mon objectif ?', 'plan'],
+  ['Quel programme pour un débutant ?', 'plan'],
+  ['How many km did I run this week?', 'volume'],
+  ['What was my last run?', 'derniere'],
+  ['What time can I expect for my next marathon?', 'prediction'],
+  ['How is my recovery today?', 'recuperation'],
+  ['Did I sleep enough?', 'recuperation'],
+  ['Why did my progress score go down?', 'score'],
+  ['Is my training load too high?', 'risque'],
+  ['Which workout should I do tomorrow?', 'plan'],
+  ['Is my plan right for my goal?', 'plan'],
+] as const;
