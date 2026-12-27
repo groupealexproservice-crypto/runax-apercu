@@ -1,0 +1,23 @@
+# SEC-DEPLOY-01B — journal de démarrage expurgé
+
+Mission #46 8112907949, réserves 8112922782 et 8112944486. Branche `codex/sec-deploy-startup-errors`, parent distant exact `5da01fea37c4f8b5a71af5bd5b63cbd047cdd99c` (P0B-FIX), arbre `c175f3ff2d00a771e3fccbfe6749dffbe46498f1`. Le clone local utilisait une reconstruction de commit avec le même arbre Git exact ; aucun merge, aucune copie sur la branche P0B. SEC-DEPLOY-01 (f92af311) est une contribution séparée, non injectée dans ce lot.
+
+## Défaut démontré
+
+Sur le parent exact, [17 tests](../../tests/unit/sec-deploy-startup-errors.test.ts) : **10 rouges et 7 témoins verts** avant correction. Les deux appelants réels [migrerBaseHebergee et verifierBaseAuDemarrage](../../lib/serveur/demarrage.ts) réimprimaient les messages bruts d'une erreur de pilote, de lecture catalogue/schéma ou du moteur. Une erreur contrôlée contenant une URL et une valeur fictives était reproduite dans le journal ; le constructeur en dehors du try pouvait lancer une exception sans code d'arrêt contrôlé, et une fermeture synchrone secondaire pouvait masquer le résultat principal. Il s'agit d'un risque reproduit avec doubles, pas d'un secret réel divulgué ou d'un incident en production.
+
+Le pilote Client, connect/query/end et moteur sont entièrement substitués par des doubles avant import du module réel. Les requêtes de catalogue P0B reçoivent des réponses synthétiques, sans socket ni moteur SQL, sans aucune donnée réelle. Les témoins positifs montrent que la migration d'un aperçu explicitement non-prod sur catalogue ouvert est possible, que l'état de schéma correct n'entraîne pas d'arrêt, que le garde P0B refuse les deux ancres concordantes comme une seule trace et qu'aucune requête de schéma/migration ne suit, et qu'aucune auto-migration n'est faite sans le marqueur aperçu ou en JSON.
+
+## Correction
+
+Uniquement `demarrage.ts` : messages fixes de connexion ou de contrôle de base, de contrôle de quarantaine et de migration. Ni message, nom, code libre, détail ni stack d'une erreur pilote/moteur ne sont réémis. La quarantaine reste un cas distinct reconnu par la classe d'erreur réelle et un texte fixe ; aucun retrait d'ancre, aucune requête nouvelle, aucun changement d'ordre de garde. Les erreurs de constructeur sont prises dans le try, l'arrêt sur échec reste code 1, et une fermeture secondaire synchrone/asynchrone ne remplace pas le résultat principal. Le contrôle explicite de version de schéma reste inchangé. La santé du stockage reste distincte et n'est pas modifiée.
+
+Garde SEC-DEPLOY-01 contre les auto-migrations prod/ambiguës = autre branche, indispensable au prochain raccord. Ici, le cas sans connexion en production est uniquement production **sans** marqueur hébergé ; ne pas prétendre que le parent P0B seul corrige une production avec marqueur d'aperçu. Le test SEC-DEPLOY-01 prouve séparément le refus du choix partagé et des appelants doublés. Comparer ensuite le delta parent P0B → ce commit avec le lot f92af311 (chemins distincts) et rejouer les deux suites sur le même futur arbre autorisé. Aucun cherry-pick, merge, modification de PR ou candidat durant cette mission. Le protocole P0B-durable reste synthétique et indépendant : aucune autorité réelle de reprise ni ouverture production prétendue.
+
+## Preuves et limites
+
+- **54/54** tests ciblés sur 4 fichiers (17 nouveaux, stockage historique, santé, preuve-reprise P0B). La version du schéma, code arrêt et garde restent testés. Les tests stockage historiques contiennent aussi des tentatives loopback port fermé ; aucun accès réel à un serveur PG. Aucun test navigateur, PG réel, restauration réelle ou CI additionnelle exécuté dans ce lot.
+- Régression locale complète : **2 221/2 221 tests sur 178 fichiers réussis** (+17 par rapport au parent P0B), TypeScript et lint global, format ciblé, diff et vérification marque verts. Aucun nouveau build complet (preuve locale concentrée sur les fonctions de démarrage réelles et la régression ; capacité disque limitée).
+- L'environnement local avait une limite disque : une copie incomplète des dépendances de ce clone dédié a été retirée et le paquet local déjà présent et de même verrou a été réutilisé. Aucun téléchargement ni dépense. Pas de certification de tous les journaux de la plateforme ; seuls les chemins pilote/moteur de startup concernés ont été expurgés. Les risques d'exploitation (en particulier autorité de retraits durable, config réellement approuvée, intégrité identité DB) restent distincts.
+
+**NO-GO production.** Aucun déploiement, dépense, activation, paiement, fusion, changement automatisation/branches protégées/candidat, aucune connexion DB réelle.
