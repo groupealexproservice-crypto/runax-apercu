@@ -28,9 +28,11 @@ test('le record d’allure égal reste à la sortie la plus récente du journal 
       }),
     ).toBeVisible();
     await page.goto('/mon-espace/performance');
-    await expect(
-      page.getByText(/^Allure la plus rapide, à partir de 1 km : 3:23\s*\/km, Deux km récent$/),
-    ).toBeVisible();
+    // Le français rend les espaces typographiques insécables ; l'assertion texte les normalise.
+    const recordAllure = page.getByRole('listitem').filter({ hasText: 'Allure la plus rapide,' });
+    await expect(recordAllure).toHaveCount(1);
+    await expect(recordAllure).toHaveText('Allure la plus rapide, à partir de 1 km : 3:23 /km, Deux km récent');
+    await expect(recordAllure).toBeVisible();
     await page.goto(recent);
     await expect(
       page.getByText('Record personnel, calculé sur votre journal : meilleure allure.', { exact: true }),
