@@ -11,6 +11,7 @@ import { noterEvenement } from './audit';
 import type { OnboardingValide } from '@/lib/domain/onboarding';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
+import { accordRecuperationEnCours, deriveSanteVisible } from './recuperation';
 import type { MessageCoachStocke, ProfilCoureurStocke } from './modele';
 
 export async function profilCoureurDe(
@@ -106,8 +107,14 @@ async function suiviEntre(d: Depots, lecteurId: string, correspondantId: string)
   return suivis.find((suivi) => suivi?.active) ?? suivis.find((suivi) => suivi !== null) ?? null;
 }
 
-async function filDuSuivi(d: Depots, suivi: Suivi, ecriture: boolean): Promise<FilCoach> {
+async function filDuSuivi(
+  d: Depots,
+  suivi: Suivi,
+  ecriture: boolean,
+  historiqueProprietaire: boolean,
+): Promise<FilCoach> {
   const { athleteId, coachId, affectationId } = suivi;
+  const accord = historiqueProprietaire ? null : await accordRecuperationEnCours(d, athleteId);
   const comptes = await d.usagers.parIds([athleteId, coachId]);
   const pseudoDe = (id: string) => comptes.find((compte) => compte.id === id)?.pseudo ?? '';
   return {
@@ -115,10 +122,9 @@ async function filDuSuivi(d: Depots, suivi: Suivi, ecriture: boolean): Promise<F
     coachId,
     affectationId,
     pseudos: { athlete: pseudoDe(athleteId), coach: pseudoDe(coachId) },
-    messages: (await d.messagesCoach.duFil(athleteId, coachId)).map((m) => ({
-      ...m,
-      auteur: auteurDuMessage(m.auteurId, athleteId, coachId),
-    })),
+    messages: (await d.messagesCoach.duFil(athleteId, coachId))
+      .filter((m) => historiqueProprietaire || deriveSanteVisible(accord, m.alerteCode, m.creeLe))
+      .map((m) => ({ ...m, auteur: auteurDuMessage(m.auteurId, athleteId, coachId) })),
     ecriture,
   };
 }
@@ -173,7 +179,7 @@ export async function filPour(
 ): Promise<FilCoach | null> {
   return stockageDe(options).lire(async (d) => {
     const suivi = await suiviEntre(d, lecteurId, correspondantId);
-    return suivi && filDuSuivi(d, suivi, suivi.active);
+    return suivi && filDuSuivi(d, suivi, suivi.active, suivi.athleteId === lecteurId);
   });
 }
 
@@ -191,7 +197,7 @@ export async function filPourEquipe(
     const suivi = await suiviDe(d, athleteId, coachId);
     if (!suivi) return null;
     await noterAccesEquipe(d, 'fil.lire', lecteurId, suivi, maintenant);
-    return filDuSuivi(d, suivi, true);
+    return filDuSuivi(d, suivi, true, false);
   });
 }
 
