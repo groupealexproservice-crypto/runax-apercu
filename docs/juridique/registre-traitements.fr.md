@@ -109,12 +109,12 @@
 
 ### T6 — Plans enregistrés
 
-| Rubrique | Contenu                                                                                    |
-| -------- | ------------------------------------------------------------------------------------------ |
-| Finalité | Garder les plans d'exemple que la personne génère                                          |
-| Données  | Paramètres saisis et plan d'exemple, 10 au plus par compte ; mention « exemple à valider » |
-| Durée    | Tant que le compte existe                                                                  |
-| Code     | `lib/serveur/plans-enregistres.ts`                                                         |
+| Rubrique | Contenu                                                                                                                                                                                  |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité | Garder les plans d'exemple que la personne génère, et les montrer dans son calendrier                                                                                                    |
+| Données  | Paramètres saisis et plan d'exemple, 10 au plus par compte ; premier jour du plan, si la personne le place dans son calendrier (le coach ne le voit pas) ; mention « exemple à valider » |
+| Durée    | Tant que le compte existe                                                                                                                                                                |
+| Code     | `lib/serveur/plans-enregistres.ts`                                                                                                                                                       |
 
 ### T7 — Fréquence cardiaque (donnée de santé)
 

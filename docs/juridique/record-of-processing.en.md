@@ -109,12 +109,12 @@
 
 ### T6 — Saved plans
 
-| Heading   | Content                                                                                      |
-| --------- | -------------------------------------------------------------------------------------------- |
-| Purpose   | Keep the example plans the person generates                                                  |
-| Data      | Settings entered and example plan, 10 at most per account; "example, to be validated" notice |
-| Retention | As long as the account exists                                                                |
-| Code      | `lib/serveur/plans-enregistres.ts`                                                           |
+| Heading   | Content                                                                                                                                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Purpose   | Keep the example plans the person generates, and show them in their calendar                                                                                                               |
+| Data      | Settings entered and example plan, 10 at most per account; first day of the plan, if the person places it in their calendar (the coach does not see it); "example, to be validated" notice |
+| Retention | As long as the account exists                                                                                                                                                              |
+| Code      | `lib/serveur/plans-enregistres.ts`                                                                                                                                                         |
 
 ### T7 — Heart rate (health data)
 

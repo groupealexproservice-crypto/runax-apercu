@@ -4,7 +4,8 @@ import { TexteDuPlan } from '@/components/entrainement/PlanAffiche';
 import { Lien } from '@/components/i18n/Langue';
 import { Badge } from '@/components/ui/Badge';
 import { PageHero } from '@/components/ui/PageHero';
-import { calendrierDuPlan, lundiDeLaSemaine } from '@/lib/domain/calendrier-plan';
+import { placerMonPlan } from '@/lib/actions/plans';
+import { calendrierDuPlan, lundiDeLaSemaine, lundiDePlacement } from '@/lib/domain/calendrier-plan';
 import { formaterKm } from '@/lib/domain/formats';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
 import { comparerSeance, libelleComparaison } from '@/lib/domain/prevu-realise';
@@ -55,11 +56,15 @@ export default async function Page({ params, searchParams }: Props) {
   if (!enregistre) notFound();
   const montre = planDansLaLangue(enregistre, langue);
   const journal = await journalDe(usager.id);
-  const aujourdhui = dateDuJour(new Date());
+  const maintenant = new Date();
+  const aujourdhui = dateDuJour(maintenant);
 
-  const saisie = typeof debut === 'string' ? debut : '';
+  // Sans date demandée, un plan déjà placé se montre à sa place.
+  const place = enregistre.plan.debut ?? null;
+  const saisie = typeof debut === 'string' ? debut : (place ?? '');
   const lundi = saisie === '' ? null : lundiDeLaSemaine(saisie);
   const semaines = lundi !== null ? calendrierDuPlan(montre.plan, lundi) : null;
+  const placement = lundiDePlacement(saisie, maintenant);
 
   return (
     <>
@@ -103,6 +108,37 @@ export default async function Page({ params, searchParams }: Props) {
               {t.calendrier.dateInvalide}
             </p>
           ) : null}
+
+          <section className="pile" aria-labelledby="au-calendrier">
+            <h2 id="au-calendrier">{t.place.titre}</h2>
+            <p>{place === null ? t.place.non : remplir(t.place.oui, { date: jourLisible(place, langue) })}</p>
+            <div className="btn-row">
+              {placement !== null && placement !== place ? (
+                <form action={placerMonPlan}>
+                  <input type="hidden" name="planId" value={enregistre.id} />
+                  <input type="hidden" name="debut" value={placement} />
+                  <button type="submit" className="btn btn--primary">
+                    {remplir(place === null ? t.place.placer : t.place.deplacer, {
+                      date: jourLisible(placement, langue),
+                    })}
+                  </button>
+                </form>
+              ) : null}
+              {place === null ? null : (
+                <>
+                  <Lien className="btn btn--ghost" href="/mon-espace/calendrier">
+                    {t.place.voir}
+                  </Lien>
+                  <form action={placerMonPlan}>
+                    <input type="hidden" name="planId" value={enregistre.id} />
+                    <button type="submit" className="btn btn--ghost">
+                      {t.place.retirer}
+                    </button>
+                  </form>
+                </>
+              )}
+            </div>
+          </section>
 
           {semaines && lundi !== null ? (
             <>
