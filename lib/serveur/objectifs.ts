@@ -123,19 +123,24 @@ async function lireObjectifs(d: Depots, usagerId: string, maintenant: Date) {
   };
 }
 
+/** Le coach du suivi en cours voit-il la course visée ? Null sans suivi. */
+async function coachVoitLaCourse(d: Depots, usagerId: string, course: LabCourseStockee | null) {
+  const suivi = await suiviEnCours(d, usagerId);
+  if (!suivi) return null;
+  return course !== null && (await lisiblesParCoach(d, suivi, 'objectif', [course])).length > 0;
+}
+
 export async function objectifsDe(usagerId: string, options?: OptionsStockage): Promise<ObjectifsDe> {
   return stockageDe(options).lire(async (d) => {
     const { stockes, course, laboratoireId } = await lireObjectifs(d, usagerId, maintenantDe(options));
     const relies = new Set(stockes.flatMap((o) => o.sortieId ?? []));
     const journal = relies.size === 0 ? [] : versJournal(await d.sorties.deAuteur(usagerId));
-    const suivi = await suiviEnCours(d, usagerId);
+    const voitLaCourse = await coachVoitLaCourse(d, usagerId, course);
     return {
       objectifs: stockes.map(versObjectif),
       sorties: Object.fromEntries(journal.filter((s) => relies.has(s.id)).map((s) => [s.id, s])),
       laboratoireId,
-      coach: suivi && {
-        voitLaCourse: course !== null && (await lisiblesParCoach(d, suivi, 'objectif', [course])).length > 0,
-      },
+      coach: voitLaCourse === null ? null : { voitLaCourse },
     };
   });
 }
@@ -353,7 +358,10 @@ export interface FicheObjectif {
   sortie: SortieJournal | null;
   /** Sorties du journal qui peuvent en être le résultat, de la plus récente à la plus ancienne. */
   candidates: SortieJournal[];
+  /** C'est la course visée du laboratoire. */
   suiviParLeLaboratoire: boolean;
+  /** Le coach du suivi en cours en voit la date, la distance et les temps. */
+  coachLaVoit: boolean;
 }
 
 /** Un but personnel accepte toute sortie : les plus récentes sont proposées. */
@@ -366,17 +374,22 @@ export async function objectifDe(
   options?: OptionsStockage,
 ): Promise<FicheObjectif | null> {
   return stockageDe(options).lire(async (d) => {
-    const { stockes, laboratoireId } = await lireObjectifs(d, usagerId, maintenantDe(options));
+    const { stockes, course, laboratoireId } = await lireObjectifs(d, usagerId, maintenantDe(options));
     const objectif = stockes.find((o) => o.id === id);
     if (!objectif) return null;
     const journal = versJournal(await d.sorties.deAuteur(usagerId));
     const prises = new Set(stockes.flatMap((o) => (o.id !== id && o.nature === 'course' && o.sortieId) || []));
-    const candidates = uneFois(journal).filter((s) => peutEtreLeResultat(objectif, s) && !prises.has(s.id));
+    const sortie = journal.find((s) => s.id === objectif.sortieId) ?? null;
+    const proposees = uneFois(journal)
+      .filter((s) => peutEtreLeResultat(objectif, s) && !prises.has(s.id))
+      .slice(0, SORTIES_PROPOSEES);
     return {
       objectif: versObjectif(objectif),
-      sortie: journal.find((s) => s.id === objectif.sortieId) ?? null,
-      candidates: candidates.slice(0, SORTIES_PROPOSEES),
+      sortie,
+      // La sortie déjà reliée reste au choix, même ancienne ou reconnue depuis comme une copie.
+      candidates: sortie && !proposees.some((s) => s.id === sortie.id) ? [sortie, ...proposees] : proposees,
       suiviParLeLaboratoire: laboratoireId === id,
+      coachLaVoit: laboratoireId === id && (await coachVoitLaCourse(d, usagerId, course)) === true,
     };
   });
 }
