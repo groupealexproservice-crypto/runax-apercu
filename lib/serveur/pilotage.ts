@@ -6,7 +6,7 @@
 
 import { coachSuitAthlete, duSuivi, instantDuSuivi, jourDebutDuSuivi, suiviActifDe, suiviEnCours } from './acces-coach';
 import { randomUUID } from 'node:crypto';
-import { doublonsParmi } from '@/lib/domain/doublons';
+import { rapprocherSorties } from '@/lib/domain/doublons';
 import { validerMessage } from '@/lib/domain/messages-coach';
 import {
   alerteOuverte,
@@ -43,14 +43,13 @@ export const PILOTAGE_COMPTES_PAR_TOUR = 200;
 
 /** Séances lues par les alertes. Une sortie venue de deux sources garde sa marque : elle ne compte qu'une fois. */
 function seancesDe(sorties: readonly SortieStockee[]): SeancePilotage[] {
-  const doublons = doublonsParmi(sorties);
-  return sorties.map((sortie) => ({
+  return rapprocherSorties(sorties).map((sortie) => ({
     date: sortie.date,
     rpe: sortie.rpe,
     dureeS: sortie.dureeS,
     ressenti: sortie.ressenti,
     notes: sortie.notes,
-    doublonDe: doublons.get(sortie.id) ?? null,
+    doublonDe: sortie.doublonDe,
   }));
 }
 

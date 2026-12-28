@@ -143,6 +143,7 @@ function sortie(id: string, champs: Partial<SortieJournal> = {}): SortieJournal 
     passages: null,
     ressenti: '',
     rpe: null,
+    effortDe: null,
     traceGps: null,
     traceMasquee: false,
     charge: null,
@@ -251,6 +252,32 @@ describe('la même sortie venue de deux sources', () => {
     const html = await rendre('fr', ouvrir('main'));
     expect(html).not.toContain('Essai montre');
     expect(html).not.toContain('name="distincte"');
+  });
+
+  it('la fiche gardée dit d’où vient un effort noté sur l’autre, et y mène ; sans effort repris, rien', async () => {
+    const [montre, main] = [sortie('montre', { origine: 'fichier' }), sortie('main', { doublonDe: 'montre', rpe: 7 })];
+    etat.journal = [{ ...montre, rpe: 7, charge: 210, effortDe: 'main' }, main];
+    const phrases = {
+      fr: ['Effort ressenti : noté sur l’autre enregistrement de cette sortie .', 'Pour en noter un autre ici'],
+      en: ['Perceived effort: rated on the other record of this run .', 'To rate it differently here'],
+    } as const;
+    for (const langue of ['fr', 'en'] as const) {
+      const [origine, geste] = phrases[langue];
+      etat.proprietaire = true;
+      const sienne = await rendre(langue, ouvrir('montre'));
+      expect(textes(sienne).join(' ')).toContain(origine);
+      expect(textes(sienne).join(' ')).toContain(geste);
+      expect(sienne).toContain('7/10');
+      // Son coach lit la même origine, sans l'invitation à modifier.
+      etat.proprietaire = false;
+      const lue = await rendre(langue, ouvrir('montre'));
+      expect(textes(lue).join(' ')).toContain(origine);
+      expect(textes(lue).join(' ')).not.toContain(geste);
+      expect(liens(lue).some((lien) => lien.endsWith('/mon-espace/sorties/main'))).toBe(true);
+      etat.proprietaire = true;
+      expect(textes(await rendre(langue, ouvrir('main'))).join(' ')).not.toContain(origine);
+    }
+    verifierAnglais((await rendre('en', ouvrir('montre'))).replaceAll(/Essai (montre|main)/g, ''));
   });
 
   it('la carte du journal le dit aussi', async () => {
