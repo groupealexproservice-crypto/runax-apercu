@@ -206,7 +206,7 @@ export default async function Page() {
                 <p>
                   <strong>{t.seance.aucune}</strong>
                 </p>
-                <p>{actifs.length > 0 ? t.seance.suivi : t.seance.libre}</p>
+                <p>{actifs.length > 0 ? t.seance.suivi : plans.length > 0 ? t.seance.planSansDate : t.seance.libre}</p>
               </>
             ) : null}
             <div className="btn-row" data-testid="actions-jour">

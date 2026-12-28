@@ -1,8 +1,9 @@
 /**
  * Données de démonstration : des comptes en example.test, leurs sorties, des challenges collectifs étiquetés
- * « Démonstration » sur chaque page, une marque inventée qui en soutient un, et deux clubs dont le nom le dit. Tout passe
- * par les mêmes fonctions que les gestes d'un membre ou de l'équipe : les totaux, les semaines closes, le tirage d'essai et
- * les notifications sont calculés, pas écrits. Les dates suivent le jour du chargement.
+ * « Démonstration » sur chaque page, une marque inventée qui en soutient un, deux clubs dont le nom le dit, et l'espace d'un
+ * membre avec son plan et ses courses. Tout passe par les mêmes fonctions que les gestes d'un membre ou de l'équipe : les
+ * totaux, les semaines closes, le tirage d'essai et les notifications sont calculés, pas écrits. Les dates suivent le jour
+ * du chargement.
  *
  * Un stockage qui contient déjà un compte est refusé : la démonstration ne se mêle jamais à de vraies personnes.
  */
@@ -30,6 +31,7 @@ import { maintenantDe, stockageDe, type OptionsStockage } from '@/lib/serveur/de
 import { creerSortie, definirPartage } from '@/lib/serveur/journal';
 import type { UsagerStocke } from '@/lib/serveur/modele';
 import { hacherMotDePasse } from '@/lib/serveur/mots-de-passe';
+import { ajouterObjectif } from '@/lib/serveur/objectifs';
 import {
   approuverPartenariat,
   confirmer,
@@ -43,8 +45,10 @@ import {
   proposerPartenariat,
   signerAccord,
 } from '@/lib/serveur/partenaires';
+import { ajouterSeanceStructuree, enregistrerPlanPour } from '@/lib/serveur/plans-enregistres';
 import { recevoirEvenement } from '@/lib/serveur/receptions';
 import { annulerSortie, proposerSortie, repondreSortie } from '@/lib/serveur/sorties-club';
+import { enregistrerOnboarding } from '@/lib/serveur/suivi';
 
 const FUSEAU = 'America/Montreal';
 const HEURE = 60 * 60 * 1000;
@@ -134,6 +138,8 @@ interface Course {
   jour: string;
   km: number;
   secondesParKm: number;
+  /** Effort ressenti, noté par l'exemple seulement : la charge se calcule quand il y est, et se dit absente sinon. */
+  rpe?: number;
   sport?: SportSortie;
   origine?: 'saisie' | 'fichier';
 }
@@ -147,6 +153,7 @@ function semainesOrdinaires(debut: string, semaines: number, membres: readonly n
         jour: ajouterJoursIso(debut, 7 * semaine + jour),
         km: 4 + ((membre + 2 * semaine + 3 * rang) % 6),
         secondesParKm: 330 + 12 * ((membre + rang) % 7),
+        ...(membre === ANA ? { rpe: 3 + ((2 * semaine + 3 * rang) % 4) } : {}),
         origine: membre % 2 === 0 ? ('fichier' as const) : ('saisie' as const),
       })),
     ),
@@ -215,7 +222,7 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
     return id;
   }
 
-  async function courir({ membre, jour, km, secondesParKm, sport = 'course', origine = 'saisie' }: Course) {
+  async function courir({ membre, jour, km, secondesParKm, rpe, sport = 'course', origine = 'saisie' }: Course) {
     if (jour > aujourdhui) return;
     const fait = instant(jour, 18);
     const depart = instant(jour, 17).toISOString();
@@ -234,7 +241,7 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
         deniveleM: null,
         notes: '',
         ressenti: '',
-        rpe: null,
+        rpe: rpe ?? null,
       },
       origine,
       { ...le, ...(origine === 'fichier' ? { depart: { debutLe: depart, fuseau: FUSEAU } } : {}) },
@@ -276,12 +283,12 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
     ...semainesOrdinaires(debutTermine, 4, tous),
     ...semainesOrdinaires(debutEnCours, 3, autres),
     // L'exemple : deux semaines validées, trois sorties écartées, la semaine en cours encore à valider.
-    { membre: 0, jour: jour(1), km: 7.4, secondesParKm: 352, origine: 'fichier' },
-    { membre: 0, jour: jour(1), km: 7.4, secondesParKm: 352 },
-    { membre: 0, jour: jour(3), km: 3.2, secondesParKm: 690, sport: 'marche', origine: 'fichier' },
-    { membre: 0, jour: jour(5), km: 5.1, secondesParKm: 361, origine: 'fichier' },
-    { membre: 0, jour: jour(8), km: 0.8, secondesParKm: 380 },
-    { membre: 0, jour: jour(10), km: 6, secondesParKm: 347, origine: 'fichier' },
+    { membre: 0, jour: jour(1), km: 7.4, secondesParKm: 352, rpe: 4, origine: 'fichier' },
+    { membre: 0, jour: jour(1), km: 7.4, secondesParKm: 352, rpe: 4 },
+    { membre: 0, jour: jour(3), km: 3.2, secondesParKm: 690, rpe: 2, sport: 'marche', origine: 'fichier' },
+    { membre: 0, jour: jour(5), km: 5.1, secondesParKm: 361, rpe: 5, origine: 'fichier' },
+    { membre: 0, jour: jour(8), km: 0.8, secondesParKm: 380, rpe: 2 },
+    { membre: 0, jour: jour(10), km: 6, secondesParKm: 347, rpe: 6, origine: 'fichier' },
   ];
   for (const course of courses.sort((a, b) => a.jour.localeCompare(b.jour))) await courir(course);
   // Connecteur d'essai de l'exemple : une sortie reçue avant la clôture de sa semaine, et un message en échec que
@@ -459,6 +466,63 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
   for (const membre of [GIL, HANA, DAN]) await accepterInvitation(idDe(membre), invitation.jeton, alors());
   await changerRole(idDe(ANA), piste.id, idDe(GIL), 'animateur', alors());
   await retirerMembreDuClub(idDe(ANA), piste.id, idDe(DAN), alors());
+
+  // L'espace de l'exemple : un profil, un plan commencé il y a trois semaines avec trois séances datées, et deux courses,
+  // tous inventés. Ni accord de santé, ni bilan, ni fréquence cardiaque : la page du jour montre comment ils se demandent.
+  const ilYATroisSemaines = { stockage, maintenant: instant(ajouterJoursIso(lundi, -21), 9) };
+  await enregistrerOnboarding(
+    idDe(ANA),
+    {
+      discipline: 'route',
+      objectif: 'Courir 10 km sans marcher',
+      niveau: 'regulier',
+      volumeHebdoMin: 150,
+      disponibilites: 'Mardi, jeudi et dimanche',
+      historique: 'Profil inventé pour la démonstration',
+    },
+    ilYATroisSemaines,
+  );
+  const plan = await enregistrerPlanPour(
+    idDe(ANA),
+    {
+      discipline: 'route',
+      objectif: '10km',
+      niveau: 'intermediaire',
+      semaines: 12,
+      joursDisponibles: [1, 3, 6],
+      sortieLongueJour: 6,
+      dureeDepartMin: 150,
+    },
+    ilYATroisSemaines,
+  );
+  for (const [jours, count, metres, target] of [
+    [0, '6', '400', '5:20'],
+    [3, '4', '1000', '5:35'],
+    [8, '8', '400', '5:20'],
+  ] as const) {
+    const seance = { localDay: dans(jours), count, metres, recoverySeconds: '90', target };
+    await ajouterSeanceStructuree(idDe(ANA), plan.id, seance, alors());
+  }
+  for (const [titre, jours, distanceM, priorite, objectifS] of [
+    ['5 km de démonstration', 20, 5_000, 'B', null],
+    ['10 km de démonstration', 62, 10_000, 'A', 57 * 60],
+  ] as const) {
+    await ajouterObjectif(
+      idDe(ANA),
+      {
+        nature: 'course',
+        titre,
+        date: ajouterJoursIso(lundi, jours),
+        fuseau: FUSEAU,
+        distanceM,
+        priorite,
+        objectifS,
+        terrain: 'route',
+        note: 'Course inventée pour la démonstration.',
+      },
+      alors(),
+    );
+  }
 
   return {
     comptes: comptes.map((compte) => compte.courriel),
