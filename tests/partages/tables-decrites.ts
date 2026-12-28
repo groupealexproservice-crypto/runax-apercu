@@ -91,6 +91,11 @@ const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
   chaussures_distance_initiale_m_check: { nom: 'chaussures', champs: { distanceInitialeM: -1 } },
   coach_echanges_question_check: { nom: 'coachEchanges', champs: { question: '' } },
   coach_echanges_reponse_check: { nom: 'coachEchanges', champs: { reponse: '' } },
+  objectifs_course_distance_m_check: { nom: 'objectifsCourse', champs: { distanceM: 0 } },
+  objectifs_course_objectif_s_check: { nom: 'objectifsCourse', champs: { objectifS: 0 } },
+  objectifs_course_resultat_s_check: { nom: 'objectifsCourse', champs: { resultatS: 0 } },
+  objectifs_course_sujet_check: { nom: 'objectifsCourse', champs: { distanceM: null } },
+  objectifs_course_conclusion_check: { nom: 'objectifsCourse', champs: { etat: 'prevu' } },
 };
 
 export function suiteTablesDecrites(fabrique: FabriqueStockage): void {
