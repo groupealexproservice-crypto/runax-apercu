@@ -41,6 +41,8 @@ export interface SortieIntelligence {
 
 export interface InstantaneIntelligence {
   versions: typeof VERSIONS_MOTEURS;
+  /** Jour de la lecture, à l’heure de Montréal. Toutes les fenêtres finissent ce jour-là. */
+  aujourdhui: string;
   metres7: number;
   seances7: number;
   derniere: { date: string; distanceM: number } | null;
@@ -158,6 +160,7 @@ export function assemblerIntelligence(entree: {
 
   return {
     versions: VERSIONS_MOTEURS,
+    aujourdhui: entree.aujourdhui,
     metres7: recentes.reduce((t, s) => t + s.distanceM, 0),
     seances7: recentes.length,
     derniere: derniere ? { date: derniere.date, distanceM: derniere.distanceM } : null,

@@ -45,6 +45,9 @@ export interface PredictionCourse {
   hautS: number | null;
   confiance: ConfiancePrediction;
   source: 'test-valide' | 'effort-journal' | null;
+  /** Effort dont part l’estimation, et demi-largeur de la fourchette (0,03 pour 3 %). Absents sans estimation. */
+  effort: { distanceM: number; dureeS: number; date: string } | null;
+  marge: number | null;
   hypotheses: string;
   hypothesesEn: string;
   facteurs: string[];
@@ -143,6 +146,8 @@ function vide(distanceCibleM: number | null, facteurs: string[]): PredictionCour
     hautS: null,
     confiance: 'insuffisante',
     source: null,
+    effort: null,
+    marge: null,
     hypotheses: HYPOTHESES_FR,
     hypothesesEn: HYPOTHESES_EN,
     facteurs,
@@ -212,6 +217,8 @@ export function predireCourseIntelligence(
     hautS,
     confiance,
     source: options.source ?? 'effort-journal',
+    effort: { distanceM: effort.distanceM, dureeS: effort.dureeS, date: effort.date },
+    marge,
     hypotheses: deniveleConnu
       ? `${HYPOTHESES_FR} Dénivelé enregistré : ${effort.deniveleM} m. Il n’est pas intégré au calcul.`
       : HYPOTHESES_FR,
