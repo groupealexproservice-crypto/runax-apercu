@@ -15,7 +15,13 @@ describe('réglages du journal des révocations', () => {
     expect(lireConfigurationRevocations({ RUNAX_REVOCATIONS_CLE: CLE, RUNAX_REVOCATIONS_DOSSIER: DOSSIER })).toEqual({
       cle: Buffer.alloc(32, 3),
       dossier: DOSSIER,
+      premiereActivation: false,
+      precedentes: [],
     });
+    const autorisee = { RUNAX_REVOCATIONS_PREMIERE_ACTIVATION: 'autorisee' };
+    expect(
+      lireConfigurationRevocations({ RUNAX_REVOCATIONS_CLE: CLE, RUNAX_REVOCATIONS_DOSSIER: DOSSIER, ...autorisee }),
+    ).toMatchObject({ premiereActivation: true });
   });
 
   it.each([
@@ -25,6 +31,18 @@ describe('réglages du journal des révocations', () => {
     [
       'clé des sauvegardes',
       { RUNAX_REVOCATIONS_CLE: CLE, RUNAX_SAUVEGARDE_CLE: CLE, RUNAX_REVOCATIONS_DOSSIER: DOSSIER },
+    ],
+    [
+      'première activation mal écrite',
+      {
+        RUNAX_REVOCATIONS_CLE: CLE,
+        RUNAX_REVOCATIONS_DOSSIER: DOSSIER,
+        RUNAX_REVOCATIONS_PREMIERE_ACTIVATION: 'oui',
+      },
+    ],
+    [
+      'ancienne clé égale à la clé courante',
+      { RUNAX_REVOCATIONS_CLE: CLE, RUNAX_REVOCATIONS_DOSSIER: DOSSIER, RUNAX_REVOCATIONS_CLES_PRECEDENTES: CLE },
     ],
     ['chemin relatif', { RUNAX_REVOCATIONS_CLE: CLE, RUNAX_REVOCATIONS_DOSSIER: 'temoin' }],
     [

@@ -27,7 +27,7 @@ Rien n'est en ligne ni fusionné dans `main` : tout est sur la branche du candid
 - Performance et Intelligence : tous les chiffres d'une page viennent d'une seule lecture du journal. Une sortie changée pendant l'affichage ne donne plus deux valeurs différentes.
 - Zones d'entraînement : trois zones d'allure tirées des deux seuils d'un test en laboratoire. Sans mesure, la page dit laquelle manque.
 - La charge des sept derniers jours nomme les sources et les sports qu'elle a retenus, dans le journal comme sur la page Intelligence.
-- Journal numéroté des révocations, avec un témoin chiffré hors de la base (migration 0036). Construit et testé, pas activé.
+- Journal numéroté des révocations, avec un témoin chiffré hors de la base (migration 0036). Un premier journal ne s'ouvre que sur autorisation, la clé se change sans rien réécrire, et la reprise dit ce qui est prouvé. Construit et testé, pas activé.
 - Un message reçu avant l'autorisation en cours d'un service n'entre plus au journal quand on reconnecte ce service.
 - `www.runax.ca` mène à `runax.ca` en une redirection. Une commande vérifie, point par point, ce que sert une adresse, y compris les
   anciennes adresses de la boutique.

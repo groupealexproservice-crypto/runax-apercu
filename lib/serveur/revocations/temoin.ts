@@ -14,7 +14,7 @@
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { link, mkdir, open, readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
-import type { ClesRevocations, EntreeRevocation } from './journal';
+import { trousseau, type ClesRevocations, type EntreeRevocation } from './journal';
 
 const NOM = /^(\d{12})\.revocation$/;
 const NOM_CONFIRMATION = /^(\d{12})\.valide$/;
@@ -60,7 +60,19 @@ export function chiffrerEntree(cles: ClesRevocations, entree: EntreeRevocation):
   return Buffer.concat([Buffer.from(MAGIE), iv, corps, chiffreur.getAuthTag()]);
 }
 
+/** Avec la clé courante, ou une clé remplacée. */
 export function dechiffrerEntree(cles: ClesRevocations, numero: number, octets: Buffer): EntreeRevocation {
+  for (const c of trousseau(cles)) {
+    try {
+      return dechiffrerAvec(c, numero, octets);
+    } catch {
+      // Autre clé, ou fichier altéré : la suivante le dira.
+    }
+  }
+  throw new Error('Entrée illisible.');
+}
+
+function dechiffrerAvec(cles: ClesRevocations, numero: number, octets: Buffer): EntreeRevocation {
   if (octets.length < 36 || octets.subarray(0, 8).toString() !== MAGIE) throw new Error('Entrée illisible.');
   const dechiffreur = createDecipheriv('aes-256-gcm', cles.chiffrement, octets.subarray(8, 20));
   dechiffreur.setAAD(Buffer.from(`${MAGIE}\0${numero}`));
@@ -130,8 +142,12 @@ export function creerTemoinDossier(dossier: string, cles: ClesRevocations): Temo
     const numero = (await numerosDe(dossier, NOM_CONFIRMATION)).at(-1);
     if (numero === undefined) return 0;
     const lu = await readFile(path.join(dossier, nomDeConfirmation(numero)));
-    const attendu = Buffer.from(contenuDeConfirmation(cles, numero, lu.toString('latin1').split('.')[0] ?? ''));
-    if (lu.length !== attendu.length || !timingSafeEqual(lu, attendu)) throw new Error('Confirmation fausse.');
+    const empreinte = lu.toString('latin1').split('.')[0] ?? '';
+    const juste = trousseau(cles).some((c) => {
+      const attendu = Buffer.from(contenuDeConfirmation(c, numero, empreinte));
+      return lu.length === attendu.length && timingSafeEqual(lu, attendu);
+    });
+    if (!juste) throw new Error('Confirmation fausse.');
     return numero;
   };
   return {

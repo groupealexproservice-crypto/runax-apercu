@@ -3540,7 +3540,11 @@ Conception, pannes jouées et limites : `docs/operations/sec-p0b-journal-revocat
 - **La preuve part avant la réponse** quand son support répond. S'il ne répond pas, le retrait a lieu et la période est dite non
   prouvée : le droit de la personne passe avant notre preuve.
 - **Une base plus ancienne que sa preuve ne s'ouvre pas**, et arrête le serveur si elle est ramenée en arrière en marche.
-- **Refait une fois** : une contre-lecture hostile avait trouvé 22 défauts dans la première version.
+- **Refait une fois** : une contre-lecture hostile avait trouvé 22 défauts dans la première version. Une seconde en a trouvé 12 dans
+  la suivante : 11 corrigés, un écrit comme limite.
+- **Changement de clé** : la nouvelle clé signe la suite, l'ancienne relit seulement. Une clé perdue ferme tout ; elle ne rouvre rien.
+- **Première activation sur autorisation** : sans elle, une base et un témoin vides sont refusés, car un sinistre laisse la même image.
+- **`fermer-acces` lit le témoin** et dit ce qui est prouvé. Le résultat n'ouvre rien et n'efface rien.
 - **Une copie JSON en quarantaine** garde aussi les inscriptions hors club, que sa lecture retirait.
 - **Reste au dirigeant** : le support du témoin et de sa copie dehors, la durée de garde. SEC-P0-B reste ouvert.
 

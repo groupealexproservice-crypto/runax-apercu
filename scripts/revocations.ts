@@ -24,7 +24,7 @@ try {
   }
   if (commande === 'copier') {
     if (option !== '--vers' || !valeur) throw new ErreurConfigurationRevocations('Indiquez --vers <dossier>.');
-    const cles = deriverCles(configuration.cle);
+    const cles = deriverCles(configuration.cle, configuration.precedentes);
     const bilan = await copierTemoin(configuration.dossier, path.resolve(valeur), cles);
     const { copies, desaccords, illisibles, disparues } = bilan;
     console.log(

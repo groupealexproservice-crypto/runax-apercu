@@ -543,6 +543,25 @@ export function suiteRelecture(fabrique: FabriqueStockage): void {
       expect({ cruRemis, refus: await demarrer(stockage) }).toEqual({ cruRemis: false, refus: [] });
     });
 
+    it('base et témoin vides sans autorisation : refus, rien d’écrit ; autorisés : le journal s’ouvre, puis l’autorisation est inutile', async () => {
+      const vide = await fabrique();
+      autres.push(vide);
+      const neuf = creerTemoinDossier(await nouveauDossier(), clesRelecture);
+      const ouvrir = (premiereActivation: boolean) =>
+        creerStockageJournalise(vide.stockage, {
+          cles: clesRelecture,
+          temoin: neuf,
+          premiereActivation,
+          delaiTemoinMs: 10_000,
+          reposTemoinMs: 0,
+          journal: { info: () => undefined, error: () => undefined },
+        });
+      expect((await demarrer(ouvrir(false))).join()).toContain('première activation');
+      expect([await neuf.dernier(), (await lignesDe(vide.stockage)).length]).toEqual([0, 0]);
+      expect(await demarrer(ouvrir(true))).toEqual([]);
+      expect(await demarrer(ouvrir(false))).toEqual([]);
+    });
+
     it('DÉFAUT CORRIGÉ · seconde instance qui démarre pendant des retraits ordinaires : elle ne doit pas refuser une base saine', async () => {
       const comptes = [A, B, C];
       const retraits: Promise<boolean>[] = [];
