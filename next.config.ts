@@ -29,13 +29,6 @@ const nextConfig: NextConfig = {
   // Les pages qui appellent notFound() arrivent alors dans la coquille d’erreur et restent blanches,
   // alors qu’une adresse absente est déjà rendue. localhost n’est pas concerné. Sans effet en production.
   allowedDevOrigins: ['127.0.0.1'],
-  // Les clubs avaient leur page sous « Communauté », avec leur identifiant ; app/clubs/[slug] y reconnaît l'ancien lien.
-  async redirects() {
-    return ['', '/en'].flatMap((langue) => [
-      { source: `${langue}/communaute/clubs`, destination: `${langue}/clubs`, permanent: true },
-      { source: `${langue}/communaute/clubs/:id`, destination: `${langue}/clubs/:id`, permanent: true },
-    ]);
-  },
   images: {
     formats: ['image/avif', 'image/webp'],
     deviceSizes: [360, 480, 640, 828, 1080, 1280, 1600, 1920],

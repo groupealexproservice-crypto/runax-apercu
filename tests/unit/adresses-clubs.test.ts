@@ -1,8 +1,10 @@
 /**
  * Ce que répondent les adresses des clubs hors de leurs pages : l'API des sorties d'un club public (docs/api.md), sur un
- * vrai stockage JSON, les anciennes adresses et la discrétion d'un lien d'invitation (next.config.ts).
+ * vrai stockage JSON, les anciennes adresses (proxy.ts) et la discrétion d'un lien d'invitation (next.config.ts).
  */
 import { rmSync } from 'node:fs';
+import { getRedirectUrl } from 'next/experimental/testing/server';
+import { NextRequest } from 'next/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { AccesClub } from '@/lib/domain/clubs';
 import { ajouterJoursIso, dateDuJour } from '@/lib/domain/validation';
@@ -24,6 +26,7 @@ const { stockageDe } = await import('@/lib/serveur/depots');
 const clubs = await import('@/lib/serveur/clubs');
 const sorties = await import('@/lib/serveur/sorties-club');
 const { GET } = await import('@/app/api/clubs/[slug]/evenements/route');
+const { proxy } = await import('@/proxy');
 
 const JOUR = ajouterJoursIso(dateDuJour(new Date()), 10);
 const demander = (slug: string) =>
@@ -79,13 +82,22 @@ describe('API : les sorties d’un club public', () => {
 });
 
 describe('adresses des clubs', () => {
-  it('les anciennes mènent aux nouvelles, pour de bon, dans chaque langue', async () => {
-    expect(await nextConfig.redirects?.()).toEqual([
-      { source: '/communaute/clubs', destination: '/clubs', permanent: true },
-      { source: '/communaute/clubs/:id', destination: '/clubs/:id', permanent: true },
-      { source: '/en/communaute/clubs', destination: '/en/clubs', permanent: true },
-      { source: '/en/communaute/clubs/:id', destination: '/en/clubs/:id', permanent: true },
-    ]);
+  it('les anciennes mènent aux nouvelles, pour de bon, dans chaque langue', () => {
+    const arrivee = (chemin: string) => {
+      const reponse = proxy(new NextRequest(`https://essai.example.test${chemin}`));
+      return { statut: reponse.status, vers: getRedirectUrl(reponse) };
+    };
+    for (const [ancienne, nouvelle] of [
+      ['/communaute/clubs', '/clubs'],
+      ['/communaute/clubs/abc?avis=x', '/clubs/abc?avis=x'],
+      ['/en/communaute/clubs', '/en/clubs'],
+      ['/en/communaute/clubs/abc', '/en/clubs/abc'],
+      ['/fr/communaute/clubs/abc', '/clubs/abc'],
+    ]) {
+      expect(arrivee(ancienne as string)).toEqual({ statut: 308, vers: `https://essai.example.test${nouvelle}` });
+    }
+    // Sous la page d'un club, il n'y a jamais eu d'adresse.
+    expect(arrivee('/communaute/clubs/abc/def')).toEqual({ statut: 200, vers: null });
   });
 
   it('un lien d’invitation n’est ni gardé en cache, ni indexé, ni transmis au site où l’on va ensuite', async () => {
