@@ -12,7 +12,7 @@ RUNAX est un seul produit : un compte, une base, huit espaces.
 | Entraîneurs  | `/espaces/pro`         | `/mon-espace/coach`                              |
 | Pilotage     | `/espaces/admin`       | `/administration`                                |
 | Aide au plan | `/espaces/ai`          | `/entrainement/plans`                            |
-| Académie     | `/espaces/academy`     | `/apprendre`                                     |
+| Académie     | `/espaces/academy`     | `/mon-espace/academie`, `/apprendre`             |
 | Communauté   | `/espaces/communaute`  | `/communaute`                                    |
 | Stages       | `/espaces/camps`       | catalogue et demande d’intérêt, sans réservation |
 | Charge       | `/espaces/performance` | sommes du journal                                |

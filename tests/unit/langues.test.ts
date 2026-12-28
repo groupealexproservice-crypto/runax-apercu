@@ -1675,6 +1675,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     expect(couvertes.filter((route) => route.startsWith('/mon-espace')).sort()).toEqual([
       '/mon-espace',
       '/mon-espace/academie',
+      '/mon-espace/academie/[module]',
       '/mon-espace/calendrier',
       '/mon-espace/carriere',
       '/mon-espace/coach',

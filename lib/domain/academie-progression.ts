@@ -1,8 +1,11 @@
-/** Prototype éducatif fictif, pur, distinct du journal et de la progression Academy actuelle. */
+/**
+ * Moteur pur des quiz de l'Académie : vue sans clé de correction, puis correction. Il ne garde rien et ne lit pas le
+ * journal. Les questions publiées sont dans lib/serveur/academie-questions.ts, les essais dans lib/serveur/academie.ts.
+ */
 type Langue = 'fr' | 'en';
-type Bilingue = Readonly<Record<Langue, string>>;
+export type Bilingue = Readonly<Record<Langue, string>>;
 type Choix = { id: string; texte: Bilingue };
-type Question = { id: string; texte: Bilingue; choix: readonly Choix[]; correcte: string };
+export type Question = { id: string; texte: Bilingue; choix: readonly Choix[]; correcte: string };
 type Section = {
   id: string;
   titre: Bilingue;
@@ -31,67 +34,6 @@ type Resultat = {
   raison: 'catalogue-incomplet' | 'conflit-rejeu' | null;
   decisions: Decision[];
   sections: SectionProgression[];
-};
-
-export const CATALOGUE_EDUCATIF: CatalogueEducatif = {
-  version: 'fixture-1',
-  sections: [
-    {
-      id: 'donnee-manquante',
-      titre: { fr: 'Lire une donnée manquante', en: 'Reading missing data' },
-      contenu: {
-        fr: 'Dans un tableau fictif, une case vide indique une valeur inconnue et non zéro.',
-        en: 'In a fictional table, an empty cell indicates an unknown value, not zero.',
-      },
-      prerequis: [],
-      quiz: [
-        {
-          id: 'vide',
-          texte: { fr: 'Une case est vide. Que sait-on ?', en: 'A cell is empty. What do we know?' },
-          choix: [
-            { id: 'zero', texte: { fr: 'La valeur est zéro.', en: 'The value is zero.' } },
-            { id: 'inconnue', texte: { fr: 'La valeur est inconnue.', en: 'The value is unknown.' } },
-          ],
-          correcte: 'inconnue',
-        },
-      ],
-    },
-    {
-      id: 'lecture-score',
-      titre: { fr: 'Distinguer lecture et résultat de quiz', en: 'Distinguishing reading and quiz result' },
-      contenu: {
-        fr: 'Une lecture déclarée n’est pas une compétence vérifiée. Un résultat de quiz décrit les réponses données à ce quiz uniquement.',
-        en: 'Reported reading is not proven competence. A quiz result describes the answers to that quiz only.',
-      },
-      prerequis: ['donnee-manquante'],
-      quiz: [
-        {
-          id: 'lecture',
-          texte: {
-            fr: 'Le résultat d’un quiz prouve-t-il une capacité sportive ?',
-            en: 'Does a quiz result prove athletic capability?',
-          },
-          choix: [
-            { id: 'non', texte: { fr: 'Non, il décrit les réponses au quiz.', en: 'No, it describes quiz answers.' } },
-            { id: 'oui', texte: { fr: 'Oui, c’est un score sportif.', en: 'Yes, it is an athletic score.' } },
-          ],
-          correcte: 'non',
-        },
-        {
-          id: 'declaration',
-          texte: {
-            fr: 'Une lecture déclarée constitue-t-elle une qualification professionnelle ?',
-            en: 'Is reported reading a professional qualification?',
-          },
-          choix: [
-            { id: 'oui', texte: { fr: 'Oui.', en: 'Yes.' } },
-            { id: 'non', texte: { fr: 'Non.', en: 'No.' } },
-          ],
-          correcte: 'non',
-        },
-      ],
-    },
-  ],
 };
 
 const identifiant = (id: string): boolean => typeof id === 'string' && /^[a-z0-9-]{1,64}$/.test(id);
@@ -232,4 +174,22 @@ export function progressionEducative(c: CatalogueEducatif, evenements: readonly 
     decisions.push('accepte');
   }
   return { version: c.version, etat: 'disponible', raison: null, decisions, sections };
+}
+
+/**
+ * Corrige un essai : un choix par question, d'après le texte lu dans la même page. Null si une réponse manque, si un choix
+ * est inconnu ou si l'essai vient d'une autre version : il n'est alors pas compté.
+ */
+export function corrigerEssai(
+  c: CatalogueEducatif,
+  essai: { section: string; version: string; reponses: Readonly<Record<string, string>> },
+): { correctes: number; total: number } | null {
+  const { section, version, reponses } = essai;
+  const questions = c.sections.find((s) => s.id === section)?.quiz ?? [];
+  const { decisions, sections } = progressionEducative(c, [
+    { id: 'lecture', section, version, type: 'lecture' },
+    { id: 'essai', section, version, type: 'quiz', reponses: questions.map((q) => reponses[q.id] ?? '') },
+  ]);
+  if (decisions[1] !== 'accepte') return null;
+  return sections.find((s) => s.section === section)?.connaissances ?? null;
 }

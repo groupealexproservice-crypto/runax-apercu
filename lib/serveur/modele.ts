@@ -976,5 +976,6 @@ export function donneesVides(): Donnees {
     stages: [],
     stageJours: [],
     stageInterets: [],
+    academieEssais: [],
   };
 }
