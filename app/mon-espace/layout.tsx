@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import './runax-espace.css';
 import { AutresPagesEspace, MenuEspace } from '@/components/espace/MenuEspace';
 import { estCoach } from '@/lib/serveur/coaching';
 import { usagerConnecte } from '@/lib/serveur/vue';
@@ -8,7 +9,7 @@ export default async function LayoutEspace({ children }: { children: ReactNode }
   const usager = await usagerConnecte();
   const coach = usager ? await estCoach(usager.id) : false;
   return (
-    <div className="espace">
+    <div className="espace espace--runax">
       <div className="espace__menu">
         <div className="wrap">
           <MenuEspace coach={coach} />
