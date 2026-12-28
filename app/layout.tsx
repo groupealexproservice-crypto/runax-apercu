@@ -9,6 +9,7 @@ import './styles/pages.css';
 import './styles/espace.css';
 import './styles/flagship.css';
 import './styles/produit.css';
+import './styles/membre.css';
 import './styles/challenges.css';
 import './styles/clubs.css';
 import './styles/partenaires.css';

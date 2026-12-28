@@ -1,5 +1,5 @@
 /**
- * RUNAX Performance Score — indice de progression, version 4.
+ * RUNAX Performance Score — indice de progression, version 5.
  *
  * Pondération documentée (choix d'ingénierie, pas une vérité scientifique) :
  * - régularité 25 % : séances de course des 28 derniers jours, plafond 12 ;
@@ -13,6 +13,8 @@
  * (RPE, durée, charge d’avant) rend le score incomparable : `valeur = null`.
  * Ce n'est ni un diagnostic ni une prédiction de blessure.
  * Strava, les doublons et les autres sports sont exclus.
+ *
+ * Version 5 : même calcul que la version 4 ; l’absence de course de 3 km a désormais sa propre explication.
  */
 
 import type { EtatLecture } from '@/lib/science/contrat';
@@ -43,7 +45,7 @@ export interface SeanceScore {
 }
 
 export interface ScorePerformance {
-  version: 4;
+  version: 5;
   valeur: number | null;
   etat: EtatLecture;
   confiance: 'insuffisante' | 'moyenne' | 'elevee';
@@ -99,7 +101,7 @@ function scoreVide(
   etat: EtatLecture = 'vide',
 ): ScorePerformance {
   return {
-    version: 4,
+    version: 5,
     valeur: null,
     etat,
     confiance: 'insuffisante',
@@ -158,15 +160,16 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
         ? 0.3
         : 1;
 
-  const facteurs = [
+  const codes = [
     'regularite-partielle',
     progression === null ? 'donnees-score-partielles' : 'progression-volume',
-    recentes.some((s) => s.distanceM >= 3000) ? 'effort-recent' : 'regularite-partielle',
+    recentes.some((s) => s.distanceM >= 3000) ? 'effort-recent' : 'effort-3km-absent',
     endurance === 1 ? 'endurance-longue' : 'endurance-absente',
     qualite === null ? 'donnees-score-partielles' : 'qualite-rpe',
     tolerance === null ? 'donnees-score-partielles' : tolerance === 0.3 ? 'tolerance-hausse' : 'tolerance-stable',
     `niveau-${niveau}`,
   ];
+  const facteurs = [...new Set(codes)];
 
   const composantes = { regularite, progression, performance, endurance, qualite, tolerance };
   const couvertureComplete = composantesCompletes(composantes);
@@ -184,7 +187,7 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
         );
   const confiance = valeur === null ? 'insuffisante' : recentes.length >= 8 ? 'elevee' : 'moyenne';
   return {
-    version: 4,
+    version: 5,
     valeur: valeur === null ? null : Math.max(0, Math.min(100, valeur)),
     etat: couvertureComplete && valeur !== null ? 'complete' : 'indisponible',
     confiance: valeur === null ? 'insuffisante' : confiance,
