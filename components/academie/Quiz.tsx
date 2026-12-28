@@ -91,6 +91,7 @@ export function Quiz({
   );
 }
 
+/** Une question et ses choix : le groupe porte l'erreur, dite avec la question par un lecteur d'écran. */
 function Question({
   nom,
   titre,
@@ -106,23 +107,27 @@ function Question({
 }) {
   const id = useId();
   return (
-    <div className="card">
-      <fieldset className="form" aria-describedby={erreur ? id : undefined}>
-        <legend>
-          <strong>{titre}</strong>
-        </legend>
-        {choix.map((c) => (
-          <label key={c.id} className="check">
-            <input type="radio" name={nom} value={c.id} defaultChecked={c.id === choisi} />
-            {c.texte}
-          </label>
-        ))}
-        {erreur ? (
-          <p id={id} className="field__error">
-            {erreur}
-          </p>
-        ) : null}
-      </fieldset>
+    <div
+      role="radiogroup"
+      className="carte-verre pile"
+      aria-labelledby={`${id}-question`}
+      aria-describedby={erreur ? `${id}-erreur` : undefined}
+      aria-invalid={erreur ? true : undefined}
+    >
+      <p id={`${id}-question`}>
+        <strong>{titre}</strong>
+      </p>
+      {choix.map((c) => (
+        <label key={c.id} className="check">
+          <input type="radio" name={nom} value={c.id} defaultChecked={c.id === choisi} />
+          {c.texte}
+        </label>
+      ))}
+      {erreur ? (
+        <p id={`${id}-erreur`} className="field__error">
+          {erreur}
+        </p>
+      ) : null}
     </div>
   );
 }

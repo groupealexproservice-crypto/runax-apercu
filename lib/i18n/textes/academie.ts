@@ -40,7 +40,7 @@ interface TextesAcademie {
     retour: string;
   };
   correction: {
-    /** Marque « {n} » : numéro de l'essai. */
+    /** Marques « {n} », le numéro de l'essai, « {correctes} » et « {total} ». */
     titre: string;
     /** Marques « {n} » et « {total} ». */
     resultat: Formes;
@@ -121,7 +121,7 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
       retour: 'Retour à l’Académie',
     },
     correction: {
-      titre: 'Correction de l’essai {n}',
+      titre: 'Correction de l’essai {n} : {correctes} sur {total}',
       resultat: { un: '{n} bonne réponse sur {total}.', plusieurs: '{n} bonnes réponses sur {total}.' },
       juste: 'Juste',
       aRevoir: 'À revoir',
@@ -204,7 +204,7 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
       retour: 'Back to the Academy',
     },
     correction: {
-      titre: 'Correction of attempt {n}',
+      titre: 'Correction of attempt {n}: {correctes} of {total}',
       resultat: { un: '{n} right answer out of {total}.', plusieurs: '{n} right answers out of {total}.' },
       juste: 'Right',
       aRevoir: 'To review',

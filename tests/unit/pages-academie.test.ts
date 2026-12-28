@@ -126,7 +126,7 @@ describe('page d’un quiz', () => {
       for (const { id } of MODULES.slice(0, 3)) {
         const html = await rendreQuiz(undefined, id);
         expect(caches(html)).toEqual({ module: id, version: '1', numero: '1' });
-        expect(html.match(/<fieldset/g)).toHaveLength(3);
+        expect(html.match(/role="radiogroup"/g)).toHaveLength(3);
         expect(champs(html, 'radio')).toHaveLength(9);
         expect(cochees(html)).toEqual([]);
         const page = dit(html);
@@ -171,7 +171,7 @@ describe('page d’un quiz', () => {
     const refuse = await rendreQuiz();
     expect(cochees(refuse)).toEqual(['reponse-calcul-charge=200', 'reponse-effort-facile=de-1-a-4']);
     const erreur = /<p id="([^"]+)" class="field__error">/.exec(refuse)?.[1];
-    expect(refuse).toContain(`<fieldset class="form" aria-describedby="${erreur}">`);
+    expect(refuse).toContain(` aria-describedby="${erreur}" aria-invalid="true"`);
   });
 
   it('corrige, explique chaque réponse, puis ouvre un nouvel essai par son adresse', async () => {
@@ -179,13 +179,13 @@ describe('page d’un quiz', () => {
     expect(envoi).toEqual({ reussi: true, corrige: true, message: '2 bonnes réponses sur 3.' });
     const corrige = await rendreQuiz();
     const page = dit(corrige);
-    expect(page).toContain('Correction de l’essai 1 2 bonnes réponses sur 3.');
+    expect(page).toContain('2 bonnes réponses sur 3. Correction de l’essai 1 : 2 sur 3');
     expect(page).toContain('À revoir Votre réponse : De 5 à 7 Bonne réponse : De 1 à 4');
     expect(page).toContain('5 × 40 = 200');
     expect(page).toContain('Dans le module : « 1 à 4 : facile, vous pouvez parler. »');
     expect(page.match(/Juste Votre réponse/g)).toHaveLength(2);
     expect(page).toContain('Ce n’est ni un certificat, ni une formation reconnue');
-    expect(corrige).not.toContain('<fieldset');
+    expect(corrige).not.toContain('radiogroup');
     expect(liens(corrige)).toContain('/mon-espace/academie/lire-leffort?essai=2#quiz');
 
     // Nouvel essai : le résultat précédent ne s'annonce plus au-dessus des questions. Une autre adresse montre la correction.
@@ -193,17 +193,17 @@ describe('page d’un quiz', () => {
     expect(caches(suivant)).toMatchObject({ numero: '2' });
     expect(dit(suivant)).not.toContain('2 bonnes réponses sur 3.');
     expect(dit(suivant)).not.toContain('5 × 40 = 200');
-    for (const essai of ['1', '3', 'x']) expect(await rendreQuiz(essai)).not.toContain('<fieldset');
+    for (const essai of ['1', '3', 'x']) expect(await rendreQuiz(essai)).not.toContain('radiogroup');
 
     expect(await envoyer(suivant, 'corriger', JUSTES)).toMatchObject({ message: '3 bonnes réponses sur 3.' });
     expect(dit(await rendreQuiz('2'))).toMatch(
-      /Correction de l’essai 2 .*Vos essais Essai 2, le .* : 3 sur 3\. Essai 1, le .* : 2 sur 3\./,
+      /Correction de l’essai 2 : 3 sur 3 .*Vos essais Essai 2, le .* : 3 sur 3\. Essai 1, le .* : 2 sur 3\./,
     );
     etat.langue = 'en';
     etat.reponse = {};
     const anglais = await rendreQuiz();
     verifierAnglais(anglais);
-    expect(dit(anglais)).toContain('Correction of attempt 2 3 right answers out of 3.');
+    expect(dit(anglais)).toContain('Correction of attempt 2: 3 of 3');
     expect(
       await envoyer(await rendreQuiz('3'), 'corriger', { ...JUSTES, 'reponse-sans-effort': 'effacee' }),
     ).toMatchObject({
@@ -235,7 +235,7 @@ describe('page d’un quiz', () => {
       message: '2 bonnes réponses sur 3.',
     });
     etat.usager = { id: 'a', politiqueAJour: true };
-    expect(dit(await rendreQuiz())).toContain('3 bonnes réponses sur 3.');
+    expect(dit(await rendreQuiz())).toContain('Correction de l’essai 1 : 3 sur 3');
   });
 
   it('demande un compte et ramène au quiz ; un module inconnu n’existe pas', async () => {
@@ -258,7 +258,7 @@ describe('page d’un quiz', () => {
 
   it('dit pourquoi un quiz ne s’ouvre pas : profil, limite, page dépassée, trop d’envois', async () => {
     const horsProfil = await rendreQuiz(undefined, 'seance-piste');
-    expect(horsProfil).not.toContain('<fieldset');
+    expect(horsProfil).not.toContain('radiogroup');
     expect(dit(horsProfil)).toContain('Ce module n’est pas proposé pour votre discipline ou votre niveau.');
     expect(liens(horsProfil)).toContain('/mon-espace/onboarding');
 

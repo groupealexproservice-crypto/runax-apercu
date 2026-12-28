@@ -50,9 +50,9 @@ test('un quiz se répond au clavier, se garde, se corrige, se refait et s’effa
     await verifierAccessibilite(page);
 
     // 3. Au clavier : une réponse, puis l'envoi. Ce qui manque est nommé, et la réponse choisie reste.
-    const calcul = page.getByRole('group', { name: /40 minutes/ });
-    const facile = page.getByRole('group', { name: /^2\./ });
-    const sansEffort = page.getByRole('group', { name: /^3\./ });
+    const calcul = page.getByRole('radiogroup', { name: /40 minutes/ });
+    const facile = page.getByRole('radiogroup', { name: /^2\./ });
+    const sansEffort = page.getByRole('radiogroup', { name: /^3\./ });
     await allerAuClavier(page, calcul.getByRole('radio').first());
     await page.keyboard.press('Space');
     await expect(calcul.getByRole('radio', { name: '45' })).toBeChecked();
@@ -81,7 +81,7 @@ test('un quiz se répond au clavier, se garde, se corrige, se refait et s’effa
     await sansEffort.getByRole('radio', { name: 'Elle reste au journal, sans charge.' }).check();
     await page.getByRole('button', { name: 'Voir la correction' }).click();
     await expect(statut(page, '2 bonnes réponses sur 3.')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Correction de l’essai 1' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Correction de l’essai 1 : 2 sur 3' })).toBeVisible();
     await expect(page.getByText('Bonne réponse : 200')).toBeVisible();
     await expect(page.getByText('5 × 40 = 200')).toBeVisible();
     await expect(page.getByText('Ce n’est ni un certificat')).toBeVisible();
@@ -172,16 +172,16 @@ test('en anglais, un quiz se corrige et s’explique', async ({ browser }, testI
     await page.goto(`${ANGLAIS}/mon-espace/academie`);
     await verifierAccessibilite(page);
     await page.getByRole('link', { name: 'Take the quiz (Reading perceived effort)' }).click();
-    await page.getByRole('group', { name: /^1\./ }).getByRole('radio', { name: '200' }).check();
-    await page.getByRole('group', { name: /^2\./ }).getByRole('radio', { name: 'From 1 to 4' }).check();
+    await page.getByRole('radiogroup', { name: /^1\./ }).getByRole('radio', { name: '200' }).check();
+    await page.getByRole('radiogroup', { name: /^2\./ }).getByRole('radio', { name: 'From 1 to 4' }).check();
     await page.getByRole('button', { name: 'See the correction' }).click();
     await expect(page.getByText('1 answer is missing.')).toBeVisible();
-    await expect(page.getByRole('group', { name: /^3\./ })).toHaveAccessibleDescription('Choose an answer.');
+    await expect(page.getByRole('radiogroup', { name: /^3\./ })).toHaveAccessibleDescription('Choose an answer.');
     await verifierAccessibilite(page);
-    await page.getByRole('group', { name: /^3\./ }).getByRole('radio').first().check();
+    await page.getByRole('radiogroup', { name: /^3\./ }).getByRole('radio').first().check();
     await page.getByRole('button', { name: 'See the correction' }).click();
     await expect(statut(page, /[23] right answers out of 3\./)).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Correction of attempt 1' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Correction of attempt 1: [23] of 3$/ })).toBeVisible();
     await verifierAccessibilite(page);
   } finally {
     await contexte.close();

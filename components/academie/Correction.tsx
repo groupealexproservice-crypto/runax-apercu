@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/Badge';
 import type { Locale } from '@/lib/i18n/locales';
-import { accorder, remplir } from '@/lib/i18n/remplir';
+import { remplir } from '@/lib/i18n/remplir';
 import { textesAcademie } from '@/lib/i18n/textes/academie';
 import type { PageQuiz } from '@/lib/serveur/academie';
 
@@ -12,17 +12,15 @@ export function Correction({ page, langue }: { page: PageQuiz; langue: Locale })
   const t = textesAcademie[langue];
   const [dernier] = page.corriges;
   if (!dernier) return null;
+  const { numero: n, correctes, total } = dernier;
   return (
     <section aria-labelledby="correction">
-      <h2 id="correction">{remplir(t.correction.titre, { n: dernier.numero })}</h2>
-      <p>
-        <strong>{remplir(accorder(t.correction.resultat, dernier.correctes, langue), { total: dernier.total })}</strong>
-      </p>
+      <h2 id="correction">{remplir(t.correction.titre, { n, correctes, total })}</h2>
       {page.detail.length === 0 ? <p>{t.correction.changee}</p> : null}
-      <ol className="liste-simple">
+      <ol className="liste-modules">
         {page.detail.map((ligne, rang) => (
-          <li key={ligne.id} className="card">
-            <h3 className="carte-titre">
+          <li key={ligne.id} className="carte-verre pile">
+            <h3>
               {rang + 1}. {ligne.question}
             </h3>
             <div>
