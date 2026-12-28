@@ -6,7 +6,7 @@ import { formaterKm } from '@/lib/domain/formats';
 import { formaterTemps } from '@/lib/domain/temps';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
-import { textesPerformance } from '@/lib/i18n/textes/performance';
+import { libelleProtocole } from '@/lib/i18n/textes/performance';
 import { validerTestCoachLab } from '@/lib/actions/performance-lab';
 
 export function TestsLabCoach({
@@ -25,7 +25,6 @@ export function TestsLabCoach({
 }) {
   const langue = useLangue();
   const t = textesEspaceCoach[langue].suivi;
-  const protocoles = textesPerformance[langue].atelier.protocoles;
 
   return (
     <section className="pile" aria-labelledby="tests-lab-titre">
@@ -41,7 +40,7 @@ export function TestsLabCoach({
                 {test.valideHumain ? t.testValide : t.testEnAttente} ·{' '}
                 {ligneTestCoach(
                   formaterDateLongue(test.date, langue),
-                  protocoles[test.protocole as keyof typeof protocoles] ?? test.protocole,
+                  libelleProtocole(test.protocole, langue),
                   formaterKm(test.distanceM, langue),
                   formaterTemps(test.dureeS),
                 )}

@@ -26,7 +26,18 @@ vi.mock('@/lib/serveur/mesures-lab', async (original) => {
   };
 });
 
-const { enregistrerMesSeuils, supprimerMaMesure } = await import('@/lib/actions/zones');
+vi.mock('@/lib/serveur/tests-terrain', () => ({
+  ajouterTestTerrain: async (...valeurs: unknown[]) => {
+    if (etat.refus) throw etat.refus;
+    etat.appels.push(['ajouterTest', ...valeurs]);
+  },
+  supprimerTestTerrain: async (...valeurs: unknown[]) => {
+    etat.appels.push(['supprimerTest', ...valeurs]);
+  },
+}));
+
+const { enregistrerMesEssais, enregistrerMesSeuils, enregistrerMonTest30, supprimerMaMesure, supprimerMonTest } =
+  await import('@/lib/actions/zones');
 const { ErreurMesure } = await import('@/lib/serveur/mesures-lab');
 
 function envoyer(action: typeof enregistrerMesSeuils, champs: Record<string, string>) {
@@ -95,5 +106,70 @@ describe('seuils de laboratoire', () => {
   it('une panne n’est pas déguisée en refus', async () => {
     etat.refus = new Error('panne');
     await expect(envoyer(enregistrerMesSeuils, SAISIE)).rejects.toThrow('panne');
+  });
+});
+
+describe('tests de terrain', () => {
+  const ESSAIS = {
+    date: '2026-12-10',
+    conditions: ' Piste ',
+    distance1: '3 600',
+    duree1: '13:34',
+    distance2: '2400',
+    duree2: '8:49',
+    distance3: '1200',
+    duree3: '4:03',
+  };
+
+  it('30 minutes : la distance se lit en kilomètres, la durée ne se saisit pas', async () => {
+    const saisie = { date: '2026-12-10', distanceKm: '7,2', conditions: '' };
+    expect(await envoyer(enregistrerMonTest30, saisie)).toEqual({ reussi: true, message: 'Test enregistré.' });
+    expect(etat.appels).toEqual([
+      ['ajouterTest', 'u1', { methode: 'test30', date: '2026-12-10', distanceM: 7200, conditions: '' }],
+    ]);
+  });
+
+  it('30 minutes : une saisie vide nomme les deux champs, dans la langue de la page', async () => {
+    etat.langue = 'en';
+    const vide = await envoyer(enregistrerMonTest30, { date: '', distanceKm: '', conditions: '' });
+    expect(vide.erreurs).toEqual({
+      date: 'Enter the test date, from 1950 on.',
+      distanceKm: 'Enter a distance between 2.9 and 11.6 km, for example 5.2.',
+    });
+    expect(etat.appels).toEqual([]);
+  });
+
+  it('trois essais se lisent en mètres et en minutes', async () => {
+    expect(await envoyer(enregistrerMesEssais, ESSAIS)).toMatchObject({ reussi: true });
+    expect(etat.appels[0]![2]).toMatchObject({
+      methode: 'vitesseCritique',
+      essais: [
+        { distanceM: 3600, dureeS: 814 },
+        { distanceM: 2400, dureeS: 529 },
+        { distanceM: 1200, dureeS: 243 },
+      ],
+    });
+  });
+
+  it('chaque champ illisible est nommé ; un refus de la série se lit dans le message, sans perdre la saisie', async () => {
+    const illisible = await envoyer(enregistrerMesEssais, { ...ESSAIS, distance1: '3,6', duree2: '8.49', duree3: '1' });
+    expect(Object.keys(illisible.erreurs ?? {})).toEqual(['distance1', 'duree2', 'duree3']);
+    const irreguliere = await envoyer(enregistrerMesEssais, { ...ESSAIS, duree3: '5:00' });
+    expect(irreguliere.message).toMatch(/^Un essai plus long doit être couru moins vite/);
+    expect(irreguliere.erreurs).toBeUndefined();
+    expect(irreguliere.valeurs).toMatchObject({ distance1: '3 600', duree3: '5:00' });
+    expect(etat.appels).toEqual([]);
+  });
+
+  it('un refus du service se dit dans la langue de la page', async () => {
+    Object.assign(etat, { langue: 'en', refus: new ErreurMesure('testDejaCetteDate') });
+    expect((await envoyer(enregistrerMesEssais, ESSAIS)).message).toBe(
+      'A test of this kind already exists for this date: delete it first.',
+    );
+  });
+
+  it('la suppression transmet l’identifiant', async () => {
+    expect(await envoyer(supprimerMonTest, { id: 't1' })).toEqual({ reussi: true, message: 'Test supprimé.' });
+    expect(etat.appels).toEqual([['supprimerTest', 'u1', 't1']]);
   });
 });

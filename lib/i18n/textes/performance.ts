@@ -4,8 +4,10 @@
  * de français. Les nombres et les dates sont mis en forme par la page, dans la langue de la page. Repères
  * d'entraînement : rien n'est présenté comme un avis médical. Traduction à relire (docs/a-confirmer.md, point 7).
  */
+import type { Locale } from '@/lib/i18n/locales';
 import type { Formes } from '@/lib/i18n/remplir';
 import { textesParLangue } from '@/lib/i18n/typographie';
+import type { PROTOCOLE_30_MIN, PROTOCOLE_VITESSE_CRITIQUE, ProtocoleTest } from '@/lib/performance-lab/essais';
 
 interface TextesPerformance {
   metaTitre: string;
@@ -193,7 +195,7 @@ interface TextesPerformance {
     testValide: string;
     /** Marques « {date} », « {protocole} », « {km} » et « {temps} ». */
     ligneTest: string;
-    protocoles: { '10km': string; semi: string; marathon: string; cooper: string; autre: string };
+    protocoles: Record<ProtocoleTest | typeof PROTOCOLE_30_MIN | typeof PROTOCOLE_VITESSE_CRITIQUE, string>;
     partageTitre: string;
     partageLead: string;
     aucunPartage: string;
@@ -392,6 +394,8 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
         marathon: 'Marathon',
         cooper: 'Test de Cooper',
         autre: 'Autre protocole',
+        '30min': 'Test de 30 minutes',
+        'vitesse-critique': 'Essai de vitesse critique',
       },
       partageTitre: 'Séances partagées avec le coach',
       partageLead:
@@ -586,6 +590,8 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
         marathon: 'Marathon',
         cooper: 'Cooper test',
         autre: 'Other protocol',
+        '30min': '30-minute test',
+        'vitesse-critique': 'Critical speed trial',
       },
       partageTitre: 'Sessions shared with the coach',
       partageLead:
@@ -597,3 +603,9 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     },
   },
 });
+
+/** Nom d'un protocole dans la langue de la page ; un code inconnu s'affiche tel quel. */
+export function libelleProtocole(protocole: string, langue: Locale): string {
+  const libelles: Readonly<Record<string, string>> = textesPerformance[langue].atelier.protocoles;
+  return libelles[protocole] ?? protocole;
+}

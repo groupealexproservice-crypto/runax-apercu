@@ -7,11 +7,13 @@
  * à Montréal. Son identifiant est celui de la ligne du premier seuil. Chaque écriture se fait sous le verrou du compte.
  */
 import { randomUUID } from 'node:crypto';
+import { formaterKm } from '@/lib/domain/formats';
 import { dateDuJour } from '@/lib/domain/validation';
 import type { Locale } from '@/lib/i18n/locales';
 import { remplir } from '@/lib/i18n/remplir';
 import { textesZones, type RefusMesure } from '@/lib/i18n/textes/zones';
 import { refusSeuils, VITESSE_MAX_KMH, VITESSE_MIN_KMH, type SeuilsSaisis } from '@/lib/performance-lab/seuils';
+import { DISTANCE_30_MAX_KM, DISTANCE_30_MIN_KM } from '@/lib/performance-lab/zones-terrain';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { LabMesureStockee } from './modele-decrit';
@@ -36,8 +38,21 @@ export class ErreurMesure extends ErreurMetier {
   }
 }
 
-function texteDuRefus(refus: RefusMesure, langue: Locale): string {
-  return remplir(textesZones[langue].refus[refus], { min: VITESSE_MIN_KMH, max: VITESSE_MAX_KMH });
+/** Texte d'un refus, ses bornes comprises : le même sous un champ et dans le message d'un service. */
+export function texteDuRefus(refus: RefusMesure, langue: Locale): string {
+  return remplir(textesZones[langue].refus[refus], {
+    min: VITESSE_MIN_KMH,
+    max: VITESSE_MAX_KMH,
+    ...bornes30(langue),
+  });
+}
+
+/** Distances admises en 30 minutes, arrondies vers l'intérieur à la centaine de mètres. */
+export function bornes30(langue: Locale): { kmMin: string; kmMax: string } {
+  return {
+    kmMin: formaterKm(Math.ceil(DISTANCE_30_MIN_KM * 10) * 100, langue),
+    kmMax: formaterKm(Math.floor(DISTANCE_30_MAX_KM * 10) * 100, langue),
+  };
 }
 
 export interface SeuilsLab extends SeuilsSaisis {
