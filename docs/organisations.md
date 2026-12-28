@@ -37,18 +37,15 @@ Fermer une organisation met fin à ses invitations en attente.
 
 ## Reprise après une sauvegarde
 
-Une sauvegarde ne dit pas qui est parti depuis. `suspendreOrganisations` ferme donc chaque organisation, suspend chaque appartenance et met fin aux invitations, sans rien effacer. Chacun revient en acceptant une nouvelle invitation.
-
-**À faire** : appeler cette fonction depuis `lib/serveur/sauvegarde/fermeture.ts`. Elle est testée sur les deux stockages, mais la commande de reprise ne l'appelle pas encore.
+Une sauvegarde ne dit pas qui est parti depuis. La commande `fermer-acces` ferme donc chaque organisation, suspend chaque appartenance et met fin aux invitations, sans rien effacer (`suspendreOrganisations`, appelée par `lib/serveur/sauvegarde/fermeture.ts`). Chacun revient en acceptant une nouvelle invitation. Preuves : `tests/partages/sec2-reprise.ts` et `tests/partages/organisations-serveur.ts`, sur les deux stockages.
 
 ## Avant d'ouvrir
 
 1. Une décision de RUNAX, avec un premier besoin réel.
-2. Un contrat type et une relecture juridique, dont celle du traitement T30 (`docs/juridique/registre-traitements.fr.md`).
+2. Un contrat type et une relecture juridique, dont celle du traitement T32 (`docs/juridique/registre-traitements.fr.md`).
 3. Les écrans : créer, inviter, accepter, gérer, partir ; en français et en anglais.
 4. Une limite d'envois par personne sur chaque action, comme pour les clubs.
-5. La reprise branchée, avec son essai.
-6. Un point dans la politique de confidentialité, et une nouvelle version de celle-ci.
-7. Une revue de sécurité par une personne qui n'a pas écrit ce code.
+5. Un point dans la politique de confidentialité, et une nouvelle version de celle-ci.
+6. Une revue de sécurité par une personne qui n'a pas écrit ce code.
 
 Références : `lib/domain/organisations.ts`, `lib/serveur/organisations.ts`, `db/migrations/0034_organisations.sql`, `tests/partages/organisations-serveur.ts`. Première étude des rôles : `docs/operations/enterprise-mvp01-roles.md`.

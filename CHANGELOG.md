@@ -16,6 +16,7 @@ Rien n'est en ligne ni fusionné dans `main` : tout est sur la branche du candid
 - Score, estimation de course, adaptation, athlète numérique et hub disent leur source, leur période, leur méthode et leur limite,
   ou la raison de leur absence.
 - Académie : un quiz par module, corrigé et expliqué, que la personne reprend, refait ou efface. Elle seule voit ses essais.
+- Organisations : les règles, les tables et le service existent et sont testés, l'espace reste fermé et une page le dit. Après une reprise, chaque organisation se ferme et chaque appartenance attend une nouvelle invitation.
 - Zones d'allure : un test de 30 minutes, ou trois essais du même jour, donnent une limite avec sa marge d'erreur publiée. Des essais qui se contredisent ne donnent rien, et la page dit quand s'abstenir.
 - Calendrier : il réunit les objectifs, les séances des plans que la personne y place et les événements. Une séance dure la veille d'une course A, ou deux courses le même jour, sont signalées avec la règle ; rien n'est changé à sa place.
 - Compte neuf : chacun des cinq espaces dit ce qui manque, ce qui viendra et quoi faire, sans répéter qu'il n'y a rien.

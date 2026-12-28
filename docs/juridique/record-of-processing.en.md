@@ -51,9 +51,9 @@
 | T27 | Partnership requests                    | Consent                                                                            | No                            |
 | T28 | Team indicators                         | Legitimate interest (6.1.f)                                                        | No                            |
 | T29 | Requests signalling interest in a camp  | Consent                                                                            | No                            |
-| T30 | Organisations (space closed, no data)   | Consent                                                                            | No                            |
 | T30 | Race goals                              | Contract                                                                           | No                            |
 | T31 | Performance lab and engines             | Contract                                                                           | No (open point)               |
+| T32 | Organisations (space closed, no data)   | Consent                                                                            | No                            |
 
 ## 3. Records
 
@@ -368,19 +368,6 @@
 | Retention  | 90 days after the camp ends, is cancelled or is archived; right away when withdrawn or when the account is deleted                                                                                                                                      |
 | Code       | `lib/domain/stages.ts`, `lib/serveur/stages.ts`; tests: `tests/partages/stages-serveur.ts`; rules: `docs/stages.md`                                                                                                                                     |
 
-### T30 — Organisations (space closed)
-
-| Item       | Content                                                                                                                                                                    |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status     | The space is not open: no organisation, no member, no management screen. This processing starts only when it opens, after a legal review                                   |
-| Purpose    | Bring together the people a company, a school or a federation has invited                                                                                                  |
-| People     | People who have an account and a confirmed address, and who accepted an invitation                                                                                         |
-| Data       | Account, role, date of arrival; invitation and its expiry; log of arrivals, departures, roles and invitations. No free text                                                |
-| Recipients | The people who administer or manage the organisation: username, role and date of arrival. The team reads numbers only                                                      |
-| Limits     | The organisation reads neither the log, nor the health data, nor the messages, nor the coaching of a person. An invitation is valid for one account only; anyone can leave |
-| Retention  | Membership: until departure or deletion of the account. Invitation: 14 days at most. Log: 12 months, without a name once the account is deleted                            |
-| Code       | `lib/domain/organisations.ts`, `lib/serveur/organisations.ts`; tests: `tests/partages/organisations-serveur.ts`; rules: `docs/organisations.md`                            |
-
 ### T30 — Race goals
 
 | Item       | Content                                                                                                                                                                                                                          |
@@ -403,6 +390,19 @@
 | Open point         | Two threshold speeds are not treated here as health data: to be confirmed by a qualified person ([decision, in French](../science/mesures-laboratoire-decision.md))                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Retention          | As long as the account exists; the person can delete a test, a measurement or their questions at any time                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Code               | `lib/serveur/performance-lab.ts`, `lib/serveur/mesures-lab.ts`, `lib/serveur/tests-terrain.ts`, `lib/serveur/intelligence.ts`; tests: `tests/partages/performance-lab-serveur.ts`, `tests/partages/mesures-lab.ts`, `tests/partages/tests-terrain.ts`                                                                                                                                                                                                                                                                                                                                               |
+
+### T32 — Organisations (space closed)
+
+| Item       | Content                                                                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status     | The space is not open: no organisation, no member, no management screen. This processing starts only when it opens, after a legal review                                   |
+| Purpose    | Bring together the people a company, a school or a federation has invited                                                                                                  |
+| People     | People who have an account and a confirmed address, and who accepted an invitation                                                                                         |
+| Data       | Account, role, date of arrival; invitation and its expiry; log of arrivals, departures, roles and invitations. No free text                                                |
+| Recipients | The people who administer or manage the organisation: username, role and date of arrival. The team reads numbers only                                                      |
+| Limits     | The organisation reads neither the log, nor the health data, nor the messages, nor the coaching of a person. An invitation is valid for one account only; anyone can leave |
+| Retention  | Membership: until departure or deletion of the account. Invitation: 14 days at most. Log: 12 months, without a name once the account is deleted                            |
+| Code       | `lib/domain/organisations.ts`, `lib/serveur/organisations.ts`; tests: `tests/partages/organisations-serveur.ts`; rules: `docs/organisations.md`                            |
 
 ## 4. Processing done on the device, with no data received by RUNAX
 

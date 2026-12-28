@@ -44,9 +44,8 @@ La bascule, geste par geste : `docs/operations/bascule-runax-ca.md`. Les retours
 3. Les commandes sont à la section 9. Une série complète passe par la CI : la pousser suffit.
 4. Une nouvelle table demande une ligne dans `EFFET_REPRISE` (`lib/serveur/sauvegarde/fermeture.ts`), l'export du compte, et les
    listes de tables des tests. La migration 0031 a allongé deux contraintes de `evenements_audit` : les garder.
-5. La migration 0034 est réservée et encore vide. L'écrire ou la clore **avant** la première mise en service : une fois appliqué, un
-   fichier ne change plus, et la commande refuse la base. Une base locale migrée le 28 décembre ou avant est à refaire : la 0033
-   et la 0035 y ont un autre contenu.
+5. Une base locale migrée le 28 décembre ou avant est à refaire : les migrations 0033, 0034 et 0035 y ont un autre contenu, et la
+   commande refuse la base. Une fois une vraie base ouverte, un fichier appliqué ne change plus jamais.
 
 ---
 

@@ -51,9 +51,9 @@
 | T27 | Demandes de partenariat                        | Consentement                                                                                   | Non                         |
 | T28 | Indicateurs de l'équipe                        | Intérêt légitime (6.1.f)                                                                       | Non                         |
 | T29 | Demandes d'intérêt pour un stage               | Consentement                                                                                   | Non                         |
-| T30 | Organisations (espace fermé, aucune donnée)    | Consentement                                                                                   | Non                         |
 | T30 | Objectifs de course                            | Contrat                                                                                        | Non                         |
 | T31 | Laboratoire de performance et moteurs          | Contrat                                                                                        | Non (point ouvert)          |
+| T32 | Organisations (espace fermé, aucune donnée)    | Consentement                                                                                   | Non                         |
 
 ## 3. Fiches
 
@@ -368,19 +368,6 @@
 | Durée         | 90 jours après la fin du stage, son annulation ou son archivage ; tout de suite au retrait ou à la suppression du compte                                                                                                                                           |
 | Code          | `lib/domain/stages.ts`, `lib/serveur/stages.ts` ; tests : `tests/partages/stages-serveur.ts` ; règles : `docs/stages.md`                                                                                                                                           |
 
-### T30 — Organisations (espace fermé)
-
-| Rubrique      | Contenu                                                                                                                                                        |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| État          | L'espace n'est pas ouvert : aucune organisation, aucun membre, aucun écran de gestion. Ce traitement ne commence qu'à son ouverture, après relecture juridique |
-| Finalité      | Réunir les personnes qu'une entreprise, une école ou une fédération a invitées                                                                                 |
-| Personnes     | Personnes qui ont un compte, une adresse confirmée, et qui ont accepté une invitation                                                                          |
-| Données       | Compte, rôle, date d'arrivée ; invitation et son échéance ; journal des arrivées, des départs, des rôles et des invitations. Aucun texte libre                 |
-| Destinataires | Les personnes qui administrent ou gèrent l'organisation : pseudo, rôle et date d'arrivée. L'équipe ne lit que des nombres                                      |
-| Limites       | L'organisation ne lit ni le journal, ni la santé, ni les messages, ni le suivi d'une personne. L'invitation vaut pour un seul compte ; chacun peut partir      |
-| Durée         | Appartenance : jusqu'au départ ou à la suppression du compte. Invitation : 14 jours au plus. Journal : 12 mois, sans nom après la suppression du compte        |
-| Code          | `lib/domain/organisations.ts`, `lib/serveur/organisations.ts` ; tests : `tests/partages/organisations-serveur.ts` ; règles : `docs/organisations.md`           |
-
 ### T30 — Objectifs de course
 
 | Rubrique      | Contenu                                                                                                                                                                                                                                     |
@@ -403,6 +390,19 @@
 | Point ouvert         | Deux vitesses de seuil ne sont pas traitées ici comme une donnée de santé : à confirmer par une personne qualifiée ([décision](../science/mesures-laboratoire-decision.md))                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Durée                | Tant que le compte existe ; la personne peut supprimer à tout moment un test, une mesure ou ses questions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Code                 | `lib/serveur/performance-lab.ts`, `lib/serveur/mesures-lab.ts`, `lib/serveur/tests-terrain.ts`, `lib/serveur/intelligence.ts` ; tests : `tests/partages/performance-lab-serveur.ts`, `tests/partages/mesures-lab.ts`, `tests/partages/tests-terrain.ts`                                                                                                                                                                                                                                                                                                                                                                                    |
+
+### T32 — Organisations (espace fermé)
+
+| Rubrique      | Contenu                                                                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| État          | L'espace n'est pas ouvert : aucune organisation, aucun membre, aucun écran de gestion. Ce traitement ne commence qu'à son ouverture, après relecture juridique |
+| Finalité      | Réunir les personnes qu'une entreprise, une école ou une fédération a invitées                                                                                 |
+| Personnes     | Personnes qui ont un compte, une adresse confirmée, et qui ont accepté une invitation                                                                          |
+| Données       | Compte, rôle, date d'arrivée ; invitation et son échéance ; journal des arrivées, des départs, des rôles et des invitations. Aucun texte libre                 |
+| Destinataires | Les personnes qui administrent ou gèrent l'organisation : pseudo, rôle et date d'arrivée. L'équipe ne lit que des nombres                                      |
+| Limites       | L'organisation ne lit ni le journal, ni la santé, ni les messages, ni le suivi d'une personne. L'invitation vaut pour un seul compte ; chacun peut partir      |
+| Durée         | Appartenance : jusqu'au départ ou à la suppression du compte. Invitation : 14 jours au plus. Journal : 12 mois, sans nom après la suppression du compte        |
+| Code          | `lib/domain/organisations.ts`, `lib/serveur/organisations.ts` ; tests : `tests/partages/organisations-serveur.ts` ; règles : `docs/organisations.md`           |
 
 ## 4. Traitements faits sur l'appareil, sans donnée reçue par RUNAX
 
