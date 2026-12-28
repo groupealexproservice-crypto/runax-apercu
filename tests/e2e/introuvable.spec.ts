@@ -27,6 +27,14 @@ test('sans JavaScript, une adresse sans page s’explique et ramène à l’accu
   }
 });
 
+test('ce que le proxy ne voit pas répond aussi 404 : une interface ou un fichier qui n’existe pas', async ({
+  request,
+}) => {
+  for (const adresse of ['/api/inconnue', '/apiculture', '/favicon.ico', '/icones/absente.png']) {
+    expect((await request.get(adresse)).status(), adresse).toBe(404);
+  }
+});
+
 test('une page qui n’existe qu’en français le dit sous /en ; sans anglais publié, /en le dit aussi', async ({
   page,
 }) => {

@@ -16,6 +16,7 @@ Rien n'est en ligne ni fusionné dans `main` : tout est sur la branche du candid
 - Score, estimation de course, adaptation, athlète numérique et hub disent leur source, leur période, leur méthode et leur limite,
   ou la raison de leur absence.
 - Académie : un quiz par module, corrigé et expliqué, que la personne reprend, refait ou efface. Elle seule voit ses essais.
+- Page introuvable : elle se lit même sans JavaScript, dans la langue de l'adresse. Les quatre périodes d'Analyse tiennent sur une ligne de téléphone.
 - Avis d'incident : la liste de l'équipe dit combien de messages ne sont pas arrivés. Après une reprise, les avis arrêtés en cours d'envoi sont comptés, à refaire.
 - Reprise après une sauvegarde : les demandes de stage sont suspendues, jamais effacées. L'équipe ne les lit plus ; chacun confirme la sienne ou la retire. Stages et partenariats restent fermés jusqu'à ce que l'équipe les rouvre.
 - Import : un fichier TCX dont l'heure n'a pas de fuseau est refusé avec la raison, comme un GPX. Un fichier FIT abîmé en cours de route est refusé au lieu d'être gardé à moitié.
