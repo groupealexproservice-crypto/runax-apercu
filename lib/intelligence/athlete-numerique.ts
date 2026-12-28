@@ -60,7 +60,7 @@ export function assemblerAthleteNumerique(entree: {
   seances: readonly SeanceAthlete[];
   tests: readonly { protocole: string; date: string; distanceM: number; dureeS: number; valideHumain: boolean }[];
 }): AthleteNumerique {
-  const stravaExclues = compterStrava(entree.seances);
+  const stravaExclues = compterStrava(entree.seances.filter((s) => s.date <= entree.aujourdhui));
   const courses = entree.seances.filter((s) => s.sport === 'course');
   const retenues = seancesAutorisees(courses, entree.aujourdhui);
   const doublonIgnore = courses.some(

@@ -89,11 +89,11 @@ export function indiceRecuperation(entree: {
   if (!dernier) return vide(['aucun-bilan']);
 
   const historiques = tries.filter((b) => b.date < dernier.date);
-  const moyenne = (lire: (b: BilanIndex) => number | null) => {
-    const valeurs = historiques.map(lire).filter((v): v is number => v !== null);
-    if (valeurs.length === 0) return null;
-    return valeurs.reduce((t, v) => t + v, 0) / valeurs.length;
-  };
+  // Une note ou une mesure inutilisable ne constitue pas une observation de référence.
+  const fatiguesHistoriques = historiques.map((b) => b.fatigue).filter(fatigueValide);
+  const sommeilsHistoriques = historiques.map((b) => b.sommeilMin).filter(sommeilValide);
+  const moyenne = (valeurs: number[]) =>
+    valeurs.length === 0 ? null : valeurs.reduce((t, v) => t + v, 0) / valeurs.length;
 
   let points = 50;
   const facteurs: string[] = [];
@@ -109,7 +109,7 @@ export function indiceRecuperation(entree: {
   }
 
   if (fatigue !== null) {
-    const ref = moyenne((b) => (fatigueValide(b.fatigue) ? b.fatigue : null));
+    const ref = moyenne(fatiguesHistoriques);
     if (ref !== null && fatigue > ref + 0.5) {
       points -= 15;
       facteurs.push('fatigue-au-dessus-de-la-reference');
@@ -122,7 +122,7 @@ export function indiceRecuperation(entree: {
     }
   }
   if (sommeil !== null) {
-    const ref = moyenne((b) => (sommeilValide(b.sommeilMin) ? b.sommeilMin : null));
+    const ref = moyenne(sommeilsHistoriques);
     if (ref !== null && sommeil + 30 < ref) {
       points -= 12;
       facteurs.push('sommeil-sous-la-reference');
@@ -150,13 +150,16 @@ export function indiceRecuperation(entree: {
 
   const valeur = Math.max(0, Math.min(100, Math.round(points)));
   const chargesCompletes = entree.chargeRecente !== null && entree.chargePrecedente !== null;
-  const confianceBrute = historiques.length >= 5 ? 'elevee' : historiques.length >= 2 ? 'moyenne' : 'insuffisante';
+  // Convention de couverture technique, pas une probabilité de justesse clinique : la référence la moins
+  // renseignée limite la confiance du composite. Les seuils 2/5 et la réduction sans charges sont inchangés.
+  const couverture = Math.min(fatiguesHistoriques.length, sommeilsHistoriques.length);
+  const confianceBrute = couverture >= 5 ? 'elevee' : couverture >= 2 ? 'moyenne' : 'insuffisante';
   return {
     version: 5,
     valeur,
     dateBilan: dernier.date,
     confiance: !chargesCompletes && confianceBrute === 'elevee' ? 'moyenne' : confianceBrute,
-    reference: historiques.length > 0 ? 'personnelle' : 'aucune',
+    reference: fatiguesHistoriques.length > 0 || sommeilsHistoriques.length > 0 ? 'personnelle' : 'aucune',
     facteurs,
     explications: expliquerFacteurs(facteurs),
     nature: 'estimation',
