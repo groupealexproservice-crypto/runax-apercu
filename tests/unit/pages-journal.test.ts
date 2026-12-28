@@ -42,9 +42,6 @@ vi.mock('@/lib/serveur/journal', () => ({
   },
 }));
 vi.mock('@/lib/serveur/suivi', () => ({ profilCoureurDe: async () => ({ volumeHebdoMin: 120 }) }));
-vi.mock('@/lib/serveur/performance-lab', () => ({
-  atelierLabDe: async () => ({ prevus: [], course: null, tests: [], selection: [] }),
-}));
 vi.mock('@/lib/serveur/coaching', () => ({
   coachingDeAthlete: async () => ({ propositions: [], actifs: [] }),
 }));
@@ -55,45 +52,50 @@ vi.mock('@/lib/actions/performance-lab', () => ({
   enregistrerTestAthlete: async () => ({}),
   enregistrerSelectionAthlete: async () => ({}),
 }));
-vi.mock('@/lib/performance-lab/lecture', () => ({
-  lireLab: async () => ({
-    version: 1,
-    etat: 'vide',
-    semaine: { debut: '2026-12-21', fin: '2026-12-26', metres: 0, precedentMetres: null },
-    seances: [],
-    course: null,
-    avisCoach: null,
-  }),
-  lireMoteursLab: async () => ({
-    version: 1,
-    methodes: [],
-    prediction: {
-      methodeId: 'riegel-1981',
-      distanceCibleM: 10_000,
-      estimeS: null,
-      basS: null,
-      hautS: null,
-      confiance: 'insuffisante',
-      hypotheses: '',
-      nature: 'estimation',
+vi.mock('@/lib/serveur/performance-lab', () => ({
+  lireVuePerformanceDe: async () => ({
+    aujourdhui: AUJOURDHUI,
+    sorties: etat.journal,
+    atelier: { prevus: [], course: null, tests: [], selection: [] },
+    lab: {
+      version: 1,
+      etat: 'vide',
+      semaine: { debut: '2026-12-21', fin: '2026-12-26', metres: 0, precedentMetres: null },
+      seances: [],
+      course: null,
+      avisCoach: null,
     },
-    signaux: [],
-    athlete: {
-      nature: 'statistique',
-      discipline: null,
-      objectif: null,
-      versionProfil: null,
-      seancesJournal: 0,
-      metresConnus: 0,
-      dernierTestValide: null,
-    },
-    hub: {
-      uniteDistance: 'm',
-      uniteDuree: 's',
-      fuseau: 'America/Montreal',
-      seances: 0,
-      doublons: 0,
-      sources: { saisie: 0, fichier: 0, autre: 0 },
+    moteurs: {
+      version: 1,
+      methodes: [],
+      prediction: {
+        methodeId: 'riegel-1981',
+        distanceCibleM: 10_000,
+        estimeS: null,
+        basS: null,
+        hautS: null,
+        confiance: 'insuffisante',
+        hypotheses: '',
+        nature: 'estimation',
+      },
+      signaux: [],
+      athlete: {
+        nature: 'statistique',
+        discipline: null,
+        objectif: null,
+        versionProfil: null,
+        seancesJournal: 0,
+        metresConnus: 0,
+        dernierTestValide: null,
+      },
+      hub: {
+        uniteDistance: 'm',
+        uniteDuree: 's',
+        fuseau: 'America/Montreal',
+        seances: 0,
+        doublons: 0,
+        sources: { saisie: 0, fichier: 0, autre: 0 },
+      },
     },
   }),
 }));
