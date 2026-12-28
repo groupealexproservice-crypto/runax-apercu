@@ -69,6 +69,8 @@ export interface ResumeAvis {
   envoyeLe: string | null;
   /** Avis envoyé : messages mis en file à l'envoi ; null pour une version préparée. */
   nombre: number | null;
+  /** Avis envoyé : messages en échec ou annulés, que la personne n'a pas reçus, encore comptés dans la file. */
+  nonRecus: number;
   /** Version préparée de plus de 7 jours : elle ne peut plus partir. */
   perime: boolean;
   /** Début de « Ce qui s'est passé », en français, pour reconnaître l'avis. */
@@ -195,7 +197,7 @@ export async function preparerAvis(vue: Vue, saisie: SaisieAvis, options?: Optio
   });
 }
 
-function resumer(avis: AvisIncidentStocke, maintenant: Date): ResumeAvis {
+function resumer(avis: AvisIncidentStocke, nonRecus: number, maintenant: Date): ResumeAvis {
   const debut = avis.contenu.fr.circonstances.split('\n')[0] ?? '';
   return {
     id: avis.id,
@@ -204,6 +206,7 @@ function resumer(avis: AvisIncidentStocke, maintenant: Date): ResumeAvis {
     cible: avis.cible,
     envoyeLe: avis.envoyeLe,
     nombre: avis.nombre,
+    nonRecus,
     perime: estPerime(avis, maintenant),
     apercu: [...debut].length > 90 ? `${[...debut].slice(0, 89).join('')}…` : debut,
   };
@@ -213,8 +216,14 @@ function resumer(avis: AvisIncidentStocke, maintenant: Date): ResumeAvis {
 export async function avisRecents(vue: Vue, options?: OptionsAvis): Promise<ResumeAvis[]> {
   exigerEquipe(vue);
   const maintenant = maintenantDe(options);
-  const avis = await stockageDe(options).lire((d) => d.avisIncidents.recents(LIMITE_AVIS));
-  return avis.map((a) => resumer(a, maintenant));
+  return stockageDe(options).lire(async (d) => {
+    const resumes: ResumeAvis[] = [];
+    for (const avis of await d.avisIncidents.recents(LIMITE_AVIS)) {
+      const bilan = avis.statut === 'envoye' ? await d.courriels.bilanAvis(avis.id) : null;
+      resumes.push(resumer(avis, bilan ? bilan.echec + bilan.annule : 0, maintenant));
+    }
+    return resumes;
+  });
 }
 
 /** Un avis pour sa relecture (version préparée) ou son suivi (avis envoyé) ; null s'il n'existe plus. */

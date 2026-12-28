@@ -125,6 +125,9 @@ Le juriste valide la conclusion quand il y a un risque.
      correction passe par un nouvel avis.
   5. **Suivre** la page de l'avis (messages envoyés, en échec, annulés) et **copier** dans le registre le texte, la
      date d'envoi et le nombre de messages : la plateforme ne garde le texte que 60 jours après l'envoi.
+  6. **Après une reprise de sauvegarde** : les messages encore en file sont annulés, l'avis reste « envoyé » et la liste dit
+     combien ne sont pas partis. Comparer avec le journal du service d'envoi, puis préparer un nouvel avis pour les mêmes
+     comptes. Un avis préparé ou envoyé après la sauvegarde manque, ou redevient « préparé » : le registre des incidents fait foi.
 
   Une personne sans compte, ou qu'un message n'atteint pas (échec, compte supprimé entre-temps), est avisée autrement,
   avec le juriste : avis public ou autre moyen. `[À CONFIRMER : cas et forme de l'avis public]` (règlement sur les
