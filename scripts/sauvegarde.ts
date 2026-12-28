@@ -54,6 +54,7 @@ import {
   RETENTION_JOURS_PAR_DEFAUT,
 } from '@/lib/serveur/sauvegarde/manifeste';
 import { mettreEnQuarantaine } from '@/lib/serveur/sauvegarde/mise-en-quarantaine';
+import { lireCommande } from '@/lib/serveur/sauvegarde/options';
 import { restaurerPostgres, sauvegarderPostgres } from '@/lib/serveur/sauvegarde/postgres';
 import { etatReprisePostgres } from '@/lib/serveur/sauvegarde/quarantaine-postgres';
 import {
@@ -71,22 +72,6 @@ import {
   type SourceSauvegarde,
   type SuiviEtapes,
 } from '@/lib/serveur/sauvegarde/types';
-
-function options(args: string[]): Map<string, string> {
-  const lues = new Map<string, string>();
-  for (let i = 0; i < args.length; i += 1) {
-    const cle = args[i] ?? '';
-    if (!cle.startsWith('--')) throw new ErreurSauvegarde(`Option mal formée : ${cle}.`, 'configuration');
-    const valeur = args[i + 1];
-    if (valeur === undefined || valeur.startsWith('--')) {
-      lues.set(cle.slice(2), '');
-    } else {
-      lues.set(cle.slice(2), valeur);
-      i += 1;
-    }
-  }
-  return lues;
-}
 
 function exigerVariable(env: Env, nom: string): string {
   const valeur = env[nom]?.trim();
@@ -284,9 +269,6 @@ const LIBELLES_FERMETURE: Record<Exclude<keyof BilanFermeture, 'comptes'>, strin
 
 /** Une commande de reprise simule, sauf demande expresse : elle efface des données pour de bon. */
 function enEssai(lues: Map<string, string>): boolean {
-  if (lues.has('essai') && lues.has('appliquer')) {
-    throw new ErreurSauvegarde('Choisissez --essai ou --appliquer, pas les deux.', 'configuration');
-  }
   return !lues.has('appliquer');
 }
 
@@ -458,9 +440,8 @@ async function lister(env: Env): Promise<void> {
   if (invalides.length > 0) console.log(`Manifestes illisibles : ${invalides.join(', ')}`);
 }
 
-const [commande, ...reste] = process.argv.slice(2);
 try {
-  const lues = options(reste);
+  const { commande, lues } = lireCommande(process.argv.slice(2));
   switch (commande) {
     case 'creer':
       await creer(process.env, lues);
@@ -483,11 +464,6 @@ try {
     case 'mettre-en-quarantaine':
       await quarantaine(process.env, lues);
       break;
-    default:
-      throw new ErreurSauvegarde(
-        'Commande attendue : creer, controler, restaurer, lister, suppressions, fermer-acces ou mettre-en-quarantaine (docs/sauvegardes.md).',
-        'configuration',
-      );
   }
 } catch (erreur) {
   if (erreur instanceof ErreurSauvegarde) {

@@ -4,6 +4,7 @@ import {
   type Browser,
   type BrowserContext,
   type BrowserContextOptions,
+  type Locator,
   type Page,
   type TestInfo,
 } from '@playwright/test';
@@ -72,4 +73,19 @@ export async function confirmerAdresseMembre(
   await page.goto(lienDe(message, '/compte/verifier'));
   await page.getByRole('button', { name: 'Confirmer mon adresse' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Adresse confirmée' })).toBeVisible();
+}
+
+/**
+ * Les pages de « Plus », dans le menu des membres : la colonne de gauche sur ordinateur ; sur téléphone, le volet que le
+ * bouton du bas de l'écran ouvre. Le volet se referme avec la page suivante.
+ */
+export async function ouvrirPlus(page: Page): Promise<Locator> {
+  const menu = page.locator('nav.menu-espace');
+  await expect(menu).toBeVisible();
+  const bouton = menu.locator('.menu-espace__plus button');
+  if (!(await bouton.isVisible())) return menu.locator('.menu-plus');
+  const volet = menu.locator('dialog.volet-plus');
+  if (!(await volet.isVisible())) await bouton.click();
+  await expect(volet).toBeVisible();
+  return volet;
 }
