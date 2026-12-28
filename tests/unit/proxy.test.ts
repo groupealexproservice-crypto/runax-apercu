@@ -57,6 +57,68 @@ describe('adresses où le proxy s’exécute', () => {
   });
 });
 
+describe('« www. » renvoie à l’adresse publique', () => {
+  /** Demande faite à un hôte, telle que le serveur la reçoit : son adresse interne, et l'hôte dans les en-têtes. */
+  const demander = (chemin: string, headers: Record<string, string>) =>
+    proxy(new NextRequest(`http://localhost:3000${chemin}`, { headers }));
+  const WWW = { host: 'www.runax.example.test' };
+
+  it('en une seule redirection permanente, que le navigateur ne garde pas, chemin et requête compris', () => {
+    for (const [chemin, arrivee] of [
+      ['/', '/'],
+      ['/outils?essai=1&b=%C3%A9', '/outils?essai=1&b=%C3%A9'],
+      ['/fr', '/'],
+      ['/fr/outils?x=1', '/outils?x=1'],
+      ['/en/communaute/clubs/abc', '/en/clubs/abc'],
+    ]) {
+      const reponse = demander(chemin as string, WWW);
+      expect(reponse.status, chemin).toBe(308);
+      expect(getRedirectUrl(reponse), chemin).toBe(`${SITE}${arrivee}`);
+      expect(reponse.headers.get('Cache-Control'), chemin).toBe('no-store');
+    }
+  });
+
+  it('quelle que soit la forme du nom, dans l’un ou l’autre en-tête', () => {
+    const formes: Record<string, string>[] = [
+      { host: 'WWW.Runax.Example.Test' },
+      { host: 'www.runax.example.test:443' },
+      { host: 'www.runax.example.test.' },
+      { host: 'interne:8080', 'x-forwarded-host': 'www.runax.example.test, interne:8080' },
+    ];
+    for (const entetes of formes) {
+      expect(getRedirectUrl(demander('/outils', entetes)), JSON.stringify(entetes)).toBe(`${SITE}/outils`);
+    }
+  });
+
+  it('jamais ailleurs que sur l’adresse publique, quoi que contienne la requête', () => {
+    for (const chemin of [
+      '//ailleurs.example/x',
+      '/%2F/ailleurs.example',
+      '/\\ailleurs.example',
+      '/@ailleurs.example',
+    ]) {
+      const arrivee = getRedirectUrl(demander(chemin, WWW)) ?? '';
+      expect(new URL(arrivee).origin, chemin).toBe(SITE);
+    }
+  });
+
+  it('jamais pour l’adresse publique, ni pour un hôte inconnu : la page est servie', () => {
+    const servis: Record<string, string>[] = [
+      { host: 'runax.example.test' },
+      { host: 'www.runax.example.test', 'x-forwarded-host': 'runax.example.test' },
+      { host: 'runax.example.test', 'x-forwarded-host': 'www.runax.example.test' },
+      { host: 'www.ailleurs.example' },
+      { host: 'www.runax.example.test.ailleurs.example' },
+      { host: 'essai.hebergeur.example' },
+    ];
+    for (const entetes of servis) {
+      const reponse = demander('/outils', entetes);
+      expect(reponse.status, JSON.stringify(entetes)).toBe(200);
+      expect(getRedirectUrl(reponse), JSON.stringify(entetes)).toBeNull();
+    }
+  });
+});
+
 describe('langue et réécriture', () => {
   it('anglais servi : « /en » est réécrit vers l’accueil, avec la langue dans l’en-tête', () => {
     etat.config.langues = ['fr', 'en'];

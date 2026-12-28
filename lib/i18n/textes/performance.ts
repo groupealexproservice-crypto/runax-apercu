@@ -333,7 +333,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       'fatigue-declaree': 'Une fatigue forte a été déclarée. Ce n’est pas un avis médical.',
       'historique-court': 'Moins de 28 jours de journal. Les comparaisons de charge restent incomplètes.',
       'allure-ralentie':
-        'L’allure médiane des 7 derniers jours est plus lente d’au moins 8 % que celle des 21 jours d’avant. Ce n’est pas un avis médical.',
+        'L’allure médiane des 7 derniers jours est plus lente de plus de 8 % que celle des 21 jours d’avant. Ce n’est pas un avis médical.',
     },
     labMethode: {
       'riegel-1981': 'Prédiction de Riegel : estimation, avec fourchette. Ce n’est pas un chrono promis.',
@@ -526,7 +526,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       'fatigue-declaree': 'High fatigue was declared. This is not medical advice.',
       'historique-court': 'Fewer than 28 days of log. Load comparisons stay incomplete.',
       'allure-ralentie':
-        'Median pace over the last 7 days is at least 8% slower than the 21 days before. This is not medical advice.',
+        'Median pace over the last 7 days is more than 8% slower than over the 21 days before. This is not medical advice.',
     },
     labMethode: {
       'riegel-1981': 'Riegel prediction: an estimate, with a range. It is not a promised time.',

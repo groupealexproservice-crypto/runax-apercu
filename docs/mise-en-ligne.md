@@ -33,9 +33,8 @@ entreprises).
 
 ## 1. Décider (RUNAX)
 
-1. **Nom et domaine**. Le nom public est **BENEX ATHLETIC** (décidé le 22 décembre 2026) ; les deux versions de la
-   plateforme sont réunies sous ce nom sur la branche de travail (`docs/plan-de-fusion.md`). Reste à choisir l'adresse :
-   le nom de domaine, l'hôte du site (`www.<domaine>` ou un autre sous-domaine) et le sous-domaine d'envoi des
+1. **Nom et domaine**. Le nom public est **RUNAX** et le domaine officiel, `runax.ca`, servi à la racine ; `www` y renvoie
+   (décidé le 27 décembre 2026). Reste à choisir l'hébergeur (`docs/operations/infrastructure-runax-ca.md`) et le sous-domaine d'envoi des
    courriels (par exemple `courriel.<domaine>`, décision D16). `docs/deploiement.md`, « Domaine ».
 2. **Prix** : décidé le 22 décembre 2026. Le coaching coûte 35 $ CA par mois, avant taxes, à la place des offres à 109 $
    et 199 $. Reste à confirmer le prix des formations avant toute vente. `docs/a-confirmer.md`, point 2.
@@ -51,8 +50,8 @@ entreprises).
    point 2.1) et le stockage externe des copies chiffrées, à Montréal.
 7. **Contenus et apparence** : palmarès validé par le coach ; détails de la sortie gratuite de Montréal, s'il faut la
    publier (à reporter dans les deux langues : `lib/contenu/runax.ts` et, si l'anglais est servi,
-   `lib/contenu/runax-en.ts`) ; logo BENEX ATHLETIC (fichier vectoriel), sans lequel le nom reste écrit en texte et les
-   icônes de l'application portent ses initiales ; thème de départ, sombre aujourd'hui (`lib/theme.ts`), que chaque
+   `lib/contenu/runax-en.ts`) ; logo officiel intégré
+   (`docs/archives/runax-logo-officiel.svg`, tracés vérifiés par `npm run verif`) ; thème de départ, sombre aujourd'hui (`lib/theme.ts`), que chaque
    personne peut changer ; photo d'accueil facultative, à vous, avec l'accord des personnes visibles.
 8. **Anglais** (D7) : le servir à l'ouverture, ou plus tard. Ce que lisent les visiteurs et les membres est traduit,
    sauf la page Athlète et coach, à traduire une fois son palmarès validé ; les pages de l'équipe restent en français. Rien n'est servi en anglais tant que `RUNAX_LANGUES` est

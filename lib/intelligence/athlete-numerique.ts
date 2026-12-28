@@ -1,11 +1,13 @@
 /**
  * RUNAX Digital Athlete — représentation statistique tirée du journal autorisé et du profil Lab.
  * Ce n'est pas un double biologique. Strava est exclu. Les doublons ne comptent qu'une fois.
+ *
+ * Version 4 : « doublon ignoré » ne regarde plus que les courses autorisées ; une copie Strava n’y change rien.
  */
 
 import { dansFenetre, joursAvant } from './dates';
 import { expliquerFacteurs, type FacteurExplique } from './facteurs';
-import { compterStrava, seancesAutorisees } from './filtres';
+import { compterStrava, seanceAutorisee, seancesAutorisees } from './filtres';
 import { niveauPratique, type NiveauPratique } from './performance-score';
 
 export interface SeanceAthlete {
@@ -18,7 +20,7 @@ export interface SeanceAthlete {
 }
 
 export interface AthleteNumerique {
-  version: 3;
+  version: 4;
   nature: 'statistique';
   discipline: string | null;
   objectif: string | null;
@@ -58,10 +60,11 @@ export function assemblerAthleteNumerique(entree: {
   seances: readonly SeanceAthlete[];
   tests: readonly { protocole: string; date: string; distanceM: number; dureeS: number; valideHumain: boolean }[];
 }): AthleteNumerique {
-  const stravaExclues = compterStrava(entree.seances);
-  const retenues = seancesAutorisees(
-    entree.seances.filter((s) => s.sport === 'course'),
-    entree.aujourdhui,
+  const stravaExclues = compterStrava(entree.seances.filter((s) => s.date <= entree.aujourdhui));
+  const courses = entree.seances.filter((s) => s.sport === 'course');
+  const retenues = seancesAutorisees(courses, entree.aujourdhui);
+  const doublonIgnore = courses.some(
+    (s) => s.doublonDe !== null && seanceAutorisee({ ...s, doublonDe: null }, entree.aujourdhui),
   );
   const depuis7 = joursAvant(entree.aujourdhui, 7);
   const depuis28 = joursAvant(entree.aujourdhui, 28);
@@ -77,11 +80,11 @@ export function assemblerAthleteNumerique(entree: {
   const facteurs = [
     `niveau-${niveau}`,
     ...(stravaExclues > 0 ? ['strava-exclu'] : []),
-    ...(entree.seances.some((s) => s.doublonDe !== null) ? ['doublon-ignore'] : []),
+    ...(doublonIgnore ? ['doublon-ignore'] : []),
   ];
 
   return {
-    version: 3,
+    version: 4,
     nature: 'statistique',
     discipline: entree.discipline,
     objectif: entree.objectif,

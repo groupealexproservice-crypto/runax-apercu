@@ -54,7 +54,6 @@ export const GROUPES_PLUS: readonly {
     liens: [
       { href: '/mon-espace/profil', cle: 'profil' },
       { href: '/mon-espace/onboarding', cle: 'coureur' },
-      { href: '/mon-espace/objectifs', cle: 'objectifs', aVenir: true },
       { href: '/mon-espace/equipement', cle: 'equipement' },
       { href: '/mon-espace/carriere', cle: 'carriere', reservee: 'carriere' },
     ],
@@ -65,6 +64,7 @@ export const GROUPES_PLUS: readonly {
       { href: '/mon-espace/sorties/nouvelle', cle: 'nouvelle' },
       { href: '/mon-espace/sorties/direct', cle: 'direct' },
       { href: '/outils/import', cle: 'importer' },
+      { href: '/mon-espace/objectifs', cle: 'objectifs' },
       { href: '/mon-espace/calendrier', cle: 'calendrier' },
       { href: '/mon-espace/pilotage', cle: 'pilotage' },
       { href: '/mon-espace/intelligence', cle: 'intelligence' },

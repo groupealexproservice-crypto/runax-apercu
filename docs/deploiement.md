@@ -24,7 +24,7 @@ La liste complète et ordonnée (décider, faire relire, acheter, configurer, v�
 
 ## Domaine
 
-Le nom public est **BENEX ATHLETIC**. Le domaine visé est `runax.ca` (`docs/mise-en-ligne-runax-ca.md`). Aucun
+Le nom public est **RUNAX**. Le domaine visé est `runax.ca` (`docs/mise-en-ligne-runax-ca.md`). Aucun
 domaine n'est écrit en dur dans le code :
 
 - `NEXT_PUBLIC_SITE_URL` : adresse publique, protocole et hôte seulement (par exemple `https://www.<domaine>`).
@@ -36,7 +36,7 @@ domaine n'est écrit en dur dans le code :
 - `RUNAX_DOMAINE_PRINCIPAL` : seulement si le site est servi depuis un sous-domaine autre que `www` (par exemple
   `app.<domaine>`). Sinon, le domaine principal est l'hôte de l'adresse publique, sans `www.`.
 - Courriels : l'expéditeur (`RUNAX_COURRIEL_EXPEDITEUR`) doit être sur un sous-domaine dédié du domaine principal, par
-  exemple `BENEX ATHLETIC <ne-pas-repondre@courriel.<domaine>>` ; le domaine principal et l'hôte du site sont refusés
+  exemple `RUNAX <ne-pas-repondre@courriel.<domaine>>` ; le domaine principal et l'hôte du site sont refusés
   (décision D16). Les enregistrements SPF, DKIM et DMARC de ce sous-domaine sont à créer avec l'accord écrit (DNS).
 - Les exemples du dépôt utilisent `runax.example`, un domaine réservé aux exemples qui ne peut appartenir à personne.
 

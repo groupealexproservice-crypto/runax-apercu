@@ -1,6 +1,9 @@
-/** Prototype isolé : intérêt déclaratif, jamais une réservation ni une liste d'attente. */
+/**
+ * Règle d'une demande d'intérêt : une intention, jamais une réservation ni une liste d'attente. Les stages gardés en base
+ * (lib/serveur/stages.ts) passent par elle avant toute écriture.
+ */
 export type Disponibilite = 'inconnue' | 'offerte' | 'complete';
-export type NiveauCamp = 'decouverte' | 'regulier' | 'avance';
+export type NiveauCamp = 'tous' | 'decouverte' | 'regulier' | 'avance';
 export type LangueCamp = 'fr' | 'en';
 
 export interface CampInteret {
@@ -24,13 +27,22 @@ type Refus = 'invalide' | 'inconnue' | 'complete' | 'periode' | 'revision';
 type Resultat = { ok: true; etat: EtatInteret } | { ok: false; raison: Refus; etat: EtatInteret };
 
 const niveaux = {
-  fr: { decouverte: 'Découverte', regulier: 'Pratique régulière', avance: 'Pratique avancée' },
-  en: { decouverte: 'Discovery', regulier: 'Regular practice', avance: 'Advanced practice' },
+  fr: {
+    tous: 'Tous les niveaux',
+    decouverte: 'Découverte',
+    regulier: 'Pratique régulière',
+    avance: 'Pratique avancée',
+  },
+  en: { tous: 'All levels', decouverte: 'Discovery', regulier: 'Regular practice', avance: 'Advanced practice' },
 };
 const disponibilites = {
   fr: { inconnue: 'Disponibilité inconnue', offerte: 'Intérêt possible', complete: 'Complet' },
   en: { inconnue: 'Availability unknown', offerte: 'Interest possible', complete: 'Full' },
 };
+
+export function libelleNiveau(niveau: NiveauCamp, langue: LangueCamp): string {
+  return niveaux[langue][niveau];
+}
 
 function instant(valeur: string): number {
   const n = Date.parse(valeur);

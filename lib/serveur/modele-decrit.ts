@@ -8,10 +8,12 @@ import type { StatutCampagne } from '@/lib/domain/campagnes';
 import type { FournisseurConnecteur, GesteSource, RaisonReception, StatutReception } from '@/lib/domain/connecteurs';
 import type { NatureTirage, RaisonEcart, StatutGagnant, ValidationConcours } from '@/lib/domain/concours';
 import type { RaisonExclusion, StatutContribution } from '@/lib/domain/contributions';
+import type { Objectif } from '@/lib/domain/objectifs';
 import type { AccesAvantage, StatutMarque, StatutPartenariat } from '@/lib/domain/partenaires';
 import type { Locale } from '@/lib/i18n/locales';
 import type { SourceLab } from '@/lib/performance-lab/contrat';
 import type { StatutAvisLab } from '@/lib/performance-lab/coaching';
+import type { FicheStage, JourStage, MotifFermeture, StatutStage } from '@/lib/domain/stages';
 
 /** Challenge collectif de l'équipe. Textes dans les deux langues ; dates civiles dans son fuseau. */
 export interface CampagneStockee {
@@ -492,6 +494,49 @@ export interface LabAvisStocke {
   affectationId: string | null;
 }
 
+/** Objectif d'une personne, vu d'elle seule : ses champs sont dans lib/domain/objectifs.ts. */
+export interface ObjectifCourseStocke extends Objectif {
+  usagerId: string;
+  creeLe: string;
+  modifieLe: string;
+}
+
+/** Stage écrit par l'équipe, dans les deux langues. Aucun prix. */
+export interface StageStocke extends FicheStage {
+  id: string;
+  statut: StatutStage;
+  /** Augmente quand les dates, le lieu ou le niveau changent après la publication. */
+  version: number;
+  /** Relecture du contenu tel qu'il est : tout changement la retire. */
+  reluLe: string | null;
+  reluParId: string | null;
+  creeParId: string | null;
+  creeLe: string;
+  modifieLe: string;
+  publieLe: string | null;
+  fermeLe: string | null;
+  motifFermeture: MotifFermeture | null;
+  archiveLe: string | null;
+}
+
+/** Journée du programme d'un stage : son numéro, pas sa date. */
+export interface JourStageStocke extends JourStage {
+  stageId: string;
+}
+
+/** Demande d'intérêt : ni inscription, ni place gardée, ni texte libre. La retirer efface la ligne. */
+export interface InteretStageStocke {
+  stageId: string;
+  usagerId: string;
+  creeLe: string;
+  langue: Locale;
+  accordVersion: string;
+  /** Version du stage que la personne avait sous les yeux. */
+  versionLue: number;
+  /** L'équipe a noté lui avoir écrit. */
+  contacteLe: string | null;
+}
+
 /** Toutes les tables décrites, dans l'ordre d'import : une table ne désigne que des tables d'avant elle. */
 export interface LignesDecrites {
   campagnes: CampagneStockee;
@@ -531,6 +576,10 @@ export interface LignesDecrites {
   partagesSuivi: PartageSuiviStocke;
   chaussures: ChaussureStockee;
   sortiesChaussures: SortieChaussureStockee;
+  objectifsCourse: ObjectifCourseStocke;
+  stages: StageStocke;
+  stageJours: JourStageStocke;
+  stageInterets: InteretStageStocke;
 }
 
 export type NomDecrit = keyof LignesDecrites;

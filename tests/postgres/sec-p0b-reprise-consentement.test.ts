@@ -305,7 +305,7 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       } finally {
         clientCible.release();
       }
-      // Supprimer ou altérer une seule des deux traces attendues demeure un refus, même avec un pool déjà ouvert.
+      // Supprimer ou altérer une seule des trois traces attendues demeure un refus, même avec un pool déjà ouvert.
       expect(cible.nom).toMatch(/^runax_p0b_[a-f0-9]{12}_test$/);
       const marque = `integrite:${manifeste.fichier.sha256}`;
       const commentaire = `runax:reprise-quarantaine:${marque}`;
@@ -320,6 +320,12 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       await expect(etat(restauree, A)).rejects.toThrow(/quarantaine/);
       await expect(etat(maintenance, A)).rejects.toThrow(/quarantaine/);
       await administrer(`COMMENT ON DATABASE ${cible.nom} IS '${commentaire}'`);
+      for (const trace of ["'standard public schema'", 'NULL', "'runax:reprise-quarantaine:alteree'"]) {
+        await poolCible.query(`COMMENT ON SCHEMA public IS ${trace}`);
+        await expect(etat(restauree, A)).rejects.toThrow(/quarantaine/);
+        await expect(etat(maintenance, A)).rejects.toThrow(/quarantaine/);
+      }
+      await poolCible.query(`COMMENT ON SCHEMA public IS '${commentaire}'`);
       expect(await etat(enService, A)).toEqual(RETIRE);
       expect(await etat(enService, B)).toEqual(CONSENTI);
       // Le contenu de S est bien restauré mais n'est accessible qu'en maintenance isolée.
@@ -414,9 +420,11 @@ decrireSiPostgres('SEC-P0-B : reprise antérieure à un retrait, sans suppressio
       // Aucune fonction/commande d'ouverture production n'est livrée. Base randomisée locale uniquement.
       expect(cible.nom).toMatch(/^runax_p0b_[a-f0-9]{12}_test$/);
       await administrer(`ALTER DATABASE ${cible.nom} RESET runax.reprise_quarantaine`);
-      // Enlever une seule trace, même après preuve, ne peut pas ouvrir la base.
+      // Enlever une trace, ou deux, même après preuve, ne peut pas ouvrir la base.
       await expect(etat(restauree, A)).rejects.toThrow(/quarantaine/);
       await administrer(`COMMENT ON DATABASE ${cible.nom} IS NULL`);
+      await expect(etat(restauree, A)).rejects.toThrow(/quarantaine/);
+      await poolCible.query("COMMENT ON SCHEMA public IS 'standard public schema'");
       const clientRepris = await poolCible.connect();
       try {
         expect(await etatReprisePostgres(clientRepris)).toBeNull();

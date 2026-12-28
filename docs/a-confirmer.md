@@ -99,6 +99,10 @@ point 1.1).
   contenir (confidentialité, livraison des lots, usage du nom) ; combien de temps garder un tirage réel et la fiche d'une
   marque après son accord ; ce qu'il faut dire aux personnes d'un ordre calculé au hasard, et leur recours ; qui écrit aux
   gagnants, et qui répond aux réclamations. Tant que rien n'est tranché, `RUNAX_CONCOURS_REELS` reste à `false`.
+- **Stages (`docs/stages.md`)**, à faire valider par un juriste : le texte de l'accord d'une demande d'intérêt et la déclaration de
+  majorité (`ACCORD_INTERET`, `lib/domain/stages.ts`), les 90 jours de conservation après le stage, et la règle qui renvoie une
+  personne mineure à un parent ou à un tuteur. Avant de publier un premier stage : son responsable, son assurance et ses
+  conditions.
 - **Textes des partenaires**, à relire : la mention « Partenariat commercial », l'accord de la demande
   (`ACCORD_DEMANDE`, `lib/domain/partenaires.ts`) et les conditions dites sur `/partenaires`.
 - **Équipe administratrice** : liste des adresses de `RUNAX_ADMIN_EMAILS` et règles de modération (délais, personnes autorisées). Les procédures sont rédigées en brouillon (`docs/procedures/`) : la modération ne doit pas être ouverte avant leur validation et la désignation des personnes.

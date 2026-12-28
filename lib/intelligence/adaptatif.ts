@@ -43,8 +43,8 @@ export function proposerAdaptation(entree: {
   if (jours !== null && jours >= 10) {
     return proposition(
       'reprendre',
-      'Plus de dix jours sans séance enregistrée. Une reprise progressive est proposée ; rien n’est modifié sans votre accord. Ce n’est pas un avis médical ni une promesse de retour à la charge d’avant.',
-      'More than ten days without a logged session. A gradual return is proposed; nothing changes without your agreement. This is not medical advice and not a promise to regain previous load.',
+      'Dix jours ou plus sans séance enregistrée. Une reprise progressive est proposée ; rien n’est modifié sans votre accord. Ce n’est pas un avis médical ni une promesse de retour à la charge d’avant.',
+      'Ten days or more without a logged session. A gradual return is proposed; nothing changes without your agreement. This is not medical advice and not a promise to regain previous load.',
     );
   }
   if (fatigue !== null && fatigue >= 4) {
