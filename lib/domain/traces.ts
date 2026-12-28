@@ -282,7 +282,10 @@ export function totauxTcx(xml: string): { distanceM: number | null; dureeS: numb
       }
     }
   }
-  return { distanceM: distanceM > 0 ? distanceM : null, dureeS: dureeS > 0 ? dureeS : null };
+  return {
+    distanceM: Number.isFinite(distanceM) && distanceM > 0 ? distanceM : null,
+    dureeS: Number.isFinite(dureeS) && dureeS > 0 ? dureeS : null,
+  };
 }
 
 /** Points d'un fichier TCX (Garmin Training Center), avec altitude et fréquence cardiaque. */
@@ -300,12 +303,16 @@ export function parserTcx(xml: string): PointTrace[] {
               const lat = nombre(texte(pos, 'LatitudeDegrees'));
               const lon = nombre(texte(pos, 'LongitudeDegrees'));
               if (lat === undefined || lon === undefined || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+              const brut = texte(tp, 'Time');
+              if (brut && !FUSEAU_ECRIT.test(brut.trim())) throw new ErreurTrace('fuseau');
+              const t = horodatage(brut);
+              if (brut && t === undefined) throw new ErreurTrace('horodatage');
               const fcNoeud = enfants(tp, 'HeartRateBpm')[0];
               points.push({
                 lat,
                 lon,
                 ele: nombre(texte(tp, 'AltitudeMeters')),
-                t: horodatage(texte(tp, 'Time')),
+                t,
                 fc: fcNoeud ? nombre(texte(fcNoeud, 'Value')) : undefined,
                 cad: nombre(texte(tp, 'Cadence')),
               });
