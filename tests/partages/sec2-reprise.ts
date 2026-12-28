@@ -3,6 +3,7 @@
  * personne peut encore lire d'une autre.
  */
 import { afterEach, describe, expect, it } from 'vitest';
+import { lireActiviteRecue } from '@/lib/domain/connecteurs';
 import {
   accorderRoleCoach,
   espaceCoachPour,
@@ -10,9 +11,11 @@ import {
   repondreAProposition,
   terminerAffectationParEquipe,
 } from '@/lib/serveur/coaching';
+import { connecterCompte } from '@/lib/serveur/connexions';
 import type { Donnees } from '@/lib/serveur/modele';
 import { definirSelectionLab, selectionPourCoach } from '@/lib/serveur/performance-lab';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
+import { recevoirEvenement, relancerReception, traiterReceptionsDues } from '@/lib/serveur/receptions';
 import { fermerAcces } from '@/lib/serveur/sauvegarde/fermeture';
 import { correspondantsDe, filPour } from '@/lib/serveur/suivi';
 import { donneesCompletes, LECTURES_DU_COACH, lecturesDAutrui, vide } from './sec2-lectures-tiers';
@@ -126,6 +129,48 @@ export function suiteContreLectureReprise(copier: FabriqueCopie): void {
       }
       await definirSelectionLab(athleteId, [seance], proposee!.id, ensuite);
       expect((await selectionPourCoach(coachId, athleteId, ensuite))?.map((s) => s.id)).toEqual([seance]);
+    }, 60_000);
+
+    it('un service reconnecté après la reprise n’apporte que ce qu’il envoie ensuite, pas les messages d’avant', async () => {
+      const donnees = donneesCompletes();
+      const { receptions = [], connexions = [] } = donnees;
+      const attente = receptions.find((r) => r.statut === 'attente' && r.usagerId !== null);
+      const connexion = connexions.find((c) => c.usagerId === attente?.usagerId && c.statut === 'active');
+      const activite = lireActiviteRecue(attente?.contenu);
+      if (!attente || !connexion || !activite) throw new Error('Le jeu fictif n’a plus de message en attente.');
+      const { usagerId, fournisseur, compteExterne } = connexion;
+      receptions.push({
+        ...attente,
+        id: 'sec2-echec',
+        evenementId: 'sec2-echec',
+        contenu: { ...activite, id: 'sec2-echouee' },
+        statut: 'echec',
+        prochainEssaiLe: null,
+        traiteeLe: attente.recueLe,
+      });
+      copie = await copier(donnees);
+      const { stockage } = copie;
+      await fermerAcces(stockage, { maintenant: LE });
+      const options = { stockage, maintenant: new Date(LE.getTime() + 60_000), journal: { warn: () => {} } };
+      const journal = async () => (await stockage.lire((d) => d.sorties.deAuteur(usagerId))).map((s) => s.id);
+      const avant = await journal();
+
+      await connecterCompte(usagerId, fournisseur, compteExterne, options);
+      await traiterReceptionsDues(options);
+      await relancerReception({ usagerId, estAdmin: true }, 'sec2-echec', options);
+      expect(await journal()).toEqual(avant);
+      for (const id of [attente.id, 'sec2-echec']) {
+        expect(await stockage.lire((d) => d.receptions.trouver({ id }))).toMatchObject({
+          statut: 'ignoree',
+          raison: 'acces-retire',
+          contenu: null,
+        });
+      }
+
+      const neuve = { ...activite, id: 'sec2-neuve' };
+      const envoi = { id: 'sec2-neuve', compte: compteExterne, emisLe: LE.toISOString(), geste: 'activite' } as const;
+      await recevoirEvenement(fournisseur, { ...envoi, activite: neuve }, options);
+      expect(await journal()).toHaveLength(avant.length + 1);
     }, 60_000);
 
     it('une proposition que l’équipe arrête sans réponse de l’athlète n’ouvre aucun fil', async () => {
