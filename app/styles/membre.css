@@ -322,6 +322,18 @@
   min-height: 40px;
   font-size: var(--fs-sm);
 }
+/* Quatre choix courts sur une ligne de téléphone, jusqu'à 320 px. */
+@media (max-width: 520px) {
+  .espace .choix-court {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: var(--sp-2);
+  }
+  .espace .choix-court .btn {
+    --marge: 10px;
+    --ecart: 5px;
+  }
+}
 .espace .field > :is(span, label),
 .espace .legend {
   color: var(--texte-doux);
