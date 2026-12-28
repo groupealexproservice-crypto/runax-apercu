@@ -45,7 +45,9 @@ describe('anciennes adresses de la boutique', () => {
 
   it('gardent leur requête, et le produit lié depuis une collection a la même page', () => {
     expect(arrivee('/pages/coaching?utm_source=courriel').vers).toBe(`${SITE}/abonnement?utm_source=courriel`);
-    expect(arrivee('/fr/pages/journal?a=1').vers).toBe(`${SITE}/compte/connexion?suite=%2Fmon-espace%2Fsorties&a=1`);
+    expect(arrivee('/fr/pages/mes-formations?a=1').vers).toBe(
+      `${SITE}/compte/connexion?suite=%2Fmon-espace%2Facademie&a=1`,
+    );
     expect(arrivee('/collections/tout-voir/products/runax-club?variant=1').vers).toBe(`${SITE}/clubs?variant=1`);
   });
 });
