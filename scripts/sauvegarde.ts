@@ -10,6 +10,8 @@
  *   npm run sauvegarde:suppressions -- --dossier <d> [--journal <fichier>] [--ancienne-base] [--appliquer] (fichier JSON)
  *   npm run sauvegarde:fermer-acces -- --base <nom> | --dossier <d> [--ancienne-base | --effacer-sante] [--appliquer]
  *   Sans --appliquer, ces commandes simulent ; elles refusent d'écrire si un seul compte de la copie est réel.
+ *   npm run sauvegarde:mettre-en-quarantaine -- --base <nom> [--appliquer]   (base rendue par le fournisseur)
+ *   N'écrit que la quarantaine, jamais une donnée ; simule sans --appliquer.
  *
  * Variables : RUNAX_SAUVEGARDE_DOSSIER (obligatoire), RUNAX_SAUVEGARDE_CLE (32 octets en base64, obligatoire),
  * RUNAX_SAUVEGARDE_CLES_PRECEDENTES, RUNAX_SAUVEGARDE_RETENTION_JOURS (30), RUNAX_SAUVEGARDE_AGE_MAX_HEURES (26),
@@ -51,6 +53,7 @@ import {
   preparerDossier,
   RETENTION_JOURS_PAR_DEFAUT,
 } from '@/lib/serveur/sauvegarde/manifeste';
+import { mettreEnQuarantaine } from '@/lib/serveur/sauvegarde/mise-en-quarantaine';
 import { restaurerPostgres, sauvegarderPostgres } from '@/lib/serveur/sauvegarde/postgres';
 import { etatReprisePostgres } from '@/lib/serveur/sauvegarde/quarantaine-postgres';
 import {
@@ -93,7 +96,7 @@ function exigerVariable(env: Env, nom: string): string {
 
 function exigerBase(lues: Map<string, string>): string {
   const base = lues.get('base')?.trim();
-  if (!base) throw new ErreurSauvegarde("L'option --base est requise : nom de la base vierge visée.", 'configuration');
+  if (!base) throw new ErreurSauvegarde("L'option --base est requise : nom de la base visée.", 'configuration');
   return base;
 }
 
@@ -432,6 +435,21 @@ async function suppressions(env: Env, lues: Map<string, string>): Promise<void> 
   }
 }
 
+/** Étape 2, quand le fournisseur rend une base à un instant passé : elle se ferme avant d'être reliée à un serveur. */
+async function quarantaine(env: Env, lues: Map<string, string>): Promise<void> {
+  const essai = enEssai(lues);
+  const { sha256, dejaFait } = await mettreEnQuarantaine({
+    url: exigerVariable(env, 'RUNAX_RESTAURATION_DATABASE_URL'),
+    baseConfirmee: exigerBase(lues),
+    urlEnService: env.RUNAX_DATABASE_URL?.trim(),
+    essai,
+  });
+  if (dejaFait) console.log('Base déjà en quarantaine : rien à faire.');
+  else if (essai) console.log(`${SIMULATION} : cette base peut être mise en quarantaine.`);
+  else console.log('Base mise en quarantaine, aucune donnée modifiée : aucune application ne l’ouvre.');
+  console.log(`Empreinte : ${sha256}`);
+}
+
 async function lister(env: Env): Promise<void> {
   const dossier = path.resolve(exigerVariable(env, 'RUNAX_SAUVEGARDE_DOSSIER'));
   const { sauvegardes, invalides } = await listerSauvegardes(dossier);
@@ -462,9 +480,12 @@ try {
     case 'fermer-acces':
       await fermer(process.env, lues);
       break;
+    case 'mettre-en-quarantaine':
+      await quarantaine(process.env, lues);
+      break;
     default:
       throw new ErreurSauvegarde(
-        'Commande attendue : creer, controler, restaurer, lister, suppressions ou fermer-acces (docs/sauvegardes.md).',
+        'Commande attendue : creer, controler, restaurer, lister, suppressions, fermer-acces ou mettre-en-quarantaine (docs/sauvegardes.md).',
         'configuration',
       );
   }
