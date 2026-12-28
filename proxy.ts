@@ -112,12 +112,11 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    // Seul un préchargement de next/link, qui ne reçoit que des données, se passe du proxy. Un navigateur qui précharge une
+    // page (« purpose: prefetch ») l'affiche ensuite telle quelle : elle doit avoir sa politique CSP.
     {
       source: '/((?!api|_next/static|_next/image|favicon.ico).*)',
-      missing: [
-        { type: 'header', key: 'next-router-prefetch' },
-        { type: 'header', key: 'purpose', value: 'prefetch' },
-      ],
+      missing: [{ type: 'header', key: 'next-router-prefetch' }],
     },
     // Pages anglaises, y compris les préchargements de next/link : ils doivent être réécrits comme la page elle-même.
     '/en',
