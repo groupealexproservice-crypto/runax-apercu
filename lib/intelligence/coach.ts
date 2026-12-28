@@ -1,5 +1,5 @@
 /**
- * BENEX AI Coach — réponses déterministes à partir des données autorisées.
+ * RUNAX AI Coach — réponses déterministes à partir des données autorisées.
  * Aucun modèle externe n'est appelé tant qu'aucun fournisseur n'est configuré.
  * Les données Strava, la fréquence cardiaque et les bilans sans accord n'entrent jamais ici.
  */

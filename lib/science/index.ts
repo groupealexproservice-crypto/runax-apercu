@@ -1,4 +1,4 @@
-/** BENEX SCIENTIFIC CORE — contrat et adaptateurs de lecture. Aucun moteur n’est reconstruit ici. */
+/** RUNAX SCIENTIFIC CORE — contrat et adaptateurs de lecture. Aucun moteur n’est reconstruit ici. */
 
 export {
   ETATS_LECTURE,

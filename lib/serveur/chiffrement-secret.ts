@@ -16,7 +16,10 @@ const PREFIXE = 'v1:';
 const ALGORITHME = 'aes-256-gcm';
 const LONGUEUR_IV = 12;
 const LONGUEUR_ETIQUETTE = 16;
-/** Lie le texte chiffré à son usage : il ne peut pas être recopié dans une autre colonne chiffrée avec la même clé. */
+/**
+ * Lie le texte chiffré à son usage : il ne peut pas être recopié dans une autre colonne chiffrée avec la même clé. Garde
+ * l'ancien nom de la plateforme : le changer rendrait illisible chaque secret déjà chiffré.
+ */
 const DONNEES_ASSOCIEES = Buffer.from('benex-second-facteur', 'utf8');
 
 export class ErreurCleSecondFacteur extends Error {}

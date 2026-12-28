@@ -5,7 +5,7 @@ import { COULEUR_BARRE, THEME_PAR_DEFAUT } from '@/lib/theme';
 
 /**
  * Manifeste de l'application installable (A5), servi à /manifest.webmanifest. Les adresses sont relatives : il ne
- * dépend pas du domaine. Les icônes, provisoires, sont produites par `npm run icones` (scripts/marque.mjs).
+ * dépend pas du domaine. Les icônes sont tirées du logo officiel par `npm run icones` (scripts/marque.mjs).
  * Aucune publication dans l'App Store ni dans Google Play : l'installation se fait depuis le navigateur.
  */
 export default function manifest(): MetadataRoute.Manifest {

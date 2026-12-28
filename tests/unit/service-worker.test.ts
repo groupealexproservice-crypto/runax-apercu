@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
  */
 
 const ORIGINE = 'https://runax.example';
-const CACHE = 'runax-statique-v2';
+const CACHE = 'runax-statique-v3';
 const FICHIERS_HORS_LIGNE = ['/hors-ligne.html', '/hors-ligne.css'];
 const SOURCE = readFileSync(join(process.cwd(), 'public', 'sw.js'), 'utf8');
 
@@ -199,7 +199,7 @@ describe('Service worker : installation et activation', () => {
     expect(sw.self.skipWaiting).not.toHaveBeenCalled();
   });
 
-  it('supprime les caches BENEX ATHLETIC des versions précédentes, garde le sien et ceux qui ne sont pas à BENEX ATHLETIC', async () => {
+  it('supprime les caches RUNAX des versions précédentes, garde le sien et ceux qui ne sont pas à RUNAX', async () => {
     const sw = charger();
     await sw.caches.open('runax-statique-v0');
     await sw.caches.open('runax-ancien');

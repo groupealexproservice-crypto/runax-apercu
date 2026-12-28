@@ -1,22 +1,22 @@
-# BENEX ATHLETIC Record of Processing Activities — draft
+# RUNAX Record of Processing Activities — draft
 
 > **Draft for review by a lawyer. Do not publish as is.**
-> Working version of December 24, 2026, written from what the code does. It follows Article 30 of the GDPR and also
+> Working version of December 24, 2026, name updated on December 27, 2026, written from what the code does. It follows Article 30 of the GDPR and also
 > serves as an inventory for Quebec's Law 25 (policies and practices, s. 3.2). Passages marked `[TO BE COMPLETED: …]`
-> are for BENEX ATHLETIC to fill in. French version: `registre-traitements.fr.md`, which prevails.
+> are for RUNAX to fill in. French version: `registre-traitements.fr.md`, which prevails.
 >
 > **Status**: no processing is in production. The record describes what the service will do when it opens; it is
 > updated with each new processing activity or change to one.
 
 ## 1. Identification
 
-| Item                                                       | Value                                                                           |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Controller                                                 | `[TO BE COMPLETED: legal name, address, NEQ]`                                   |
-| Person in charge of the protection of personal information | `[TO BE COMPLETED: name, title, email]` (Law 25, s. 3.1)                        |
-| Representative in the European Union or the United Kingdom | `[TO BE DECIDED: required if BENEX ATHLETIC targets people in those countries]` |
-| Data protection officer                                    | `[TO BE DECIDED: probably not required (GDPR, Art. 37), to be confirmed]`       |
-| Date the record was created                                | December 13, 2026                                                               |
+| Item                                                       | Value                                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Controller                                                 | `[TO BE COMPLETED: legal name, address, NEQ]`                             |
+| Person in charge of the protection of personal information | `[TO BE COMPLETED: name, title, email]` (Law 25, s. 3.1)                  |
+| Representative in the European Union or the United Kingdom | `[TO BE DECIDED: required if RUNAX targets people in those countries]`    |
+| Data protection officer                                    | `[TO BE DECIDED: probably not required (GDPR, Art. 37), to be confirmed]` |
+| Date the record was created                                | December 13, 2026                                                         |
 
 ## 2. Overview
 
@@ -61,7 +61,7 @@
 | Data subjects | Members                                                                                                                                                                                                                                                                   |
 | Data          | Username, email, password hash (scrypt, random salt), country or region, minimum age applied, email language, optional bio (300 characters at most), public profile or not, dates of creation, policy acceptance and address confirmation, version of the policy accepted |
 | Source        | The person                                                                                                                                                                                                                                                                |
-| Recipients    | The person; signed-in members see the username, and the profile if public; the BENEX ATHLETIC team for moderation                                                                                                                                                         |
+| Recipients    | The person; signed-in members see the username, and the profile if public; the RUNAX team for moderation                                                                                                                                                                  |
 | Retention     | As long as the account exists; deleted with it                                                                                                                                                                                                                            |
 | Security      | Password of at least 12 characters, hash only; the answer does not reveal whether an email has an account; export without password or session hash                                                                                                                        |
 | Code          | `lib/serveur/comptes.ts`, `lib/domain/comptes.ts`                                                                                                                                                                                                                         |
@@ -178,13 +178,13 @@
 
 ### T13 — Attempt limits
 
-| Heading   | Content                                                                                                                                                                                                                                                                                  |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose   | Prevent password guessing and form abuse                                                                                                                                                                                                                                                 |
-| Data      | SHA-256 hash of the counted key: IP address (passed on by the host's proxy), email entered or account identifier, depending on the form; time of each accepted attempt. A hash of an IP address can be recovered by trial: the data is pseudonymised, not anonymous                      |
-| Location  | With PostgreSQL, unlogged table `limitation_tentatives`, shared by the instances. BENEX ATHLETIC's encrypted copies keep only its structure; PostgreSQL does not copy it to a standby server and empties it after a crash. With the JSON file, process memory, never written to the file |
-| Retention | One hour at most: the planned task deletes older attempts every minute                                                                                                                                                                                                                   |
-| Code      | `lib/serveur/limitation.ts`, `lib/serveur/depots/`, `db/migrations/0008_limitation_tentatives.sql`, `lib/actions/`                                                                                                                                                                       |
+| Heading   | Content                                                                                                                                                                                                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose   | Prevent password guessing and form abuse                                                                                                                                                                                                                                        |
+| Data      | SHA-256 hash of the counted key: IP address (passed on by the host's proxy), email entered or account identifier, depending on the form; time of each accepted attempt. A hash of an IP address can be recovered by trial: the data is pseudonymised, not anonymous             |
+| Location  | With PostgreSQL, unlogged table `limitation_tentatives`, shared by the instances. RUNAX's encrypted copies keep only its structure; PostgreSQL does not copy it to a standby server and empties it after a crash. With the JSON file, process memory, never written to the file |
+| Retention | One hour at most: the planned task deletes older attempts every minute                                                                                                                                                                                                          |
+| Code      | `lib/serveur/limitation.ts`, `lib/serveur/depots/`, `db/migrations/0008_limitation_tentatives.sql`, `lib/actions/`                                                                                                                                                              |
 
 ### T14 — Backups and restore
 
@@ -211,7 +211,7 @@
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Purpose    | Notify the people affected by a confidentiality incident that presents a risk of serious injury (Law 25) or a high risk (GDPR, Art. 34)                                                                                                                                                                                                                                                                                                                |
 | Data       | Text of the notice, written by the team in French and English, the same for everyone notified, **with no information about any person**; accounts concerned: all, or a list of account identifiers, emptied when the notice is sent; dates and number of messages. One message per account in the sending queue (T4), which reads the account's address and language at sending time. The data export of a notified account includes the text received |
-| Recipients | The BENEX ATHLETIC team; each person notified receives the text in the language of their emails                                                                                                                                                                                                                                                                                                                                                        |
+| Recipients | The RUNAX team; each person notified receives the text in the language of their emails                                                                                                                                                                                                                                                                                                                                                                 |
 | Processor  | The one of T4 (email sending)                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Retention  | Text: 60 days after sending; a version prepared but never sent: 7 days. The incident register, kept outside the platform, keeps a copy                                                                                                                                                                                                                                                                                                                 |
 | Code       | `lib/domain/avis-incident.ts`, `lib/serveur/avis-incident.ts`, `app/administration/avis/`; procedure: `docs/procedures/incidents-confidentialite.md`, section 3.4 (in French)                                                                                                                                                                                                                                                                          |
@@ -352,9 +352,9 @@
 | Retention  | None: the calculation is done again each time                                                                                                                                                                                                                                                           |
 | Code       | `lib/domain/indicateurs.ts`, `lib/serveur/indicateurs.ts`                                                                                                                                                                                                                                               |
 
-## 4. Processing done on the device, with no data received by BENEX ATHLETIC
+## 4. Processing done on the device, with no data received by RUNAX
 
-These operations take place in the person's browser. BENEX ATHLETIC receives nothing; they are listed for transparency and for
+These operations take place in the person's browser. RUNAX receives nothing; they are listed for transparency and for
 the cookie analysis.
 
 | Operation                                  | What stays on the device                                           | Duration                                                 |
@@ -364,7 +364,7 @@ the cookie analysis.
 | Cookie choice                              | `runax-temoins` key in local storage, with date and version        | 6 months, then asked again                               |
 | Installable app                            | `runax-statique-v…` cache: public files, no personal data          | Until the next site version                              |
 | Assistant search                           | Nothing: search among page titles, without artificial intelligence | —                                                        |
-| Light or dark theme choice                 | `benex-theme` key in local storage                                 | Until the person changes theme or erases the site's data |
+| Light or dark theme choice                 | `runax-theme` key in local storage                                 | Until the person changes theme or erases the site's data |
 
 ## 5. Planned processors
 
@@ -425,26 +425,38 @@ The French text (annex B of the French record) and the English text share the sa
 in the language of the page, and each consent keeps the language of the text read with its version (record T8). The
 English text is shown only if English is served; it remains to be reviewed by the lawyer before it is.
 
-**Heart rate of my imported activities** (type `sante`, version 2026-12-22)
+**Heart rate of my imported activities** (type `sante`, version 2026-12-27)
 
-> I agree that BENEX ATHLETIC keeps the average and maximum heart rate of the files I import, to show it in my log. This is
+> I agree that RUNAX keeps the average and maximum heart rate of the files I import, to show it in my log. This is
 > health data: it is visible only to me. Neither other members, nor coaches, nor the assistant see it, and it serves no
 > other purpose. I can withdraw this consent at any time: the values already kept are then erased.
 
-**Coaching liability notice** (type `avertissement-coaching`, version 2026-12-22)
+**Coaching liability notice** (type `avertissement-coaching`, version 2026-12-27)
 
-> BENEX ATHLETIC coaching is sports guidance. It replaces neither medical advice, nor a diagnosis, nor a treatment. Before
+> RUNAX coaching is sports guidance. It replaces neither medical advice, nor a diagnosis, nor a treatment. Before
 > starting or increasing training, in case of pain, feeling unwell, illness, pregnancy or injury, I see a health
 > professional. I remain the judge of my effort: I adapt or stop a session at the slightest doubt. The paces and plans
 > proposed are benchmarks, to be validated with my coach.
 
-**Recovery check-ins and health alerts** (type `recuperation`, version 2026-12-24)
+**Recovery check-ins and health alerts** (type `recuperation`, version 2026-12-27)
 
-> I agree that BENEX ATHLETIC keeps my recovery check-ins (fatigue, sleep duration and quality, note) and derives health alerts from them, together with my sessions and with French words such as “douleur” (pain) or “blessure” (injury) in the “How it felt” or “Notes” fields of my runs. This is health data. If a coach follows me, all they see of it is my average sleep duration and these alerts, never my answers or my notes. When they confirm an alert, an automatic message quotes it in our conversation, which the team can also open. Neither other members nor the assistant see them, and they serve no other purpose. These alerts are not a diagnosis. I can withdraw this consent at any time: my check-ins, these alerts and the automatic messages that mention them are then erased.
+> I agree that RUNAX keeps my recovery check-ins (fatigue, sleep duration and quality, note) and derives health alerts from them, together with my sessions and with French words such as “douleur” (pain) or “blessure” (injury) in the “How it felt” or “Notes” fields of my runs. This is health data. If a coach follows me, all they see of it is my average sleep duration and these alerts, never my answers or my notes. When they confirm an alert, an automatic message quotes it in our conversation, which the team can also open. Neither other members nor the assistant see them, and they serve no other purpose. These alerts are not a diagnosis. I can withdraw this consent at any time: my check-ins, these alerts and the automatic messages that mention them are then erased.
 
-**Partnership request** (version 2026-12-24)
+**Partnership request** (version 2026-12-27)
 
-> I agree that BENEX ATHLETIC keeps this information to study my request and reply to it. Only the team reads it, it is not used for any advertising, and it is erased at the latest 12 months after it is received. I can ask for it to be deleted at any time.
+> I agree that RUNAX keeps this information to study my request and reply to it. Only the team reads it, it is not used for any advertising, and it is erased at the latest 12 months after it is received. I can ask for it to be deleted at any time.
 
 This last text comes from `lib/domain/partenaires.ts`: the person who writes for a brand has no account, and the version they
 read is kept with their request (T27).
+
+### Versions replaced on December 27, 2026
+
+The platform was called BENEX ATHLETIC until December 27, 2026. The four texts above differ from the previous ones only
+by this name: `sante` and `avertissement-coaching`, version 2026-12-22; `recuperation` and the partnership request,
+version 2026-12-24.
+
+- A consent given under the former name is not presumed given under the new one: it is asked for again. Until then, no
+  new heart rate is kept, no new check-in is accepted, and the coach no longer reads any health data. What was kept
+  stays, visible to the person alone, until they act: renew or withdraw.
+- The original text of each account consent is kept word for word (`lib/domain/consentements-remplaces.ts`), and the
+  account export gives the person the one they read.

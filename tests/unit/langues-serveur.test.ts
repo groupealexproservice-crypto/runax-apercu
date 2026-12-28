@@ -174,7 +174,7 @@ describe('plan du site et robots.txt', () => {
       },
     });
     // Une entrée de plus qu'en français seul par page traduite et indexable (l'accueil, les pages légales, la
-    // rubrique BENEX ATHLETIC, les outils, le générateur de plan, les rubriques Apprendre, Santé et Communauté) ; les pages
+    // rubrique RUNAX, les outils, le générateur de plan, les rubriques Apprendre, Santé et Communauté) ; les pages
     // des comptes, le contact, l'import d'une sortie et Mon espace, hors indexation, n'y sont dans aucune langue.
     const traduitesIndexables = pagesTraduites('en').filter(
       (page) => !estHorsIndex(page) && sitePages.some((p) => p.href === page),
