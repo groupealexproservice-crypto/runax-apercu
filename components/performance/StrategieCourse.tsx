@@ -1,0 +1,152 @@
+/** Temps visé réparti selon le dénivelé : le tableau, ce qu'il ne sait pas, et le formulaire. Rendu serveur, sans script. */
+import { Explication } from '@/components/performance/Explication';
+import { formaterDecimal } from '@/components/performance/ZonesAllure';
+import { ChampChoix, ChampTexte } from '@/components/ui/Champs';
+import { formaterEntier, formaterKm } from '@/lib/domain/formats';
+import { formaterTemps } from '@/lib/domain/temps';
+import type { Locale } from '@/lib/i18n/locales';
+import { remplir } from '@/lib/i18n/remplir';
+import { textesStrategie } from '@/lib/i18n/textes/strategie';
+import { VITESSE_MAX_KMH } from '@/lib/performance-lab/seuils';
+import {
+  LIGNES_STRATEGIE,
+  MONTEE_ARRIVEE,
+  PENTE_MAX_PCT,
+  RAPPORTS_MONTEE,
+  repartirTemps,
+  TERRAINS_STRATEGIE,
+  TRONCONS_MAX,
+  type Plage,
+  type RefusStrategie,
+  type StrategieLue,
+} from '@/lib/performance-lab/strategie';
+
+export function Repartition({ course, langue }: { course: StrategieLue; langue: Locale }) {
+  const { form, resultat: t } = textesStrategie[langue];
+  const { troncons, platSKm } = repartirTemps(course.troncons, course.tempsS, course.terrain);
+  const montee = troncons.reduce((somme, { monteeM }) => somme + monteeM, 0);
+  const { bas, haut } = RAPPORTS_MONTEE[course.terrain];
+  const entre = ({ min, max }: Plage) => {
+    const [a, b] = [formaterTemps(min), formaterTemps(max)];
+    return a === b ? a : remplir(t.entre, { min: a, max: b });
+  };
+  return (
+    <section className="panel pile" aria-labelledby="strategie-titre">
+      <h2 id="strategie-titre">{t.titre}</h2>
+      <p>
+        {remplir(t.resume, {
+          km: formaterKm(course.distanceM, langue),
+          temps: formaterTemps(course.tempsS),
+          montee: formaterEntier(montee, langue),
+          terrain: form.terrains[course.terrain],
+        })}
+      </p>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={t.legende}>
+        <table className="table table--dates">
+          <caption className="visually-hidden">{t.legende}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t.troncon}</th>
+              <th scope="col">{t.montee}</th>
+              <th scope="col">{t.allure}</th>
+              <th scope="col">{t.cumul}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {troncons.map(({ distanceM, monteeM, finM, allureSKm, cumulS }) => (
+              <tr key={finM}>
+                <th scope="row">
+                  {remplir(t.ligne, { debut: formaterKm(finM - distanceM, langue), fin: formaterKm(finM, langue) })}
+                </th>
+                <td>{`${formaterEntier(monteeM, langue)}\u00a0m`}</td>
+                <td>{entre(allureSKm)}</td>
+                <td>{entre(cumulS)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {montee > 0 ? (
+        <>
+          <p>{remplir(t.plat, { allure: entre(platSKm) })}</p>
+          <p>{t.deuxValeurs}</p>
+        </>
+      ) : null}
+      <h3>{t.limitesTitre}</h3>
+      <ul>
+        {[
+          remplir(t.rapport, { bas: formaterDecimal(bas, langue), haut: formaterDecimal(haut, langue) }),
+          ...t.limites,
+        ].map((limite) => (
+          <li key={limite}>{limite}</li>
+        ))}
+      </ul>
+      <Explication
+        titre={t.details}
+        faits={[
+          { nom: t.sourceNom, valeur: t.source[course.terrain] },
+          { nom: t.methodeNom, valeur: t.methode },
+          { nom: t.relectureNom, valeur: t.relecture },
+        ]}
+      />
+    </section>
+  );
+}
+
+/** Le calcul se demande par l'adresse de la page : rien ne s'enregistre, et le lien gardé redonne la même saisie. */
+export function FormulaireStrategie({
+  champs,
+  erreurs,
+  langue,
+}: {
+  champs: Readonly<Record<string, string | undefined>>;
+  erreurs: Readonly<Record<string, RefusStrategie>>;
+  langue: Locale;
+}) {
+  const { form: t, refus } = textesStrategie[langue];
+  const champ = (nom: string, label: string) => {
+    const erreur = erreurs[nom];
+    return {
+      id: `strategie-${nom}`,
+      nom,
+      label,
+      defaut: champs[nom],
+      erreur: erreur && remplir(refus[erreur], { max: erreur === 'pente' ? PENTE_MAX_PCT : VITESSE_MAX_KMH }),
+    };
+  };
+  return (
+    <form method="get" action="#resultat" className="form" noValidate>
+      <div className="champs-cote-a-cote">
+        <ChampTexte
+          {...champ('distance', t.distance)}
+          indice={t.distanceIndice}
+          inputMode="decimal"
+          autoComplete="off"
+          requis
+        />
+        <ChampTexte {...champ('temps', t.temps)} indice={t.tempsIndice} autoComplete="off" requis />
+      </div>
+      <ChampChoix
+        {...champ('terrain', t.terrain)}
+        requis
+        options={[
+          { valeur: '', libelle: t.choisir },
+          ...TERRAINS_STRATEGIE.map((terrain) => ({ valeur: terrain, libelle: t.terrains[terrain] })),
+        ]}
+      />
+      <h3>{t.tronconsTitre}</h3>
+      <p>{remplir(t.tronconsAide, { max: TRONCONS_MAX })}</p>
+      {LIGNES_STRATEGIE.map((n) => (
+        <div className="champs-cote-a-cote" key={n}>
+          <ChampTexte {...champ(`fin${n}`, remplir(t.fin, { n }))} inputMode="decimal" autoComplete="off" />
+          <ChampTexte {...champ(`montee${n}`, remplir(t.montee, { n }))} inputMode="numeric" autoComplete="off" />
+        </div>
+      ))}
+      <ChampTexte {...champ(MONTEE_ARRIVEE, t.monteeArrivee)} inputMode="numeric" autoComplete="off" requis />
+      <button type="submit" className="btn btn--primary">
+        {t.calculer}
+      </button>
+      <p className="small">{t.adresse}</p>
+    </form>
+  );
+}

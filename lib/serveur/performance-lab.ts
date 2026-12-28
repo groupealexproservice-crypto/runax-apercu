@@ -183,6 +183,11 @@ export async function atelierLabDe(usagerId: string, options?: OptionsStockage):
   });
 }
 
+/** Course visée telle que la personne l'a écrite. Son coach passe par `coursePourCoach`. */
+export async function courseViseeDe(usagerId: string, options?: OptionsStockage): Promise<LabCourseStockee | null> {
+  return stockageDe(options).lire((d) => d.labCourses.trouver({ usagerId }));
+}
+
 async function atelierDans(d: Depots, usagerId: string): Promise<AtelierLab> {
   const prevus = [...(await d.labPrevus.liste({ usagerId }))].sort(
     (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id),

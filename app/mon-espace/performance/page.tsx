@@ -27,6 +27,7 @@ import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
+import { textesStrategie } from '@/lib/i18n/textes/strategie';
 import { textesZones } from '@/lib/i18n/textes/zones';
 import { AtelierLab } from '@/components/performance/AtelierLab';
 import { coachingDeAthlete } from '@/lib/serveur/coaching';
@@ -411,6 +412,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           />
           <p>
             <Lien href="/mon-espace/zones">{textesZones[langue].lien}</Lien>
+          </p>
+          <p>
+            <Lien href="/mon-espace/performance/strategie">{textesStrategie[langue].lien}</Lien>
           </p>
         </div>
       </section>
