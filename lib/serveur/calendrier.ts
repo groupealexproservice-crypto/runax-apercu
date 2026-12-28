@@ -7,7 +7,7 @@
  * - événements et sorties de club où la personne vient, ou viendra peut-être ; ceux qu'elle ne peut plus voir (masqués,
  *   club quitté ou fermé) n'y sont pas, un événement annulé y reste et le dit.
  */
-import { calendrierDuPlan } from '@/lib/domain/calendrier-plan';
+import { seancesPlacees } from '@/lib/domain/calendrier-plan';
 import type { Objectif } from '@/lib/domain/objectifs';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
 import { estSeanceDure } from '@/lib/domain/saison';
@@ -59,22 +59,12 @@ async function seancesDesPlans(d: Depots, usagerId: string, aujourdhui: string, 
   for (const enregistre of await d.plans.de(usagerId)) {
     const montre = planDansLaLangue(enregistre, langue);
     const plan = { id: enregistre.id, titre: montre.titre, langue: montre.langue };
-    const { debut, seancesStructurees = [] } = enregistre.plan;
-    for (const semaine of debut ? calendrierDuPlan(montre.plan, debut) : []) {
-      for (const { date, type, titre, dureeMin } of semaine.seances) {
-        if (date < aujourdhui || type === 'repos') continue;
-        entrees.push({
-          type: 'plan',
-          id: `${plan.id}-${date}`,
-          date,
-          plan,
-          titre,
-          dureeMin,
-          dure: estSeanceDure(type),
-        });
-      }
+    for (const { date, type, titre, dureeMin } of seancesPlacees(montre.plan)) {
+      if (date < aujourdhui) continue;
+      const id = `${plan.id}-${date}`;
+      entrees.push({ type: 'plan', id, date, plan, titre, dureeMin, dure: estSeanceDure(type) });
     }
-    seancesStructurees.forEach(({ status, localDay, blocks }, index) => {
+    (enregistre.plan.seancesStructurees ?? []).forEach(({ status, localDay, blocks }, index) => {
       const travaux = blocks.flatMap((bloc) => (bloc.phase === 'work' ? [bloc] : []));
       const [premier] = travaux;
       if (status !== 'planned' || localDay < aujourdhui || !premier) return;

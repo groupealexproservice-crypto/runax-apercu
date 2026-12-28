@@ -140,8 +140,12 @@ function Entree({ entree, langue }: { entree: EntreeCalendrier; langue: Locale }
     const { titre, distanceM, objectifS, priorite } = entree;
     return (
       <>
-        <strong>{t[entree.type]}</strong> · <Lien href={adresseObjectif(entree.id)}>{nomObjectif(entree, langue)}</Lien>{' '}
-        ·{' '}
+        {titre === '' ? null : (
+          <>
+            <strong>{t[entree.type]}</strong> ·{' '}
+          </>
+        )}
+        <Lien href={adresseObjectif(entree.id)}>{nomObjectif(entree, langue)}</Lien> ·{' '}
         {suite(
           // Une course sans nom s'affiche déjà sous sa distance.
           titre !== '' && distanceM !== null ? libelleDistance(distanceM, langue) : null,

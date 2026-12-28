@@ -41,10 +41,10 @@ interface TextesCalendrier {
   courseLigne: string;
   objectif: string;
   seance: string;
-  /** Marques « {n} » minutes et « {plan} ». */
-  seanceDuPlan: string;
   dure: string;
   minutes: string;
+  /** Accueil : un plan est placé, mais il se repose aujourd'hui. */
+  jourSansSeance: string;
   sortieClub: string;
   evenement: string;
   annule: string;
@@ -108,9 +108,9 @@ export const textesCalendrier = textesParLangue<TextesCalendrier>({
     courseLigne: '{km} km',
     objectif: 'objectif {temps}',
     seance: 'Séance prévue',
-    seanceDuPlan: 'Plan : <plan>{plan}</plan>',
     dure: 'séance dure',
     minutes: '{n} min',
+    jourSansSeance: 'Votre calendrier n’a aucune séance aujourd’hui.',
     sortieClub: 'Sortie du club {club}',
     evenement: 'Événement',
     annule: 'Annulé',
@@ -176,9 +176,9 @@ export const textesCalendrier = textesParLangue<TextesCalendrier>({
     courseLigne: '{km} km',
     objectif: 'goal {temps}',
     seance: 'Planned session',
-    seanceDuPlan: 'Plan: <plan>{plan}</plan>',
     dure: 'hard session',
     minutes: '{n} min',
+    jourSansSeance: 'Your calendar has no session today.',
     sortieClub: '{club} club run',
     evenement: 'Event',
     annule: 'Cancelled',

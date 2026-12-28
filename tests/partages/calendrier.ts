@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ChampsObjectif } from '@/lib/domain/objectifs';
 import type { Stockage } from '@/lib/serveur/depots';
 import { calendrierDe } from '@/lib/serveur/calendrier';
+import { exporterDonnees } from '@/lib/serveur/comptes';
 import { lireIntelligenceDe } from '@/lib/serveur/intelligence';
 import {
   enregistrerCourseLab,
@@ -18,6 +19,7 @@ import {
   modifierPlanDe,
   placerPlanDe,
   planDe,
+  plansPourCoach,
 } from '@/lib/serveur/plans-enregistres';
 import { creerEvenement, rejoindreEvenement } from '@/lib/serveur/social';
 import { PARAMETRES } from './plans-enregistres';
@@ -196,6 +198,23 @@ export function suiteCalendrier(fabrique: FabriqueStockage): void {
         { date: '2027-01-23', nombre: 4, metres: 1000, allureSecKm: 270, dure: true, plan: { id } },
       ]);
       expect((await planDe('ana', id, { stockage }))?.plan).toMatchObject({ debut: '2027-01-04', version: 3 });
+    });
+
+    it('la date où un plan est placé reste à la personne : son coach ne la reçoit pas, son export la donne', async () => {
+      const debut = '2027-01-02T10:00:00.000Z';
+      await stockage.transaction(async (d) => {
+        await d.coachs.inserer({ usagerId: 'ben', accordeLe: debut, accordeParId: 'ben' });
+        await d.affectations.inserer({
+          ...{ id: 'suivi', coachId: 'ben', athleteId: 'ana', statut: 'active' },
+          ...{ proposeeLe: debut, proposeeParId: 'ben', repondueLe: debut, termineeLe: null },
+        });
+      });
+      const { id } = await enregistrerPlanPour('ana', PARAMETRES, ce);
+      await placerPlanDe('ana', id, '2027-01-04', ce);
+      const recus = await plansPourCoach('ben', 'suivi', ce);
+      expect(recus.map((plan) => plan.id)).toEqual([id]);
+      expect(recus[0]?.plan).not.toHaveProperty('debut');
+      expect(await exporterDonnees('ana', ce)).toMatchObject({ plansEnregistres: [{ plan: { debut: '2027-01-04' } }] });
     });
 
     it('lire le calendrier n’écrit rien : ni objectif repris du laboratoire, ni plan', async () => {

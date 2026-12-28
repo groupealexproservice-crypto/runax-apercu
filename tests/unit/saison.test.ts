@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { seancesPlacees } from '@/lib/domain/calendrier-plan';
+import { genererPlan } from '@/lib/domain/plan';
+import { seancesDuJour, titreDuPlan } from '@/lib/domain/plans-enregistres';
 import { conflitsDeSaison, estSeanceDure, semaineDAvant } from '@/lib/domain/saison';
+import { PARAMETRES } from '../partages/plans-enregistres';
 
 const course = (date: string, priorite: 'A' | 'B' | 'C' = 'A', id = `${priorite}-${date}`) => ({ id, date, priorite });
 const seance = (date: string, dure: boolean | null = true, id = `s-${date}`) => ({ id, date, dure });
@@ -104,5 +108,34 @@ describe('semaine d’avant une course', () => {
   it('le jour même et après, il n’y a plus de semaine d’avant', () => {
     expect(semaineDAvant('2027-02-07', seances, '2027-02-07')).toBeNull();
     expect(semaineDAvant('2027-02-07', seances, '2027-02-08')).toBeNull();
+  });
+});
+
+describe('séances d’un plan placé au calendrier', () => {
+  const plan = genererPlan(PARAMETRES);
+  const enregistre = (id: string, debut?: string) => ({
+    ...{ id, creeLe: '2027-01-01T00:00:00.000Z', titre: titreDuPlan(PARAMETRES) },
+    plan: { ...plan, ...(debut ? { debut } : {}) },
+  });
+
+  it('sans date, aucune ; placé, chacune à son jour, sans les jours de repos', () => {
+    expect(seancesPlacees(plan)).toEqual([]);
+    const placees = seancesPlacees({ ...plan, debut: '2027-01-04' });
+    expect(placees[0]?.date).toBe('2027-01-05');
+    expect(placees.some(({ type }) => type === 'repos')).toBe(false);
+    expect(placees).toHaveLength(plan.semaines.flatMap((s) => s.seances.filter(({ type }) => type !== 'repos')).length);
+  });
+
+  it('la séance du jour vient de chaque plan placé qui en a une, dans la langue de la page', () => {
+    const plans = [enregistre('libre'), enregistre('a', '2027-01-04'), enregistre('b', '2027-01-11')];
+    expect(seancesDuJour(plans, '2027-01-12', 'fr').map(({ id, seance: { titre } }) => [id, titre])).toEqual([
+      ['a', 'Seuil'],
+      ['b', 'Seuil'],
+    ]);
+    expect(seancesDuJour(plans, '2027-01-05', 'en')).toMatchObject([
+      { id: 'a', langue: 'en', titre: titreDuPlan(PARAMETRES, 'en'), seance: { titre: 'Threshold' } },
+    ]);
+    // Un jour sans séance, ou avant la première semaine.
+    for (const jour of ['2027-01-04', '2027-01-06', '2026-12-31']) expect(seancesDuJour(plans, jour, 'fr')).toEqual([]);
   });
 });

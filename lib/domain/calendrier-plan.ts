@@ -56,6 +56,12 @@ export function lundiDeLaSemaine(texte: string): string | null {
   return versTexte(new Date(date.getTime() - decalage * JOUR_MS));
 }
 
+/** Séances datées d'un plan placé au calendrier, sans ses jours de repos ; aucune s'il n'y est pas. */
+export function seancesPlacees(plan: PlanGenere): SeanceDatee[] {
+  const semaines = plan.debut ? calendrierDuPlan(plan, plan.debut) : [];
+  return semaines.flatMap(({ seances }) => seances.filter(({ type }) => type !== 'repos'));
+}
+
 /**
  * Lundi où un plan peut entrer au calendrier de la personne : celui de la semaine de cette date. Null si la date n'existe
  * pas, ou si elle est plus lointaine qu'un objectif ne peut l'être.

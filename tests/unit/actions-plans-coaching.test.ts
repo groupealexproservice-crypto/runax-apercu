@@ -45,6 +45,7 @@ vi.mock('@/lib/serveur/plans-enregistres', () => ({
   modifierPlanDe: serveur('modifier'),
   dupliquerPlanDe: serveur('dupliquer', { id: 'plan-copie' }),
   supprimerPlanDe: serveur('supprimer'),
+  placerPlanDe: serveur('placer', { id: 'plan-test' }),
   ajouterSeanceStructuree: serveur('ajouterSeance'),
   deciderAllure: serveur('decider'),
   proposerAllure: serveur('proposerAllure'),
@@ -75,6 +76,7 @@ const {
   deciderProposition,
   dupliquerMonPlan,
   modifierMonPlan,
+  placerMonPlan,
   proposerEcartCoach,
   supprimerMonPlan,
 } = await import('@/lib/actions/plans');
@@ -169,6 +171,35 @@ describe('« Mes plans » : modifier, dupliquer et supprimer dans la langue de l
         });
       }
     }
+    expect(etat.appels).toEqual([]);
+  });
+
+  it('placer : le plan entre au calendrier ou en sort, puis son calendrier s’ouvre dans la langue de la page', async () => {
+    const placer = () => retour(placerMonPlan(formulaire({ planId: 'plan-test', debut: '2027-03-01' })));
+    const retirer = () => retour(placerMonPlan(formulaire({ planId: 'plan-test' })));
+    for (const [langue, prefixe] of [
+      ['fr', ''],
+      ['en', '/en'],
+    ] as const) {
+      etat.langue = langue;
+      etat.erreur = null;
+      etat.appels.length = 0;
+      expect(await placer()).toBe(`${prefixe}/mon-espace/plans/plan-test/calendrier`);
+      expect(await retirer()).toBe(`${prefixe}/mon-espace/plans/plan-test/calendrier`);
+      expect(etat.appels).toEqual([
+        ['placer', 'compte-test', 'plan-test', '2027-03-01'],
+        ['placer', 'compte-test', 'plan-test', null],
+      ]);
+      etat.erreur = ErreurMetier.traduite('plan.notFound');
+      expect(await placer()).toBe(`${prefixe}/mon-espace/plans`);
+    }
+    // Une panne n'est pas un refus : elle remonte au lieu de passer pour un plan introuvable.
+    etat.erreur = new Error('panne');
+    await expect(placerMonPlan(formulaire({ planId: 'plan-test' }))).rejects.toThrow('panne');
+    etat.erreur = null;
+    etat.appels.length = 0;
+    etat.usager = null;
+    expect(await placer()).toContain('/compte/connexion?suite=/mon-espace/plans');
     expect(etat.appels).toEqual([]);
   });
 

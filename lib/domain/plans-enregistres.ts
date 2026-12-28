@@ -10,6 +10,7 @@
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
+import { seancesPlacees } from './calendrier-plan';
 import {
   OBJECTIFS,
   genererPlan,
@@ -108,6 +109,15 @@ export function planDansLaLangue(enregistre: PlanEnregistre, langue: Locale): Pl
     // Paramètres que le générateur d'aujourd'hui refuse : l'instantané reste le seul plan.
     return telQuel;
   }
+}
+
+/** Séances du jour des plans placés au calendrier, dans la langue de la page quand le plan peut s'y écrire. */
+export function seancesDuJour(plans: readonly PlanEnregistre[], aujourdhui: string, langue: Locale) {
+  return plans.flatMap((enregistre) => {
+    const { titre, plan, langue: ecriteEn } = planDansLaLangue(enregistre, langue);
+    const seance = seancesPlacees(plan).find(({ date }) => date === aujourdhui);
+    return seance ? [{ id: enregistre.id, titre, langue: ecriteEn, seance }] : [];
+  });
 }
 
 /** Champs bruts d'un formulaire, avant vérification. */

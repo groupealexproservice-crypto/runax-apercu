@@ -120,7 +120,7 @@ export function ObjectifsDeLaSaison({
         />
       )}
       {objectifs.some((objectif) => objectif.nature === 'course') ? (
-        <details>
+        <details className="signalement">
           <summary>{t.verifier.methode.titre}</summary>
           <div className="pile">
             <p>{t.verifier.methode.texte}</p>

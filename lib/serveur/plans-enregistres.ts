@@ -38,6 +38,13 @@ import type { PlanStocke } from './modele';
 /** Séances à répétitions sur un plan, au plus. */
 const LIMITE_SEANCES_STRUCTUREES = 40;
 
+/** Le même plan, sans la date où la personne l'a placé dans son calendrier. */
+function horsCalendrier(plan: PlanGenere): PlanGenere {
+  const copie = { ...plan };
+  delete copie.debut;
+  return copie;
+}
+
 function versPlan(stocke: PlanStocke): PlanEnregistre {
   return { id: stocke.id, creeLe: stocke.creeLe, titre: stocke.titre, plan: stocke.plan };
 }
@@ -133,15 +140,13 @@ export async function dupliquerPlanDe(
     const source = await d.plans.parIdDe(usagerId, planId);
     if (!source) throw ErreurMetier.traduite('plan.notFound');
     await verifierLimite(d, usagerId);
-    // La copie n'est pas au calendrier : ses séances y doubleraient celles de l'original.
-    const contenu = structuredClone(source.plan);
-    delete contenu.debut;
     const copie: PlanStocke = {
       id: randomUUID(),
       usagerId,
       creeLe: maintenant.toISOString(),
       titre: `${source.titre}${MENTION_COPIE.fr}`,
-      plan: { ...contenu, proposition: null },
+      // Au calendrier, ses séances doubleraient celles de l'original.
+      plan: { ...horsCalendrier(structuredClone(source.plan)), proposition: null },
       affectationId: (await suiviEnCours(d, usagerId))?.id ?? null,
     };
     await d.plans.inserer(copie);
@@ -358,6 +363,9 @@ export async function plansPourCoach(
     const affectation = await d.affectations.parId(affectationId);
     if (!affectation || affectation.coachId !== coachId || affectation.statut !== 'active') return [];
     const plans = await lisiblesParCoach(d, affectation, 'plans', await d.plans.de(affectation.athleteId));
-    return plans.map(versPlan).sort((a, b) => b.creeLe.localeCompare(a.creeLe));
+    // La date où la personne a placé son plan reste à elle : l'accord de partage ne la nomme pas.
+    return plans
+      .map((plan) => versPlan({ ...plan, plan: horsCalendrier(plan.plan) }))
+      .sort((a, b) => b.creeLe.localeCompare(a.creeLe));
   });
 }
