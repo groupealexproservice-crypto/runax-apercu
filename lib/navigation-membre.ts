@@ -30,7 +30,13 @@ export const ESPACES_MEMBRE = [
   {
     cle: 'analyse',
     href: '/mon-espace/performance',
-    sections: ['/mon-espace/performance', '/mon-espace/intelligence', '/mon-espace/pilotage', '/mon-espace/recap'],
+    sections: [
+      '/mon-espace/performance',
+      '/mon-espace/intelligence',
+      '/mon-espace/pilotage',
+      '/mon-espace/recap',
+      '/mon-espace/zones',
+    ],
   },
   { cle: 'communaute', href: '/communaute', sections: ['/communaute', '/clubs', '/challenges', '/espaces/camps'] },
 ] as const satisfies readonly { cle: CleDeTexte; href: string; sections: readonly string[] }[];
@@ -69,6 +75,7 @@ export const GROUPES_PLUS: readonly {
       { href: '/mon-espace/pilotage', cle: 'pilotage' },
       { href: '/mon-espace/intelligence', cle: 'intelligence' },
       { href: '/mon-espace/recap', cle: 'recap' },
+      { href: '/mon-espace/zones', cle: 'zones' },
       { href: '/mon-espace/academie', cle: 'academie' },
       { href: '/outils', cle: 'outils' },
     ],
