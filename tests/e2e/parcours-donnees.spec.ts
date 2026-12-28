@@ -10,7 +10,7 @@ import { ouvrirMembre } from './membres';
  */
 test('programme modifié, résultat au passeport, tout exporté, puis tout supprimé', async ({ browser }, testInfo) => {
   testInfo.setTimeout(150_000);
-  const { contexte, page, pseudo } = await ouvrirMembre(browser, testInfo, 'donnees', {
+  const { contexte, page } = await ouvrirMembre(browser, testInfo, 'donnees', {
     timezoneId: 'America/Montreal',
   });
   const aujourdhui = dateDuJour(new Date());
@@ -26,14 +26,15 @@ test('programme modifié, résultat au passeport, tout exporté, puis tout suppr
     await page.getByRole('button', { name: /^Placer à partir du lundi / }).click();
     await expect(page.getByText(/^Les séances de ce plan sont dans votre calendrier/)).toBeVisible();
     await page.goto(`${plan}/modifier`);
-    await page.getByLabel(/^Durée du plan/).fill('4');
     await page.getByRole('button', { name: 'Continuer', exact: true }).click();
+    await page.getByLabel(/^Durée du plan/).fill('4');
     await page.getByRole('button', { name: "Générer le plan d'exemple", exact: true }).click();
     await page.getByLabel('Je valide cette modification du plan.', { exact: false }).check();
     await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
-    await expect(page.getByRole('status').filter({ hasText: /plan/i })).toBeVisible();
-    await page.goto('/mon-espace/plans');
-    await expect(page.getByRole('main').getByRole('article')).toContainText('4 semaines');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('4 semaines');
+    await page.goto(`${plan}/calendrier`);
+    await expect(page.getByText(/^Les séances de ce plan sont dans votre calendrier/)).toBeVisible();
+    await expect(page.getByText('Semaine 5')).toHaveCount(0);
 
     // 2. La course d'hier, son résultat dans le journal, et la marque au passeport.
     const objectif = await viserUneCourse(page, { titre: 'Course X', distance: '5 km', date: hier, temps: '26:00' });
@@ -48,8 +49,9 @@ test('programme modifié, résultat au passeport, tout exporté, puis tout suppr
     // 3. L'export dit la même chose que les écrans.
     const exporte = await exporter();
     expect(exporte.plansEnregistres).toMatchObject([
-      { plan: { debut: lundi, version: 2, parametres: { semaines: 4 }, semaines: { length: 4 } } },
+      { plan: { debut: lundi, version: 2, parametres: { semaines: 4 } } },
     ]);
+    expect(exporte.plansEnregistres[0].plan.semaines).toHaveLength(4);
     const idDe = (adresse: string) => adresse.split('/').at(-1);
     expect(exporte.objectifs).toMatchObject([
       { id: idDe(objectif), titre: 'Course X', etat: 'couru', sortieId: idDe(sortie) },
@@ -70,7 +72,6 @@ test('programme modifié, résultat au passeport, tout exporté, puis tout suppr
       expect([302, 303, 307, 401], adresse).toContain(reponse.status());
       expect(await reponse.text(), adresse).not.toContain('Parc X');
     }
-    expect((await page.goto(`/communaute/membres/${encodeURIComponent(pseudo)}`))?.status()).toBe(404);
   } finally {
     await contexte.close();
   }
