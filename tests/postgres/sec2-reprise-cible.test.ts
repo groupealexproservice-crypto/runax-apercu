@@ -65,13 +65,18 @@ decrireSiPostgres('SEC-P0-B, contre-lecture : la cible de la reprise', () => {
     });
     const journal = path.join(await atelier.dossier(), 'journal.log');
     await writeFile(journal, `${MARQUE_SUPPRESSION} evenement=sec2 compte=${compte} le=2026-12-20T10:00:00.000Z`);
+    const vide = path.join(await atelier.dossier(), 'vide.log');
+    await writeFile(vide, '');
     for (const [hote, ...commande] of [
       ['localhost', 'fermer-acces'],
       ['127.0.0.1', 'suppressions', '--journal', journal],
-      ['LOCALHOST', 'suppressions', '--journal', journal],
+      ['LOCALHOST', 'suppressions', '--journal', vide],
     ] as const) {
       const refus = reprise(urlVers(source.nom, hote), ...commande, '--base', source.nom, '--appliquer');
-      expect(refus.code, `${hote} ${commande[0]}`).toBe(1);
+      expect(refus, `${hote} ${commande[0]}`).toMatchObject({
+        code: 1,
+        sortie: expect.stringContaining("n'est pas une copie restaurée"),
+      });
       const essai = reprise(urlVers(copie.nom, hote), ...commande, '--base', copie.nom);
       expect(essai, `${hote} ${commande[0]}`).toMatchObject({
         code: 0,

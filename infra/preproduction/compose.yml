@@ -21,6 +21,8 @@ services:
     build:
       context: ../..
       dockerfile: infra/preproduction/Dockerfile
+      args:
+        RUNAX_COMMIT: ${RUNAX_COMMIT:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -40,6 +42,8 @@ services:
     build:
       context: ../..
       dockerfile: infra/preproduction/Dockerfile
+      args:
+        RUNAX_COMMIT: ${RUNAX_COMMIT:-}
     depends_on:
       postgres:
         condition: service_healthy

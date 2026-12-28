@@ -18,6 +18,16 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Commit construit, écrit dans chaque page : scripts/verifier-mise-en-ligne.mjs y lit la version servie. Sans
+  // RUNAX_COMMIT, Next.js tire un identifiant au hasard ; une valeur mal formée arrête la construction.
+  generateBuildId() {
+    const commit = process.env.RUNAX_COMMIT?.trim();
+    if (!commit) return null;
+    if (!/^[0-9a-f]{40}$/.test(commit)) {
+      throw new Error('RUNAX_COMMIT attend le SHA complet du commit construit : 40 caractères, sans majuscule.');
+    }
+    return commit;
+  },
   // Les fichiers SQL sont lus sur disque par le moteur de migrations, embarqué dans le serveur.
   outputFileTracingIncludes: {
     '*': ['./db/migrations/**/*'],
@@ -29,13 +39,6 @@ const nextConfig: NextConfig = {
   // Les pages qui appellent notFound() arrivent alors dans la coquille d’erreur et restent blanches,
   // alors qu’une adresse absente est déjà rendue. localhost n’est pas concerné. Sans effet en production.
   allowedDevOrigins: ['127.0.0.1'],
-  // Les clubs avaient leur page sous « Communauté », avec leur identifiant ; app/clubs/[slug] y reconnaît l'ancien lien.
-  async redirects() {
-    return ['', '/en'].flatMap((langue) => [
-      { source: `${langue}/communaute/clubs`, destination: `${langue}/clubs`, permanent: true },
-      { source: `${langue}/communaute/clubs/:id`, destination: `${langue}/clubs/:id`, permanent: true },
-    ]);
-  },
   images: {
     formats: ['image/avif', 'image/webp'],
     deviceSizes: [360, 480, 640, 828, 1080, 1280, 1600, 1920],
