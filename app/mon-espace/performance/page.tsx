@@ -28,6 +28,7 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
 import { textesZones } from '@/lib/i18n/textes/zones';
+import { EtatVide } from '@/components/espace/EtatVide';
 import { AtelierLab } from '@/components/performance/AtelierLab';
 import { coachingDeAthlete } from '@/lib/serveur/coaching';
 import { lireVuePerformanceDe } from '@/lib/serveur/performance-lab';
@@ -119,20 +120,30 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
         <div className="wrap pile">
           {sorties.length === 0 ? (
             <>
-              <p>{t.vide}</p>
-              <p>{t.zonesACalibrer}</p>
-              <p>{t.historiqueEnCours}</p>
-              <p>{t.aucunRecordSaisi}</p>
-              <ul>
-                {recordsDistance.map((record) => (
-                  <li key={record.id}>{remplir(t.aucuneSortieDistance, { distance: record.label })}</li>
-                ))}
-              </ul>
-              <p>
+              <EtatVide espace="analyse" texte={t.vide}>
                 <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
                   {t.ajouterSortie}
                 </Lien>
-              </p>
+              </EtatVide>
+              <div className="grid grid--3">
+                <article className="card">
+                  <h2 className="carte-titre">{t.chargeRpe}</h2>
+                  <p>{t.historiqueEnCours}</p>
+                </article>
+                <article className="card">
+                  <h2 className="carte-titre">{textesZones[langue].metaTitre}</h2>
+                  <p>{t.zonesACalibrer}</p>
+                </article>
+                <article className="card">
+                  <h2 className="carte-titre">{t.recordsDistance}</h2>
+                  <p>{t.aucunRecordSaisi}</p>
+                  <ul className="small">
+                    {recordsDistance.map((record) => (
+                      <li key={record.id}>{remplir(t.aucuneSortieDistance, { distance: record.label })}</li>
+                    ))}
+                  </ul>
+                </article>
+              </div>
             </>
           ) : (
             <>

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { NomDeMembre } from '@/components/communaute/NomDeMembre';
 import { CarteSortie } from '@/components/espace/CarteSortie';
+import { EtatVide } from '@/components/espace/EtatVide';
 import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
 import { Badge } from '@/components/ui/Badge';
@@ -97,7 +98,7 @@ export default async function Page({
 
           {fil ? (
             fil.elements.length === 0 ? (
-              <p className="callout">{t.filVide}</p>
+              <EtatVide espace="communaute" texte={t.filVide} />
             ) : (
               <ul className="liste-sorties">
                 {fil.elements.map((c) => (

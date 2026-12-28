@@ -117,12 +117,17 @@ interface TextesEspace {
       courses: Formes;
       synthese: string;
       insuffisant: string;
+      /** Journal vide. */
+      vide: string;
       lien: string;
     };
     suivi: {
       titre: string;
       profil: string;
-      sansProfil: string;
+      /** Compte neuf : rien à suivre encore. */
+      vide: string;
+      /** Un profil, un plan ou une course, mais aucune sortie. */
+      sansSortie: string;
       volumeDeclare: string;
       disponibilites: string;
       historique: string;
@@ -130,7 +135,6 @@ interface TextesEspace {
       objectif: string;
       sansObjectif: string;
       course: string;
-      sansCourse: string;
       prochaine: string;
       prochaineLien: string;
       sansProchaine: string;
@@ -332,12 +336,14 @@ const fr: TextesEspace = {
       courses: { un: '{n} course.', plusieurs: '{n} courses.' },
       synthese: 'Effort perçu : {n} séances notées, charge {charge}.',
       insuffisant: 'Pas assez de séances notées pour une synthèse de l’effort.',
+      vide: 'Le compte démarre avec votre première sortie.',
       lien: 'Ouvrir la synthèse de l’effort',
     },
     suivi: {
       titre: 'Suivi du journal',
       profil: 'Profil : {discipline}, {niveau}.',
-      sansProfil: 'Aucun profil de coureur n’est encore enregistré.',
+      vide: 'Vos totaux, vos records et votre prochaine séance s’afficheront ici.',
+      sansSortie: 'Les totaux du mois et les records viendront avec votre première sortie.',
       volumeDeclare: 'Volume déclaré : {minutes} min par semaine.',
       disponibilites: 'Disponibilités : {texte}',
       historique: 'Historique déclaré : {texte}',
@@ -345,7 +351,6 @@ const fr: TextesEspace = {
       objectif: 'Objectif principal : {objectif}',
       sansObjectif: 'Aucun objectif principal n’est déclaré.',
       course: 'Course visée le {date}, {km} km.',
-      sansCourse: 'Aucune course n’est enregistrée dans le laboratoire.',
       prochaine: 'Prochaine séance le {date}, dans le plan {titre}.',
       prochaineLien: 'Ouvrir le plan',
       sansProchaine: 'Aucune séance n’est datée après aujourd’hui dans vos plans enregistrés.',
@@ -583,12 +588,14 @@ const en: TextesEspace = {
       courses: { un: '{n} run.', plusieurs: '{n} runs.' },
       synthese: 'Perceived effort: {n} rated sessions, load {charge}.',
       insuffisant: 'Not enough rated sessions for an effort summary.',
+      vide: 'The count starts with your first run.',
       lien: 'Open the effort summary',
     },
     suivi: {
       titre: 'Log overview',
       profil: 'Profile: {discipline}, {niveau}.',
-      sansProfil: 'No runner profile is saved yet.',
+      vide: 'Your totals, records and next session will show here.',
+      sansSortie: 'Monthly totals and records will come with your first run.',
       volumeDeclare: 'Declared volume: {minutes} min per week.',
       disponibilites: 'Availability: {texte}',
       historique: 'Declared history: {texte}',
@@ -596,7 +603,6 @@ const en: TextesEspace = {
       objectif: 'Main goal: {objectif}',
       sansObjectif: 'No main goal is declared.',
       course: 'Target race on {date}, {km} km.',
-      sansCourse: 'No race is saved in the lab.',
       prochaine: 'Next session on {date}, in the plan {titre}.',
       prochaineLien: 'Open the plan',
       sansProchaine: 'No session is dated after today in your saved plans.',

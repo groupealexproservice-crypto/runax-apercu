@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { TexteDuPlan } from '@/components/entrainement/PlanAffiche';
+import { EtatVide } from '@/components/espace/EtatVide';
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { ApercuObjectifPrive } from '@/components/race/ApercuObjectifPrive';
@@ -33,6 +34,17 @@ export default async function Page() {
   const t = textesMesPlans[langue];
   const plans = await plansDe(usager.id);
 
+  const actions = (
+    <>
+      <Lien className="btn btn--primary" href="/entrainement/plans">
+        {t.liste.creer}
+      </Lien>
+      <Lien className="btn btn--ghost" href="/mon-espace">
+        {t.liste.retour}
+      </Lien>
+    </>
+  );
+
   return (
     <>
       <PageHero
@@ -48,44 +60,41 @@ export default async function Page() {
       <section className="sec">
         <div className="wrap pile">
           {plans.length === 0 ? (
-            <p>{t.liste.aucun}</p>
+            <EtatVide espace="entrainement" texte={t.liste.aucun} suite={t.liste.aucunSuite}>
+              {actions}
+            </EtatVide>
           ) : (
-            <ul className="liste-sorties">
-              {plans.map((enregistre) => {
-                const montre = planDansLaLangue(enregistre, langue);
-                return (
-                  <li key={enregistre.id}>
-                    <article className="carte-sortie">
-                      <h2>
-                        <Lien href={`/mon-espace/plans/${enregistre.id}`}>
-                          <TexteDuPlan texte={montre.titre} langue={montre.langue} languePage={langue} />
-                        </Lien>
-                      </h2>
-                      <p className="small">
-                        {remplir(t.liste.enregistre, { date: jourDe(enregistre.creeLe, langue) })}
-                      </p>
-                      {enregistre.plan.debut ? (
+            <>
+              <ul className="liste-sorties">
+                {plans.map((enregistre) => {
+                  const montre = planDansLaLangue(enregistre, langue);
+                  return (
+                    <li key={enregistre.id}>
+                      <article className="carte-sortie">
+                        <h2>
+                          <Lien href={`/mon-espace/plans/${enregistre.id}`}>
+                            <TexteDuPlan texte={montre.titre} langue={montre.langue} languePage={langue} />
+                          </Lien>
+                        </h2>
                         <p className="small">
-                          {remplir(t.place.liste, { date: formaterDateLongue(enregistre.plan.debut, langue) })}
+                          {remplir(t.liste.enregistre, { date: jourDe(enregistre.creeLe, langue) })}
                         </p>
-                      ) : null}
-                    </article>
-                  </li>
-                );
-              })}
-            </ul>
+                        {enregistre.plan.debut ? (
+                          <p className="small">
+                            {remplir(t.place.liste, { date: formaterDateLongue(enregistre.plan.debut, langue) })}
+                          </p>
+                        ) : null}
+                      </article>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="small">
+                {remplir(accorder(t.liste.compte, plans.length, langue), { max: LIMITE_PLANS_PAR_COMPTE })}
+              </p>
+              <div className="btn-row">{actions}</div>
+            </>
           )}
-          <p className="small">
-            {remplir(accorder(t.liste.compte, plans.length, langue), { max: LIMITE_PLANS_PAR_COMPTE })}
-          </p>
-          <div className="btn-row">
-            <Lien className="btn btn--primary" href="/entrainement/plans">
-              {t.liste.creer}
-            </Lien>
-            <Lien className="btn btn--ghost" href="/mon-espace">
-              {t.liste.retour}
-            </Lien>
-          </div>
           {apercuObjectifAutoriseEnEssai(usager) ? <ApercuObjectifPrive /> : null}
         </div>
       </section>

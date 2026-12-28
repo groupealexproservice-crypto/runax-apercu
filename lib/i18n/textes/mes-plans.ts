@@ -17,6 +17,8 @@ interface TextesMesPlans {
     titre: string;
     lead: string;
     aucun: string;
+    /** Suite de la phrase précédente, sur une page sans plan. */
+    aucunSuite: string;
     /** Marque « {date} » : date de l'enregistrement. */
     enregistre: string;
     /** Marques « {n} » (plans enregistrés) et « {max} » (limite par compte). */
@@ -91,6 +93,7 @@ export const textesMesPlans = textesParLangue<TextesMesPlans>({
       titre: 'Mes plans enregistrés',
       lead: "Des plans d'exemple que vous avez gardés. Aucun n'est validé par un entraîneur.",
       aucun: 'Aucun plan enregistré pour l’instant.',
+      aucunSuite: 'Créez un plan d’exemple selon vos jours libres et enregistrez-le. Il s’ouvrira d’ici.',
       enregistre: 'Enregistré le {date} · exemple, non validé par un entraîneur',
       compte: { un: '{n} plan sur {max} possibles.', plusieurs: '{n} plans sur {max} possibles.' },
       creer: 'Créer un plan d’exemple',
@@ -157,6 +160,7 @@ export const textesMesPlans = textesParLangue<TextesMesPlans>({
       titre: 'My saved plans',
       lead: 'Sample plans you have kept. None of them is approved by a coach.',
       aucun: 'No saved plan yet.',
+      aucunSuite: 'Create a sample plan around your free days and save it. It will open from here.',
       enregistre: 'Saved on {date} · sample, not approved by a coach',
       compte: { un: 'Saved plans: {n} of {max}.', plusieurs: 'Saved plans: {n} of {max}.' },
       creer: 'Create a sample plan',
