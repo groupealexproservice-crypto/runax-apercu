@@ -8,6 +8,10 @@ import { estDateIso, nettoyerTexte } from '@/lib/domain/validation';
 export const PROTOCOLES_TEST = ['10km', 'semi', 'marathon', 'cooper', 'autre'] as const;
 export type ProtocoleTest = (typeof PROTOCOLES_TEST)[number];
 
+/** Tests de terrain de la page des zones, saisis là et nulle part ailleurs. Leurs règles : zones-terrain.ts. */
+export const PROTOCOLE_30_MIN = '30min';
+export const PROTOCOLE_VITESSE_CRITIQUE = 'vitesse-critique';
+
 export const CONTEXTE_MAX = 500;
 export const PROTOCOLE_MAX = 40;
 

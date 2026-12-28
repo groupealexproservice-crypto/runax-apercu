@@ -16,7 +16,7 @@ import { formaterTemps } from '@/lib/domain/temps';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import type { Locale } from '@/lib/i18n/locales';
 import { remplir } from '@/lib/i18n/remplir';
-import { textesPerformance } from '@/lib/i18n/textes/performance';
+import { libelleProtocole, textesPerformance } from '@/lib/i18n/textes/performance';
 import { PROTOCOLES_TEST } from '@/lib/performance-lab/essais';
 import { comparerResultat, lirePassagesStockes } from '@/lib/performance-lab/race';
 
@@ -216,7 +216,7 @@ export function AtelierLab({
               const ligne = ligneTestAffichee(
                 t,
                 formaterDateLongue(test.date, langue),
-                t.protocoles[test.protocole as keyof typeof t.protocoles] ?? test.protocole,
+                libelleProtocole(test.protocole, langue),
                 formaterKm(test.distanceM, langue),
                 formaterTemps(test.dureeS),
               );

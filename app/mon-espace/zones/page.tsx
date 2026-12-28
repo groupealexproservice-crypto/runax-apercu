@@ -1,26 +1,26 @@
 import type { Metadata } from 'next';
 import { Lien } from '@/components/i18n/Langue';
-import { Explication } from '@/components/performance/Explication';
 import { MesuresGardees } from '@/components/performance/FormulairesSeuils';
+import { TestsTerrain } from '@/components/performance/FormulairesTerrain';
+import {
+  essaisEnTexte,
+  formaterDecimal,
+  ZoneEssais,
+  ZonesDesSeuils,
+  ZoneTest30,
+} from '@/components/performance/ZonesAllure';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterKm } from '@/lib/domain/formats';
-import { formaterAllure } from '@/lib/domain/temps';
 import { dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
-import { accorder, remplir } from '@/lib/i18n/remplir';
-import type { Locale } from '@/lib/i18n/locales';
+import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesZones } from '@/lib/i18n/textes/zones';
-import { joursEntre } from '@/lib/intelligence/dates';
-import {
-  alluresDesSeuils,
-  JOURS_MESURE_ANCIENNE,
-  mesureAncienne,
-  VITESSE_MAX_KMH,
-  VITESSE_MIN_KMH,
-} from '@/lib/performance-lab/seuils';
-import { mesuresLabDe, type SeuilsLab } from '@/lib/serveur/mesures-lab';
+import { VITESSE_MAX_KMH, VITESSE_MIN_KMH } from '@/lib/performance-lab/seuils';
+import { lireEssais } from '@/lib/performance-lab/zones-terrain';
+import { bornes30, mesuresLabDe, texteDuRefus } from '@/lib/serveur/mesures-lab';
+import { testsTerrainDe } from '@/lib/serveur/tests-terrain';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
@@ -32,12 +32,20 @@ export default async function Page() {
   const usager = await exigerUsager('/mon-espace/zones');
   const langue = await langueDeLaRequete();
   const t = textesZones[langue];
-  const { seuils, autres } = await mesuresLabDe(usager.id);
+  const [{ seuils, autres }, tests] = await Promise.all([mesuresLabDe(usager.id), testsTerrainDe(usager.id)]);
   const aujourdhui = dateDuJour(new Date());
-  // Deux décimales au plus, à la manière de la langue : « 12,5 », « 12.5 ».
-  const vitesse = (kmH: number) => formaterKm(kmH * 1000, langue);
+  const vitesse = (kmH: number) => formaterDecimal(kmH, langue);
   const bornes = { min: vitesse(VITESSE_MIN_KMH), max: vitesse(VITESSE_MAX_KMH) };
+  const { kmMin, kmMax } = bornes30(langue);
+  const lus = tests.map((test) => {
+    const lecture = test.methode === 'test30' ? null : lireEssais(test.essais);
+    return { ...test, refus: lecture && 'refus' in lecture ? lecture.refus : null };
+  });
+  // La mesure la plus récente de chaque méthode ; les plus anciennes restent dans les listes.
   const [recents] = seuils;
+  const test30 = lus.find((test) => test.methode === 'test30');
+  const serie = lus.find((test) => test.methode === 'vitesseCritique' && test.refus === null);
+  const methodes = [recents, test30, serie].filter((mesure) => mesure !== undefined).length;
   return (
     <>
       <PageHero
@@ -54,12 +62,43 @@ export default async function Page() {
         <div className="wrap--narrow pile">
           <section aria-labelledby="zones-titre" className="pile">
             <h2 id="zones-titre">{t.zones.titre}</h2>
-            {recents ? (
-              <ZonesDesSeuils seuils={recents} aujourdhui={aujourdhui} langue={langue} vitesse={vitesse} />
-            ) : (
-              <p>{t.zones.vide}</p>
-            )}
+            {methodes === 0 ? <p>{t.zones.vide}</p> : null}
+            {methodes > 1 ? <p>{t.zones.plusieurs}</p> : null}
+            {recents ? <ZonesDesSeuils seuils={recents} aujourdhui={aujourdhui} langue={langue} /> : null}
+            {test30 ? <ZoneTest30 test={test30} aujourdhui={aujourdhui} langue={langue} /> : null}
+            {serie ? <ZoneEssais test={serie} aujourdhui={aujourdhui} langue={langue} /> : null}
             <p className="small">{t.zones.limite}</p>
+          </section>
+          <section aria-labelledby="terrain-titre" className="pile">
+            <h2 id="terrain-titre">{t.terrain.titre}</h2>
+            <p>{t.terrain.intro}</p>
+            <h3>{t.terrain.abstenirTitre}</h3>
+            <ul>
+              {t.terrain.abstenir.map((raison) => (
+                <li key={raison}>{raison}</li>
+              ))}
+            </ul>
+            <p>
+              {t.terrain.doute} {t.terrain.arreter}
+            </p>
+            <p>{t.terrain.preparer}</p>
+            <p className="small">{t.terrain.relecture}</p>
+            <p>{t.terrain.coach}</p>
+            <TestsTerrain
+              bornes={{ min: kmMin, max: kmMax }}
+              tests={lus.map((test) => {
+                const date = formaterDateLongue(test.date, langue);
+                const de30 = test.methode === 'test30';
+                return {
+                  id: test.id,
+                  ligne: de30
+                    ? remplir(t.terrain.ligne30, { date, km: formaterKm(test.essais[0]?.distanceM ?? 0, langue) })
+                    : remplir(t.terrain.ligneEssais, { date, essais: essaisEnTexte(test.essais, langue) }),
+                  refus: test.refus ? texteDuRefus(test.refus, langue) : null,
+                  supprimer: remplir(de30 ? t.terrain.supprimer30 : t.terrain.supprimerEssais, { date }),
+                };
+              })}
+            />
           </section>
           <section aria-labelledby="seuils-titre" className="pile">
             <h2 id="seuils-titre">{t.seuils.titre}</h2>
@@ -108,51 +147,6 @@ export default async function Page() {
           </p>
         </div>
       </section>
-    </>
-  );
-}
-
-function ZonesDesSeuils({
-  seuils,
-  aujourdhui,
-  langue,
-  vitesse,
-}: {
-  seuils: SeuilsLab;
-  aujourdhui: string;
-  langue: Locale;
-  vitesse: (kmH: number) => string;
-}) {
-  const t = textesZones[langue].zones;
-  const { seuil1SKm, seuil2SKm } = alluresDesSeuils(seuils);
-  const [a1, a2] = [formaterAllure(seuil1SKm), formaterAllure(seuil2SKm)];
-  const jours = joursEntre(seuils.date, aujourdhui) ?? 0;
-  return (
-    <>
-      <p>
-        {remplir(t.source, {
-          date: formaterDateLongue(seuils.date, langue),
-          v1: vitesse(seuils.seuil1KmH),
-          v2: vitesse(seuils.seuil2KmH),
-        })}
-      </p>
-      <p>
-        {mesureAncienne(seuils.date, aujourdhui) ? <strong>{t.ancienne} · </strong> : null}
-        {jours === 0 ? t.jourMeme : accorder(t.age, jours, langue)}
-      </p>
-      <ul>
-        <li>{remplir(t.zone1, { a1 })}</li>
-        <li>{remplir(t.zone2, { a1, a2 })}</li>
-        <li>{remplir(t.zone3, { a2 })}</li>
-      </ul>
-      <p>{t.largeur}</p>
-      <Explication
-        titre={t.details}
-        faits={[
-          { nom: t.methodeNom, valeur: remplir(t.methode, { jours: JOURS_MESURE_ANCIENNE }) },
-          { nom: t.lectureNom, valeur: t.lecture },
-        ]}
-      />
     </>
   );
 }
