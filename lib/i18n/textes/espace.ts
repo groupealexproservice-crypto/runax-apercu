@@ -33,6 +33,7 @@ interface TextesEspace {
     importer: string;
     outils: string;
     recap: string;
+    zones: string;
     pilotage: string;
     suiviCoach: string;
     messages: string;
@@ -249,6 +250,7 @@ const fr: TextesEspace = {
     importer: 'Importer un fichier',
     outils: 'Tous les outils',
     recap: 'Récaps',
+    zones: 'Zones d’entraînement',
     pilotage: 'Poste de pilotage',
     suiviCoach: 'Mon coaching',
     messages: 'Messages',
@@ -499,6 +501,7 @@ const en: TextesEspace = {
     importer: 'Import a file',
     outils: 'All tools',
     recap: 'Recaps',
+    zones: 'Training zones',
     pilotage: 'Training dashboard',
     suiviCoach: 'My coaching',
     messages: 'Messages',

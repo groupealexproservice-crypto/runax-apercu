@@ -15,6 +15,7 @@ const PAGES_OUVERTES = ['/communaute', '/clubs', '/challenges', '/espaces/camps'
 const LANGUES = [
   {
     prefixe: '',
+    locale: 'fr-CA',
     menu: 'Mon espace',
     plus: 'Plus',
     fermer: 'Fermer',
@@ -23,6 +24,7 @@ const LANGUES = [
   },
   {
     prefixe: '/en',
+    locale: 'en-CA',
     menu: 'My space',
     plus: 'More',
     fermer: 'Close',
@@ -170,7 +172,9 @@ test('« Plus » range les autres pages par usage, au doigt comme au clavier, et
   }
 });
 
-test('sans JavaScript, les pages de « Plus » restent accessibles', async ({ browser }, testInfo) => {
+test('sans JavaScript, « Plus » mène à la sécurité du compte en français et en anglais', async ({
+  browser,
+}, testInfo) => {
   const { contexte, page } = await ouvrirMembre(browser, testInfo, 'sans-js', { baseURL: SERVEUR_BILINGUE });
   const sansScript = await browser.newContext({
     ...testInfo.project.use,
@@ -181,12 +185,16 @@ test('sans JavaScript, les pages de « Plus » restent accessibles', async ({ br
   try {
     await page.close();
     const lecture = await sansScript.newPage();
-    await lecture.goto('/mon-espace');
-    await expect(lecture.locator('.menu-espace__plus')).toBeHidden();
-    // Dans la colonne de gauche sur ordinateur, en bas de page sur téléphone.
-    const menu = lecture.locator('.menu-plus, .plus-sans-script');
-    await menu.locator('a[href="/mon-espace/securite"]:visible').click();
-    await expect(lecture).toHaveURL(/\/mon-espace\/securite$/);
+    for (const { prefixe, locale } of LANGUES) {
+      const destination = `${prefixe}/mon-espace/securite`;
+      await lecture.goto(`${prefixe}/mon-espace`);
+      await expect(lecture.locator('.menu-espace__plus')).toBeHidden();
+      // Dans la colonne de gauche sur ordinateur, en bas de page sur téléphone.
+      const menu = lecture.locator('.menu-plus, .plus-sans-script');
+      await menu.locator(`a[href="${destination}"]:visible`).click();
+      await expect(lecture).toHaveURL(new URL(destination, SERVEUR_BILINGUE).href);
+      await expect(lecture.locator('html')).toHaveAttribute('lang', locale);
+    }
   } finally {
     await sansScript.close();
     await contexte.close();

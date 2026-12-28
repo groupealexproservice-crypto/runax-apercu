@@ -2,8 +2,10 @@
 // Source: docs/science/phase3-lab-contract.md, commit e8d66b3e.
 import { expect } from 'vitest';
 import { valeurComparable, type EtatLecture, type LectureScientifique, type SeanceScientifique } from '@/lib/science';
+import type { Stockage } from '@/lib/serveur/depots';
 import type { SortieStockee } from '@/lib/serveur/modele';
-import { SAISIE_MAIN } from './stockages';
+import { lireContratDomaineDe } from '@/lib/serveur/science';
+import { SAISIE_MAIN, insererUsagers, usagerDeTest } from './stockages';
 
 export const JOUR = '2026-12-26';
 export const FENETRE = { debutExclus: '2026-12-19', finIncluse: JOUR, fuseau: 'America/Montreal' } as const;
@@ -134,4 +136,46 @@ export function ligneStockee(s: FixtureSeance): SortieStockee {
     creeLe: s.origine === 'strava' ? '2026-12-23T12:00:00.000Z' : '2026-12-24T12:00:00.000Z',
     modifieLe: '2026-12-24T12:00:00.000Z',
   };
+}
+
+export async function verifierProvenanceSemaineDomaine(stockage: Stockage) {
+  const saisie = ligneStockee({ ...C, date: JOUR });
+  const lignes: SortieStockee[] = [
+    saisie,
+    { ...saisie, id: 'z-doublon', rpe: 10 },
+    { ...ligneStockee({ ...B, origine: 'fichier', rpe: null }), sport: 'marche' },
+    ligneStockee({ ...A, origine: 'strava' }),
+    ligneStockee({ ...A, id: 'borne-basse', origine: 'direct', date: FENETRE.debutExclus }),
+    ligneStockee({ ...B, id: 'futur', origine: 'direct', date: '2026-12-27' }),
+  ];
+  await insererUsagers(stockage, usagerDeTest('sci03-ana'));
+  await stockage.transaction(async (d) => {
+    for (const sortie of lignes) await d.sorties.inserer(sortie);
+  });
+  const { chargeNative, canonique } = await lireContratDomaineDe('sci03-ana', {
+    stockage,
+    maintenant: new Date('2026-12-27T02:00:00.000Z'),
+  });
+  expect(chargeNative).toMatchObject({
+    fenetre: FENETRE,
+    valeur: 430,
+    etat: 'partielle',
+    connues: 2,
+    inconnues: 1,
+    sources: {
+      origines: ['fichier', 'saisie', 'strava'],
+      sports: ['course', 'marche'],
+      manuelles: 1,
+      importees: 1,
+      stravaExclues: 0,
+      doublonsIgnores: 1,
+    },
+  });
+  expect(canonique.charge7).toMatchObject({
+    valeur: 150,
+    etat: 'complete',
+    connues: 1,
+    inconnues: 0,
+    sources: { origines: ['saisie'], sports: ['course'], stravaExclues: 1, doublonsIgnores: 1 },
+  });
 }

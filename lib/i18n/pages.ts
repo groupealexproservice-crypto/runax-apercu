@@ -147,6 +147,8 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/objectifs/nouveau',
     '/mon-espace/objectifs/[id]',
     '/mon-espace/objectifs/[id]/modifier',
+    // Zones et mesures du laboratoire : textes dans lib/i18n/textes/zones.ts.
+    '/mon-espace/zones',
     // Notifications : textes dans lib/i18n/textes/avis.ts.
     '/mon-espace/notifications',
     // Partenaires des challenges : la page publique et l'espace d'une marque ; textes dans lib/i18n/textes/partenaires.ts,
