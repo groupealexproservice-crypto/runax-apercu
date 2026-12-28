@@ -30,7 +30,7 @@ Une fonctionnalité n’est `EXISTING — VALIDATED` que si le code existe et qu
 | Aide au plan | `/entrainement/plans`, `/espaces/ai`              | EXISTING — INCOMPLETE | Plan d’exemple. Coach déterministe de la PR #24, sans modèle externe.                                            |
 | Académie     | `/apprendre`, `/espaces/academy`                  | EXISTING — INCOMPLETE | Cours et méthodes. Catalogue vidéo sans vidéo publiée.                                                           |
 | Communauté   | `/communaute`, `/espaces/communaute`              | EXISTING — VALIDATED  | Fil, clubs, challenges, modération, en aperçu non ouvert.                                                        |
-| Stages       | `/espaces/camps`                                  | EXISTING — INCOMPLETE | Moteur de places, catalogue vide.                                                                                |
+| Stages       | `/espaces/camps`                                  | EXISTING — INCOMPLETE | Catalogue, fiche, demande d’intérêt et gestion par l’équipe. Aucun stage publié, ni réservation ni paiement.     |
 | Charge       | `/mon-espace/performance`, `/espaces/performance` | EXISTING — IMPROVE    | Charge, monotonie, ACWR, lectures Lab. L’ACWR n’est pas un prédicteur de blessure.                               |
 
 ## Matrice des écarts

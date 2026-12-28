@@ -256,8 +256,8 @@ At any time, you can:
 
 - **see and download your data**: My space › Privacy and data › Export my data, a JSON file that contains your
   account, your activities, your plans, your comments and kudos, your clubs with your posts, your replies and your
-  notifications, the partner codes you read, your access to a brand, the draws your account came out of, your blocks, your
-  reports and what happened to them,
+  notifications, the partner codes you read, your access to a brand, the draws your account came out of, your requests of
+  interest in a camp, your blocks, your reports and what happened to them,
   decisions about your content or your profile, the history of your consents and the heart rate kept. It contains neither your
   password, nor your session tokens, nor the names of people who reported your content;
 - **correct** your profile and your activities;
