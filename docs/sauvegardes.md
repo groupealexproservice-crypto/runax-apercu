@@ -211,6 +211,9 @@ retaper le nom (`--base`), désignée par `RUNAX_RESTAURATION_DATABASE_URL`. Dan
    efface celles des personnes dont cette base prouve le retrait ; avec `--effacer-sante`, celles de tout le monde.
    **Les étapes 6 et 7 refusent d'écrire si la copie contient un seul compte réel** : aucun effacement réel n'est autorisé.
    Options et limites : `docs/operations/sec-p0b-options-reprise.md`.
+   Si le journal des révocations était actif, ajouter `--temoin <dossier> --journal <journaux du serveur> --coupure <instant UTC de
+l'arrêt des écritures>` et la clé `RUNAX_REVOCATIONS_CLE` : la commande dit ce qui est prouvé, et jusqu'à quand. Preuve
+   incomplète : code 1. Dans les deux cas tout est fermé, rien n'est effacé, et la quarantaine reste.
 8. **S'arrêter ici.** Garder la copie en quarantaine et l'application hors service. La remise en service attend la validation
    de SEC-P0-B et l'accord écrit du dirigeant.
 9. Consigner l'incident : heure, cause, données perdues (au plus 24 h). Évaluer s'il s'agit d'un incident de

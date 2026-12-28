@@ -9,6 +9,7 @@
  *   npm run sauvegarde:suppressions -- --base <nom> [--journal <fichier>] [--ancienne-base] [--appliquer]   (PostgreSQL)
  *   npm run sauvegarde:suppressions -- --dossier <d> [--journal <fichier>] [--ancienne-base] [--appliquer] (fichier JSON)
  *   npm run sauvegarde:fermer-acces -- --base <nom> | --dossier <d> [--ancienne-base | --effacer-sante] [--appliquer]
+ *     [--temoin <dossier> --journal <journaux du serveur> --coupure <instant ISO>]  (dit ce que le témoin prouve)
  *   Sans --appliquer, ces commandes simulent ; elles refusent d'écrire si un seul compte de la copie est réel.
  *   npm run sauvegarde:mettre-en-quarantaine -- --base <nom> [--appliquer]   (base rendue par le fournisseur)
  *   N'écrit que la quarantaine, jamais une donnée ; simule sans --appliquer.
@@ -33,6 +34,11 @@ import {
   creerStockagePostgresPourReprise,
 } from '@/lib/serveur/depots/postgres';
 import { ecartSchemaPostgres } from '@/lib/serveur/demarrage';
+import { ErreurConfigurationRevocations, lireConfigurationRevocations } from '@/lib/serveur/revocations/configuration';
+import { deriverCles } from '@/lib/serveur/revocations/journal';
+import { evaluerPreuve, suppressionsProuveesPar } from '@/lib/serveur/revocations/preuve';
+import { lireAncres } from '@/lib/serveur/revocations/stockage';
+import { creerTemoinDossier } from '@/lib/serveur/revocations/temoin';
 import { lireSuppressions, type SuppressionCompte } from '@/lib/serveur/journal-suppressions';
 import { creerMagasinDeReprise, ErreurQuarantaineFichier, NOM_FICHIER_REPRISE } from '@/lib/serveur/stockage';
 import { creerEnvoiCourriel } from '@/lib/serveur/courriel';
@@ -333,6 +339,42 @@ async function exigerCopieRestauree(pool: pg.Pool, baseConfirmee: string): Promi
 }
 
 /**
+ * Ce que le témoin des révocations prouve sur cette copie. N'ouvre rien et n'efface rien : tout se ferme de toute façon. Une
+ * preuve incomplète donne le code 1, pour qu'aucune automatisation ne la prenne pour un feu vert.
+ */
+async function lirePreuve(env: Env, lues: Map<string, string>): Promise<((copie: Stockage) => Promise<void>) | null> {
+  const [temoin, journal, coupure] = ['temoin', 'journal', 'coupure'].map((nom) => lues.get(nom));
+  if (!temoin && !journal && !coupure) return null;
+  if (!temoin || !journal || !coupure) {
+    throw new ErreurSauvegarde('--temoin, --journal et --coupure vont ensemble.', 'configuration');
+  }
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/.test(coupure) || Number.isNaN(Date.parse(coupure))) {
+    throw new ErreurSauvegarde('--coupure attend un instant UTC, comme 2026-12-28T10:00:00Z.', 'configuration');
+  }
+  const configuration = lireConfigurationRevocations({ ...env, RUNAX_REVOCATIONS_DOSSIER: path.resolve(temoin) });
+  if (configuration === null) throw new ErreurSauvegarde('RUNAX_REVOCATIONS_CLE est absente.', 'configuration');
+  const cles = deriverCles(configuration.cle);
+  // Lus avant toute écriture : un chemin faux arrête la commande sans rien fermer à moitié.
+  const { ancres, illisibles } = lireAncres(await readFile(path.resolve(journal), 'utf8'));
+  const lecture = await creerTemoinDossier(configuration.dossier, cles).toutLire();
+  return async (copie) => {
+    const verdict = await evaluerPreuve(copie, lecture, ancres, cles, new Date(coupure).toISOString());
+    const motifs = [...verdict.motifs, ...(illisibles > 0 ? [`${illisibles} ancre(s) illisible(s)`] : [])];
+    const retraits = verdict.depuisLaCopie.filter((e) => e.type !== 'battement' && e.type !== 'ouverture').length;
+    const comptes = await suppressionsProuveesPar(verdict, copie, cles);
+    console.log(
+      motifs.length === 0 ? 'Preuve des retraits : complète jusqu’à la coupure.' : 'Preuve des retraits : INCOMPLÈTE.',
+    );
+    for (const motif of motifs.slice(0, 20)) console.log(`  motif : ${motif}`);
+    if (motifs.length > 20) console.log(`  et ${motifs.length - 20} autre(s) motif(s)`);
+    console.log(`  prouvé jusqu’à : ${verdict.prouveJusquA ?? 'rien'} ; ${retraits} retrait(s) depuis la sauvegarde.`);
+    if (comptes > 0) console.log(`  ${comptes} compte(s) supprimé(s) encore dans la copie : passez « suppressions ».`);
+    console.log('  La quarantaine reste, quel que soit ce résultat.');
+    if (motifs.length > 0) process.exitCode = 1;
+  };
+}
+
+/**
  * Étape 7 : ferme, dans la copie restaurée, tout accès qui a pu être retiré depuis la sauvegarde. N'affiche que des nombres, et ne lève pas la quarantaine.
  */
 async function fermer(env: Env, lues: Map<string, string>): Promise<void> {
@@ -345,8 +387,10 @@ async function fermer(env: Env, lues: Map<string, string>): Promise<void> {
       'configuration',
     );
   }
+  const direPreuve = await lirePreuve(env, lues);
   const reprise = await ouvrirReprise(env, lues);
   try {
+    await direPreuve?.(reprise.stockage);
     let effacerSante: EffacementSante = tous ? 'tous' : 'aucun';
     if (prouves) {
       const ancienne = creerPoolPostgres(exigerVariable(env, 'RUNAX_ANCIENNE_DATABASE_URL'), {
@@ -468,6 +512,8 @@ try {
 } catch (erreur) {
   if (erreur instanceof ErreurSauvegarde) {
     console.error(`Refus (${erreur.code}) : ${erreur.message}`);
+  } else if (erreur instanceof ErreurConfigurationRevocations) {
+    console.error(`Refus (configuration) : ${erreur.message}`);
   } else if (erreur instanceof ErreurQuarantaineFichier) {
     console.error(`Refus (cible) : ${erreur.message}`);
   } else if (erreur instanceof pg.DatabaseError) {
