@@ -1718,12 +1718,10 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       expect(balisesDe(texte), cle).toEqual(balisesDe(francais.get(cle) ?? ''));
       expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
     }
-    // Mots communs aux deux langues : « Performance », « Plan », « Coach », « Clubs », « Notifications », « Distance »,
+    // Mots communs aux deux langues : « Messages », « Clubs », « Notifications », « Intelligence », « Distance »,
     // « Cadence », « Note(s) », et l'initiale du samedi (« samedi », “Saturday”).
     expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte).map(([cle]) => cle)).toEqual([
-      'menu.performance',
-      'menu.plan',
-      'menu.coach',
+      'menu.messages',
       'menu.clubs',
       'menu.notifications',
       'menu.intelligence',
@@ -1850,7 +1848,6 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace/academie', hrefLang: null, courant: null, texte: 'Academy' },
       { href: '/en/clubs', hrefLang: null, courant: null, texte: 'Clubs' },
       { href: '/en/mon-espace/notifications', hrefLang: null, courant: null, texte: 'Notifications' },
-      { href: '/en/mon-espace/carriere', hrefLang: null, courant: null, texte: 'Career' },
       { href: '/en/mon-espace/profil', hrefLang: null, courant: null, texte: 'My profile' },
       { href: '/en/mon-espace/onboarding', hrefLang: null, courant: null, texte: 'Runner profile' },
       { href: '/en/mon-espace/connexions', hrefLang: null, courant: null, texte: 'Connections' },
@@ -1925,7 +1922,6 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       ['/mon-espace/academie', null, 'Académie'],
       ['/clubs', null, 'Clubs'],
       ['/mon-espace/notifications', null, 'Notifications'],
-      ['/mon-espace/carriere', null, 'Carrière'],
       ['/mon-espace/profil', 'page', 'Mon profil'],
       ['/mon-espace/onboarding', null, 'Profil de coureur'],
       ['/mon-espace/connexions', null, 'Connexions'],
@@ -1934,6 +1930,12 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       ['/mon-espace/securite', null, 'Sécurité'],
       ['/mon-espace/partenaire', null, 'Espace partenaire'],
     ]);
+    // Le passeport de carrière ne s'ouvre pas à tout le monde : son lien n'apparaît qu'aux comptes qui y entrent.
+    const carriere = liensDe(rendu('fr', '/mon-espace/carriere', createElement(MenuEspace, { carriere: true })));
+    expect(carriere.filter((l) => l.courant !== null)).toEqual([
+      { href: '/mon-espace/carriere', hrefLang: null, courant: 'page', texte: 'Carrière' },
+    ]);
+    expect(carriere).toHaveLength(liensDe(francais).length + 1);
     // Sur un petit écran, la liste de bas de page mène aux mêmes pages que le volet.
     const basDePage = liensDe(rendu('fr', '/mon-espace/profil', createElement(AutresPagesEspace)));
     expect(basDePage).toEqual(liensDe(francais).slice(5));

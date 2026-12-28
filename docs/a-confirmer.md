@@ -14,8 +14,8 @@ point 1.1).
 **Encore ouvert pour Alexandre (mis à jour le 24 décembre 2026)** :
 
 - [x] Logo RUNAX (fichier vectoriel) : fourni, `docs/archives/runax-logo-officiel.svg`, en place depuis le 27 décembre 2026.
-- [ ] Thème de départ : sombre aujourd'hui (`lib/theme.ts`), chaque personne peut basculer ; garder sombre ou passer en
-      clair.
+- [x] Thème de départ : clair depuis le 27 décembre 2026 (`lib/theme.ts`) ; le sombre reste au choix de chaque personne,
+      et un choix déjà fait est gardé.
 - [ ] Palmarès à valider, pour publier la page Athlète et coach en anglais. Les 12 titres de champion de Tunisie sont
       confirmés ; reste la formule des championnats de France (« Coach et palmarès » ci-dessous).
 - [ ] Événements et clubs créés par des membres : ouverts aux mineurs ou non (« Comptes et communauté » ci-dessous).

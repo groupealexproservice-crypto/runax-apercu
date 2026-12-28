@@ -85,39 +85,26 @@ const AUTRES = [
   { href: '/mon-espace/partenaire', cle: 'partenaire' },
 ] as const;
 
-const navigationRunax = {
-  fr: {
-    entrainement: 'Plan',
-    activites: 'Activités',
-    analyse: 'Analyse',
-    suiviCoach: 'Mon coaching',
-    messages: 'Messages',
-    carriere: 'Carrière',
-  },
-  en: {
-    entrainement: 'Training',
-    activites: 'Activities',
-    analyse: 'Insights',
-    suiviCoach: 'My coaching',
-    messages: 'Messages',
-    carriere: 'Career',
-  },
-} as const;
-
 const ESPACE_COACH = { href: '/mon-espace/coach', cle: 'espaceCoach' } as const;
+
+/** Pages réservées : leur lien n'apparaît que si la page s'ouvre à cette personne. La page garde sa vérification. */
+export interface PagesReservees {
+  coach?: boolean;
+  carriere?: boolean;
+}
 
 function dansLaSection(page: string, racine: string): boolean {
   return page === racine || page.startsWith(`${racine}/`);
 }
 
 /** Liste des autres pages, avec l'espace coach en premier pour les coachs. */
-function ListeDesAutresPages({ coach }: { coach: boolean }) {
-  const langue = useLangue();
-  const t = { ...textesEspace[langue].menu, ...navigationRunax[langue] };
+function ListeDesAutresPages({ coach, carriere }: PagesReservees) {
+  const t = textesEspace[useLangue()].menu;
   const { page } = usePagePublique();
+  const autres = AUTRES.filter(({ cle }) => cle !== 'carriere' || carriere);
   return (
     <ul>
-      {(coach ? [ESPACE_COACH, ...AUTRES] : AUTRES).map((lien) => (
+      {(coach ? [ESPACE_COACH, ...autres] : autres).map((lien) => (
         <li key={lien.href}>
           <Lien href={lien.href} aria-current={page === lien.href ? 'page' : undefined}>
             {t[lien.cle]}
@@ -134,9 +121,8 @@ function ListeDesAutresPages({ coach }: { coach: boolean }) {
  * chemin français, que l'adresse soit « /en/mon-espace » ou « /mon-espace » ; sur une page rangée sous un onglet (une
  * sortie du journal, par exemple), l'onglet reste marqué comme section en cours.
  */
-export function MenuEspace({ coach = false }: { coach?: boolean }) {
-  const langue = useLangue();
-  const t = { ...textesEspace[langue].menu, ...navigationRunax[langue] };
+export function MenuEspace(reservees: PagesReservees) {
+  const t = textesEspace[useLangue()].menu;
   const { page } = usePagePublique();
   return (
     <nav aria-label={t.nom} className="menu-espace">
@@ -163,19 +149,18 @@ export function MenuEspace({ coach = false }: { coach?: boolean }) {
       </ul>
       <details className="menu-plus" open>
         <summary>{t.plus}</summary>
-        <ListeDesAutresPages coach={coach} />
+        <ListeDesAutresPages {...reservees} />
       </details>
     </nav>
   );
 }
 
 /** Sur un petit écran, le volet « Plus » n'est pas affiché : les mêmes liens sont en bas de chaque page. */
-export function AutresPagesEspace({ coach = false }: { coach?: boolean }) {
-  const langue = useLangue();
-  const t = { ...textesEspace[langue].menu, ...navigationRunax[langue] };
+export function AutresPagesEspace(reservees: PagesReservees) {
+  const t = textesEspace[useLangue()].menu;
   return (
     <nav className="espace-plus-mobile wrap" aria-label={t.autres}>
-      <ListeDesAutresPages coach={coach} />
+      <ListeDesAutresPages {...reservees} />
     </nav>
   );
 }
