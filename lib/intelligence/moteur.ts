@@ -198,11 +198,13 @@ export function assemblerIntelligence(entree: {
     }),
     hub: lireHub(
       entree.sorties.map((s) => ({
+        date: s.date,
         origine: s.origine,
         doublonDe: s.doublonDe,
         distanceM: s.distanceM,
         dureeS: s.dureeS,
       })),
+      entree.aujourdhui,
     ),
     adaptation: proposerAdaptation({
       seancesManquees: entree.seancesManquees,

@@ -1,9 +1,13 @@
 # Formules des huit moteurs
 
-Relevé du code le 27 décembre 2026. Il dit ce que chaque moteur calcule, d'où viennent ses nombres et ce qu'il ne sait
+Relevé du code le 28 décembre 2026. Il dit ce que chaque moteur calcule, d'où viennent ses nombres et ce qu'il ne sait
 pas. **Aucun moteur n'est validé scientifiquement.** Un résultat est une estimation tirée de déclarations, jamais une
 mesure ni un diagnostic. Détail par moteur : [fiches](fiches-huit-moteurs.md) ; état :
 [tableau de maturité](../maturite.md).
+
+Versions (`lib/intelligence/version.ts`) : Intelligence 5, Digital Athlete 4, Race Predictor 3, Performance Score 5,
+Recovery Index 5, Risk Monitor 3, Adaptive Training 4, Data Hub 4. Les valeurs attendues et les tests qui les rejouent
+sont dans [SCI-03](sci03-scenarios-executables.md).
 
 « Publié » : la formule vient d'une publication. « Choix du projet » : le nombre a été choisi pendant le développement,
 sans étude à l'appui ; il est à revoir par une personne qualifiée.
@@ -30,6 +34,8 @@ Réunit les sept lectures et reprend la proposition d'Adaptive Training. Aucune 
   et à 4:30/km ou plus vite ; régulier sinon. Choix du projet.
 - Limite : le niveau ignore l'âge, le sexe, le terrain et le dénivelé. Un coureur de sentier peut être mal classé.
 
+- Version 4 : « doublon ignoré » ne regarde plus que les courses autorisées ; deux copies Strava n'y changent rien.
+
 ## 3. Race Predictor — `prediction-course.ts`
 
 - T2 = T1 × (D2 / D1)^1,06. Publié : Riegel, 1981. Hypothèse : même forme, mêmes conditions.
@@ -54,6 +60,8 @@ Les six composantes sont exigées. S'il en manque une, il n'y a pas de score. Po
 
 Limites : « performance » ne mesure aucune vitesse. Un spécialiste du 1 500 m perd 9 points faute de sortie de 15 km. Le
 score décrit surtout l'assiduité au journal.
+
+Version 5 : même calcul. L'absence de course de 3 km, qui retire 14 points, a maintenant sa propre explication.
 
 ## 5. Recovery Index — `recovery-index.ts`
 
@@ -96,6 +104,8 @@ Limites : une sortie Strava ne compte pas comme séance faite ; rien n'est modif
 ## 8. Data Hub — `hub.ts`
 
 Sommes et comptes par source. Une distance ou une durée absente rend le total inconnu. Limite : aucune montre reliée.
+Version 4 : une sortie datée de demain (la saisie l'admet, pour les voyages) ne compte qu'à partir de sa date, comme dans
+les autres moteurs.
 
 ## Sources
 

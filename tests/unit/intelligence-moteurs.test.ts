@@ -129,7 +129,7 @@ describe('score de progression version 2', () => {
     expect(Object.values(PONDERATION_SCORE).reduce((t, n) => t + n, 0)).toBeCloseTo(1);
     const vide = scorePerformance([seance('2026-12-20', 5000)], JOUR);
     expect(vide.valeur).toBeNull();
-    expect(vide.version).toBe(4);
+    expect(vide.version).toBe(5);
     expect(vide.etat).toBe('indisponible');
     expect(vide.diagnostic).toBe(false);
     expect(vide.facteurs).toContain('journal-insuffisant');
@@ -787,7 +787,7 @@ describe('revue : données manquantes, bilans futurs et monotonie', () => {
     const hub = lireHub([{ origine: 'saisie', doublonDe: null, distanceM: 5000 }]);
     expect(hub.metres).toBe(5000);
     expect(hub.dureeS).toBeNull();
-    expect(hub.version).toBe(3);
+    expect(hub.version).toBe(4);
   });
 });
 
