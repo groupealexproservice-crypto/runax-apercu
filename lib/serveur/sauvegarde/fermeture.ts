@@ -17,7 +17,8 @@ import { ErreurSauvegarde } from './types';
 
 /**
  * - `fermee` : ce qui ouvrait un accès y est retiré ou coupé.
- * - `cachee` : son contenu reste, mais plus personne d'autre que son auteur ou l'équipe ne l'atteint.
+ * - `cachee` : son contenu reste, mais plus personne d'autre que son auteur ou l'équipe ne l'atteint. Seule exception :
+ *   l'auteur d'une sortie relit les commentaires reçus.
  * - `perdue` : une décision prise depuis la sauvegarde n'y est pas, et rien ne permet de la retrouver.
  * - `sans-acces` : n'ouvre rien par elle-même.
  */
@@ -59,13 +60,14 @@ export const EFFET_REPRISE: Record<Exclude<keyof Donnees, 'version' | 'reprise'>
   signalements: 'perdue',
   campagneInscriptions: 'perdue',
   abonnements: 'perdue',
+  sortiesEcartees: 'perdue',
+  preferencesRappels: 'perdue',
   audit: 'sans-acces',
   plans: 'sans-acces',
   avisIncidents: 'sans-acces',
   profils: 'sans-acces',
   evenementsPaiement: 'sans-acces',
   synthesesHebdo: 'sans-acces',
-  preferencesRappels: 'sans-acces',
   rappelsEnvoyes: 'sans-acces',
   campagnes: 'sans-acces',
   campagneRegles: 'sans-acces',
@@ -74,7 +76,6 @@ export const EFFET_REPRISE: Record<Exclude<keyof Donnees, 'version' | 'reprise'>
   campagneCompteurs: 'sans-acces',
   campagneAdmissibilites: 'sans-acces',
   receptions: 'sans-acces',
-  sortiesEcartees: 'sans-acces',
   avis: 'sans-acces',
   marques: 'sans-acces',
   lots: 'sans-acces',
