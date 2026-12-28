@@ -37,10 +37,10 @@ describe('anciennes adresses de la boutique', () => {
 
   it('sans équivalent, ne mènent nulle part : la plateforme répond qu’elles n’existent pas', () => {
     for (const [ancienne, page] of Object.entries(ADRESSES_BOUTIQUE)) {
-      if (page === null) expect(arrivee(ancienne), ancienne).toEqual({ statut: 200, vers: null });
+      if (page === null) expect(arrivee(ancienne), ancienne).toEqual({ statut: 404, vers: null });
     }
-    expect(arrivee('/pages/inconnue')).toEqual({ statut: 200, vers: null });
-    expect(arrivee('/pages/constructor')).toEqual({ statut: 200, vers: null });
+    expect(arrivee('/pages/inconnue')).toEqual({ statut: 404, vers: null });
+    expect(arrivee('/pages/constructor')).toEqual({ statut: 404, vers: null });
   });
 
   it('gardent leur requête, et le produit lié depuis une collection a la même page', () => {
