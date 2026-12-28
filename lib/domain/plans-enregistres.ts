@@ -72,7 +72,7 @@ function canonique(valeur: unknown): string {
 }
 
 /** Ce que la personne ou son coach ajoutent après l'enregistrement : le générateur ne l'écrit pas. */
-const AJOUTS_AU_PLAN = ['version', 'seancesStructurees', 'proposition'] as const;
+const AJOUTS_AU_PLAN = ['version', 'seancesStructurees', 'proposition', 'debut'] as const;
 
 function sansAjouts(plan: PlanGenere): PlanGenere {
   const genere = { ...plan };
@@ -85,8 +85,8 @@ function sansAjouts(plan: PlanGenere): PlanGenere {
  * un instantané. Dans une autre langue, il est régénéré à partir de ses paramètres, seulement si le générateur
  * d'aujourd'hui redonne exactement cet instantané en français et si le titre est celui de ces paramètres (suivi des
  * mentions « (copie) ») : la traduction montre alors le même plan, séance pour séance. La version, les séances à
- * répétitions et la proposition d'allure ne viennent pas du générateur : elles sont ignorées par la comparaison et
- * gardées. Sinon (le générateur a changé depuis l'enregistrement), l'instantané est montré tel quel, en français.
+ * répétitions, la proposition d'allure et la date de début ne viennent pas du générateur : elles sont ignorées par la
+ * comparaison et gardées. Sinon (le générateur a changé depuis l'enregistrement), l'instantané est montré tel quel, en français.
  */
 export function planDansLaLangue(enregistre: PlanEnregistre, langue: Locale): PlanMontre {
   const telQuel: PlanMontre = { titre: enregistre.titre, plan: enregistre.plan, langue: defaultLocale };
