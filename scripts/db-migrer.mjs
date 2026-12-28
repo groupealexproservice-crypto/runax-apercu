@@ -13,6 +13,8 @@
  *   faite juste avant d'appliquer les suivantes. En production (RUNAX_ENVIRONNEMENT=production), elle est obligatoire :
  *   si elle échoue, rien n'est appliqué. Hors production, elle est faite si elle est configurée
  *   (RUNAX_SAUVEGARDE_CLE et RUNAX_SAUVEGARDE_DOSSIER), et --sans-sauvegarde l'écarte. Voir docs/sauvegardes.md.
+ * - copie restaurée en quarantaine : migrée sans nouvelle sauvegarde, puisque la sauvegarde dont elle vient reste la
+ *   référence ; elle reste en quarantaine. Une copie incomplète ou altérée est refusée.
  *
  * Utilisation (la chaîne de connexion vient de l'environnement ; elle n'est jamais affichée) :
  *   RUNAX_DATABASE_URL=… npm run db:migrer              applique les migrations en attente
@@ -67,6 +69,13 @@ function sauvegarderAvantMigration() {
   return resultat.status === 0;
 }
 
+/** Étape de la reprise si la base est une copie restaurée, sinon null : lue par le code du serveur, pas par une seconde règle. */
+async function etapeReprise(client) {
+  await import('./chargeur-ts.mjs');
+  const { etatReprisePostgres } = await import('../lib/serveur/sauvegarde/quarantaine-postgres.ts');
+  return (await etatReprisePostgres(client))?.etape ?? null;
+}
+
 async function nombreAppliquees(client) {
   const existe = await client.query("SELECT to_regclass('schema_migrations') IS NOT NULL AS existe");
   if (existe.rows[0]?.existe !== true) return 0;
@@ -98,8 +107,20 @@ async function principal() {
       }
       return;
     }
+    const etape = await etapeReprise(client);
+    if (etape !== null && etape !== 'integrite') {
+      console.error(
+        'Migrations arrêtées : cette copie restaurée est incomplète ou altérée. Refaites la restauration dans une base vierge ; aucune migration appliquée.',
+      );
+      process.exitCode = 1;
+      return;
+    }
     const enAttente = await verifierMigrations(client);
-    if (enAttente.length > 0 && (await nombreAppliquees(client)) > 0) {
+    if (etape === 'integrite') {
+      console.log(
+        'Copie restaurée en quarantaine : pas de nouvelle sauvegarde, celle dont elle vient reste la référence. La copie reste fermée après les migrations.',
+      );
+    } else if (enAttente.length > 0 && (await nombreAppliquees(client)) > 0) {
       const exigence = exigenceSauvegarde(process.env, { sansSauvegarde: process.argv.includes('--sans-sauvegarde') });
       if (exigence.mode === 'refus') {
         console.error(`Migrations arrêtées : ${exigence.message}`);

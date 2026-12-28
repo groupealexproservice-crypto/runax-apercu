@@ -176,6 +176,24 @@ export function validerStage(saisie: SaisieStage): Resultat<FicheStage> {
   });
 }
 
+/** Une fiche telle que son formulaire la montre. */
+export function saisieDuStage(fiche: FicheStage): SaisieStage {
+  const { slug, debut, fin, fuseau, niveau, contact } = fiche;
+  const textes = Object.fromEntries(TEXTES_STAGE.map((champ) => [champ, fiche[champ]])) as Record<TexteStage, string>;
+  const nombre = (valeur: number | null) => (valeur === null ? '' : String(valeur));
+  return {
+    ...textes,
+    slug,
+    debut,
+    fin,
+    fuseau,
+    niveau,
+    contact,
+    places: nombre(fiche.places),
+    demandesMax: nombre(fiche.demandesMax),
+  };
+}
+
 /** Dates des jours d'un stage, du premier au dernier. */
 export function joursDuStage({ debut, fin }: Pick<FicheStage, 'debut' | 'fin'>): string[] {
   const jours: string[] = [];

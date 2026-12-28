@@ -39,7 +39,9 @@ si une nouvelle collection n'y est pas classée.
   la copie, même renommée. **Limite** : une ancienne version du serveur ne connaît pas la marque ; elle ouvrirait la copie
   renommée à la main.
 - **PostgreSQL** : la quarantaine est inscrite dans la base ; les commandes exigent le nom retapé et cette quarantaine.
-  **Même limite** : une version antérieure au verrou ne le lit pas.
+  Elle tient si la base est renommée ou recopiée (`CREATE DATABASE … TEMPLATE`, `pg_dump`). La recopie, dont l'intégrité n'est
+  pas prouvée, est fermée aussi aux commandes de reprise. **Limites** : une version antérieure au verrou ne le lit pas ; une
+  extraction partielle (`pg_dump --table` ou `--no-comments`) ne l'emporte pas et ne doit jamais servir de base.
 - **Données fictives seulement** : ces deux commandes refusent d'écrire si la copie contient un seul compte réel.
 - **Essai par défaut** : `suppressions` et `fermer-acces` n'écrivent qu'avec `--appliquer`.
 - **Interruption** : chaque compte est fermé dans sa propre transaction ; la commande se relance et finit.

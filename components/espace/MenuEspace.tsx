@@ -7,7 +7,7 @@ import { textesEspace } from '@/lib/i18n/textes/espace';
 /** Les cinq onglets. `sections` : pages rangées sous l'onglet, avec toutes celles qui en dépendent. */
 const ONGLETS: {
   href: string;
-  cle: 'aujourdhui' | 'journal' | 'performance' | 'plan' | 'coach';
+  cle: 'aujourdhui' | 'activites' | 'analyse' | 'entrainement' | 'communaute';
   sections: readonly string[];
   icone: ReactNode;
 }[] = [
@@ -23,21 +23,15 @@ const ONGLETS: {
     ),
   },
   {
-    href: '/mon-espace/sorties',
-    cle: 'journal',
-    sections: ['/mon-espace/sorties'],
-    icone: <path d="M4 16l5-6 4 4 7-8" />,
-  },
-  {
-    href: '/mon-espace/performance',
-    cle: 'performance',
-    sections: ['/mon-espace/performance', '/mon-espace/pilotage', '/mon-espace/recap'],
-    icone: <path d="M5 19V9M12 19V5M19 19v-7" />,
-  },
-  {
-    href: '/mon-espace/coaching',
-    cle: 'plan',
-    sections: ['/mon-espace/coaching', '/mon-espace/plans'],
+    href: '/mon-espace/plans',
+    cle: 'entrainement',
+    sections: [
+      '/mon-espace/plans',
+      '/mon-espace/calendrier',
+      '/mon-espace/coaching',
+      '/mon-espace/coach',
+      '/mon-espace/messages',
+    ],
     icone: (
       <>
         <rect x="5" y="4" width="14" height="16" rx="2" />
@@ -46,10 +40,24 @@ const ONGLETS: {
     ),
   },
   {
-    href: '/mon-espace/messages',
-    cle: 'coach',
-    sections: ['/mon-espace/messages', '/mon-espace/coach'],
-    icone: <path d="M5 6h14v9H8l-3 3V6z" />,
+    href: '/mon-espace/sorties',
+    cle: 'activites',
+    sections: ['/mon-espace/sorties', '/mon-espace/equipement'],
+    icone: <path d="M4 16l5-6 4 4 7-8" />,
+  },
+  {
+    href: '/mon-espace/performance',
+    cle: 'analyse',
+    sections: ['/mon-espace/performance', '/mon-espace/intelligence', '/mon-espace/pilotage', '/mon-espace/recap'],
+    icone: <path d="M5 19V9M12 19V5M19 19v-7" />,
+  },
+  {
+    href: '/communaute',
+    cle: 'communaute',
+    sections: ['/communaute', '/clubs', '/challenges'],
+    icone: (
+      <path d="M7 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM17 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20v-3a5 5 0 0 1 10 0v3M12 20v-3a5 5 0 0 1 10 0v3" />
+    ),
   },
 ];
 
@@ -60,13 +68,14 @@ const AUTRES = [
   { href: '/mon-espace/recap', cle: 'recap' },
   { href: '/mon-espace/pilotage', cle: 'pilotage' },
   { href: '/mon-espace/intelligence', cle: 'intelligence' },
-  { href: '/mon-espace/plans', cle: 'plans' },
+  { href: '/mon-espace/coaching', cle: 'suiviCoach' },
+  { href: '/mon-espace/messages', cle: 'messages' },
   { href: '/mon-espace/calendrier', cle: 'calendrier' },
   { href: '/mon-espace/equipement', cle: 'equipement' },
   { href: '/mon-espace/academie', cle: 'academie' },
   { href: '/clubs', cle: 'clubs' },
   { href: '/mon-espace/notifications', cle: 'notifications' },
-  { href: '/communaute', cle: 'communaute' },
+  { href: '/mon-espace/carriere', cle: 'carriere' },
   { href: '/mon-espace/profil', cle: 'profil' },
   { href: '/mon-espace/onboarding', cle: 'coureur' },
   { href: '/mon-espace/connexions', cle: 'connexions' },
@@ -78,17 +87,24 @@ const AUTRES = [
 
 const ESPACE_COACH = { href: '/mon-espace/coach', cle: 'espaceCoach' } as const;
 
+/** Pages réservées : leur lien n'apparaît que si la page s'ouvre à cette personne. La page garde sa vérification. */
+export interface PagesReservees {
+  coach?: boolean;
+  carriere?: boolean;
+}
+
 function dansLaSection(page: string, racine: string): boolean {
   return page === racine || page.startsWith(`${racine}/`);
 }
 
 /** Liste des autres pages, avec l'espace coach en premier pour les coachs. */
-function ListeDesAutresPages({ coach }: { coach: boolean }) {
+function ListeDesAutresPages({ coach, carriere }: PagesReservees) {
   const t = textesEspace[useLangue()].menu;
   const { page } = usePagePublique();
+  const autres = AUTRES.filter(({ cle }) => cle !== 'carriere' || carriere);
   return (
     <ul>
-      {(coach ? [ESPACE_COACH, ...AUTRES] : AUTRES).map((lien) => (
+      {(coach ? [ESPACE_COACH, ...autres] : autres).map((lien) => (
         <li key={lien.href}>
           <Lien href={lien.href} aria-current={page === lien.href ? 'page' : undefined}>
             {t[lien.cle]}
@@ -105,7 +121,7 @@ function ListeDesAutresPages({ coach }: { coach: boolean }) {
  * chemin français, que l'adresse soit « /en/mon-espace » ou « /mon-espace » ; sur une page rangée sous un onglet (une
  * sortie du journal, par exemple), l'onglet reste marqué comme section en cours.
  */
-export function MenuEspace({ coach = false }: { coach?: boolean }) {
+export function MenuEspace(reservees: PagesReservees) {
   const t = textesEspace[useLangue()].menu;
   const { page } = usePagePublique();
   return (
@@ -133,18 +149,18 @@ export function MenuEspace({ coach = false }: { coach?: boolean }) {
       </ul>
       <details className="menu-plus" open>
         <summary>{t.plus}</summary>
-        <ListeDesAutresPages coach={coach} />
+        <ListeDesAutresPages {...reservees} />
       </details>
     </nav>
   );
 }
 
 /** Sur un petit écran, le volet « Plus » n'est pas affiché : les mêmes liens sont en bas de chaque page. */
-export function AutresPagesEspace({ coach = false }: { coach?: boolean }) {
+export function AutresPagesEspace(reservees: PagesReservees) {
   const t = textesEspace[useLangue()].menu;
   return (
     <nav className="espace-plus-mobile wrap" aria-label={t.autres}>
-      <ListeDesAutresPages coach={coach} />
+      <ListeDesAutresPages {...reservees} />
     </nav>
   );
 }

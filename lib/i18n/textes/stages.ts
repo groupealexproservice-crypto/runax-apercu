@@ -20,7 +20,7 @@ interface TextesStages {
     videSuite: string;
     videLiens: { cours: string; clubs: string; plan: string };
   };
-  mesDemandes: { titre: string; vide: string; faite: string; relire: string; contactee: string };
+  mesDemandes: { titre: string; faite: string; relire: string; contactee: string };
   periode: string;
   unJour: string;
   duree: Formes;
@@ -30,7 +30,6 @@ interface TextesStages {
   fermee: Record<MotifFermeture | 'limite' | 'commence' | 'termine', string>;
   fiche: {
     retour: string;
-    apercu: string;
     quand: string;
     ou: string;
     niveau: string;
@@ -39,6 +38,7 @@ interface TextesStages {
     description: string;
     programme: string;
     jour: string;
+    jourTitre: string;
     jourVide: string;
     encadrement: string;
     conditions: string;
@@ -47,6 +47,7 @@ interface TextesStages {
   };
   demande: {
     titre: string;
+    titreMoi: string;
     creerCompte: string;
     connexion: string;
     visiteur: string;
@@ -55,7 +56,6 @@ interface TextesStages {
     confirmer: string;
     mineur: string;
     bouton: string;
-    enCours: string;
     faite: string;
     contactee: string;
     changee: string;
@@ -95,7 +95,6 @@ export const textesStages = textesParLangue<TextesStages>({
     },
     mesDemandes: {
       titre: 'Vos demandes',
-      vide: 'Vous n’avez signalé votre intérêt pour aucun stage.',
       faite: 'Intérêt signalé le {date}.',
       relire: 'Les dates, le lieu ou le niveau ont changé depuis : relisez le stage.',
       contactee: 'L’équipe a noté vous avoir écrit le {date}.',
@@ -123,15 +122,15 @@ export const textesStages = textesParLangue<TextesStages>({
     },
     fiche: {
       retour: 'Tous les stages',
-      apercu: 'Aperçu ouvert à l’équipe seulement : ce stage n’est pas public.',
       quand: 'Dates',
       ou: 'Lieu',
       niveau: 'Niveau',
       places: 'Places',
-      fuseau: 'Heure de {lieu}',
+      fuseau: 'Heure locale',
       description: 'Le stage',
       programme: 'Programme jour par jour',
       jour: 'Jour {n}, {date}',
+      jourTitre: 'Jour {n}, {date} : {titre}',
       jourVide: 'Programme de cette journée à venir.',
       encadrement: 'Organisation et encadrement',
       conditions: 'Conditions',
@@ -140,6 +139,7 @@ export const textesStages = textesParLangue<TextesStages>({
     },
     demande: {
       titre: 'Ce stage vous intéresse ?',
+      titreMoi: 'Votre demande',
       creerCompte: 'Créer un compte',
       connexion: 'J’ai déjà un compte',
       visiteur: 'Il faut un compte gratuit et une adresse courriel confirmée pour signaler votre intérêt.',
@@ -150,7 +150,6 @@ export const textesStages = textesParLangue<TextesStages>({
       mineur:
         'Une personne mineure ne fait pas de demande ici : un parent, un tuteur ou une tutrice écrit à l’adresse de contact.',
       bouton: 'Signaler mon intérêt',
-      enCours: 'Envoi…',
       faite: 'Votre intérêt est signalé depuis le {date}. Aucune place n’est réservée.',
       contactee: 'L’équipe a noté vous avoir écrit le {date}, à l’adresse de votre compte.',
       changee:
@@ -162,7 +161,7 @@ export const textesStages = textesParLangue<TextesStages>({
     },
     reponses: {
       enregistree:
-        'Votre intérêt est signalé. Aucune place n’est réservée : l’équipe vous écrit si le stage se confirme.',
+        'Votre intérêt est signalé. Aucune place n’est réservée. L’équipe peut vous écrire à l’adresse de votre compte.',
       deja: 'Votre intérêt était déjà signalé.',
       retiree: 'Votre demande est retirée et effacée.',
       cocher: 'Cochez cette case pour continuer.',
@@ -195,7 +194,6 @@ export const textesStages = textesParLangue<TextesStages>({
     },
     mesDemandes: {
       titre: 'Your requests',
-      vide: 'You have not signalled your interest in any camp.',
       faite: 'Interest signalled on {date}.',
       relire: 'The dates, place or level have changed since: read the camp again.',
       contactee: 'The team noted that it wrote to you on {date}.',
@@ -224,15 +222,15 @@ export const textesStages = textesParLangue<TextesStages>({
     },
     fiche: {
       retour: 'All camps',
-      apercu: 'Preview open to the team only: this camp is not public.',
       quand: 'Dates',
       ou: 'Place',
       niveau: 'Level',
       places: 'Places',
-      fuseau: '{lieu} time',
+      fuseau: 'Local time',
       description: 'The camp',
       programme: 'Day-by-day programme',
       jour: 'Day {n}, {date}',
+      jourTitre: 'Day {n}, {date}: {titre}',
       jourVide: 'The programme for this day is coming.',
       encadrement: 'Organisers and coaching staff',
       conditions: 'Conditions',
@@ -241,6 +239,7 @@ export const textesStages = textesParLangue<TextesStages>({
     },
     demande: {
       titre: 'Interested in this camp?',
+      titreMoi: 'Your request',
       creerCompte: 'Create an account',
       connexion: 'I already have an account',
       visiteur: 'You need a free account and a confirmed email address to signal your interest.',
@@ -250,7 +249,6 @@ export const textesStages = textesParLangue<TextesStages>({
         'To signal your interest, first confirm your email address: the link is in the message you received when you signed up. <lien>Get a new link</lien>',
       mineur: 'A minor does not send a request here: a parent or guardian writes to the contact address.',
       bouton: 'Signal my interest',
-      enCours: 'Sending…',
       faite: 'Your interest has been signalled since {date}. No place is reserved.',
       contactee: 'The team noted that it wrote to you on {date}, at your account’s address.',
       changee:
@@ -261,7 +259,8 @@ export const textesStages = textesParLangue<TextesStages>({
       retirerBouton: 'Withdraw my request',
     },
     reponses: {
-      enregistree: 'Your interest is signalled. No place is reserved: the team writes to you if the camp is confirmed.',
+      enregistree:
+        'Your interest is signalled. No place is reserved. The team may write to you at your account’s address.',
       deja: 'Your interest was already signalled.',
       retiree: 'Your request is withdrawn and erased.',
       cocher: 'Tick this box to continue.',
