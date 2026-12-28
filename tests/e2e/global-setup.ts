@@ -116,7 +116,17 @@ async function viderBaseDeTest(url: string): Promise<void> {
   try {
     // Le compteur de tentatives n'est pas une donnée transférée depuis JSON (hors de TABLES) : on le vide aussi, sinon
     // les tentatives de la série précédente, gardées une heure, pourraient bloquer celle-ci.
-    await client.query(`TRUNCATE ${[...TABLES, 'limitation_tentatives'].join(', ')} RESTART IDENTITY`);
+    const vider = `TRUNCATE ${[...TABLES, 'limitation_tentatives'].join(', ')} RESTART IDENTITY`;
+    // Le serveur est déjà lancé : sa première tournée de tâches peut croiser ce vidage. PostgreSQL arrête alors l'un des
+    // deux (40P01) : on recommence, comme l'application, puis on abandonne si le croisement dure.
+    for (let essai = 1; ; essai += 1) {
+      try {
+        await client.query(vider);
+        return;
+      } catch (erreur) {
+        if (essai === 4 || (erreur as { code?: string }).code !== '40P01') throw erreur;
+      }
+    }
   } finally {
     await client.end();
   }

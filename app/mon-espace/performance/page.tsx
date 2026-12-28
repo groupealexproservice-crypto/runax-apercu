@@ -136,7 +136,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
             </>
           ) : (
             <>
-              <nav className="btn-row" aria-label={t.periode}>
+              <nav className="btn-row choix-court" aria-label={t.periode}>
                 {(['jour', 'semaine', 'mois', 'annee'] as const).map((cle) => (
                   <Lien
                     key={cle}

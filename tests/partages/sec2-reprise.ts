@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { lireActiviteRecue } from '@/lib/domain/connecteurs';
 import { ACCORD_INTERET } from '@/lib/domain/stages';
+import { avisRecents, envoyerAvis } from '@/lib/serveur/avis-incident';
 import {
   accorderRoleCoach,
   espaceCoachPour,
@@ -117,6 +118,27 @@ export function suiteContreLectureReprise(copier: FabriqueCopie): void {
         correspondants: [...seuls].sort(),
       });
     }, 120_000);
+
+    it('un avis d’incident en cours d’envoi s’arrête : la commande le compte, et l’équipe lit que des messages manquent', async () => {
+      const donnees = donneesCompletes();
+      const [avis] = (donnees.avisIncidents ?? []).filter((a) => a.statut === 'envoye');
+      const messages = (donnees.courriels ?? []).filter((c) => c.avisId === avis?.id).map((c) => c.statut);
+      expect(messages.sort()).toEqual(['en-attente', 'envoye']);
+      const equipe = { usagerId: donnees.usagers[0]!.id, estAdmin: true };
+      copie = await copier(donnees);
+      const options = { stockage: copie.stockage, maintenant: LE };
+      const lu = async () => {
+        const resume = (await avisRecents(equipe, options)).find((a) => a.id === avis!.id);
+        return { nombre: resume?.nombre, nonRecus: resume?.nonRecus };
+      };
+      expect(await lu()).toEqual({ nombre: 2, nonRecus: 0 });
+      expect(await fermerAcces(copie.stockage, { ...options, essai: true })).toMatchObject({ avisIncident: 1 });
+      expect(await fermerAcces(copie.stockage, options)).toMatchObject({ avisIncident: 1 });
+      expect(await lu()).toEqual({ nombre: 2, nonRecus: 1 });
+      expect(await fermerAcces(copie.stockage, options)).toMatchObject({ courrielsEnAttente: 0, avisIncident: 0 });
+      expect(await lu()).toEqual({ nombre: 2, nonRecus: 1 });
+      await expect(envoyerAvis(equipe, avis!.id, 'ENVOYER', options)).rejects.toThrow('déjà envoyé');
+    }, 60_000);
 
     it('stage annulé, demande retirée, partenariat fini depuis la sauvegarde : rien n’en revient, l’équipe rouvre un à un', async () => {
       const donnees = donneesCompletes();
