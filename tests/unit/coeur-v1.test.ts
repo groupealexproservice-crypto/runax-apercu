@@ -279,8 +279,16 @@ describe('fil athlète et coach', () => {
     expect(await filPour('coach', 'athlete', options)).toBeNull();
     expect(await filPour('athlete', 'coach', options)).toBeNull();
 
+    // Arrêtée par l'équipe sans réponse de l'athlète : terminée elle aussi, mais jamais acceptée.
     await stockage.transaction(async (d) => {
       await d.affectations.modifier('proposee', { statut: 'terminee', termineeLe: '2026-12-02T00:00:00.000Z' });
+    });
+    expect(await filPour('coach', 'athlete', options)).toBeNull();
+    expect(await filPour('athlete', 'coach', options)).toBeNull();
+
+    // Acceptée, puis finie : le fil se lit encore.
+    await stockage.transaction(async (d) => {
+      await d.affectations.modifier('proposee', { repondueLe: '2026-12-01T12:00:00.000Z' });
     });
     expect(await filPour('coach', 'athlete', options)).toMatchObject({ ecriture: false });
 
