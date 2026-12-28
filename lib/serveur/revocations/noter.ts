@@ -12,6 +12,9 @@ export interface RevocationNotee {
   objetId: string;
 }
 
+/** Accords qui ouvrent un accès. L'avertissement du coaching est une lecture confirmée : il n'entre pas au journal. */
+export const TYPES_CONSENTEMENT_JOURNALISES = ['sante', 'recuperation'] as const;
+
 const notees = new WeakMap<Depots, RevocationNotee[]>();
 
 export function noterRevocation(d: Depots, revocation: RevocationNotee): void {
@@ -22,11 +25,4 @@ export function noterRevocation(d: Depots, revocation: RevocationNotee): void {
 
 export function revocationsNotees(d: Depots): RevocationNotee[] {
   return [...(notees.get(d) ?? [])];
-}
-
-/** Joue une action sans que ses révocations soient notées : elles ont déjà leur entrée au journal. */
-export async function sansNoter(d: Depots, action: () => Promise<void>): Promise<void> {
-  const avant = revocationsNotees(d);
-  await action();
-  notees.set(d, avant);
 }

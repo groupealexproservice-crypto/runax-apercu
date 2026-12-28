@@ -2,6 +2,7 @@
  * Effet d'une révocation que le témoin a reçue et que la base n'a pas : la personne l'a demandée, elle est appliquée.
  * Rien n'est jamais rouvert. Un compte dont la suppression a échoué est fermé, pas supprimé : la personne la redemandera.
  */
+import { TYPES_CONSENTEMENT_JOURNALISES } from './noter';
 import { terminerSuiviDans } from '../coaching';
 import { retirerConsentementDans } from '../consentements';
 import type { Depots } from '../depots/types';
@@ -10,8 +11,10 @@ import { pseudonyme, type ClesRevocations, type EntreeRevocation } from './journ
 /** Aucune empreinte scrypt n'a cette forme : aucun mot de passe ne la vérifie. La personne en choisit un nouveau. */
 const MOT_DE_PASSE_FERME = 'ferme-revocation-inachevee';
 
-export async function compteDe(d: Depots, cles: ClesRevocations, empreinte: string): Promise<string | null> {
-  for (const id of await d.usagers.identifiants()) if (pseudonyme(cles, 'compte', id) === empreinte) return id;
+export async function compteDe(d: Depots, cles: ClesRevocations, entree: EntreeRevocation): Promise<string | null> {
+  for (const id of await d.usagers.identifiants()) {
+    if (pseudonyme(cles, 'compte', id, entree.id) === entree.compte) return id;
+  }
   return null;
 }
 
@@ -23,9 +26,9 @@ export async function appliquerOrpheline(
 ): Promise<void> {
   const { type } = entree;
   if (type === 'ouverture' || type === 'battement') return;
-  const id = await compteDe(d, cles, entree.compte);
+  const id = await compteDe(d, cles, entree);
   if (id === null) return;
-  const estObjet = (candidat: string) => pseudonyme(cles, type, candidat) === entree.objet;
+  const estObjet = (candidat: string) => pseudonyme(cles, type, candidat, entree.id) === entree.objet;
   switch (type) {
     case 'sante':
     case 'recuperation': {
@@ -53,6 +56,10 @@ export async function appliquerOrpheline(
     case 'compte': {
       const usager = await d.usagers.parId(id, { verrouiller: true });
       if (!usager) return;
+      // Accords retirés sans rien effacer : l'effacement viendra de la suppression, redemandée par la personne.
+      for (const accord of TYPES_CONSENTEMENT_JOURNALISES) {
+        await d.consentements.retirer(id, accord, maintenant.toISOString());
+      }
       await d.sessions.supprimerDe(id);
       await d.jetons.supprimerDe(id);
       await d.usagers.modifierMotDePasse(id, MOT_DE_PASSE_FERME);

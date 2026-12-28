@@ -926,11 +926,15 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       le: horodatage,
       precedente: texte,
       empreinte: texte,
+      finLot: entier,
       temoinLe: horodatageOuNul,
     },
     cle: ['id'],
     uniques: [{ nom: 'revocations_numero_key', champs: ['numero'] }],
-    controles: [{ nom: 'revocations_numero_check', respecte: (r) => r.numero >= 1 }],
+    controles: [
+      { nom: 'revocations_numero_check', respecte: (r) => r.numero >= 1 },
+      { nom: 'revocations_fin_lot_check', respecte: (r) => r.finLot >= r.numero },
+    ],
   },
 };
 

@@ -3,7 +3,7 @@
  *
  *   npm run revocations -- etat                     compare la base et son témoin, sans rien écrire
  *   npm run revocations -- copier --vers <dossier>  copie les entrées chiffrées hors de l'hébergement
- *   npm run revocations -- resoudre                 après un arrêt au milieu d'un retrait, jamais après une restauration
+ *   npm run revocations -- resoudre                 après un arrêt au milieu d'un retrait, sans effet sur une base ancienne
  *   npm run revocations -- reparer                  réécrit au témoin ce qu'il a perdu et que la base possède encore
  *
  * Mêmes variables que l'application : stockage, RUNAX_REVOCATIONS_CLE, RUNAX_REVOCATIONS_DOSSIER. Ni clé, ni
@@ -13,6 +13,7 @@ import path from 'node:path';
 import { stockageDeInstance } from '@/lib/serveur/depots';
 import { ErreurConfigurationRevocations, lireConfigurationRevocations } from '@/lib/serveur/revocations/configuration';
 import { estJournalise } from '@/lib/serveur/revocations/stockage';
+import { deriverCles } from '@/lib/serveur/revocations/journal';
 import { copierTemoin } from '@/lib/serveur/revocations/temoin';
 
 const [commande, option, valeur] = process.argv.slice(2);
@@ -23,9 +24,14 @@ try {
   }
   if (commande === 'copier') {
     if (option !== '--vers' || !valeur) throw new ErreurConfigurationRevocations('Indiquez --vers <dossier>.');
-    const { copies, desaccords } = await copierTemoin(configuration.dossier, path.resolve(valeur));
-    console.log(`Copie : ${copies} entrée(s) ajoutée(s), ${desaccords.length} en désaccord.`);
-    if (desaccords.length > 0) process.exitCode = 1;
+    const cles = deriverCles(configuration.cle);
+    const bilan = await copierTemoin(configuration.dossier, path.resolve(valeur), cles);
+    const { copies, desaccords, illisibles, disparues } = bilan;
+    console.log(
+      `Copie : ${copies} entrée(s) ajoutée(s), ${desaccords.length} en désaccord, ` +
+        `${illisibles.length} illisible(s) à la source, ${disparues.length} disparue(s) de la source.`,
+    );
+    if (desaccords.length + illisibles.length + disparues.length > 0) process.exitCode = 1;
   } else if (commande === 'etat' || commande === 'resoudre' || commande === 'reparer') {
     const stockage = stockageDeInstance();
     if (!estJournalise(stockage)) throw new ErreurConfigurationRevocations('Journal non configuré.');

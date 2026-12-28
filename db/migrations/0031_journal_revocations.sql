@@ -5,6 +5,7 @@
 --   seule ne permet pas de relier à une personne.
 -- - `numero` se suit sans trou : il est donné dans la transaction du retrait, et l'unicité départage deux retraits
 --   simultanés. `precedente` lie chaque ligne à celle d'avant ; `empreinte` est calculée sous clé.
+-- - `fin_lot` : dernier numéro de la même transaction, qui peut révoquer plusieurs choses d'un coup.
 -- - `temoin_le` : quand la ligne a été écrite hors de la base. Vide tant que le témoin ne l'a pas reçue.
 -- - Aucune clé étrangère : la ligne reste après la suppression du compte, c'est son rôle.
 
@@ -18,5 +19,7 @@ CREATE TABLE revocations (
   le timestamptz NOT NULL,
   precedente text NOT NULL,
   empreinte text NOT NULL,
-  temoin_le timestamptz
+  fin_lot integer NOT NULL,
+  temoin_le timestamptz,
+  CONSTRAINT revocations_fin_lot_check CHECK (fin_lot >= numero)
 );

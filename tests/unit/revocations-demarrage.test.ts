@@ -50,11 +50,27 @@ describe('démarrage', () => {
     await verifierRevocationsAuDemarrage(stockage as () => Stockage, arreter, { error, warn: vi.fn() });
     return { arrets: arreter.mock.calls.length, texte: error.mock.calls.flat().join('\n') };
   };
-  const journalise = (controler: () => Promise<string | null>) => () => ({ battre: vi.fn(), controler });
+  const journalise = (controler: () => Promise<string | null>) => () => ({
+    battre: vi.fn(),
+    resoudre: async () => false,
+    controler,
+  });
+  const sansJournal = (entrees: number) => () => ({
+    lire: (action: (d: unknown) => unknown) => action({ revocations: { compter: async () => entrees } }),
+  });
 
   it('sans journal, ou en accord : le serveur démarre', async () => {
-    expect((await lancer(() => ({}))).arrets).toBe(0);
+    expect((await lancer(sansJournal(0))).arrets).toBe(0);
     expect((await lancer(journalise(async () => null))).arrets).toBe(0);
+  });
+
+  it('une base qui porte un journal ne s’ouvre pas sans ses réglages', async () => {
+    expect((await lancer(sansJournal(1))).arrets).toBe(1);
+  });
+
+  it('en désaccord, une instance voisine peut finir son retrait pendant le contrôle : il est refait', async () => {
+    const reponses = ['1 de retard', null];
+    expect((await lancer(journalise(async () => reponses.shift() ?? null))).arrets).toBe(0);
   });
 
   it('en désaccord, ou contrôle impossible : il s’arrête, sans détail du support', async () => {

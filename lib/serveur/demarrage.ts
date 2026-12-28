@@ -249,24 +249,36 @@ export async function verifierBaseAuDemarrage(
   }
 }
 
+/** Contrôles tentés : une autre instance en service peut être au milieu d'un retrait. */
+const CONTROLES_REVOCATIONS = 3;
+
 /**
- * Journal des révocations configuré : la base et son témoin disent la même chose. Une base plus ancienne que son témoin
- * (restaurée, clonée ou ramenée en arrière, avec ou sans marque de quarantaine) ne s'ouvre pas.
+ * Journal des révocations configuré : la base et son témoin disent la même chose. Un retrait interrompu est d'abord repris.
+ * Une base plus ancienne que son témoin (restaurée, clonée ou ramenée en arrière, avec ou sans marque de quarantaine) ne
+ * s'ouvre pas. Une base qui porte un journal ne s'ouvre pas non plus sans ses réglages : les retraits faits ensuite
+ * n'auraient aucune preuve, et rien ne le dirait.
  */
 export async function verifierRevocationsAuDemarrage(
   stockage: () => Stockage = stockageDeInstance,
   arreter: (code: number) => void = (code) => process.exit(code),
   journal: Journal = console,
 ): Promise<void> {
-  let raison: string | null;
+  let raison: string | null = null;
   try {
     const instance = stockage();
-    if (!estJournalise(instance)) return;
-    raison = await instance.controler();
+    if (!estJournalise(instance)) {
+      if ((await instance.lire((d) => d.revocations.compter())) === 0) return;
+      raison = 'cette base porte un journal, et ses réglages sont absents.';
+    } else {
+      for (let essai = 1; essai <= CONTROLES_REVOCATIONS; essai += 1) {
+        await instance.resoudre();
+        raison = await instance.controler();
+        if (raison === null) return;
+      }
+    }
   } catch {
     raison = 'contrôle impossible.';
   }
-  if (raison === null) return;
   journal.error(`[démarrage] Journal des révocations refusé : ${raison}`);
   arreter(1);
 }

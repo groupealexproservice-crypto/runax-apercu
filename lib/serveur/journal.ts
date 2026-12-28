@@ -483,6 +483,8 @@ export async function supprimerTrace(usagerId: string, sortieId: string, options
  * comme sans objet : l'équipe ne voit plus le contenu. L'appelant remet ensuite les challenges à jour.
  */
 export async function retirerSortie(d: Depots, sortie: SortieStockee): Promise<void> {
+  // Une copie plus ancienne la montrerait encore aux membres.
+  if (sortie.partage !== 'prive') noterRevocation(d, { type: 'sortie', compteId: sortie.auteurId, objetId: sortie.id });
   await d.sorties.supprimer(sortie.id);
   await d.signalements.marquerCiblesSupprimees({
     sorties: [sortie.id],

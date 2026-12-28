@@ -463,6 +463,8 @@ export interface RevocationStockee {
   le: string;
   precedente: string;
   empreinte: string;
+  /** Dernier numéro écrit par la même transaction : un arrêt au milieu d'un lot n'est pas une base ancienne. */
+  finLot: number;
   /** Remise au témoin, hors de la base ; null tant qu'elle attend. */
   temoinLe: string | null;
 }

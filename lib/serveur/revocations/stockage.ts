@@ -2,8 +2,12 @@
  * Stockage journalisé : chaque révocation reçoit un numéro dans sa propre transaction, et part au témoin AVANT la
  * validation. Quand la personne lit « c'est retiré », la preuve est déjà hors de la base.
  *
- * Le témoin en panne n'empêche jamais un retrait : l'entrée reste en attente dans la base, est remise plus tard, et
- * aucun battement n'est écrit entre-temps. Une restauration sait donc que cette période n'est pas prouvée.
+ * Trois règles tiennent l'ensemble :
+ * 1. le témoin n'a jamais plus d'UN lot (une transaction) d'avance sur la base. Un lot n'est écrit que sur une base et un
+ *    témoin d'accord ; ce qu'une transaction interrompue a laissé est d'abord repris, dans une transaction à part ;
+ * 2. après la validation, le lot est confirmé au témoin. Un lot en trop et confirmé : la base est ancienne ;
+ * 3. le témoin en panne n'empêche jamais un retrait : l'entrée attend dans la base, et aucun battement n'est écrit
+ *    entre-temps. Une restauration sait donc que cette période n'est pas prouvée.
  */
 import { randomUUID } from 'node:crypto';
 import { ErreurConflit } from '../depots/conflit';
@@ -17,221 +21,452 @@ import {
   type ClesRevocations,
   type EntreeRevocation,
 } from './journal';
-import { revocationsNotees, sansNoter } from './noter';
+import { revocationsNotees } from './noter';
 import type { Temoin } from './temoin';
 
-/** Deux retraits simultanés prennent le même numéro : le second recommence. Un gagnant à chaque tour. */
+/** Tours au plus : reprises, et premières écritures simultanées d'un journal encore vide. */
 const TOURS_MAX = 60;
-/** Le témoin a reçu une entrée pendant l'attente du numéro : tout recommence, pour la reprendre. */
-class Recommencer extends Error {}
+/** Reprises tentées avant de laisser l'entrée attendre dans la base. */
+const REPRISES_MAX = 5;
+/** Attente au plus pour tout le témoin, dans une transaction. */
+const DELAI_TEMOIN_MS = 2000;
+/** Après un délai dépassé, le témoin n'est plus sollicité pendant ce temps : un support muet ne ralentit qu'un retrait. */
+const REPOS_TEMOIN_MS = 30_000;
+/** Une lecture complète (démarrage, commandes) peut durer autant de délais. */
+const FACTEUR_LECTURE = 15;
 
 export const BATTEMENT_MS = 60 * 60 * 1000;
+
+/** Le témoin et la base ne sont pas prêts pour une écriture : reprendre d'abord. */
+class ReprendreDAbord extends Error {}
+
+export class ErreurBaseAncienne extends Error {
+  constructor() {
+    super('Base plus ancienne que le témoin des révocations.');
+  }
+}
 
 export interface ContexteRevocations {
   temoin: Temoin;
   cles: ClesRevocations;
   horloge?: () => Date;
-  /** Au-delà, le témoin est tenu pour injoignable : un support bloqué ne retient pas un retrait. */
   delaiTemoinMs?: number;
+  reposTemoinMs?: number;
   journal?: Pick<Console, 'error' | 'info'>;
 }
 
 export interface StockageJournalise extends Stockage {
-  /** Remet au témoin ce qui attend, puis date le journal si le dernier battement est ancien. */
+  /**
+   * Reprend ce qui attend, puis date le journal si le dernier battement est ancien. Lève ErreurBaseAncienne si la base a
+   * été ramenée en arrière sous l'application.
+   */
   battre(options?: { force?: boolean }): Promise<boolean>;
-  /** Raison pour laquelle cette base ne peut pas servir avec ce témoin, ou null. */
+  /** Raison pour laquelle cette base ne peut pas servir avec ce témoin, ou null. N'écrit rien. */
   controler(): Promise<string | null>;
-  /** Reprend l'unique entrée que le témoin a de plus que la base, après un arrêt au milieu d'un retrait. */
+  /** Reprend un retrait interrompu entre le témoin et la base. Vrai si quelque chose a été appliqué. */
   resoudre(): Promise<boolean>;
   /** Réécrit au témoin les entrées que la base possède et qu'il a perdues. Ne remplace rien. */
   reparer(): Promise<number>;
 }
 
+interface AInscrire {
+  type: TypeRevocation;
+  compteId: string;
+  objetId: string;
+}
+
+type Etat = 'calme' | 'panne' | 'ancienne';
+type Orphelines = 'calme' | 'ancienne' | EntreeRevocation[];
+
 const sansRemise = ({ temoinLe: _, ...entree }: RevocationStockee): EntreeRevocation => entree;
 const memeEntree = (a: EntreeRevocation, b: EntreeRevocation) =>
   a.numero === b.numero && a.empreinte === b.empreinte && a.id === b.id;
+const anonyme = (type: 'ouverture' | 'battement'): AInscrire => ({
+  type,
+  compteId: randomUUID(),
+  objetId: randomUUID(),
+});
 
-function avecDelai(temoin: Temoin, ms: number): Temoin {
-  const borner = async <T>(promesse: Promise<T>): Promise<T> => {
-    let minuterie: NodeJS.Timeout | undefined;
-    const limite = new Promise<never>((_, refuser) => {
-      minuterie = setTimeout(() => refuser(new Error('Témoin des révocations trop lent.')), ms);
-    });
-    try {
-      return await Promise.race([promesse, limite]);
-    } finally {
-      clearTimeout(minuterie);
-    }
-  };
-  return {
-    ajouter: (entree) => borner(temoin.ajouter(entree)),
-    lire: (numero) => borner(temoin.lire(numero)),
-    dernier: () => borner(temoin.dernier()),
-    // Lu seulement au démarrage et par les commandes : aucun retrait n'attend.
-    toutLire: () => temoin.toutLire(),
-  };
-}
+/** Le témoin a échoué ou dépassé son délai. Le détail du support n'est pas gardé : il citerait un chemin. */
+class TemoinInjoignable extends Error {}
 
 export function creerStockageJournalise(base: Stockage, contexte: ContexteRevocations): StockageJournalise {
-  const { cles } = contexte;
-  const temoin = avecDelai(contexte.temoin, contexte.delaiTemoinMs ?? 5000);
+  const { cles, temoin } = contexte;
+  const delai = contexte.delaiTemoinMs ?? DELAI_TEMOIN_MS;
+  const repos = contexte.reposTemoinMs ?? REPOS_TEMOIN_MS;
   const console_ = contexte.journal ?? console;
   const horloge = contexte.horloge ?? (() => new Date());
+  let enReposJusqua = 0;
+
+  /** Accès au témoin borné dans le temps : la limite vaut pour toutes les opérations de la séance ensemble. */
+  function seance({ insister = false, facteur = 1 } = {}) {
+    const limite = performance.now() + delai * facteur;
+    return async <T>(operation: (t: Temoin) => Promise<T>): Promise<T> => {
+      if (!insister && performance.now() < enReposJusqua) throw new TemoinInjoignable();
+      let minuterie: NodeJS.Timeout | undefined;
+      const trop = new Promise<never>((_, refuser) => {
+        minuterie = setTimeout(
+          () => {
+            enReposJusqua = performance.now() + repos;
+            refuser(new TemoinInjoignable());
+          },
+          Math.max(0, limite - performance.now()),
+        );
+      });
+      try {
+        return await Promise.race([operation(temoin), trop]);
+      } catch {
+        throw new TemoinInjoignable();
+      } finally {
+        clearTimeout(minuterie);
+      }
+    };
+  }
+  type Seance = ReturnType<typeof seance>;
+
+  const signalerPanne = () =>
+    // Ni numéro de compte ni détail du support dans le journal du serveur.
+    console_.error('[révocations] témoin injoignable ou en désaccord : la preuve attend dans la base.');
+  const signalerAncienne = () =>
+    console_.error('[révocations] base plus ancienne que son témoin : elle ne doit plus servir.');
 
   const derniereDe = async (d: Depots) => (await d.revocations.liste({}, { recentes: true, limite: 1 }))[0] ?? null;
 
-  /** Chargé au besoin : les règles métier importent les dépôts, qui importent ce fichier. */
-  async function appliquer(d: Depots, orpheline: EntreeRevocation): Promise<void> {
-    const { appliquerOrpheline } = await import('./effets');
-    await sansNoter(d, () => appliquerOrpheline(d, cles, orpheline, horloge()));
-  }
+  /** Une écriture du journal à la fois : la première ligne, permanente, sert de verrou jusqu'à la fin de la transaction. */
+  const verrouiller = (d: Depots) => d.revocations.liste({}, { limite: 1, verrouiller: true });
 
-  /** Remet dans l'ordre ce qui attend. Faux dès qu'une remise échoue : la suite attendra aussi. */
-  async function remettre(d: Depots): Promise<boolean> {
-    for (const ligne of await d.revocations.liste({ temoinLe: null })) {
-      try {
-        const entree = sansRemise(ligne);
-        if (!(await temoin.ajouter(entree))) {
-          const presente = await temoin.lire(entree.numero);
-          if (!presente || !memeEntree(presente, entree)) throw new Error('désaccord');
-        }
-      } catch {
-        // Ni numéro de compte ni détail du support dans le journal du serveur.
-        console_.error('[révocations] témoin injoignable ou en désaccord : la preuve attend dans la base.');
-        return false;
-      }
-      await d.revocations.modifier({ id: ligne.id }, { temoinLe: horloge().toISOString() });
+  function chainer(
+    precedente: EntreeRevocation | null,
+    brutes: readonly Omit<EntreeRevocation, 'numero' | 'precedente' | 'empreinte'>[],
+  ): EntreeRevocation[] {
+    const suite: EntreeRevocation[] = [];
+    let avant = precedente;
+    for (const brute of brutes) {
+      const sansEmpreinte = {
+        ...brute,
+        numero: (avant?.numero ?? 0) + 1,
+        // Une horloge qui recule ne met pas le journal en désordre.
+        le: avant && avant.le > brute.le ? avant.le : brute.le,
+        precedente: avant?.empreinte ?? '',
+      };
+      avant = { ...sansEmpreinte, empreinte: empreinteEntree(cles, sansEmpreinte) };
+      suite.push(avant);
     }
-    return true;
+    return suite;
   }
 
-  /** Entrée que le témoin a reçue d'une transaction qui n'a jamais abouti, si elle suit exactement la base. */
-  async function orphelineApres(derniere: RevocationStockee | null): Promise<EntreeRevocation | null> {
-    const numero = (derniere?.numero ?? 0) + 1;
-    if (derniere?.temoinLe === null) return null;
-    const presente = await temoin.lire(numero).catch(() => null);
-    if (!presente || !empreinteValide(cles, presente)) return null;
-    if (presente.numero !== numero || presente.precedente !== (derniere?.empreinte ?? '')) return null;
-    // Deux de plus : ce n'est pas un retrait interrompu, c'est une base plus ancienne que son témoin.
-    if ((await temoin.dernier().catch(() => numero + 1)) > numero) return null;
-    return presente;
+  /** Ce que le témoin a de plus que cette base, dont `derniere` est la fin : rien, un lot interrompu, ou un retard. */
+  async function orphelinesApres(derniere: EntreeRevocation | null, voir: Seance): Promise<Orphelines> {
+    const debut = (derniere?.numero ?? 0) + 1;
+    const fin = await voir((t) => t.dernier());
+    if (fin < debut) return 'calme';
+    const premiere = await voir((t) => t.lire(debut));
+    if (premiere === null || fin > premiere.finLot || (await voir((t) => t.dernierConfirme())) >= debut)
+      return 'ancienne';
+    const lot = [premiere];
+    for (let numero = debut + 1; numero <= fin; numero += 1) {
+      const suivante = await voir((t) => t.lire(numero));
+      if (suivante === null) return 'ancienne';
+      lot.push(suivante);
+    }
+    let avant = derniere;
+    for (const e of lot) {
+      if (!empreinteValide(cles, e) || e.precedente !== (avant?.empreinte ?? '')) return 'ancienne';
+      avant = e;
+    }
+    return lot;
   }
 
-  async function inscrire(d: Depots, type: TypeRevocation, compteId: string, objetId: string): Promise<void> {
+  const estLaMeme = (e: EntreeRevocation, a: AInscrire) =>
+    e.type === a.type &&
+    e.compte === pseudonyme(cles, 'compte', a.compteId, e.id) &&
+    e.objet === pseudonyme(cles, a.type, a.objetId, e.id);
+
+  /** Le même geste, recommencé après une coupure : ce que le témoin a déjà est exactement ce qui est demandé. */
+  const memeLot = (lot: readonly EntreeRevocation[], demandes: readonly AInscrire[]) =>
+    lot.length === demandes.length && demandes.every((a) => lot.some((e) => estLaMeme(e, a)));
+
+  /** Inscrit un lot. Rend sa dernière entrée si le témoin l'a tout entier, sinon null : la preuve attend dans la base. */
+  async function inscrire(
+    d: Depots,
+    demandes: readonly AInscrire[],
+    sansTemoin: boolean,
+  ): Promise<EntreeRevocation | null> {
+    await verrouiller(d);
     const derniere = await derniereDe(d);
-    if (derniere === null && type !== 'ouverture') {
-      const orpheline = await orphelineApres(null);
-      if (orpheline) await d.revocations.inserer({ ...orpheline, temoinLe: horloge().toISOString() });
-      else await inscrire(d, 'ouverture', randomUUID(), randomUUID());
-      return inscrire(d, type, compteId, objetId);
+    const voir = seance();
+    let joignable = !sansTemoin;
+    if (joignable) {
+      try {
+        if (derniere?.temoinLe === null || derniere === null) {
+          // Témoin d'accord pour répondre : la reprise vaut la peine.
+          await voir((t) => t.lire(1));
+          throw new ReprendreDAbord();
+        }
+        const orphelines = await orphelinesApres(derniere, voir);
+        if (orphelines === 'ancienne') {
+          signalerAncienne();
+          joignable = false;
+        } else if (orphelines !== 'calme') {
+          if (!memeLot(orphelines, demandes)) throw new ReprendreDAbord();
+          const temoinLe = horloge().toISOString();
+          for (const e of orphelines) await d.revocations.inserer({ ...e, temoinLe });
+          return orphelines.at(-1) ?? null;
+        }
+      } catch (erreur) {
+        if (!(erreur instanceof TemoinInjoignable)) throw erreur;
+        joignable = false;
+      }
     }
-    const compte = pseudonyme(cles, 'compte', compteId);
-    const objet = pseudonyme(cles, type, objetId);
-    const orpheline = await orphelineApres(derniere);
-    if (orpheline) {
-      // L'insertion passe d'abord : si la transaction de l'autre est encore ouverte, l'unicité fait attendre son issue.
-      await d.revocations.inserer({ ...orpheline, temoinLe: horloge().toISOString() });
-      if (orpheline.type === type && orpheline.compte === compte && orpheline.objet === objet) return;
-      await appliquer(d, orpheline);
-      return inscrire(d, type, compteId, objetId);
+    const lot = derniere === null ? [anonyme('ouverture'), ...demandes] : demandes;
+    const finLot = (derniere?.numero ?? 0) + lot.length;
+    const le = horloge().toISOString();
+    const entrees = chainer(
+      derniere,
+      lot.map(({ type, compteId, objetId }) => {
+        const id = randomUUID();
+        return {
+          id,
+          type,
+          compte: pseudonyme(cles, 'compte', compteId, id),
+          objet: pseudonyme(cles, type, objetId, id),
+          le,
+          finLot,
+        };
+      }),
+    );
+    for (const e of entrees) await d.revocations.inserer({ ...e, temoinLe: null });
+    for (const e of entrees) {
+      joignable &&= await voir((t) => t.ajouter(e)).catch(() => false);
+      if (!joignable) {
+        signalerPanne();
+        return null;
+      }
+      await d.revocations.modifier({ id: e.id }, { temoinLe: horloge().toISOString() });
     }
-    const maintenant = horloge().toISOString();
-    const sansEmpreinte = {
-      id: randomUUID(),
-      numero: (derniere?.numero ?? 0) + 1,
-      type,
-      compte,
-      objet,
-      // Une horloge qui recule ne met pas le journal en désordre.
-      le: derniere && derniere.le > maintenant ? derniere.le : maintenant,
-      precedente: derniere?.empreinte ?? '',
-    };
-    await d.revocations.inserer({
-      ...sansEmpreinte,
-      empreinte: empreinteEntree(cles, sansEmpreinte),
-      temoinLe: null,
-    });
-    // Pendant l'attente du numéro, une transaction a pu écrire au témoin puis échouer.
-    if (await orphelineApres(derniere)) throw new Recommencer();
+    return entrees.at(-1) ?? null;
   }
 
-  async function transaction<T>(action: (d: Depots) => Promise<T>): Promise<T> {
+  /** Après la validation seulement. Un échec ne change rien au retrait : le prochain tour de tâches confirmera. */
+  async function confirmer(entree: EntreeRevocation | null): Promise<void> {
+    if (entree) await seance()((t) => t.confirmer(entree)).catch(() => undefined);
+  }
+
+  async function executer<T>(
+    action: (d: Depots) => Promise<{ resultat: T; demandes: readonly AInscrire[] }>,
+    { exigerTemoin = false } = {},
+  ): Promise<{ resultat: T; entree: EntreeRevocation | null }> {
+    let reprises = 0;
+    let sansTemoin = false;
     for (let tour = 1; ; tour += 1) {
       try {
-        return await base.transaction(async (d) => {
-          const resultat = await action(d);
-          const notees = revocationsNotees(d);
-          for (const r of notees) await inscrire(d, r.type, r.compteId, r.objetId);
-          if (notees.length > 0) await remettre(d);
-          return resultat;
+        const fait = await base.transaction(async (d) => {
+          const { resultat, demandes } = await action(d);
+          const entree = demandes.length === 0 ? null : await inscrire(d, demandes, sansTemoin);
+          if (exigerTemoin && demandes.length > 0 && entree === null) throw new TemoinInjoignable();
+          return { resultat, entree };
         });
+        await confirmer(fait.entree);
+        return fait;
       } catch (erreur) {
-        const numeroPris = erreur instanceof ErreurConflit && erreur.contrainte.startsWith('revocations_');
-        if (tour < TOURS_MAX && (numeroPris || erreur instanceof Recommencer)) continue;
+        if (tour >= TOURS_MAX) throw erreur;
+        if (erreur instanceof ReprendreDAbord) {
+          reprises += 1;
+          // Une reprise impossible ne retient pas le retrait d'une autre personne : il a lieu, sa preuve attend.
+          sansTemoin = reprises > REPRISES_MAX || (await reprendre().catch(() => null))?.etat !== 'calme';
+          continue;
+        }
+        if (erreur instanceof ErreurConflit && erreur.contrainte.startsWith('revocations_')) continue;
         throw erreur;
       }
     }
   }
 
+  interface Passe {
+    etat: Etat | 'encore';
+    appliquees: number;
+    ouverte: boolean;
+    fin: EntreeRevocation | null;
+  }
+
+  /** Reçoit un lot interrompu : ses effets sont appliqués, et ce qui attendait derrière prend les numéros suivants. */
+  async function adopter(d: Depots, lot: EntreeRevocation[], attente: RevocationStockee[]): Promise<number> {
+    const { appliquerOrpheline } = await import('./effets');
+    for (const ligne of attente) await d.revocations.supprimer({ id: ligne.id });
+    const temoinLe = horloge().toISOString();
+    for (const e of lot) await d.revocations.inserer({ ...e, temoinLe });
+    // Jamais sorties de la base : elles peuvent changer de numéro. Une seconde ouverture n'a plus d'objet.
+    const gardees = attente.filter((l) => l.type !== 'ouverture');
+    let decalage = lot.at(-1)!.numero - (gardees[0]?.numero ?? 0) + 1;
+    if (gardees.length === 0) decalage = 0;
+    const suite = chainer(
+      lot.at(-1)!,
+      gardees.map((l) => ({ ...sansRemise(l), finLot: l.finLot + decalage })),
+    );
+    for (const e of suite) await d.revocations.inserer({ ...e, temoinLe: null });
+    for (const e of lot) await appliquerOrpheline(d, cles, e, horloge());
+    return lot.filter((e) => e.type !== 'ouverture' && e.type !== 'battement').length;
+  }
+
+  /**
+   * Un pas vers l'accord de la base et du témoin. Chaque pas est validé avant le suivant : le témoin ne reçoit ici que des
+   * lignes déjà validées, il ne peut donc pas prendre d'avance.
+   */
+  async function passe(d: Depots, voir: Seance): Promise<Passe> {
+    const rendre = (etat: Passe['etat'], reste: Partial<Passe> = {}): Passe => ({
+      etat,
+      appliquees: 0,
+      ouverte: false,
+      fin: null,
+      ...reste,
+    });
+    await verrouiller(d);
+    const attente = await d.revocations.liste({ temoinLe: null });
+    const derniere = await derniereDe(d);
+    if (attente.length === 0) {
+      const orphelines = await orphelinesApres(derniere, voir);
+      if (orphelines === 'ancienne') return rendre('ancienne');
+      if (orphelines !== 'calme') return rendre('encore', { appliquees: await adopter(d, orphelines, []) });
+      if (derniere !== null) return rendre('calme', { fin: sansRemise(derniere) });
+      const id = randomUUID();
+      const [ouverture] = chainer(null, [
+        {
+          id,
+          type: 'ouverture',
+          compte: pseudonyme(cles, 'compte', randomUUID(), id),
+          objet: pseudonyme(cles, 'ouverture', randomUUID(), id),
+          le: horloge().toISOString(),
+          finLot: 1,
+        },
+      ]);
+      await d.revocations.inserer({ ...ouverture!, temoinLe: null });
+      return rendre('encore', { ouverte: true });
+    }
+    let remises = 0;
+    for (const ligne of attente) {
+      const entree = sansRemise(ligne);
+      if (!(await voir((t) => t.ajouter(entree)))) {
+        const presente = await voir((t) => t.lire(entree.numero));
+        if (!presente || !memeEntree(presente, entree)) {
+          // Les remises de ce pas sont d'abord validées ; le lot interrompu sera reçu au suivant.
+          if (remises > 0) return rendre('encore');
+          const avant = (await d.revocations.liste({ numero: entree.numero - 1 }))[0] ?? null;
+          const orphelines = await orphelinesApres(avant, voir);
+          if (typeof orphelines === 'string') return rendre(orphelines === 'calme' ? 'encore' : 'ancienne');
+          return rendre('encore', { appliquees: await adopter(d, orphelines, attente) });
+        }
+      }
+      await d.revocations.modifier({ id: ligne.id }, { temoinLe: horloge().toISOString() });
+      remises += 1;
+    }
+    return rendre('encore');
+  }
+
+  async function reprendre({ insister = false } = {}): Promise<Passe & { etat: Etat }> {
+    let appliquees = 0;
+    let ouverte = false;
+    for (let tour = 1; tour <= TOURS_MAX; tour += 1) {
+      const voir = seance({ insister });
+      let fait: Passe;
+      try {
+        fait = await base.transaction((d) => passe(d, voir));
+      } catch (erreur) {
+        if (erreur instanceof ErreurConflit && erreur.contrainte.startsWith('revocations_')) continue;
+        if (!(erreur instanceof TemoinInjoignable)) throw erreur;
+        signalerPanne();
+        return { etat: 'panne', appliquees, ouverte, fin: null };
+      }
+      appliquees += fait.appliquees;
+      ouverte ||= fait.ouverte;
+      if (fait.etat === 'encore') continue;
+      if (fait.etat === 'ancienne') signalerAncienne();
+      if (fait.fin) {
+        const { fin } = fait;
+        const confirme = await seance({ insister })((t) => t.dernierConfirme()).catch(() => fin.numero);
+        if (confirme < fin.numero) await confirmer(fin);
+      }
+      return { ...fait, etat: fait.etat, appliquees, ouverte };
+    }
+    return { etat: 'panne', appliquees, ouverte, fin: null };
+  }
+
   const lignes = () => base.lire((d) => d.revocations.liste());
 
   async function controler(): Promise<string | null> {
-    let lecture;
+    const voir = seance({ insister: true, facteur: FACTEUR_LECTURE });
     try {
-      lecture = await temoin.toutLire();
-    } catch {
-      return 'témoin des révocations injoignable.';
-    }
-    const locales = await lignes();
-    if (defautsDeSuite(cles, locales.map(sansRemise)).length > 0) return 'journal des révocations altéré dans la base.';
-    const parNumero = new Map(lecture.entrees.map((e) => [e.numero, e]));
-    for (const ligne of locales) {
-      const presente = parNumero.get(ligne.numero);
-      if (presente ? !memeEntree(presente, sansRemise(ligne)) : ligne.temoinLe !== null) {
-        return `témoin incomplet ou différent de la base à l’entrée ${ligne.numero}.`;
+      // Le témoin d'abord, la base ensuite : ce qui est confirmé au témoin doit déjà être dans la base.
+      const lecture = await voir((t) => t.toutLire());
+      const fin = lecture.entrees.at(-1)?.numero ?? 0;
+      const locales = await lignes();
+      if (defautsDeSuite(cles, locales.map(sansRemise)).length > 0) {
+        return 'journal des révocations altéré dans la base.';
       }
+      if (lecture.illisibles.length > 0) return `témoin illisible à l’entrée ${lecture.illisibles[0]}.`;
+      const parNumero = new Map(lecture.entrees.map((e) => [e.numero, e]));
+      for (const ligne of locales) {
+        // Écrite pendant ce contrôle par une autre instance : elle est relue une à une.
+        const presente =
+          parNumero.get(ligne.numero) ?? (ligne.numero > fin ? await voir((t) => t.lire(ligne.numero)) : null);
+        if (presente ? !memeEntree(presente, sansRemise(ligne)) : ligne.temoinLe !== null) {
+          return `témoin incomplet ou différent de la base à l’entrée ${ligne.numero}.`;
+        }
+      }
+      if (defautsDeSuite(cles, lecture.entrees).length > 0) return 'témoin des révocations altéré.';
+      const enPlus = Math.max(fin, lecture.confirme) - (locales.at(-1)?.numero ?? 0);
+      if (enPlus > 0) return `base plus ancienne que son témoin (${enPlus} entrée(s) de retard) : ouverture interdite.`;
+      return null;
+    } catch (erreur) {
+      if (erreur instanceof TemoinInjoignable) return 'témoin des révocations injoignable.';
+      throw erreur;
     }
-    if (lecture.illisibles.length > 0) return `témoin illisible à l’entrée ${lecture.illisibles[0]}.`;
-    if (defautsDeSuite(cles, lecture.entrees).length > 0) return 'témoin des révocations altéré.';
-    const enPlus = (lecture.entrees.at(-1)?.numero ?? 0) - (locales.at(-1)?.numero ?? 0);
-    if (enPlus > 0) return `base plus ancienne que son témoin (${enPlus} entrée(s) de retard) : ouverture interdite.`;
-    return null;
   }
 
   return {
     type: base.type,
     lire: (action) => base.lire(action),
     fermer: () => base.fermer(),
-    transaction,
     controler,
+    async transaction(action) {
+      const { resultat } = await executer(async (d) => ({
+        resultat: await action(d),
+        demandes: revocationsNotees(d),
+      }));
+      return resultat;
+    },
     async battre({ force = false } = {}) {
-      const ancre = await transaction(async (d) => {
-        if (!(await remettre(d))) return null;
-        const derniere = await derniereDe(d);
-        const age = derniere ? horloge().getTime() - Date.parse(derniere.le) : Infinity;
-        if (!force && age < BATTEMENT_MS) return null;
-        await inscrire(d, derniere ? 'battement' : 'ouverture', randomUUID(), randomUUID());
-        // Un battement non remis ne daterait rien : tout est annulé, le prochain tour recommencera.
-        if (!(await remettre(d))) throw new Error('Témoin des révocations injoignable.');
-        return derniereDe(d);
-      });
+      const { etat, ouverte, fin } = await reprendre();
+      if (etat === 'ancienne') throw new ErreurBaseAncienne();
+      if (etat === 'panne') return false;
+      let ancre = ouverte ? fin : null;
+      if (!ouverte) {
+        const fait = await executer(
+          async (d) => {
+            await verrouiller(d);
+            const derniere = await derniereDe(d);
+            const age = derniere ? horloge().getTime() - Date.parse(derniere.le) : Infinity;
+            return { resultat: null, demandes: force || age >= BATTEMENT_MS ? [anonyme('battement')] : [] };
+          },
+          // Un battement non remis ne daterait rien : il est annulé, le prochain tour recommencera.
+          { exigerTemoin: true },
+        );
+        ancre = fait.entree;
+      }
       if (ancre) console_.info(ligneAncre(ancre));
       return ancre !== null;
     },
-    async resoudre() {
-      return transaction(async (d) => {
-        const orpheline = await orphelineApres(await derniereDe(d));
-        if (!orpheline) return false;
-        await d.revocations.inserer({ ...orpheline, temoinLe: horloge().toISOString() });
-        await appliquer(d, orpheline);
-        return true;
-      });
-    },
+    resoudre: async () => (await reprendre({ insister: true })).appliquees > 0,
     async reparer() {
-      const locales = (await lignes()).map(sansRemise);
-      if (defautsDeSuite(cles, locales).length > 0) throw new Error('Journal altéré dans la base : rien n’est écrit.');
+      const locales = await lignes();
+      if (defautsDeSuite(cles, locales.map(sansRemise)).length > 0) {
+        throw new Error('Journal altéré dans la base : rien n’est écrit.');
+      }
+      const voir = seance({ insister: true, facteur: FACTEUR_LECTURE });
       let nombre = 0;
-      for (const entree of locales) if (await temoin.ajouter(entree)) nombre += 1;
+      // Ce qui attend encore n'est pas une perte : la reprise s'en charge, dans l'ordre.
+      for (const ligne of locales) {
+        if (ligne.temoinLe !== null && (await voir((t) => t.ajouter(sansRemise(ligne))))) nombre += 1;
+      }
       return nombre;
     },
   };
@@ -239,9 +474,21 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
 
 export const estJournalise = (stockage: Stockage): stockage is StockageJournalise => 'battre' in stockage;
 
-/** Tâche planifiée : sans effet quand le journal n'est pas configuré. */
-export async function battreJournal(stockage: Stockage): Promise<void> {
-  if (estJournalise(stockage)) await stockage.battre();
+/**
+ * Tâche planifiée : sans effet quand le journal n'est pas configuré. Une base ramenée en arrière pendant que l'application
+ * tourne rouvrirait des accès retirés : le serveur s'arrête, et le contrôle du démarrage refusera cette base.
+ */
+export async function battreJournal(
+  stockage: Stockage,
+  arreter: (code: number) => void = (code) => process.exit(code),
+): Promise<void> {
+  if (!estJournalise(stockage)) return;
+  try {
+    await stockage.battre();
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurBaseAncienne)) throw erreur;
+    arreter(1);
+  }
 }
 
 /**

@@ -1550,6 +1550,7 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
         le: quand,
         precedente: '',
         empreinte: 'empreinte-fictive',
+        finLot: 1,
         temoinLe: null,
       },
     ],

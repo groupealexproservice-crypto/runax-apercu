@@ -28,14 +28,24 @@ export function deriverCles(cle: Uint8Array): ClesRevocations {
   };
 }
 
-/** Empreinte d'un identifiant interne, propre à sa sorte : un compte et un objet de même identifiant diffèrent. */
-export function pseudonyme(cles: ClesRevocations, sorte: 'compte' | Exclude<TypeRevocation, 'compte'>, id: string) {
-  return createHmac('sha256', cles.pseudonyme).update(`${sorte}\0${id}`).digest('hex');
+/**
+ * Empreinte d'un identifiant interne, propre à sa sorte et à son entrée (`sel` : l'identifiant de l'entrée). Deux entrées
+ * de la même personne ne se ressemblent pas : la base seule ne permet pas de rassembler son histoire.
+ */
+export function pseudonyme(
+  cles: ClesRevocations,
+  sorte: 'compte' | Exclude<TypeRevocation, 'compte'>,
+  id: string,
+  sel: string,
+) {
+  return createHmac('sha256', cles.pseudonyme).update(`${sorte}\0${sel}\0${id}`).digest('hex');
 }
 
 export function empreinteEntree(cles: ClesRevocations, e: Omit<EntreeRevocation, 'empreinte'>): string {
   return createHmac('sha256', cles.signature)
-    .update(JSON.stringify(['runax:revocation:v1', e.numero, e.id, e.type, e.compte, e.objet, e.le, e.precedente]))
+    .update(
+      JSON.stringify(['runax:revocation:v1', e.numero, e.id, e.type, e.compte, e.objet, e.le, e.precedente, e.finLot]),
+    )
     .digest('hex');
 }
 
@@ -60,6 +70,7 @@ export function defautsDeSuite(cles: ClesRevocations, entrees: readonly EntreeRe
     else if (e.numero < attendu) defauts.push(`entrée ${e.numero} : répétée ou en désordre`);
     else if (e.precedente !== (precedente?.empreinte ?? '')) defauts.push(`entrée ${e.numero} : maillon rompu`);
     if ((e.numero === 1) !== (e.type === 'ouverture')) defauts.push(`entrée ${e.numero} : ouverture mal placée`);
+    if (e.finLot < e.numero) defauts.push(`entrée ${e.numero} : lot incohérent`);
     if (ids.has(e.id)) defauts.push(`entrée ${e.numero} : identifiant répété`);
     if (precedente && e.le < precedente.le) defauts.push(`entrée ${e.numero} : date antérieure à la précédente`);
     ids.add(e.id);

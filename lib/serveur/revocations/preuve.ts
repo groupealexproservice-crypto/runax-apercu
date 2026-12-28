@@ -34,7 +34,11 @@ export async function evaluerPreuve(
   for (const ancre of ancres) {
     if (parNumero.get(ancre.numero)?.empreinte !== ancre.empreinte)
       motifs.push(`ancre ${ancre.numero} : non retrouvée`);
+    else if (parNumero.get(ancre.numero)?.le !== ancre.le) motifs.push(`ancre ${ancre.numero} : date changée`);
+    // Une horloge en avance daterait la preuve plus loin que ce qu'elle a vu.
+    if (Date.parse(ancre.le) > Date.parse(coupureLe)) motifs.push(`ancre ${ancre.numero} : postérieure à la coupure`);
   }
+  if (temoin.confirme > (temoin.entrees.at(-1)?.numero ?? 0)) motifs.push('dernières entrées confirmées disparues');
   const locales = await copie.lire((d) => d.revocations.liste());
   if (locales.length === 0) motifs.push('copie antérieure à l’ouverture du journal');
   if (locales.some((l) => parNumero.get(l.numero)?.empreinte !== l.empreinte)) {
@@ -65,9 +69,9 @@ export async function retraitsProuvesPar(
 ): Promise<Map<string, Set<'sante' | 'recuperation'>>> {
   const retraits = new Map<string, Set<'sante' | 'recuperation'>>();
   for (const id of await copie.lire((d) => d.usagers.identifiants())) {
-    const compte = pseudonyme(cles, 'compte', id);
     for (const e of verdict.depuisLaCopie) {
-      if (e.compte !== compte || (e.type !== 'sante' && e.type !== 'recuperation')) continue;
+      if (e.type !== 'sante' && e.type !== 'recuperation') continue;
+      if (e.compte !== pseudonyme(cles, 'compte', id, e.id)) continue;
       retraits.set(id, (retraits.get(id) ?? new Set()).add(e.type));
     }
   }

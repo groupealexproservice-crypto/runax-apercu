@@ -21,6 +21,7 @@ import { insererUsagers, SAISIE_MAIN, usagerDeTest, type FabriqueStockage, type 
 const A = 'rev-a';
 const B = 'rev-b';
 const COACH = 'rev-coach';
+const sansEcart = { desaccords: [], illisibles: [], disparues: [] };
 const cles = deriverCles(Buffer.alloc(32, 7));
 
 export function suiteRevocations(fabrique: FabriqueStockage): void {
@@ -226,14 +227,12 @@ export function suiteRevocations(fabrique: FabriqueStockage): void {
     });
 
     it('le journal ne redonne jamais un accord : le relire deux fois ne change rien', async () => {
-      const copie = await copier();
-      await retirerConsentement(A, 'sante', options());
-      const rouverte = journaliser(copie);
-      expect(await rouverte.resoudre()).toBe(true);
-      const apres = await exporterDonneesDe(copie);
-      expect(await rouverte.resoudre()).toBe(false);
-      expect(await exporterDonneesDe(copie)).toEqual(apres);
-      expect(await accords(A, copie)).toEqual(['recuperation']);
+      await couper();
+      expect(await stockage.resoudre()).toBe(true);
+      const apres = await exporterDonneesDe(base.stockage);
+      expect(await stockage.resoudre()).toBe(false);
+      expect(await exporterDonneesDe(base.stockage)).toEqual(apres);
+      expect(await accords(A)).toEqual(['recuperation']);
     });
 
     const couper = async () => {
@@ -386,8 +385,8 @@ export function suiteRevocations(fabrique: FabriqueStockage): void {
     it('base et témoin perdus ensemble : la copie hors de l’hébergement prouve jusqu’à sa dernière ancre', async () => {
       const dehors = await mkdtemp(path.join(os.tmpdir(), 'runax-dehors-'));
       try {
-        expect(await copierTemoin(dossier, dehors)).toEqual({ copies: 3, desaccords: [] });
-        expect(await copierTemoin(dossier, dehors)).toEqual({ copies: 0, desaccords: [] });
+        expect(await copierTemoin(dossier, dehors, cles)).toEqual({ copies: 3, ...sansEcart });
+        expect(await copierTemoin(dossier, dehors, cles)).toEqual({ copies: 0, ...sansEcart });
         const connues = ancres();
         await retirerConsentement(B, 'sante', options());
         passer(60);
