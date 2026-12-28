@@ -14,6 +14,8 @@ export default defineConfig({
   },
   test: {
     include: ['tests/postgres/**/*.test.ts'],
+    // Migrations appliquées une fois à une base modèle, recopiée pour chaque test (tests/postgres/aide.ts).
+    globalSetup: ['tests/postgres/base-modele.ts'],
     environment: 'node',
     // Un test qui oublierait de choisir son dossier n'écrit jamais dans les données locales (.donnees).
     env: { RUNAX_DATA_DIR: join(tmpdir(), `runax-tests-${process.pid}`) },

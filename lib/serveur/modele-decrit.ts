@@ -442,6 +442,35 @@ export interface LabSelectionStockee {
   sortieId: string;
 }
 
+/** Ce que dit une entrée du journal des révocations. « ouverture » et « battement » datent le journal, sans viser personne. */
+export const TYPES_REVOCATION = [
+  'ouverture',
+  'battement',
+  'sante',
+  'recuperation',
+  'suivi',
+  'partage',
+  'sortie',
+  'compte',
+] as const;
+export type TypeRevocation = (typeof TYPES_REVOCATION)[number];
+
+/** Entrée du journal des révocations (lib/serveur/revocations). `compte` et `objet` sont des empreintes sous clé. */
+export interface RevocationStockee {
+  id: string;
+  numero: number;
+  type: TypeRevocation;
+  compte: string;
+  objet: string;
+  le: string;
+  precedente: string;
+  empreinte: string;
+  /** Dernier numéro écrit par la même transaction : un arrêt au milieu d'un lot n'est pas une base ancienne. */
+  finLot: number;
+  /** Remise au témoin, hors de la base ; null tant qu'elle attend. */
+  temoinLe: string | null;
+}
+
 /** Paire de chaussures. Sa distance se calcule depuis le journal ; seule celle d'avant son ajout est gardée. */
 export interface ChaussureStockee {
   id: string;
@@ -576,6 +605,7 @@ export interface LignesDecrites {
   partagesSuivi: PartageSuiviStocke;
   chaussures: ChaussureStockee;
   sortiesChaussures: SortieChaussureStockee;
+  revocations: RevocationStockee;
   objectifsCourse: ObjectifCourseStocke;
   stages: StageStocke;
   stageJours: JourStageStocke;

@@ -9,6 +9,10 @@ import { magasin } from '../magasin';
 import { lireConfigurationStockage } from './configuration';
 import { creerStockageJson } from './json';
 import { creerPoolPostgres, creerStockagePostgres } from './postgres';
+import { lireConfigurationRevocations } from '../revocations/configuration';
+import { deriverCles } from '../revocations/journal';
+import { creerStockageJournalise } from '../revocations/stockage';
+import { creerTemoinDossier } from '../revocations/temoin';
 import type { Depots, OptionsStockage, Stockage } from './types';
 
 export type { Depots, OptionsLecture, OptionsStockage, Stockage } from './types';
@@ -21,10 +25,16 @@ let instance: Stockage | undefined;
 export function stockageDeInstance(): Stockage {
   if (instance === undefined) {
     const configuration = lireConfigurationStockage();
-    instance =
+    const base =
       configuration.type === 'postgres'
         ? creerStockagePostgres(creerPoolPostgres(configuration.url))
         : creerStockageJson(magasin);
+    const revocations = lireConfigurationRevocations();
+    if (revocations === null) instance = base;
+    else {
+      const cles = deriverCles(revocations.cle);
+      instance = creerStockageJournalise(base, { cles, temoin: creerTemoinDossier(revocations.dossier, cles) });
+    }
   }
   return instance;
 }

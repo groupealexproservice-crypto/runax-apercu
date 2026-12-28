@@ -10,7 +10,7 @@ import type { Stockage } from '@/lib/serveur/depots';
 import { creerStockagePostgres } from '@/lib/serveur/depots/postgres';
 import { autoriser, empreinteCle } from '@/lib/serveur/limitation';
 import { suiteLimitation } from '../partages/limitation';
-import { creerSchemaDeTest, decrireSiPostgres, stockagePostgresDeTest, URL_TEST, type SchemaDeTest } from './aide';
+import { creerSchemaDeTest, decrireSiPostgres, stockagePostgresDeTest, type SchemaDeTest } from './aide';
 
 const MAINTENANT = new Date('2026-12-14T12:00:00.000Z');
 const MINUTE = 60 * 1000;
@@ -27,8 +27,7 @@ decrireSiPostgres('PostgreSQL', () => {
     beforeEach(async () => {
       base = await creerSchemaDeTest();
       autresPools = [1, 2].map(
-        () =>
-          new pg.Pool({ connectionString: URL_TEST ?? undefined, options: `-c search_path=${base.schema}`, max: 6 }),
+        () => new pg.Pool({ connectionString: base.url, options: `-c search_path=${base.schema}`, max: 6 }),
       );
       instances = [base.pool, ...autresPools].map((pool) => creerStockagePostgres(pool));
     });

@@ -30,6 +30,7 @@ import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStock
 import { ErreurMetier } from './erreurs';
 import type { AccordsNotes, AffectationStockee, SortieStockee } from './modele';
 import { exigerAdresseConfirmee } from './securite-compte';
+import { noterRevocation } from './revocations/noter';
 
 export type Partage = 'prive' | 'membres';
 
@@ -508,6 +509,8 @@ export async function supprimerTrace(usagerId: string, sortieId: string, options
  * comme sans objet : l'équipe ne voit plus le contenu. L'appelant remet ensuite les challenges à jour.
  */
 export async function retirerSortie(d: Depots, sortie: SortieStockee): Promise<void> {
+  // Une copie plus ancienne la montrerait encore aux membres.
+  if (sortie.partage !== 'prive') noterRevocation(d, { type: 'sortie', compteId: sortie.auteurId, objetId: sortie.id });
   await d.sorties.supprimer(sortie.id);
   await d.signalements.marquerCiblesSupprimees({
     sorties: [sortie.id],
@@ -551,6 +554,7 @@ export async function definirPartage(
   await stockageDe(options).transaction(async (d) => {
     const sortie = await sortieDeUsager(d, usagerId, sortieId);
     if (partage === 'prive') {
+      if (sortie.partage !== 'prive') noterRevocation(d, { type: 'sortie', compteId: usagerId, objetId: sortie.id });
       await d.sorties.definirPartage(sortie.id, 'prive', null);
       return;
     }

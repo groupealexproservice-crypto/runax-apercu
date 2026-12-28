@@ -32,6 +32,7 @@ import { performanceLabPourExport } from './performance-lab';
 import { partenairesPourExport } from './partenaires';
 import { recompter, verrouillerChallengesDe } from './contributions';
 import { filtreMessagesDuCoach } from './recuperation';
+import { noterRevocation } from './revocations/noter';
 
 export interface ProfilComplet {
   id: string;
@@ -761,6 +762,7 @@ export async function retirerCompte(d: Depots, usagerId: string, maintenant: Dat
   await d.rappelsEnvoyes.supprimerDe(usagerId);
   await d.bilansRecuperation.supprimerDe(usagerId);
   await d.usagers.supprimer(usagerId);
+  noterRevocation(d, { type: 'compte', compteId: usagerId, objetId: usagerId });
   for (const campagneId of challengesCollectifs) await recompter(d, campagneId, maintenant);
 }
 

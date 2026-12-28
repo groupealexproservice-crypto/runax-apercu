@@ -245,7 +245,7 @@ export const ACTIFS: readonly ActifValorisation[] = [
     dependances: 'Aucune base hébergée de production.',
     risques: 'Stockage fichier inadapté à un hébergement sans état.',
     commercial: 'Socle d’exploitation. Aucun revenu.',
-    preuves: 'Schéma 0035 attendu par le code.',
+    preuves: 'Schéma 0036 attendu par le code.',
     validationIndependante: 'Aucune.',
     construit: true,
     juridiquementSecurise: false,
