@@ -12,7 +12,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { duration } from '@/lib/domain/activite-fusion';
-import { lundiDeLaSemaine } from '@/lib/domain/calendrier-plan';
+import { lundiDePlacement } from '@/lib/domain/calendrier-plan';
 import {
   ECART_ALLURE_MAX,
   decide,
@@ -21,7 +21,6 @@ import {
   type PlanFusion,
   type SeanceFusion,
 } from '@/lib/domain/entrainement-fusion';
-import { dateObjectifMax } from '@/lib/domain/objectifs';
 import { genererPlan, validerParametres, type ParametresPlan, type PlanGenere } from '@/lib/domain/plan';
 import {
   LIMITE_PLANS_PAR_COMPTE,
@@ -135,7 +134,8 @@ export async function dupliquerPlanDe(
     if (!source) throw ErreurMetier.traduite('plan.notFound');
     await verifierLimite(d, usagerId);
     // La copie n'est pas au calendrier : ses séances y doubleraient celles de l'original.
-    const { debut: _debut, ...contenu } = structuredClone(source.plan);
+    const contenu = structuredClone(source.plan);
+    delete contenu.debut;
     const copie: PlanStocke = {
       id: randomUUID(),
       usagerId,
@@ -159,16 +159,15 @@ export async function placerPlanDe(
   date: string | null,
   options?: OptionsStockage,
 ): Promise<PlanEnregistre> {
-  const debut = date === null ? null : lundiDeLaSemaine(date);
-  if (date !== null && (debut === null || debut > dateObjectifMax(maintenantDe(options), 'America/Montreal'))) {
-    throw new ErreurMetier(textesMesPlans.fr.calendrier.dateInvalide);
-  }
+  const debut = date === null ? null : lundiDePlacement(date, maintenantDe(options));
+  if (date !== null && debut === null) throw new ErreurMetier(textesMesPlans.fr.calendrier.dateInvalide);
   return stockageDe(options).transaction(async (d) => {
     await d.usagers.verrouiller(usagerId);
     const cible = await d.plans.parIdDe(usagerId, planId);
     if (!cible) throw ErreurMetier.traduite('plan.notFound');
-    const { debut: _avant, ...contenu } = cible.plan;
-    const plan: PlanGenere = debut === null ? contenu : { ...contenu, debut };
+    const plan: PlanGenere = { ...cible.plan };
+    if (debut === null) delete plan.debut;
+    else plan.debut = debut;
     await d.plans.modifier(cible.id, { titre: cible.titre, plan });
     return versPlan({ ...cible, plan });
   });

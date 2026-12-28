@@ -37,7 +37,8 @@ export type EntreeCalendrier = { id: string; date: string } & (
       club: string | null;
       href: string;
     }
-  | ({ type: 'course' | 'but' } & Objectif)
+  | ({ type: 'course' } & Objectif)
+  | ({ type: 'but' } & Objectif)
   | { type: 'plan'; plan: PlanDOrigine; titre: string; dureeMin: number; dure: boolean }
   | {
       type: 'repetitions';

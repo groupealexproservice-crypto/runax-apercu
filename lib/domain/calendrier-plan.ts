@@ -5,6 +5,7 @@
  * Le calendrier ne tient pas compte des autres engagements de la personne et ne crée aucun rappel.
  */
 
+import { dateObjectifMax } from './objectifs';
 import { NOMS_JOURS, type Jour, type PlanGenere, type SeancePlan } from './plan';
 
 export interface SeanceDatee {
@@ -53,6 +54,15 @@ export function lundiDeLaSemaine(texte: string): string | null {
   if (!date) return null;
   const decalage = (date.getUTCDay() + 6) % 7; // lundi = 0, …, dimanche = 6
   return versTexte(new Date(date.getTime() - decalage * JOUR_MS));
+}
+
+/**
+ * Lundi où un plan peut entrer au calendrier de la personne : celui de la semaine de cette date. Null si la date n'existe
+ * pas, ou si elle est plus lointaine qu'un objectif ne peut l'être.
+ */
+export function lundiDePlacement(date: string, maintenant: Date): string | null {
+  const lundi = lundiDeLaSemaine(date);
+  return lundi !== null && lundi <= dateObjectifMax(maintenant, 'America/Montreal') ? lundi : null;
 }
 
 /**

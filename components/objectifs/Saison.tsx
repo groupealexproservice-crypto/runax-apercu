@@ -91,8 +91,7 @@ export function ObjectifsDeLaSaison({
   const objectifs = entrees.filter(estObjectif);
   const seances = entrees.filter(estSeance);
   const avant = (objectif: Objectif) => {
-    const semaine =
-      objectif.nature === 'course' ? semaineDAvant(objectif.date, seances, dateDuJour(maintenant)) : null;
+    const semaine = objectif.nature === 'course' ? semaineDAvant(objectif.date, seances, dateDuJour(maintenant)) : null;
     if (!semaine) return null;
     const { debut, fin, entamee, dures } = semaine;
     const jour = (date: string) => formaterDateLongue(date, langue);

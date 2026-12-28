@@ -4,7 +4,7 @@ import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { ApercuObjectifPrive } from '@/components/race/ApercuObjectifPrive';
 import { LIMITE_PLANS_PAR_COMPTE, planDansLaLangue } from '@/lib/domain/plans-enregistres';
-import { premierDuMois } from '@/lib/domain/validation';
+import { formaterDateLongue, premierDuMois } from '@/lib/domain/validation';
 import { intlLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
@@ -64,6 +64,11 @@ export default async function Page() {
                       <p className="small">
                         {remplir(t.liste.enregistre, { date: jourDe(enregistre.creeLe, langue) })}
                       </p>
+                      {enregistre.plan.debut ? (
+                        <p className="small">
+                          {remplir(t.place.liste, { date: formaterDateLongue(enregistre.plan.debut, langue) })}
+                        </p>
+                      ) : null}
                     </article>
                   </li>
                 );
