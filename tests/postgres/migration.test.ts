@@ -35,7 +35,7 @@ import type { Donnees } from '@/lib/serveur/modele';
 import { plansDe } from '@/lib/serveur/plans-enregistres';
 import { creerMagasin } from '@/lib/serveur/stockage';
 import { genererDonneesFictives } from '../../scripts/donnees-fictives';
-import { creerSchemaDeTest, decrireSiPostgres, URL_TEST, type SchemaDeTest } from './aide';
+import { creerSchemaDeTest, decrireSiPostgres, type SchemaDeTest } from './aide';
 
 const MAINTENANT = new Date('2026-12-13T12:00:00.000Z');
 const EQUIPE: Vue = { usagerId: 'equipe', estAdmin: true };
@@ -130,7 +130,8 @@ decrireSiPostgres('migration des données vers PostgreSQL', () => {
   it('refuse un schéma sans migration', async () => {
     const vide = await creerSchemaDeTest({ migrer: false });
     try {
-      await expect(migrerVersPostgres(genererDonneesFictives(1), vide.pool, { baseConfirmee: nom })).rejects.toThrow(
+      const baseConfirmee = await nomDeBase(vide.pool);
+      await expect(migrerVersPostgres(genererDonneesFictives(1), vide.pool, { baseConfirmee })).rejects.toThrow(
         /Schéma non prêt : aucune migration appliquée/,
       );
     } finally {
@@ -168,7 +169,7 @@ decrireSiPostgres('migration des données vers PostgreSQL', () => {
 
   it('refuse une connexion dont les dates ne sont pas au format ISO', async () => {
     const pool = new pg.Pool({
-      connectionString: URL_TEST ?? undefined,
+      connectionString: base.url,
       options: `-c search_path=${base.schema} -c DateStyle=SQL,DMY`,
       max: 2,
     });
