@@ -1,17 +1,13 @@
 /**
  * Lectures serveur du contrat RUNAX SCIENTIFIC CORE.
- * Les pages historiques continuent d’appeler `lireIntelligenceDe`, `lireMoteursDe` et le journal.
- * Ces fonctions ajoutent la lecture contrat sans changer les instantanés natifs.
+ * Les projections natives et canoniques d’une réponse partagent le même instantané du journal.
  */
 
 import { semainesDe } from '@/lib/domain/fenetres';
 import { dateDuJour } from '@/lib/domain/validation';
 import {
   adapterDepuisDomaine,
-  adapterDepuisIntelligence,
-  adapterPerformanceLab,
   envelopperChargeIntelligence,
-  envelopperScore,
   envelopperSemaineDomaine,
   fenetreGlissante,
   type LabAdapte,
@@ -21,9 +17,9 @@ import {
 import type { InstantaneIntelligence } from '@/lib/intelligence/moteur';
 import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import { lireIntelligenceDe } from './intelligence';
+import { lireIntelligenceEtContratDe } from './intelligence';
 import { versJournal, versJournalPourIa } from './journal';
-import { lireMoteursDe } from './performance-lab';
+import { lireMoteursEtContratDe } from './performance-lab';
 
 const REFUS = 'Accès refusé.';
 
@@ -60,30 +56,19 @@ export async function lireContratIntelligenceDe(
   usagerId: string,
   options?: OptionsStockage,
 ): Promise<ContratIntelligence> {
-  const instantane = await lireIntelligenceDe(usagerId, options);
-  const aujourdhui = dateDuJour(maintenantDe(options));
-  const seances = await stockageDe(options).lire(async (d) => {
-    const usager = await d.usagers.parId(usagerId);
-    if (!usager) throw new ErreurMetier(REFUS);
-    return seancesDeJournal(versJournalPourIa(await d.sorties.deAuteur(usagerId)));
-  });
+  const maintenant = maintenantDe(options);
+  const { instantane, contrat } = await lireIntelligenceEtContratDe(usagerId, { ...options, maintenant });
+  const { score, ...canonique } = contrat;
   return {
     instantane,
-    canonique: adapterDepuisIntelligence(seances, aujourdhui),
-    chargeNative: envelopperChargeIntelligence(instantane, fenetreGlissante(aujourdhui, 7)),
-    score: envelopperScore(instantane.score, aujourdhui),
+    canonique,
+    chargeNative: envelopperChargeIntelligence(instantane, fenetreGlissante(dateDuJour(maintenant), 7)),
+    score,
   };
 }
 
 export async function lireContratLabDe(usagerId: string, options?: OptionsStockage): Promise<ContratLab> {
-  const moteurs = await lireMoteursDe(usagerId, options);
-  const aujourdhui = dateDuJour(maintenantDe(options));
-  const seances = await stockageDe(options).lire(async (d) => {
-    const usager = await d.usagers.parId(usagerId);
-    if (!usager) throw new ErreurMetier(REFUS);
-    return seancesDeJournal(versJournalPourIa(await d.sorties.deAuteur(usagerId)));
-  });
-  return { lab: adapterPerformanceLab(moteurs, seances, aujourdhui) };
+  return { lab: await lireMoteursEtContratDe(usagerId, options) };
 }
 
 export async function lireContratDomaineDe(usagerId: string, options?: OptionsStockage): Promise<ContratDomaine> {
