@@ -1710,6 +1710,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/sorties/[id]/modifier',
       '/mon-espace/sorties/direct',
       '/mon-espace/sorties/nouvelle',
+      '/mon-espace/zones',
     ]);
   });
 
@@ -1856,6 +1857,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace/pilotage', hrefLang: null, courant: null, texte: 'Training dashboard' },
       { href: '/en/mon-espace/intelligence', hrefLang: null, courant: null, texte: 'Intelligence' },
       { href: '/en/mon-espace/recap', hrefLang: null, courant: null, texte: 'Recaps' },
+      { href: '/en/mon-espace/zones', hrefLang: null, courant: null, texte: 'Training zones' },
       { href: '/en/mon-espace/academie', hrefLang: null, courant: null, texte: 'Academy' },
       { href: '/en/outils', hrefLang: null, courant: null, texte: 'All tools' },
       { href: '/en/mon-espace/coaching', hrefLang: null, courant: null, texte: 'My coaching' },
@@ -1937,6 +1939,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       ['/mon-espace/pilotage', null, 'Poste de pilotage'],
       ['/mon-espace/intelligence', null, 'Intelligence'],
       ['/mon-espace/recap', null, 'Récaps'],
+      ['/mon-espace/zones', null, 'Zones d’entraînement'],
       ['/mon-espace/academie', null, 'Académie'],
       ['/outils', null, 'Tous les outils'],
       ['/mon-espace/coaching', null, 'Mon coaching'],
