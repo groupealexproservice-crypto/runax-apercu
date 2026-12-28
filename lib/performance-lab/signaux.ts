@@ -65,7 +65,7 @@ export function signauxPrudents(entree: EntreeSignaux): SignalPrudent[] {
     signaux.push({
       code: 'allure-ralentie',
       texte:
-        'L’allure médiane des 7 derniers jours est plus lente d’au moins 8 % que celle des 21 jours d’avant. Ce n’est pas un avis médical.',
+        'L’allure médiane des 7 derniers jours est plus lente de plus de 8 % que celle des 21 jours d’avant. Ce n’est pas un avis médical.',
       diagnostic: false,
     });
   }

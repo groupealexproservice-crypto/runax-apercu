@@ -5,7 +5,7 @@
  * défaut.
  */
 
-import { MARQUE } from '@/lib/ecosysteme/marque';
+import { ANCIENNE_MARQUE, MARQUE } from '@/lib/ecosysteme/marque';
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { ageRevolu, nomDuPays, paysChoisi, type ConfigurationAges } from './age';
@@ -36,37 +36,76 @@ export function validerPrenom(brut: string, langue: Locale = defaultLocale): Res
 }
 
 /**
- * Version en vigueur de la politique de confidentialité (date de son texte), acceptée à l'inscription. La changer
- * redemande l'accord de chaque compte existant à sa prochaine visite : réécrire alors aussi POLITIQUE_CHANGEMENTS
- * (docs/decisions.md, « Nouvel accord à la politique »).
+ * Version en vigueur de la politique de confidentialité et des conditions d'utilisation (date de leur texte), acceptée à
+ * l'inscription. La changer redemande l'accord de chaque compte existant à sa prochaine visite : décrire alors aussi ce
+ * qui change, en tête de POLITIQUE_CHANGEMENTS (docs/decisions.md, « Nouvel accord à la politique »).
  */
-export const POLITIQUE_VERSION = '2026-12-24';
+export const POLITIQUE_VERSION = '2026-12-27';
 /**
- * Ce qui change dans la version en vigueur, montré aux comptes qui avaient accepté une version antérieure, dans chaque
- * langue de l'interface (mêmes points, dans le même ordre).
+ * Ce qui a changé à chaque version, de la plus récente à la plus ancienne, dans chaque langue de l'interface (mêmes
+ * points, dans le même ordre). La page du nouvel accord ne montre que les versions que la personne n'a pas acceptées.
  */
-export const POLITIQUE_CHANGEMENTS: Readonly<Record<Locale, readonly string[]>> = {
-  fr: [
-    'Messages entre athlète et coach : ce qui est gardé, et le journal des accès de l’équipe.',
-    'Bilans de récupération et alertes de santé : seulement avec un nouvel accord exprès ; votre coach ne voit que la durée moyenne de votre sommeil et ces alertes.',
-    'Liste complète de ce qu’un coach voit, alertes d’entraînement comprises, et de ce qu’il ne voit pas.',
-    'Clubs, challenges et événements, profil de coureur et second facteur ajoutés.',
-    'Dans un club, vos nouvelles, vos réponses aux sorties et vos semaines avec une course partagée se montrent à ses membres ; ses notifications arrivent dans Mon espace, par courriel seulement si vous le demandez.',
-    'Challenges collectifs ajoutés : le total additionne aussi les sorties privées, sans nom.',
-    'Partenaires d’un challenge ajoutés : une marque ne lit que des totaux ; codes lus, tirages au sort et demandes de partenariat.',
-    'Thème clair ou sombre gardé dans votre navigateur.',
-  ],
-  en: [
-    'Athlete–coach messages: what is kept, and the log of team access.',
-    'Recovery check-ins and health alerts: only with a new express consent; your coach only sees your average sleep duration and these alerts.',
-    'Full list of what a coach sees, training alerts included, and what they do not see.',
-    'Clubs, challenges and events, runner profile and second factor added.',
-    'In a club, your posts, your replies to runs and your weeks with a shared run are shown to its members; its notifications arrive in My space, by email only if you ask for it.',
-    'Group challenges added: the total also adds up private activities, without names.',
-    'Partners of a challenge added: a brand only reads totals; codes read, draws and partnership requests.',
-    'Light or dark theme kept in your browser.',
-  ],
-};
+export const POLITIQUE_CHANGEMENTS: readonly {
+  version: string;
+  points: Readonly<Record<Locale, readonly string[]>>;
+}[] = [
+  {
+    version: '2026-12-27',
+    points: {
+      fr: [
+        `La plateforme s’appelle maintenant ${MARQUE}. Ce nom ne change ni ce qui est gardé, ni qui le voit, ni vos droits.`,
+        'Dans un club, vos nouvelles, vos réponses aux sorties et vos semaines avec une course partagée se montrent à ses membres.',
+        'Les notifications de vos clubs et de vos challenges arrivent dans Mon espace, par courriel seulement si vous le demandez.',
+        'Partenaires d’un challenge ajoutés : une marque ne lit que des totaux ; codes lus, tirages au sort et demandes de partenariat.',
+        'Récap de course ajouté : il n’est pas gardé, et son image se dessine dans votre navigateur sans nous être envoyée.',
+        'Vos chaussures ajoutées, si vous en décrivez : le nom de chaque paire et la paire portée à chaque sortie, vus de vous seulement.',
+        'Indicateurs de l’équipe ajoutés : des nombres d’ensemble qui ne disent jamais de qui il s’agit, et dont rien n’est gardé.',
+        'Stages ajoutés : si vous signalez votre intérêt, l’équipe voit votre pseudo, votre adresse courriel, la langue de la page et la date, jusqu’à votre retrait ou 90 jours après le stage.',
+      ],
+      en: [
+        `The platform is now called ${MARQUE}. This name changes neither what is kept, nor who sees it, nor your rights.`,
+        'In a club, your posts, your replies to runs and your weeks with a shared run are shown to its members.',
+        'Notifications from your clubs and challenges arrive in My space, by email only if you ask for it.',
+        'Partners of a challenge added: a brand only reads totals; codes read, draws and partnership requests.',
+        'Run recap added: it is not kept, and its image is drawn in your browser without being sent to us.',
+        'Your shoes added, if you describe any: the name of each pair and the pair worn for each run, visible only to you.',
+        'Team indicators added: overall numbers that never say who they are about, and none of which is kept.',
+        'Training camps added: if you signal your interest, the team sees your username, your email address, the language of the page and the date, until you withdraw it or 90 days after the camp.',
+      ],
+    },
+  },
+  {
+    version: '2026-12-24',
+    points: {
+      fr: [
+        'Messages entre athlète et coach : ce qui est gardé, et le journal des accès de l’équipe.',
+        'Bilans de récupération et alertes de santé : seulement avec un nouvel accord exprès ; votre coach ne voit que la durée moyenne de votre sommeil et ces alertes.',
+        'Liste complète de ce qu’un coach voit, alertes d’entraînement comprises, et de ce qu’il ne voit pas.',
+        'Clubs, challenges et événements, profil de coureur et second facteur ajoutés.',
+        'Challenges collectifs ajoutés : le total additionne aussi les sorties privées, sans nom.',
+        'Thème clair ou sombre gardé dans votre navigateur.',
+      ],
+      en: [
+        'Athlete–coach messages: what is kept, and the log of team access.',
+        'Recovery check-ins and health alerts: only with a new express consent; your coach only sees your average sleep duration and these alerts.',
+        'Full list of what a coach sees, training alerts included, and what they do not see.',
+        'Clubs, challenges and events, runner profile and second factor added.',
+        'Group challenges added: the total also adds up private activities, without names.',
+        'Light or dark theme kept in your browser.',
+      ],
+    },
+  },
+];
+
+/**
+ * Ce qui a changé depuis la version acceptée par un compte. Une version inconnue ou illisible montre tout : mieux vaut
+ * relire un point déjà accepté que d'en passer un sous silence.
+ */
+export function changementsDepuis(versionAcceptee: string, langue: Locale): string[] {
+  const connue = POLITIQUE_CHANGEMENTS.findIndex(({ version }) => version === versionAcceptee);
+  const nouvelles = connue === -1 ? POLITIQUE_CHANGEMENTS : POLITIQUE_CHANGEMENTS.slice(0, connue);
+  return nouvelles.flatMap(({ points }) => points[langue]);
+}
 /**
  * Mot à écrire pour supprimer son compte, dans la langue de la page : le libellé du champ le donne, et l'action vérifie
  * le mot de la langue de la requête (celle de la page d'où vient le formulaire).
@@ -96,9 +135,9 @@ const PSEUDOS_RESERVES: ReadonlySet<string> = new Set([
   'alexandrebenamor',
 ]);
 
-/** Le nom public et le précédent : un pseudo qui contient l'un d'eux passerait pour un compte officiel. */
-export const NOMS_DU_SITE: readonly string[] = [MARQUE.split(' ')[0] ?? MARQUE, 'RUNAX'].map((nom) =>
-  nom.toLowerCase(),
+/** Le nom public et le précédent, à leur premier mot : un pseudo qui en contient un passerait pour un compte officiel. */
+export const NOMS_DU_SITE: readonly string[] = [MARQUE, ANCIENNE_MARQUE].map((nom) =>
+  (nom.split(' ')[0] ?? nom).toLowerCase(),
 );
 
 export function estPseudoReserve(pseudo: string): boolean {

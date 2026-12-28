@@ -74,6 +74,10 @@ const TABLES = [
   'lab_selection',
   'lab_avis',
   'coach_echanges',
+  'objectifs_course',
+  'stages',
+  'stage_jours',
+  'stage_interets',
 ];
 
 /**

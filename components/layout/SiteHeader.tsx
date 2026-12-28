@@ -35,13 +35,12 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
   const chemin = usePathname();
   const menu = useRef<HTMLDialogElement>(null);
   const t = useT();
-  const langue = langueDuChemin(chemin).langue;
 
   return (
     <header className={connecte ? 'hdr hdr--connecte' : 'hdr'}>
       <div className="wrap hdr__in">
         <Lien href="/" className="hdr__logo" aria-label={t('a11y.home')}>
-          <Marque langue={langue} signature={false} />
+          <Marque muet />
         </Lien>
 
         <nav className="hdr__nav" aria-label={t('a11y.mainNav')}>
@@ -95,7 +94,7 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
       <dialog id="menu-m" ref={menu} className="menu-m" aria-label={t('a11y.mainNav')}>
         <div className="wrap">
           <div className="menu-m__top">
-            <Marque langue={langue} signature={false} />
+            <Marque />
             <button
               type="button"
               className="menu-m__close"

@@ -16,10 +16,10 @@ interface TextesEspace {
     nom: string;
     /** Les cinq onglets. */
     aujourdhui: string;
-    journal: string;
-    performance: string;
-    plan: string;
-    coach: string;
+    entrainement: string;
+    activites: string;
+    analyse: string;
+    communaute: string;
     /** Le volet des autres pages, puis leur liste en bas de page sur un petit écran. */
     plus: string;
     autres: string;
@@ -28,13 +28,14 @@ interface TextesEspace {
     direct: string;
     recap: string;
     pilotage: string;
-    plans: string;
+    suiviCoach: string;
+    messages: string;
     calendrier: string;
     equipement: string;
     academie: string;
     clubs: string;
     notifications: string;
-    communaute: string;
+    carriere: string;
     profil: string;
     coureur: string;
     connexions: string;
@@ -223,10 +224,10 @@ const fr: TextesEspace = {
   menu: {
     nom: 'Mon espace',
     aujourdhui: 'Aujourd’hui',
-    journal: 'Journal',
-    performance: 'Performance',
-    plan: 'Plan',
-    coach: 'Coach',
+    entrainement: 'Plan',
+    activites: 'Activités',
+    analyse: 'Analyse',
+    communaute: 'Communauté',
     plus: 'Plus',
     autres: 'Autres pages de Mon espace',
     espaceCoach: 'Espace coach',
@@ -234,13 +235,14 @@ const fr: TextesEspace = {
     direct: 'Chronomètre et suivi',
     recap: 'Récaps',
     pilotage: 'Poste de pilotage',
-    plans: 'Plans enregistrés',
+    suiviCoach: 'Mon coaching',
+    messages: 'Messages',
     calendrier: 'Calendrier',
     equipement: 'Équipement',
     academie: 'Académie',
     clubs: 'Clubs',
     notifications: 'Notifications',
-    communaute: 'Communauté',
+    carriere: 'Carrière',
     profil: 'Mon profil',
     coureur: 'Profil de coureur',
     connexions: 'Connexions',
@@ -464,10 +466,10 @@ const en: TextesEspace = {
   menu: {
     nom: 'My space',
     aujourdhui: 'Today',
-    journal: 'Log',
-    performance: 'Performance',
-    plan: 'Plan',
-    coach: 'Coach',
+    entrainement: 'Training',
+    activites: 'Activities',
+    analyse: 'Insights',
+    communaute: 'Community',
     plus: 'More',
     autres: 'Other My space pages',
     espaceCoach: 'Coach area',
@@ -475,13 +477,14 @@ const en: TextesEspace = {
     direct: 'Stopwatch and tracking',
     recap: 'Recaps',
     pilotage: 'Training dashboard',
-    plans: 'Saved plans',
+    suiviCoach: 'My coaching',
+    messages: 'Messages',
     calendrier: 'Calendar',
     equipement: 'Gear',
     academie: 'Academy',
     clubs: 'Clubs',
     notifications: 'Notifications',
-    communaute: 'Community',
+    carriere: 'Career',
     profil: 'My profile',
     coureur: 'Runner profile',
     connexions: 'Connections',

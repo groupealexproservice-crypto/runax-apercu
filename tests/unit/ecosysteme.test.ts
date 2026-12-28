@@ -9,7 +9,7 @@ import { getT } from '@/lib/i18n/messages';
 const RESTE_FRANCAIS =
   /[«»]|\s[:;?!]|\b(le|la|les|de|des|du|un|une|au|aux|et|ou|est|sont|sera|vous|votre|vos|sur|pour|dans|avec|sans|pas|ne|que|qui|ce|cette)\b/i;
 
-describe('écosystème BENEX ATHLETIC', () => {
+describe('écosystème RUNAX', () => {
   it('nomme les huit espaces, chacun avec une adresse et des titres distincts', () => {
     expect(ESPACES.map((e) => e.id)).toEqual([...ESPACE_IDS]);
     expect(new Set(ESPACES.map((e) => e.href)).size).toBe(8);

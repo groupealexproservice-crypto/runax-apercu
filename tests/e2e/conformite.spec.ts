@@ -90,9 +90,7 @@ test('l’inscription refuse un âge sous le minimum du pays choisi et ne renvoi
     await remplirInscription(page, pseudo, 'FR', naissanceA14AnsEtDemi());
     await page.getByRole('button', { name: 'Créer mon compte' }).click();
     await expect(
-      page.getByText(
-        'BENEX ATHLETIC est ouvert à partir de 15 ans pour France. Vous ne pouvez pas encore créer de compte.',
-      ),
+      page.getByText('RUNAX est ouvert à partir de 15 ans pour France. Vous ne pouvez pas encore créer de compte.'),
     ).toBeVisible();
     await expect(page).toHaveURL(/\/compte\/inscription$/);
     await expect(page.getByLabel('Date de naissance')).toHaveValue('');
@@ -126,7 +124,7 @@ test('la fréquence cardiaque d’un fichier n’est gardée qu’avec l’accor
     // 2. L'accord exige la case cochée.
     await page.getByRole('button', { name: 'Donner mon accord' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Cochez la case pour donner votre accord' })).toBeVisible();
-    await page.getByLabel(/J’accepte que BENEX ATHLETIC garde la fréquence cardiaque/).check();
+    await page.getByLabel(/J’accepte que RUNAX garde la fréquence cardiaque/).check();
     await page.getByRole('button', { name: 'Donner mon accord' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Accord enregistré' })).toBeVisible();
     await expect(page.getByText(/Accord donné le/)).toBeVisible();
@@ -180,7 +178,7 @@ test('un bilan de récupération ne se remplit qu’avec l’accord, et le retra
     await verifierAccessibilite(page);
 
     // 2. Avec l'accord : la réponse reste affichée et le bilan se remplit.
-    await page.getByLabel(/J’accepte que BENEX ATHLETIC garde mes bilans de récupération/).check();
+    await page.getByLabel(/J’accepte que RUNAX garde mes bilans de récupération/).check();
     await donner.click();
     await expect(page.getByRole('status').filter({ hasText: 'Accord enregistré.' })).toBeVisible();
     await expect(donner).toHaveCount(0);
@@ -276,7 +274,7 @@ test('les positions d’un fichier ne servent qu’après un choix exprès, les 
     expect(masques).toBeGreaterThanOrEqual(6);
     await verifierAccessibilite(page);
 
-    // 5. Après rechargement : le choix et la zone sont gardés par le navigateur, pas par BENEX ATHLETIC.
+    // 5. Après rechargement : le choix et la zone sont gardés par le navigateur, pas par RUNAX.
     await page.reload();
     await expect(avec).toBeChecked();
     await expect(page.locator('summary', { hasText: 'début et fin masqués sur 200 m, 1 zone' })).toBeVisible();
@@ -453,7 +451,7 @@ test('au clavier, la question des témoins vient en premier, puis la page ; rouv
     await page.keyboard.press('Enter');
     await expect(page.locator('section.cookie')).toHaveCount(0);
     await page.keyboard.press('Tab');
-    await expect(actif).toHaveAccessibleName('Accueil BENEX ATHLETIC');
+    await expect(actif).toHaveAccessibleName('Accueil RUNAX');
 
     // Rouvert depuis le pied de page : la question reçoit le focus, puis le rend au bouton une fois la réponse donnée.
     const gerer = page.getByRole('button', { name: 'Gérer les témoins' });

@@ -4,23 +4,25 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 
 ## Décisions à prendre par RUNAX
 
-**Décidé le 22 décembre 2026** : le nom public est BENEX ATHLETIC, et les deux versions de la plateforme sont réunies sous
-ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant taxes, à la place de 109 $ et 199 $
-(`docs/decisions.md`, « Réunion des deux versions »). Restent à choisir le nom de domaine et l'adresse des courriels
-(`docs/mise-en-ligne.md`, point 1.1).
+**Décidé le 27 décembre 2026** : le nom public est RUNAX, sans « Athletic », et le domaine officiel est `runax.ca`.
+
+**Décidé le 22 décembre 2026** : les deux versions de la plateforme sont réunies sur la branche de travail ; le coaching
+coûte 35 $ CA par mois, avant taxes, à la place de 109 $ et 199 $
+(`docs/decisions.md`, « Réunion des deux versions »). Reste à choisir l'adresse des courriels (`docs/mise-en-ligne.md`,
+point 1.1).
 
 **Encore ouvert pour Alexandre (mis à jour le 24 décembre 2026)** :
 
-- [ ] Logo BENEX ATHLETIC (fichier vectoriel) : à fournir.
-- [ ] Thème de départ : sombre aujourd'hui (`lib/theme.ts`), chaque personne peut basculer ; garder sombre ou passer en
-      clair.
+- [x] Logo RUNAX (fichier vectoriel) : fourni, `docs/archives/runax-logo-officiel.svg`, en place depuis le 27 décembre 2026.
+- [x] Thème de départ : clair depuis le 27 décembre 2026 (`lib/theme.ts`) ; le sombre reste au choix de chaque personne,
+      et un choix déjà fait est gardé.
 - [ ] Palmarès à valider, pour publier la page Athlète et coach en anglais. Les 12 titres de champion de Tunisie sont
       confirmés ; reste la formule des championnats de France (« Coach et palmarès » ci-dessous).
 - [ ] Événements et clubs créés par des membres : ouverts aux mineurs ou non (« Comptes et communauté » ci-dessous).
 - [ ] Taxes : garder le calcul du site (Québec seulement) ou les demander à Stripe Checkout pour toutes les provinces.
 - [x] Délai maximal sur les appels à Stripe : 10 s (`lib/serveur/stripe-http.ts`), repris de la PR nº 24. Le paiement reste coupé.
 - [ ] Durée de conservation des messages et programmes d'un suivi de coaching terminé.
-- [x] Nom (BENEX ATHLETIC), prix (35 $ CA par mois) et réunion des deux versions : faits le 22 décembre 2026.
+- [x] Prix (35 $ CA par mois) et réunion des deux versions : faits le 22 décembre 2026. Nom (RUNAX) : fait le 27 décembre 2026.
 
 1. **Palmarès et titres** : voir « Coach et palmarès » ci-dessous.
 2. **Prix des formations** : 129 $ CA au plus, non affiché sur le site, rien n'est en vente. À confirmer avant toute vente. Si la boutique Shopify propose encore le coaching à 109 $ ou à 199 $, l'en retirer est un geste à faire dans la boutique : ce dépôt n'y touche pas.
@@ -97,6 +99,10 @@ ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant ta
   contenir (confidentialité, livraison des lots, usage du nom) ; combien de temps garder un tirage réel et la fiche d'une
   marque après son accord ; ce qu'il faut dire aux personnes d'un ordre calculé au hasard, et leur recours ; qui écrit aux
   gagnants, et qui répond aux réclamations. Tant que rien n'est tranché, `RUNAX_CONCOURS_REELS` reste à `false`.
+- **Stages (`docs/stages.md`)**, à faire valider par un juriste : le texte de l'accord d'une demande d'intérêt et la déclaration de
+  majorité (`ACCORD_INTERET`, `lib/domain/stages.ts`), les 90 jours de conservation après le stage, et la règle qui renvoie une
+  personne mineure à un parent ou à un tuteur. Avant de publier un premier stage : son responsable, son assurance et ses
+  conditions.
 - **Textes des partenaires**, à relire : la mention « Partenariat commercial », l'accord de la demande
   (`ACCORD_DEMANDE`, `lib/domain/partenaires.ts`) et les conditions dites sur `/partenaires`.
 - **Équipe administratrice** : liste des adresses de `RUNAX_ADMIN_EMAILS` et règles de modération (délais, personnes autorisées). Les procédures sont rédigées en brouillon (`docs/procedures/`) : la modération ne doit pas être ouverte avant leur validation et la désignation des personnes.
@@ -148,8 +154,8 @@ ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant ta
 - Aucune vidéo RUNAX n'est publiée : les 9 fiches de la vidéothèque sont au statut « vidéo à produire ».
 - `public/` ne contient aucune photo, ni de RUNAX, ni de membre, ni de tiers : seulement les icônes, la page hors ligne
   et le service worker.
-- Logo BENEX ATHLETIC : à fournir (fichier vectoriel). En attendant, le nom est écrit dans la police des titres et les
-  icônes portent ses initiales.
+- Logo RUNAX : fichier fourni, tracés inchangés ; les icônes en reprennent le symbole. À confirmer : qui en détient les
+  droits (auteur, date, cession), pour la page Licences.
 - Les droits des visuels à venir (auteur, licence, autorisation des personnes) doivent être vérifiés avant publication.
 
 ## Connecteurs de montres

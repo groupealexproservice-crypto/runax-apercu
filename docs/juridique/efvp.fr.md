@@ -1,4 +1,4 @@
-# Évaluation des facteurs relatifs à la vie privée (EFVP) — BENEX ATHLETIC
+# Évaluation des facteurs relatifs à la vie privée (EFVP) — RUNAX
 
 **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
 
@@ -7,7 +7,7 @@ l'évaluation que la personne responsable de la protection des renseignements pe
 
 ## 1. Projet évalué
 
-Plateforme d'entraînement BENEX ATHLETIC : comptes, journal de sorties, plans, coaching, messages entre athlète et
+Plateforme d'entraînement RUNAX : comptes, journal de sorties, plans, coaching, messages entre athlète et
 coach, bilans de récupération, communauté (fil, clubs, challenges, événements), modération. Hébergement, fournisseur
 de base de données et envoi des courriels : pas encore choisis. Aucun paiement actif.
 

@@ -14,22 +14,22 @@ en arrière-plan. Hors ligne, on ne peut donc rien consulter : seule la page hor
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `app/manifest.ts`                                  | Manifeste servi à `/manifest.webmanifest` : nom public, adresses relatives (aucun domaine figé), couleurs |
 | `app/icon.svg`                                     | Icône du site, dans l'onglet du navigateur                                                                |
-| `public/icones/icone-192.png`, `icone-512.png`     | Icônes arrondies : initiales et trait orange sur fond graphite                                            |
+| `public/icones/icone-192.png`, `icone-512.png`     | Icônes arrondies : symbole du logo officiel, blanc sur fond graphite                                      |
 | `public/icones/icone-maskable-512.png`             | Icône adaptable (« maskable ») : fond plein, symbole dans la zone sûre, pour Android                      |
 | `app/apple-icon.png`                               | Icône de l'écran d'accueil sur iPhone et iPad (180 px)                                                    |
 | `public/sw.js`                                     | Service worker : règles de cache ci-dessous                                                               |
 | `public/hors-ligne.html`, `public/hors-ligne.css`  | Page hors ligne statique, en français avec un paragraphe en anglais ; ni script, ni style en ligne        |
 | `components/layout/ServiceWorker.tsx`              | Enregistre le service worker en production, ou le retire si l'interrupteur de secours est activé          |
-| `scripts/marque.mjs`, `scripts/generer-icones.mjs` | Liste des icônes et des fichiers publics permis ; production des icônes (`npm run icones`)                |
+| `scripts/marque.mjs`, `scripts/generer-icones.mjs` | Logo officiel et son empreinte, icônes et fichiers publics permis ; production (`npm run icones`)         |
 
-Les icônes sont **provisoires** : aucun logo n'est encore fourni pour BENEX ATHLETIC. Elles portent les initiales du
-nom, tracées d'après la police des titres du site, et le trait orange de la charte. `npm run icones` écrit les cinq
-fichiers ; `npm run verif` refuse tout fichier de `public/` absent de la liste permise, une icône du site retouchée à la
-main et toute icône qui n'a pas la taille prévue.
+Les icônes reprennent le symbole du logo officiel (`docs/archives/runax-logo-officiel.svg`), sans en changer un tracé.
+`npm run icones` vérifie l'empreinte du logo, puis écrit les cinq icônes, le logo de la page hors ligne et les tracés de
+l'interface (`lib/ecosysteme/logo-officiel.ts`). `npm run verif` refuse un logo différent du fichier validé, tout
+fichier de `public/` absent de la liste permise, un tracé ou une icône du site retouchés à la main et toute icône qui
+n'a pas la taille prévue.
 
-**Le jour où le logo est fourni** : décrire son symbole dans la fonction `symbole` de `scripts/marque.mjs` (100 unités
-de large, centré), lancer `npm run icones`, regarder le résultat sur un téléphone, puis augmenter `VERSION` dans
-`public/sw.js` si la page hors ligne change aussi.
+**Si le logo change** : remplacer le fichier et son empreinte dans `scripts/marque.mjs`, lancer `npm run icones`, regarder
+le résultat sur un téléphone, puis augmenter `VERSION` dans `public/sw.js`, pour que les appareils quittent l'ancien.
 
 ## Règles de cache
 

@@ -1,5 +1,5 @@
 /**
- * Lectures serveur du contrat BENEX SCIENTIFIC CORE.
+ * Lectures serveur du contrat RUNAX SCIENTIFIC CORE.
  * Les pages historiques continuent d’appeler `lireIntelligenceDe`, `lireMoteursDe` et le journal.
  * Ces fonctions ajoutent la lecture contrat sans changer les instantanés natifs.
  */

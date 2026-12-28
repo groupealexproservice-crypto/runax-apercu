@@ -5,6 +5,7 @@ import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
 import { PaireDeSortie } from '@/components/equipement/FormulairesEquipement';
 import { FormulairePartage } from '@/components/journal/FormulairePartage';
+import { ObjectifDeSortie } from '@/components/objectifs/Objectifs';
 import { PageHero } from '@/components/ui/PageHero';
 import { direSortieDistincte, supprimerMaSortie, supprimerTraceSortie } from '@/lib/actions/journal';
 import { jumelleDe, type Jumelle } from '@/lib/domain/comptage';
@@ -23,6 +24,7 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { equipementDe } from '@/lib/serveur/equipement';
 import { journalDe, sortiePourLecteur, type SortieDetail, type SortieJournal } from '@/lib/serveur/journal';
+import { objectifsDeLaSortie } from '@/lib/serveur/objectifs';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts, chemin dynamique), hors indexation dans chaque langue. */
@@ -116,6 +118,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const journal = proprietaire ? await journalDe(usager.id) : [];
   const equipement = proprietaire && sePorte(sortie) ? await equipementDe(usager.id) : null;
   const paire = equipement?.paireDe[sortie.id] ?? null;
+  const objectifs = proprietaire ? await objectifsDeLaSortie(usager.id, sortie.id) : null;
   const records = recordsDe(journal, sortie.id, langue);
   const fuseau = sortie.fuseau ?? FUSEAU_PAR_DEFAUT;
   const nature = [
@@ -293,6 +296,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               {t.masquee} <Lien href="/mon-espace/moderation">{t.lireDecision}</Lien>
             </p>
           ) : null}
+
+          {objectifs ? <ObjectifDeSortie sortieId={sortie.id} objectifs={objectifs} langue={langue} /> : null}
 
           {equipement ? (
             <PaireDeSortie

@@ -81,6 +81,9 @@ vi.mock('@/lib/serveur/coaching', () => ({
 vi.mock('@/lib/serveur/equipement', () => ({
   equipementDe: async () => ({ chaussures: [], sansPaire: [], paireDe: {} }),
 }));
+vi.mock('@/lib/serveur/objectifs', () => ({
+  objectifsDeLaSortie: async () => ({ conclus: [], possibles: [] }),
+}));
 vi.mock('@/lib/serveur/journal', () => ({
   sortiePourLecteur: serveur('sortie'),
   journalDe: serveur('journal'),
