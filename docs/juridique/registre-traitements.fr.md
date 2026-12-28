@@ -50,6 +50,7 @@
 | T26 | Tirages au sort                                | Intérêt légitime (essais) ; contrat (concours)                                                 | Non                         |
 | T27 | Demandes de partenariat                        | Consentement                                                                                   | Non                         |
 | T28 | Indicateurs de l'équipe                        | Intérêt légitime (6.1.f)                                                                       | Non                         |
+| T29 | Demandes d'intérêt pour un stage               | Consentement                                                                                   | Non                         |
 
 ## 3. Fiches
 
@@ -352,6 +353,18 @@
 | Durée         | Aucune : le calcul se refait à chaque ouverture                                                                                                                                                                                                                                                                              |
 | Code          | `lib/domain/indicateurs.ts`, `lib/serveur/indicateurs.ts`                                                                                                                                                                                                                                                                    |
 
+### T29 — Demandes d'intérêt pour un stage
+
+| Rubrique      | Contenu                                                                                                                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Finalité      | Savoir qui un stage intéresse, et pouvoir lui écrire au sujet de ce stage. Ni inscription, ni réservation, ni paiement                                                                                       |
+| Personnes     | Personnes majeures qui ont un compte et une adresse confirmée ; une personne mineure ne fait pas de demande ici                                                                                              |
+| Données       | Stage, date de la demande, langue de la page, version de l'accord lu, version du stage lue, date à laquelle l'équipe a noté avoir écrit. Aucun texte libre, aucune donnée de santé, aucune date de naissance |
+| Destinataires | L'équipe seulement : pseudo, adresse courriel, langue et date. Chaque lecture de la liste est inscrite au journal. Aucun nombre n'est public                                                                 |
+| Limites       | Accord exprès et déclaration de majorité, cases décochées au départ (annexe B) ; retrait à tout moment, effacement immédiat                                                                                  |
+| Durée         | 90 jours après la fin du stage, son annulation ou son archivage ; tout de suite au retrait ou à la suppression du compte                                                                                     |
+| Code          | `lib/domain/stages.ts`, `lib/serveur/stages.ts` ; tests : `tests/partages/stages-serveur.ts` ; règles : `docs/stages.md`                                                                                     |
+
 ## 4. Traitements faits sur l'appareil, sans donnée reçue par RUNAX
 
 Ces opérations se font dans le navigateur de la personne. RUNAX ne reçoit rien ; elles sont listées pour la
@@ -415,6 +428,7 @@ Aucun contrat n'est signé et aucun compte n'est créé à ce jour.
 - Réponses aux sorties d’un club (oui, peut-être ou non) : 90 jours après la sortie.
 - Invitations à un club (empreinte du lien seulement) : jusqu’à leur échéance, 30 jours au plus.
 - Demandes de partenariat reçues par le formulaire (entreprise, nom, adresse courriel et message) : 12 mois après leur réception, ou moins si la personne demande leur suppression.
+- Demandes d’intérêt pour un stage : 90 jours après la fin du stage, son annulation ou son archivage, ou tout de suite si la personne retire sa demande.
 - Essais de tirage au sort faits par l’équipe, sans aucun lot remis : 30 jours après l’essai.
 - Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.
 - Copies de sauvegarde chiffrées : 30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées.
@@ -444,11 +458,19 @@ anglais n'est présenté que si l'anglais est servi ; il reste à relire par le 
 Ce dernier texte vient de `lib/domain/partenaires.ts` : la personne qui écrit pour une marque n'a pas de compte, et la version
 qu'elle a lue est gardée avec sa demande (T27).
 
+**Demande d'intérêt pour un stage** (version 2026-12-27)
+
+> J’accepte que l’équipe de RUNAX voie mon pseudo, l’adresse courriel de mon compte, la langue de la page et la date de ma demande, et qu’elle m’écrive au sujet de ce stage, sans aucune publicité. Je peux retirer ma demande à tout moment ; elle est effacée au plus tard 90 jours après la fin du stage.
+
+> J’ai atteint l’âge de la majorité là où j’habite.
+
+Ce texte vient de `lib/domain/stages.ts` ; la version lue est gardée avec la demande (T29).
+
 ### Versions remplacées le 27 décembre 2026
 
-La plateforme s'appelait BENEX ATHLETIC jusqu'au 27 décembre 2026. Les quatre textes ci-dessus ne diffèrent des
-précédents que par ce nom : `sante` et `avertissement-coaching`, version 2026-12-22 ; `recuperation` et la demande de
-partenariat, version 2026-12-24.
+La plateforme s'appelait BENEX ATHLETIC jusqu'au 27 décembre 2026. La demande d'intérêt pour un stage est un texte
+nouveau. Les quatre autres ne diffèrent des précédents que par ce nom : `sante` et `avertissement-coaching`, version
+2026-12-22 ; `recuperation` et la demande de partenariat, version 2026-12-24.
 
 - Un accord donné sous l'ancien nom n'est pas présumé donné sous le nouveau : il est redemandé. D'ici là, aucune
   fréquence cardiaque nouvelle n'est gardée, aucun bilan nouveau n'est accepté, et le coach ne lit plus aucune donnée

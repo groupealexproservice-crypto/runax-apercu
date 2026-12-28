@@ -96,6 +96,19 @@ const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
   objectifs_course_resultat_s_check: { nom: 'objectifsCourse', champs: { resultatS: 0 } },
   objectifs_course_sujet_check: { nom: 'objectifsCourse', champs: { distanceM: null } },
   objectifs_course_conclusion_check: { nom: 'objectifsCourse', champs: { etat: 'prevu' } },
+  stages_slug_check: { nom: 'stages', champs: { slug: 'Adresse Invalide' } },
+  stages_dates_check: { nom: 'stages', champs: { fin: '2026-06-15' } },
+  stages_places_check: { nom: 'stages', champs: { places: 0 } },
+  stages_demandes_max_check: { nom: 'stages', champs: { demandesMax: 0 } },
+  stages_contact_check: { nom: 'stages', champs: { contact: 'sans arobase' } },
+  stages_version_check: { nom: 'stages', champs: { version: 0 } },
+  stages_relecture_check: { nom: 'stages', champs: { reluLe: null } },
+  stages_publication_check: { nom: 'stages', champs: { publieLe: null } },
+  stages_fermeture_check: { nom: 'stages', champs: { motifFermeture: 'complet' } },
+  stages_archivage_check: { nom: 'stages', champs: { archiveLe: '2026-03-02T09:00:00.000Z' } },
+  stage_jours_numero_check: { nom: 'stageJours', champs: { numero: 32 } },
+  stage_interets_version_lue_check: { nom: 'stageInterets', champs: { versionLue: 0 } },
+  stage_interets_contact_check: { nom: 'stageInterets', champs: { contacteLe: '2026-01-01T09:00:00.000Z' } },
 };
 
 export function suiteTablesDecrites(fabrique: FabriqueStockage): void {

@@ -83,6 +83,22 @@ import {
   type Nature,
 } from './natures';
 import { CATEGORIES_PARTAGE } from '@/lib/domain/partages-suivi';
+import {
+  DEMANDES_STAGE_MAX,
+  DUREE_STAGE_MAX_JOURS,
+  longueurJour,
+  longueurStage,
+  MOTIFS_FERMETURE,
+  NIVEAUX_STAGE,
+  PLACES_STAGE_MAX,
+  STATUTS_STAGE,
+  TEXTES_JOUR,
+  TEXTES_STAGE,
+  type TexteJour,
+  type TexteStage,
+} from '@/lib/domain/stages';
+import { courrielValide } from '@/lib/domain/comptes';
+import { ajouterJoursIso } from '@/lib/domain/validation';
 
 /** Ce qu'une ligne peut désigner : un compte, une sortie, un club, un événement, ou une autre table décrite. */
 export type Cible = 'usagers' | 'sorties' | 'clubs' | 'evenementsSportifs' | NomDecrit;
@@ -114,6 +130,11 @@ export interface DescriptionTable<T extends object> {
 
 const cascade = (vers: Cible): Reference => ({ vers, siSupprime: 'cascade' });
 const nul = (vers: Cible): Reference => ({ vers, siSupprime: 'nul' });
+
+/** Même valeur pour chaque nom d'une liste : les textes d'un stage ont tous la même nature. */
+const chacun = <C extends string, V>(noms: readonly C[], valeur: (nom: C) => V) =>
+  Object.fromEntries(noms.map((nom) => [nom, valeur(nom)])) as Record<C, V>;
+const entre = (valeur: number | null, max: number) => valeur === null || (valeur >= 1 && valeur <= max);
 
 const INVITATION_MAX_MS = Math.max(...DUREES_INVITATION) * 24 * 60 * 60 * 1000;
 
@@ -959,6 +980,92 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
         nom: 'objectifs_course_conclusion_check',
         respecte: (o) => o.etat === 'couru' || (o.resultatS === null && o.sortieId === null),
       },
+    ],
+  },
+  stages: {
+    table: 'stages',
+    champs: {
+      id: texte,
+      slug: texte,
+      statut: liste(STATUTS_STAGE),
+      ...chacun(TEXTES_STAGE, () => texte),
+      debut: date,
+      fin: date,
+      fuseau: texte,
+      niveau: liste(NIVEAUX_STAGE),
+      places: entierOuNul,
+      demandesMax: entierOuNul,
+      contact: texte,
+      version: entier,
+      reluLe: horodatageOuNul,
+      reluParId: texteOuNul,
+      creeParId: texteOuNul,
+      creeLe: horodatage,
+      modifieLe: horodatage,
+      publieLe: horodatageOuNul,
+      fermeLe: horodatageOuNul,
+      motifFermeture: listeOuNulle(MOTIFS_FERMETURE),
+      archiveLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'stages_slug_key', champs: ['slug'] }],
+    references: { reluParId: nul('usagers'), creeParId: nul('usagers') },
+    export: {
+      absente: 'Un stage appartient au site ; le lien vers la personne qui l’a écrit ou relu part avec son compte.',
+    },
+    longueurs: { ...chacun<TexteStage, number>(TEXTES_STAGE, longueurStage), fuseau: 64 },
+    controles: [
+      { nom: 'stages_slug_check', respecte: (s) => estSlug(s.slug) },
+      {
+        nom: 'stages_dates_check',
+        respecte: (s) => s.fin >= s.debut && s.fin <= ajouterJoursIso(s.debut, DUREE_STAGE_MAX_JOURS - 1),
+      },
+      { nom: 'stages_places_check', respecte: (s) => entre(s.places, PLACES_STAGE_MAX) },
+      { nom: 'stages_demandes_max_check', respecte: (s) => entre(s.demandesMax, DEMANDES_STAGE_MAX) },
+      { nom: 'stages_contact_check', respecte: (s) => s.contact === '' || courrielValide(s.contact) },
+      { nom: 'stages_version_check', respecte: (s) => s.version >= 1 },
+      { nom: 'stages_relecture_check', respecte: (s) => s.reluLe !== null || s.reluParId === null },
+      { nom: 'stages_publication_check', respecte: (s) => (s.statut === 'brouillon') === (s.publieLe === null) },
+      {
+        nom: 'stages_fermeture_check',
+        respecte: (s) =>
+          (s.fermeLe === null) === (s.motifFermeture === null) &&
+          (s.statut === 'archive' || (s.statut === 'ferme') === (s.fermeLe !== null)),
+      },
+      { nom: 'stages_archivage_check', respecte: (s) => (s.statut === 'archive') === (s.archiveLe !== null) },
+    ],
+  },
+  stageJours: {
+    table: 'stage_jours',
+    champs: { stageId: texte, numero: entier, ...chacun(TEXTES_JOUR, () => texte) },
+    cle: ['stageId', 'numero'],
+    references: { stageId: cascade('stages') },
+    longueurs: chacun<TexteJour, number>(TEXTES_JOUR, longueurJour),
+    controles: [
+      {
+        nom: 'stage_jours_numero_check',
+        respecte: (j) => j.numero >= 1 && j.numero <= DUREE_STAGE_MAX_JOURS,
+      },
+    ],
+  },
+  stageInterets: {
+    table: 'stage_interets',
+    champs: {
+      stageId: texte,
+      usagerId: texte,
+      creeLe: horodatage,
+      langue: liste(locales),
+      accordVersion: texte,
+      versionLue: entier,
+      contacteLe: horodatageOuNul,
+    },
+    cle: ['stageId', 'usagerId'],
+    references: { stageId: cascade('stages'), usagerId: cascade('usagers') },
+    export: { section: 'stages' },
+    longueurs: { accordVersion: 20 },
+    controles: [
+      { nom: 'stage_interets_version_lue_check', respecte: (i) => i.versionLue >= 1 },
+      { nom: 'stage_interets_contact_check', respecte: (i) => i.contacteLe === null || i.contacteLe >= i.creeLe },
     ],
   },
 };
