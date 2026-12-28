@@ -1,5 +1,5 @@
 /**
- * RUNAX Recovery Index — estimation de récupération, version 3.
+ * RUNAX Recovery Index — estimation de récupération, version 5.
  *
  * Références personnelles : la moyenne des bilans déjà saisis, pas un seuil universel.
  * Sans accord « recuperation », aucune donnée de santé n'entre ici et l'indice reste vide.

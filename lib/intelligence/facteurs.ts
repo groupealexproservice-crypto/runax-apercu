@@ -38,6 +38,10 @@ export const CATALOGUE_FACTEURS = {
     fr: 'Un effort d’au moins 3 km figure dans les 28 derniers jours.',
     en: 'An effort of at least 3 km appears in the last 28 days.',
   },
+  'effort-3km-absent': {
+    fr: 'Aucune course d’au moins 3 km n’est enregistrée sur 28 jours. La composante « performance » compte alors pour 30 % de son poids.',
+    en: 'No run of at least 3 km is logged over 28 days. The “performance” component then counts for 30% of its weight.',
+  },
   'endurance-longue': {
     fr: 'Une sortie d’au moins 15 km figure dans les 28 derniers jours.',
     en: 'A run of at least 15 km appears in the last 28 days.',
@@ -47,8 +51,8 @@ export const CATALOGUE_FACTEURS = {
     en: 'No run of at least 15 km is logged over 28 days. This is not a fault for a beginner.',
   },
   'qualite-rpe': {
-    fr: 'La qualité suit la part des séances dont l’effort ressenti est noté.',
-    en: 'Quality follows the share of sessions with a recorded perceived effort.',
+    fr: 'Toutes les séances ont un effort ressenti noté. S’il en manquait un seul, le score resterait vide.',
+    en: 'Every session has a recorded perceived effort. If a single one were missing, the score would stay empty.',
   },
   'tolerance-hausse': {
     fr: 'La charge récente dépasse de plus de 30 % la période d’avant. La tolérance baisse.',
@@ -95,8 +99,8 @@ export const CATALOGUE_FACTEURS = {
     en: 'Reported fatigue stays within the personal reference or below the high threshold.',
   },
   'sommeil-sous-la-reference': {
-    fr: 'Le sommeil déclaré est d’au moins 30 minutes sous la moyenne personnelle.',
-    en: 'Reported sleep is at least 30 minutes below the personal average.',
+    fr: 'Le sommeil déclaré est de plus de 30 minutes sous la moyenne personnelle.',
+    en: 'Reported sleep is more than 30 minutes below the personal average.',
   },
   'sommeil-suffisant': {
     fr: 'Le sommeil déclaré atteint au moins 7 heures. Référence de population, pas une norme individuelle.',
@@ -123,8 +127,8 @@ export const CATALOGUE_FACTEURS = {
     en: 'The latest check-in has no fatigue, sleep, or sleep quality. The index stays empty.',
   },
   'allure-ralentie': {
-    fr: 'L’allure médiane récente est plus lente que la référence personnelle. Ce n’est pas un avis médical.',
-    en: 'Recent median pace is slower than the personal reference. This is not medical advice.',
+    fr: 'L’allure médiane des 7 derniers jours est plus lente de plus de 8 % que celle des 21 jours d’avant. Ce n’est pas un avis médical.',
+    en: 'Median pace over the last 7 days is more than 8% slower than over the previous 21 days. This is not medical advice.',
   },
   'historique-court': {
     fr: 'Moins de 28 jours de journal. Les comparaisons de charge restent incomplètes.',
@@ -147,8 +151,8 @@ export const CATALOGUE_FACTEURS = {
     en: 'The acute-to-chronic load ratio is above 1.5. This ratio is not a reliable injury predictor.',
   },
   'reprise-apres-interruption': {
-    fr: 'Plus de dix jours sans séance. Une reprise progressive est proposée, sans promesse médicale.',
-    en: 'More than ten days without a session. A gradual return is proposed, with no medical promise.',
+    fr: 'Dix jours ou plus sans séance. Une reprise progressive est proposée, sans promesse médicale.',
+    en: 'Ten days or more without a session. A gradual return is proposed, with no medical promise.',
   },
   'monotonie-elevee': {
     fr: 'Les charges quotidiennes des 7 derniers jours sont très semblables. Indicateur de régularité, pas de fatigue physiologique.',

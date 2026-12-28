@@ -1,13 +1,16 @@
 /**
- * RUNAX Data Hub — lecture canonique du journal autorisé, version 3.
+ * RUNAX Data Hub — lecture canonique du journal autorisé, version 4.
  * Unités : mètre et seconde. Jour civil : America/Montreal.
  * Strava est exclu même si l’appelant l’a laissé passer.
+ *
+ * Version 4 : une sortie datée d’après le jour lu ne compte qu’à partir de sa date, comme dans les autres moteurs.
  */
 
 import { expliquerFacteurs, type FacteurExplique } from './facteurs';
 import { compterStrava, estOrigineStrava } from './filtres';
 
 export interface SortieHub {
+  date?: string;
   origine: string;
   doublonDe: string | null;
   distanceM?: number;
@@ -15,7 +18,7 @@ export interface SortieHub {
 }
 
 export interface LectureHub {
-  version: 3;
+  version: 4;
   uniteDistance: 'm';
   uniteDuree: 's';
   fuseau: 'America/Montreal';
@@ -30,9 +33,10 @@ export interface LectureHub {
   explications: FacteurExplique[];
 }
 
-export function lireHub(sorties: readonly SortieHub[]): LectureHub {
-  const stravaExclues = compterStrava(sorties);
-  const autorisees = sorties.filter((s) => !estOrigineStrava(s.origine));
+export function lireHub(sorties: readonly SortieHub[], aujourdhui?: string): LectureHub {
+  const connues = sorties.filter((s) => aujourdhui === undefined || s.date === undefined || s.date <= aujourdhui);
+  const stravaExclues = compterStrava(connues);
+  const autorisees = connues.filter((s) => !estOrigineStrava(s.origine));
   const sources = { saisie: 0, fichier: 0, autre: 0 };
   let doublons = 0;
   let seancesRetenues = 0;
@@ -65,7 +69,7 @@ export function lireHub(sorties: readonly SortieHub[]): LectureHub {
     ...(doublons > 0 ? ['doublon-ignore'] : []),
   ];
   return {
-    version: 3,
+    version: 4,
     uniteDistance: 'm',
     uniteDuree: 's',
     fuseau: 'America/Montreal',
