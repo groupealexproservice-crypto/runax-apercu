@@ -17,6 +17,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+# Commit construit, lisible ensuite dans chaque page : docker build --build-arg RUNAX_COMMIT=$(git rev-parse HEAD)
+ARG RUNAX_COMMIT
 RUN npm run build
 
 ENV NODE_ENV=production
