@@ -106,6 +106,7 @@ npm run sauvegarde:suppressions -- --base <nom> --journal <journaux.log> [--anci
 npm run sauvegarde:suppressions -- --dossier <dossier> --journal <journaux.log> [--appliquer]              # fichier JSON
 npm run sauvegarde:fermer-acces -- --base <nom> [--ancienne-base | --effacer-sante] [--appliquer]   # PostgreSQL
 npm run sauvegarde:fermer-acces -- --dossier <dossier> [--effacer-sante] [--appliquer]              # fichier JSON
+npm run sauvegarde:mettre-en-quarantaine -- --base <nom> [--appliquer]                               # base du fournisseur
 RUNAX_EXERCICE_DATABASE_URL=postgresql://…/postgres npm run sauvegarde:exercice -- --sorties 50000
 ```
 
@@ -117,6 +118,7 @@ RUNAX_EXERCICE_DATABASE_URL=postgresql://…/postgres npm run sauvegarde:exercic
   restauration). Sans `--appliquer`, elle annonce le bilan sans rien écrire. La commande n'affiche que des nombres.
 - `fermer-acces` ferme, dans la copie restaurée, tout accès qui a pu être retiré depuis la sauvegarde (étape 7
   de la restauration). Rien n'est touché dans la sauvegarde ; la quarantaine reste.
+- `mettre-en-quarantaine` ferme une base que le fournisseur a rendue à un instant passé (étape 2 de la restauration).
 - `pg_dump` doit avoir la même version majeure que le serveur, et `pg_restore` une version au moins égale à celle de la
   sauvegarde. Le serveur cible doit être de même version majeure ou plus récent. Sinon, refus avant toute écriture.
   Sur une machine dont la distribution fournit une autre version, installer les outils de la bonne version depuis le
@@ -165,9 +167,16 @@ La restauration ne vise jamais la base en service par défaut : elle se fait dan
 retaper le nom (`--base`), désignée par `RUNAX_RESTAURATION_DATABASE_URL`. Dans l'ordre :
 
 1. Arrêter l'application (ou la mettre hors service chez l'hébergeur) pour qu'aucune écriture ne se perde.
-2. Choisir la source. Si le fournisseur est disponible, préférer sa restauration à un instant donné, dans une nouvelle
-   base. Sinon, prendre la copie chiffrée la plus récente (`npm run sauvegarde:lister`), récupérée depuis le stockage
-   externe avec son manifeste.
+2. Choisir la source.
+   - **Restauration du fournisseur à un instant donné**, à préférer si elle est possible, toujours dans une **nouvelle** base.
+     Cette base ne porte aucune marque : la mettre en quarantaine **avant de la relier à un serveur**, avec
+     `npm run sauvegarde:mettre-en-quarantaine -- --base <nom>`, qui simule, puis `--appliquer`. La commande n'écrit que la
+     quarantaine, jamais une donnée. Elle refuse si une autre connexion est ouverte sur cette base, ou si c'est celle de
+     `RUNAX_DATABASE_URL`. Passer ensuite à l'étape 5.
+   - **Sur place seulement** : si le fournisseur ne sait pas créer une nouvelle base, arrêter d'abord le serveur et empêcher
+     son redémarrage, puis lancer la même commande sans `RUNAX_DATABASE_URL`. Rien ne protège la base entre les deux.
+   - Sinon, la **copie chiffrée** la plus récente (`npm run sauvegarde:lister`), récupérée depuis le stockage externe avec son
+     manifeste.
 3. Créer une base vide, avec le rôle de l'application comme propriétaire. La restauration ne reprend ni les
    propriétaires ni les droits (`--no-owner --no-privileges`) : les objets appartiennent au rôle qui restaure. Aucun droit
    de superutilisateur n'est demandé, mais le schéma `public` doit appartenir au propriétaire de la base (réglage d'origine

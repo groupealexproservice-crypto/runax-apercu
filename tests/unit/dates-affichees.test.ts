@@ -611,6 +611,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
       passages: null,
       ressenti: '',
       rpe: null,
+      effortDe: null,
       traceGps: null,
       traceMasquee: false,
       charge: null,

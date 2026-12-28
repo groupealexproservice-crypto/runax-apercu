@@ -29,7 +29,13 @@ test('plusieurs objectifs : une course se prépare, se court, se relie au journa
   const { contexte, page } = await ouvrirMembre(browser, testInfo, 'objectifs', { baseURL: SERVEUR });
   const autre = await ouvrirMembre(browser, testInfo, 'objectifs2', { baseURL: SERVEUR });
   try {
-    // Sans objectif, la page le dit et propose le geste suivant.
+    // Sans objectif, l'accueil et la page le disent, et proposent le geste suivant.
+    await page.goto('/mon-espace');
+    await expect(page.getByText('Aucune course prévue.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ajouter une course' })).toHaveAttribute(
+      'href',
+      '/mon-espace/objectifs/nouveau',
+    );
     await page.goto('/mon-espace/objectifs');
     await expect(page.getByText('Aucun objectif pour l’instant.')).toBeVisible();
     await controler(page, 'liste-vide');
@@ -56,6 +62,13 @@ test('plusieurs objectifs : une course se prépare, se court, se relie au journa
     await expect(page.getByText('Dans 30 jours')).toBeVisible();
     await expect(page.getByText('Le résultat se notera ici à partir du')).toBeVisible();
     await controler(page, 'fiche-a-venir');
+
+    // L'accueil compte les jours jusqu'à elle.
+    await page.goto('/mon-espace');
+    const carte = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Prochaine course' }) });
+    await expect(carte.getByRole('link', { name: 'Boucle fictive du lac' })).toBeVisible();
+    await expect(carte.getByText('Dans 30 jours')).toBeVisible();
+    await controler(page, 'accueil');
 
     // Un but personnel, sans distance, atteint avant sa date.
     await page.goto('/mon-espace/objectifs/nouveau');

@@ -5,7 +5,6 @@ import { texteRiche } from '@/components/i18n/riche';
 import { Badge } from '@/components/ui/Badge';
 import { PageHero } from '@/components/ui/PageHero';
 import { config } from '@/lib/config';
-import { CAMPS_PUBLIES, placesPrises } from '@/lib/domain/camps';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
 import { resumeChargeJournal } from '@/lib/domain/charge-journal-resume';
 import { formaterTemps } from '@/lib/domain/temps';
@@ -18,7 +17,7 @@ import { MARQUE, positionnementDe, signatureDe } from '@/lib/ecosysteme/marque';
 import { intlLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { alternatesDe } from '@/lib/i18n/pages';
-import { accorder, remplir } from '@/lib/i18n/remplir';
+import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspaces } from '@/lib/i18n/textes/espaces';
 import { journalEtActivitesChargeDe } from '@/lib/serveur/journal';
@@ -75,7 +74,6 @@ export function creerPageEspace(id: EspaceId): {
                   </Lien>
                 </p>
               ) : null}
-              {espace.id === 'camps' ? <BlocStages langue={langue} /> : null}
               {espace.id === 'performance' ? <BlocCharge langue={langue} /> : null}
               {espace.id === 'ai' ? <BlocAide langue={langue} /> : null}
             </div>
@@ -92,28 +90,6 @@ function Bloc({ id, titre, children }: { id: string; titre: string; children: Re
       <h2 id={id}>{titre}</h2>
       {children}
     </section>
-  );
-}
-
-function BlocStages({ langue }: { langue: Locale }) {
-  const t = textesEspaces[langue].stages;
-  return (
-    <Bloc id="stages-titre" titre={t.titre}>
-      {CAMPS_PUBLIES.length === 0 ? (
-        <p>{t.aucun}</p>
-      ) : (
-        <ul className="liste-simple">
-          {CAMPS_PUBLIES.map((camp) => {
-            const reste = Math.max(0, camp.places - placesPrises([], camp.id));
-            return (
-              <li key={camp.id}>
-                <strong>{camp.nom}</strong>, {camp.lieu}. {reste > 0 ? accorder(t.places, reste, langue) : t.complet}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Bloc>
   );
 }
 

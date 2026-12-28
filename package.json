@@ -37,6 +37,8 @@
     "sauvegarde:lister": "node --import ./scripts/chargeur-ts.mjs scripts/sauvegarde.ts lister",
     "sauvegarde:suppressions": "node --import ./scripts/chargeur-ts.mjs scripts/sauvegarde.ts suppressions",
     "sauvegarde:fermer-acces": "node --import ./scripts/chargeur-ts.mjs scripts/sauvegarde.ts fermer-acces",
+    "sauvegarde:mettre-en-quarantaine": "node --import ./scripts/chargeur-ts.mjs scripts/sauvegarde.ts mettre-en-quarantaine",
+    "revocations": "node --import ./scripts/chargeur-ts.mjs scripts/revocations.ts",
     "sauvegarde:exercice": "node --import ./scripts/chargeur-ts.mjs scripts/exercice-restauration.ts",
     "demonstration": "node --import ./scripts/chargeur-ts.mjs scripts/demonstration.ts",
     "connecteur:essai": "node --import ./scripts/chargeur-ts.mjs scripts/connecteur-essai.ts",

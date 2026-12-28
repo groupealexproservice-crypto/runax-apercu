@@ -95,7 +95,7 @@ export function suiteChargeJournalResume(fabrique: FabriqueStockage): void {
       await ajouter(PRECEDENTE);
       const marche = await ajouter(MARCHE);
       const course = await ajouter(COURSE, 'fichier');
-      await ajouter({ ...COURSE, titre: 'Copie de la course' });
+      const copie = await ajouter({ ...COURSE, titre: 'Copie de la course' });
       await ajouter({ ...COURSE, dureeS: 60, rpe: 10 }, 'saisie', 'bo');
       let fr = await rendre('fr');
       expect(fr).toContain('Durée enregistrée (toutes activités admissibles) : 1:00:00.');
@@ -108,6 +108,9 @@ export function suiteChargeJournalResume(fabrique: FabriqueStockage): void {
       await modifierSortie('ana', marche, MARCHE, options());
       expect(await rendre('fr')).toContain('Charge RPE estimée (points) : 150 (charge partielle connue).');
       await modifierSortie('ana', course, { ...COURSE, rpe: null }, options());
+      // La copie porte encore l'effort que la personne a noté : il compte, une seule fois.
+      expect(await rendre('fr')).toContain('Charge RPE estimée (points) : 150 (charge partielle connue).');
+      await modifierSortie('ana', copie, { ...COURSE, titre: 'Copie de la course', rpe: null }, options());
       fr = await rendre('fr');
       expect(fr).toContain('Charge RPE estimée (points) : charge indisponible.');
       expect(fr).toContain('Activités avec charge calculable : 0/2.');

@@ -91,6 +91,7 @@ export const EFFET_REPRISE: Record<Exclude<keyof Donnees, 'version' | 'reprise'>
   coachEchanges: 'sans-acces',
   chaussures: 'sans-acces',
   sortiesChaussures: 'sans-acces',
+  revocations: 'sans-acces',
   objectifsCourse: 'sans-acces',
   stages: 'sans-acces',
   stageJours: 'sans-acces',

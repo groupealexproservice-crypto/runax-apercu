@@ -236,6 +236,18 @@ export function suiteReportsMvp03MinimalQuery(fabrique: FabriqueStockage): void 
       expect(await base.stockage.lire((d) => d.sorties.deAuteur('min-a'))).toEqual(avant);
     });
 
+    it('fichier gardé sans effort : la note écrite sur la saisie répétée compte, comme au journal, et la charge est complète', async () => {
+      await creerSortie('min-a', sortieMinimaleFixture({ rpe: 7 }), 'saisie', options());
+      await creerSortie('min-a', sortieMinimaleFixture({ rpe: null }), 'fichier', options());
+      await ouvre('min-a');
+      const r = await (await POST(demande())).json();
+      expect(r).toEqual(construireRapportChargeVolume((await lireContratDomaineDe('min-a', options())).canonique));
+      expect(r.mesures).toMatchObject([
+        { valeur: 210, etat: 'complete', couverture: { connues: 1, inconnues: 0 } },
+        { valeur: 5000, etat: 'complete' },
+      ]);
+    });
+
     it('une course hors fenêtre peut dédoublonner une course dans la fenêtre : ne pas tronquer l’historique avant la règle canonique', async () => {
       const avant = ajouterJoursIso(JOUR, -7);
       const dedans = ajouterJoursIso(JOUR, -6);

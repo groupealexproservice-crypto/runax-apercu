@@ -19,6 +19,7 @@ const TABLES = [
   'partages_suivi',
   'chaussures',
   'sorties_chaussures',
+  'revocations',
   'programmes',
   'jetons',
   'courriels',

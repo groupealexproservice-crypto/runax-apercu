@@ -7,7 +7,6 @@ import { randomBytes } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
-import { creerPoolPostgres, creerStockagePostgres } from '@/lib/serveur/depots/postgres';
 import { MARQUE_SUPPRESSION } from '@/lib/serveur/journal-suppressions';
 import { cheminOutil } from '@/lib/serveur/sauvegarde/outils-postgres';
 import { etatReprisePostgres } from '@/lib/serveur/sauvegarde/quarantaine-postgres';
@@ -17,30 +16,13 @@ import {
   Atelier,
   avecClient,
   empreinte,
+  ouvrir,
   reprise,
   urlVers,
   type BaseJetable,
   type CopieRestauree,
 } from './sec2-aide-reprise';
 
-/** Ce que ferait un serveur lancé sur cette base : lire, puis écrire. */
-async function ouvrir(url: string): Promise<{ lecture: string; ecriture: string }> {
-  const pool = creerPoolPostgres(url, { nomApplication: 'runax-sec2-serveur' });
-  const stockage = creerStockagePostgres(pool);
-  const essayer = async (action: Promise<number>) =>
-    action.then(
-      (nombre) => `${nombre} compte(s)`,
-      (erreur: Error) => (/quarantaine/.test(erreur.message) ? 'quarantaine' : erreur.message),
-    );
-  try {
-    return {
-      lecture: await essayer(stockage.lire((d) => d.usagers.compter())),
-      ecriture: await essayer(stockage.transaction((d) => d.usagers.compter())),
-    };
-  } finally {
-    await pool.end();
-  }
-}
 const FERMEE = { lecture: 'quarantaine', ecriture: 'quarantaine' };
 
 decrireSiPostgres('SEC-P0-B, contre-lecture : la cible de la reprise', () => {

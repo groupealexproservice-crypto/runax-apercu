@@ -1,5 +1,50 @@
 # Passation de la plateforme
 
+_Mise à jour : 28 décembre 2026. Cette première partie dit où en est RUNAX et comment reprendre. La suite, écrite le
+24 décembre, reste pour l'historique : là où les deux se contredisent, c'est cette partie qui vaut._
+
+## État au 28 décembre 2026
+
+Le nom public est **RUNAX** et le domaine officiel, `https://runax.ca` (`docs/operations/marque-runax-01.md`). **Rien n'est en
+ligne** : le domaine montre encore l'ancienne boutique. Rien n'est fusionné dans `main`.
+
+| Élément            | Valeur                                                                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Candidat rapproché | Branche `claude/busy-pasteur-tz72ra`, partie de `claude/benex-candidat-unifie` (`bbe674b1`), qui descend de `937bbe30`                       |
+| Ce qu'il réunit    | Identité RUNAX, cinq espaces de Dot, objectifs, stages, SCI-03, corrections de reprise, `www` et anciennes adresses de la boutique           |
+| Schéma             | Migrations jusqu'à la 0035, réservées une par propriétaire dans `284f85e`. La 0036 est réservée au journal des retraits ; la suivante : 0037 |
+| Contrôles          | CI `plateforme-ci` : qualité, parcours JSON, PostgreSQL. Un résultat vaut pour un seul SHA et ne s'hérite pas                                |
+| Registre           | Demande n° 46 : agents, réservations, livraisons                                                                                             |
+| À ne pas toucher   | `main` (`f0ab6e4`), `gh-pages` (`8b8e227`), `937bbe30`, demandes n° 45 et n° 73, en brouillon                                                |
+
+**Où lire quoi** : les douze domaines et les huit moteurs dans `docs/feature-inventory.md` ; leurs critères comptés dans
+`docs/maturite.md` ; les choix dans `docs/decisions.md` ; l'architecture des cinq espaces dans
+`docs/ux-runax/architecture-sur-mesure-2027.md`.
+
+### Ce qui empêche la mise en ligne
+
+1. **SEC-P0-B** : une copie restaurée reste fermée, et aucune preuve durable des accords retirés depuis n'existe encore
+   (`docs/operations/sec-p0b-options-reprise.md`). NO-GO.
+2. **Aucun hébergement ouvert** pour Next.js et PostgreSQL. Coûts et choix : `docs/cout-hebergement.md`. C'est une dépense, donc
+   une décision.
+3. **Courriels** : en production, le serveur exige Amazon SES au Canada, depuis un sous-domaine d'envoi. Aucun compte n'est ouvert.
+4. **Relectures** : juriste, personne qualifiée en santé, personne qualifiée en sciences du sport. Aucune n'est faite.
+5. **Décision écrite** du dirigeant, sur le SHA exact à servir.
+
+La bascule et le retour arrière, geste par geste : `docs/operations/bascule-runax-ca.md`.
+
+### Reprendre
+
+1. `git fetch`, puis lire les dernières réservations dans la demande n° 46.
+2. Partir du candidat rapproché, sur une branche à soi. Ne jamais pousser sur `main`.
+3. Les commandes sont à la section 9. Une série complète passe par la CI : la pousser suffit.
+4. Une nouvelle table demande une ligne dans `EFFET_REPRISE` (`lib/serveur/sauvegarde/fermeture.ts`), l'export du compte, et les
+   listes de tables des tests. La migration 0031 a allongé deux contraintes de `evenements_audit` : les garder.
+
+---
+
+# État du 24 décembre 2026 (historique)
+
 _Mise à jour : 24 décembre 2026, après les étapes #140, #141, #137, #138, #133 et #136. Ce document se suffit à lui-même :
 il permet de reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 

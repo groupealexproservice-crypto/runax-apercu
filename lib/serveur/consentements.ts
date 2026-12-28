@@ -17,6 +17,7 @@ import type { Locale } from '@/lib/i18n/locales';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { ConsentementStocke } from './modele';
+import { noterRevocation } from './revocations/noter';
 
 /**
  * Enregistre l'accord à la version actuelle du texte, lu dans cette langue, dans une transaction déjà ouverte où la
@@ -82,6 +83,12 @@ export async function retirerConsentementDans(
   maintenant: Date,
 ): Promise<boolean> {
   if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('account.errors.accountNotFound');
+  for (const accord of await d.consentements.de(usagerId)) {
+    // L'avertissement du coaching est une lecture confirmée, pas un accès : il n'entre pas dans le journal.
+    if (accord.type === type && accord.retireLe === null && type !== 'avertissement-coaching') {
+      noterRevocation(d, { type, compteId: usagerId, objetId: accord.id });
+    }
+  }
   const retires = await d.consentements.retirer(usagerId, type, maintenant.toISOString());
   if (type === 'sante') await d.sorties.effacerDonneesSante(usagerId);
   if (type === 'recuperation') {

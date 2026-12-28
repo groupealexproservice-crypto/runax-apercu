@@ -12,6 +12,8 @@ _Tarifs publics lus le 25 décembre 2026. C'est une estimation, pas un devis : a
 
 Le choix du fournisseur suit l'évaluation des facteurs relatifs à la vie privée, pas ce tableau (`docs/mise-en-ligne.md`, points 1.6 et 2.1).
 
+Les tarifs d'AWS ont été relus le 28 décembre 2026 : inchangés. Autres hébergeurs, offres gratuites et réglage des courriels : `docs/operations/infrastructure-runax-ca.md`.
+
 ## Ce que le site demande
 
 - **Un processus Node toujours actif.** Pendant la série complète des parcours de test, il a occupé au plus 551 Mo de mémoire. 2 Go devraient suffire pour ouvrir, si le site est construit ailleurs (intégration continue).

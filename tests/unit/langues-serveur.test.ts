@@ -42,6 +42,10 @@ vi.mock('next/navigation', async (importOriginal) => ({
 const campagnes = vi.hoisted(() => ({ liste: [] as { slug: string; demonstration: boolean }[] }));
 vi.mock('@/lib/serveur/campagnes', () => ({ catalogueCampagnes: async () => campagnes.liste }));
 
+// Stages publiés : la vraie liste ne rend ni un brouillon, ni un stage archivé, terminé ou annulé (tests/partages/stages-serveur.ts).
+const stages = vi.hoisted(() => ({ liste: [] as { slug: string }[] }));
+vi.mock('@/lib/serveur/stages', () => ({ catalogueStages: async () => stages.liste }));
+
 const { langueDeLaRequete, adresseDansLaLangue } = await import('@/lib/i18n/serveur');
 const { default: sitemap } = await import('@/app/sitemap');
 const { default: robots } = await import('@/app/robots');
@@ -57,6 +61,7 @@ beforeEach(() => {
   etat.config.langues = ['fr'];
   etat.config.indexable = true;
   campagnes.liste = [];
+  stages.liste = [];
 });
 
 describe('langue de la requête', () => {
@@ -270,6 +275,22 @@ describe('plan du site et robots.txt', () => {
     }
     expect(entrees.some((e) => e.url.includes('essai'))).toBe(false);
     expect(estHorsIndex('/challenges/decembre-ensemble')).toBe(false);
+  });
+
+  it('un stage publié y entre avec ses deux langues ; sans l’anglais, une seule adresse', async () => {
+    stages.liste = [{ slug: 'cinq-jours-en-foret' }];
+    const francaises = (await sitemap()).filter((e) => e.url.includes('cinq-jours-en-foret'));
+    expect(francaises.map((e) => e.url)).toEqual([`${URL_SITE}/espaces/camps/cinq-jours-en-foret`]);
+    etat.config.langues = ['fr', 'en'];
+    const entrees = (await sitemap()).filter((e) => e.url.includes('cinq-jours-en-foret'));
+    expect(entrees.map((e) => e.url)).toEqual([
+      `${URL_SITE}/espaces/camps/cinq-jours-en-foret`,
+      `${URL_SITE}/en/espaces/camps/cinq-jours-en-foret`,
+    ]);
+    for (const { alternates } of entrees) {
+      expect(alternates).toEqual({ languages: { 'fr-CA': entrees[0]?.url, 'en-CA': entrees[1]?.url } });
+    }
+    expect(estHorsIndex('/espaces/camps/cinq-jours-en-foret')).toBe(false);
   });
 
   it('rien n’est ouvert à l’indexation tant que l’aperçu n’est pas validé', async () => {

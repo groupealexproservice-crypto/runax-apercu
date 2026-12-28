@@ -19,6 +19,7 @@ import { traiterFileCourriels, type OptionsFile } from './file-courriels';
 import { FENETRE_MAX_MS } from './limitation';
 import { actualiserPilotage } from './pilotage';
 import { traiterReceptionsDues } from './receptions';
+import { battreJournal } from './revocations/stockage';
 import { rappelerSorties } from './sorties-club';
 import { purgerInterets } from './stages';
 
@@ -153,6 +154,7 @@ export async function tourDeTaches(options: OptionsTaches = {}): Promise<void> {
     ['avis des challenges', () => avertirDesChallenges(commun)],
     ['rappels des clubs', () => rappelerSorties(commun)],
     ['poste de pilotage', () => actualiserPilotage(commun)],
+    ['journal des révocations', async () => battreJournal(stockageDe(commun))],
   ];
   for (const [nom, action] of taches) {
     try {
