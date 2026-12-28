@@ -58,7 +58,7 @@ decrireSiPostgres('migration 0028 — intégrité et charge nullable', () => {
       const resultat = await appliquerMigrations(client);
       expect(resultat.appliquees.at(0)).toBe('0001_schema_initial.sql');
       expect(resultat.appliquees.at(-1)).toBe('0031_journal_revocations.sql');
-      expect(resultat.appliquees).toHaveLength(30);
+      expect(resultat.appliquees).toHaveLength(31);
       const versions = await client.query<{ version: string }>(
         'SELECT version FROM schema_migrations ORDER BY version',
       );
