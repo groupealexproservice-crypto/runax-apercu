@@ -125,7 +125,7 @@ async function versionServeur(client: pg.ClientBase): Promise<VersionPostgres> {
   return { texte: (rows[0]?.texte ?? '').split(' ')[0] ?? '', majeure: Math.floor(num / 10_000) };
 }
 
-async function connecter(url: string, nomApplication: string): Promise<pg.Client> {
+export async function connecter(url: string, nomApplication: string): Promise<pg.Client> {
   const client = new pg.Client({
     connectionString: url,
     application_name: nomApplication,

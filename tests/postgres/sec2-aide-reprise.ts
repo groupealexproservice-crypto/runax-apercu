@@ -8,7 +8,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import pg from 'pg';
-import { creerPoolPostgres } from '@/lib/serveur/depots/postgres';
+import { creerPoolPostgres, creerStockagePostgres } from '@/lib/serveur/depots/postgres';
 import { migrerVersPostgres } from '@/lib/serveur/migration/transfert';
 import { identifiantCle } from '@/lib/serveur/sauvegarde/chiffrement';
 import { cheminSauvegarde } from '@/lib/serveur/sauvegarde/manifeste';
@@ -54,6 +54,25 @@ export const empreinte = (url: string): Promise<string> =>
     await client.query('ROLLBACK');
     return createHash('sha256').update(JSON.stringify(lues)).digest('hex');
   });
+
+/** Ce que ferait un serveur lancé sur cette base : lire, puis écrire. */
+export async function ouvrir(url: string): Promise<{ lecture: string; ecriture: string }> {
+  const pool = creerPoolPostgres(url, { nomApplication: 'runax-sec2-serveur' });
+  const stockage = creerStockagePostgres(pool);
+  const essayer = async (action: Promise<number>) =>
+    action.then(
+      (nombre) => `${nombre} compte(s)`,
+      (erreur: Error) => (/quarantaine/.test(erreur.message) ? 'quarantaine' : erreur.message),
+    );
+  try {
+    return {
+      lecture: await essayer(stockage.lire((d) => d.usagers.compter())),
+      ecriture: await essayer(stockage.transaction((d) => d.usagers.compter())),
+    };
+  } finally {
+    await pool.end();
+  }
+}
 
 export class Atelier {
   private readonly bases = new Set<string>();

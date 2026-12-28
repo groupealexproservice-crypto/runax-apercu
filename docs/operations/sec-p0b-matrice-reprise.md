@@ -39,6 +39,7 @@ si une nouvelle collection n'y est pas classée.
   la copie, même renommée. **Limite** : une ancienne version du serveur ne connaît pas la marque ; elle ouvrirait la copie
   renommée à la main.
 - **PostgreSQL** : la quarantaine est inscrite dans la base ; les commandes exigent le nom retapé et cette quarantaine.
+  Une base rendue par le fournisseur à un instant passé s'y met par `sauvegarde:mettre-en-quarantaine`, avant tout serveur.
   Elle tient si la base est renommée ou recopiée (`CREATE DATABASE … TEMPLATE`, `pg_dump`). La recopie, dont l'intégrité n'est
   pas prouvée, est fermée aussi aux commandes de reprise. **Limites** : une version antérieure au verrou ne le lit pas ; une
   extraction partielle (`pg_dump --table` ou `--no-comments`) ne l'emporte pas et ne doit jamais servir de base.
