@@ -14,7 +14,7 @@ import {
   optionsCanoniques,
   retenirSeances,
 } from './charge';
-import { fenetreGlissante, type FenetreLecture, type LectureScientifique, SOURCES_VIDES } from './contrat';
+import { fenetreGlissante, type FenetreLecture, type LectureScientifique } from './contrat';
 import type { SeanceScientifique } from './seances';
 
 export interface LecturesCanoniques {

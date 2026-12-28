@@ -15,6 +15,7 @@ Rien n'est en ligne ni fusionné dans `main` : tout est sur la branche du candid
   quand une page tarde.
 - Score, estimation de course, adaptation, athlète numérique et hub disent leur source, leur période, leur méthode et leur limite,
   ou la raison de leur absence.
+- La charge des sept derniers jours nomme les sources et les sports qu'elle a retenus, dans le journal comme sur la page Intelligence.
 - Journal numéroté des révocations, avec un témoin chiffré hors de la base (migration 0036). Construit et testé, pas activé.
 - Un message reçu avant l'autorisation en cours d'un service n'entre plus au journal quand on reconnecte ce service.
 - `www.runax.ca` mène à `runax.ca` en une redirection. Une commande vérifie, point par point, ce que sert une adresse, y compris les
