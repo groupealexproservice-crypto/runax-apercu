@@ -57,6 +57,9 @@ vi.mock('@/lib/serveur/suivi', () => ({
     modulesTermines: etat.modulesTermines,
   }),
 }));
+vi.mock('@/lib/serveur/academie', () => ({
+  bilansDesQuiz: async () => () => ({ questions: 3, gardees: null, dernier: null, sansErreur: false }),
+}));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   usePathname: () => '/',

@@ -274,13 +274,13 @@
 
 ### T22 — Runner profile and Academy
 
-| Heading    | Content                                                              |
-| ---------- | -------------------------------------------------------------------- |
-| Purpose    | Suggest Academy modules suited to the person                         |
-| Data       | Discipline, goal, level, volume, availability, history; modules read |
-| Recipients | The person only: the coach does not see the profile                  |
-| Retention  | As long as the account exists                                        |
-| Code       | `lib/domain/onboarding.ts`, `lib/domain/academie.ts`                 |
+| Heading    | Content                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Suggest Academy modules suited to the person, tell them what they have read and correct their quizzes               |
+| Data       | Discipline, goal, level, volume, availability, history; modules read; quiz attempts (answers chosen, result, dates) |
+| Recipients | The person only: neither the coach nor the team has a page showing them                                             |
+| Retention  | As long as the account exists; the person can erase their quiz attempts earlier                                     |
+| Code       | `lib/domain/onboarding.ts`, `lib/domain/academie.ts`, `lib/serveur/academie.ts`                                     |
 
 ### T23 — Group challenges
 

@@ -26,3 +26,11 @@ Le prototype est gratuit au sens où aucun contrôle de paiement ni offre n'exis
 - Réponses manquantes ou inconnues : pas de score, aucun compteur. Rejeu exact et conflit, version antérieure, dépendance et traduction manquante, parité identifiants FR/EN, clé de correction absente de la vue et non-projection des métadonnées hors contrat.
 
 `tests/unit/academie-progression.test.ts` et tests Academy historiques : 14 nouveaux tests, 19/19 ciblés avec Academy historique, 2202/2202 régression complète (177 suites), TypeScript, format et marque conformes. Aucun CI supplémentaire nécessaire pour ce module pur non raccordé. Une future recette devra vérifier les accès, les tests avec apprenants réels autorisés et la qualité scientifique des contenus séparément. Aucun produit/module Académie existant modifié, aucune fusion, activation, dépense, production ou automatisation.
+
+## Suite du 28 décembre 2026
+
+Le moteur est raccordé, pour les quiz seulement : `corrigerEssai` compte les bonnes réponses d'un essai gardé par
+`lib/serveur/academie.ts` (migration 0033). Le catalogue fictif de ce prototype vit maintenant dans
+`tests/fixtures/catalogue-educatif.ts` ; les questions servies viennent des six modules publiés. Les liens d'une section à l'autre
+et le rejeu d'événements restent des règles testées, sans page. Règles et preuves : `docs/academie.md`. Aucun essai avec des
+personnes réelles n'a eu lieu.
