@@ -48,7 +48,11 @@ export type ActionAudit =
   | 'stage.fermer'
   | 'stage.rouvrir'
   | 'stage.archiver'
-  | 'stage.lire-demandes';
+  | 'stage.lire-demandes'
+  | 'organisation.creer'
+  | 'organisation.designer'
+  | 'organisation.fermer'
+  | 'organisation.rouvrir';
 
 export type TypeCibleAudit =
   | 'sortie'
@@ -69,7 +73,8 @@ export type TypeCibleAudit =
   | 'partenariat'
   | 'tirage'
   | 'demande'
-  | 'stage';
+  | 'stage'
+  | 'organisation';
 
 export type RoleActeur = 'administrateur' | 'membre';
 
@@ -127,6 +132,10 @@ const LIBELLES_ACTION: Record<ActionAudit, string> = {
   'stage.rouvrir': 'Demandes rouvertes pour un stage',
   'stage.archiver': 'Stage archivé',
   'stage.lire-demandes': 'Demandes d’intérêt lues par l’équipe',
+  'organisation.creer': 'Organisation créée',
+  'organisation.designer': 'Administration d’une organisation désignée',
+  'organisation.fermer': 'Organisation fermée',
+  'organisation.rouvrir': 'Organisation rouverte',
 };
 
 const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
@@ -149,6 +158,7 @@ const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
   tirage: 'un tirage',
   demande: 'une demande de partenariat',
   stage: 'un stage',
+  organisation: 'une organisation',
 };
 
 export function libelleAction(action: ActionAudit): string {

@@ -208,6 +208,8 @@ long as its author's account exists, to allow an appeal and an answer to an acce
 - Club invitations (hash of the link only): until they expire, 30 days at most.
 - Partnership requests received through the form (company, name, email address and message): 12 months after they are received, or less if the person asks for them to be deleted.
 - Requests signalling interest in a training camp: 90 days after the camp ends, is cancelled or is archived, or right away if the person withdraws their request.
+- Invitations to an organisation (space not open yet): until they expire, 14 days at most.
+- Log of an organisation, with arrivals, departures, roles and invitations (space not open yet): 12 months; your name leaves it with your account.
 - Trial draws made by the team, with no prize given: 30 days after the trial.
 - Cookie choice, in your browser: 6 months, then asked again.
 - Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.
