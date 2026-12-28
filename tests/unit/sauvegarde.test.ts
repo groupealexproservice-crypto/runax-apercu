@@ -666,10 +666,10 @@ describe('commande npm run sauvegarde:* (stockage fichier)', () => {
     const essai = lancer(['fermer-acces', '--dossier', chemin], env);
     expect(essai).toMatchObject({ code: 0, sortie: expect.stringContaining('Essai, rien n’est écrit') });
     expect(await readFile(path.join(chemin, NOM_FICHIER_REPRISE), 'utf8')).toBe(texte);
-    expect(lancer(['fermer-acces', '--dossier', chemin, '--appliquer'], env).code).toBe(0);
-    const encore = lancer(['fermer-acces', '--dossier', chemin], env).sortie.split('\n');
+    expect(lancer(['fermer-acces', '--dossier', chemin, '--effacer-sante', '--appliquer'], env).code).toBe(0);
+    const encore = lancer(['fermer-acces', '--dossier', chemin, '--effacer-sante'], env).sortie.split('\n');
     const nombres = encore.filter((ligne) => ligne.startsWith('- '));
-    expect(nombres).toHaveLength(13);
+    expect(nombres).toHaveLength(14);
     for (const ligne of nombres) expect(ligne).toMatch(/ : 0$/);
 
     // Même après la commande : un serveur ne voit pas ce nom, et refuse le fichier renommé, en lecture comme en écriture.

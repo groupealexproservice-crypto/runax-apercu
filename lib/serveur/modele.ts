@@ -649,7 +649,8 @@ function entrees(brut: Enregistrement, cle: string): Enregistrement[] {
 export function reprendreAncienFichier(brut: Enregistrement): void {
   rangerSignalementsSociaux(brut);
   marquerMessagesAutomatiques(brut);
-  retirerDonneesSansAccord(brut);
+  // Une copie en quarantaine garde tout : rien n'en part sans une commande qui le demande (sauvegarde/fermeture.ts).
+  if (brut.reprise === undefined) retirerDonneesSansAccord(brut);
   retirerInscriptionsHorsClub(brut);
   completerClubs(brut);
   completerAvis(brut);

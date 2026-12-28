@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { autreTheme, type Theme } from '../../lib/theme';
@@ -30,10 +32,7 @@ export async function verifierAccessibilite(page: Page): Promise<void> {
   await expect(page).toHaveTitle(/RUNAX/);
   // Depuis le haut de la page. Plus bas, l'en-tête collant recouvre ce qui passe dessous, et axe le croit trop petit.
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-  const resultat = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'])
-    .analyze();
-  expect(lireViolations(resultat.violations)).toEqual([]);
+  expect(await lireViolations(page, TOUTES_LES_REGLES)).toEqual([]);
   expect(await contrastesDansLAutreTheme(page)).toEqual([]);
   expect(await defautsEspacement(page)).toEqual([]);
   expect(await defautsDeLecture(page)).toEqual([]);
@@ -118,7 +117,55 @@ async function defautsDeMouvement(page: Page): Promise<string[]> {
   return defauts.map((defaut) => `bouge encore : ${defaut}`);
 }
 
-function lireViolations(violations: { id: string; nodes: { target: unknown[] }[] }[]): string[] {
+/** Règles d'axe : par étiquettes (toutes celles de WCAG 2.2 AA et des bonnes pratiques) ou par nom. */
+export type Regles = { type: 'tag' | 'rule'; values: string[] };
+
+export const TOUTES_LES_REGLES: Regles = {
+  type: 'tag',
+  values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'],
+};
+/** Les deux règles qui lisent des couleurs. */
+export const REGLES_DES_COULEURS: Regles = { type: 'rule', values: ['color-contrast', 'link-in-text-block'] };
+
+/** Le moteur même de @axe-core/playwright, dans sa forme compacte. */
+const MOTEUR_AXE = (() => {
+  const requisParAxe = createRequire(createRequire(import.meta.url).resolve('@axe-core/playwright'));
+  return readFileSync(requisParAxe.resolve('axe-core/axe.min.js'), 'utf8');
+})();
+
+interface Violation {
+  id: string;
+  nodes: { target: unknown[] }[];
+}
+
+/**
+ * Violations de ces règles, chacune avec les éléments en cause. AxeBuilder ouvre une page vide à chaque analyse pour y
+ * réunir les résultats des cadres (iframe), et recopie le moteur dans les deux pages : la moitié du temps des parcours y
+ * passait. Une page sans cadre se lit sur place, avec le même moteur, les mêmes règles et les mêmes violations
+ * (controles.spec.ts compare les deux) ; `resultTypes` n'abrège que les listes que personne ne lit ici, celles de ce qui
+ * est conforme. Une page qui a un cadre garde AxeBuilder.
+ */
+export async function lireViolations(page: Page, regles: Regles): Promise<string[]> {
+  if (page.frames().length > 1) return lireViolationsAvecCadres(page, regles);
+  if (!(await page.evaluate(() => 'axe' in window))) await page.evaluate(MOTEUR_AXE);
+  const violations = await page.evaluate(async (runOnly) => {
+    const { axe } = window as unknown as {
+      axe: { run(contexte: Document, options: object): Promise<{ violations: Violation[] }> };
+    };
+    const { violations } = await axe.run(document, { runOnly, resultTypes: ['violations'] });
+    return violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target }) => ({ target })) }));
+  }, regles);
+  return ecrireViolations(violations);
+}
+
+/** La même lecture par AxeBuilder, cadres compris. */
+export async function lireViolationsAvecCadres(page: Page, { type, values }: Regles): Promise<string[]> {
+  const analyse = new AxeBuilder({ page });
+  const { violations } = await (type === 'tag' ? analyse.withTags(values) : analyse.withRules(values)).analyze();
+  return ecrireViolations(violations);
+}
+
+function ecrireViolations(violations: Violation[]): string[] {
   return violations.map(({ id, nodes }) => `${id} : ${nodes.map((n) => n.target.join(' ')).join(', ')}`);
 }
 
@@ -133,9 +180,9 @@ async function contrastesDansLAutreTheme(page: Page): Promise<string[]> {
   if (pose !== 'sombre' && pose !== 'clair') return [`thème absent de la page : ${pose}`];
   const autre = autreTheme(pose);
   await poserTheme(page, autre);
-  const resultat = await new AxeBuilder({ page }).withRules(['color-contrast', 'link-in-text-block']).analyze();
+  const violations = await lireViolations(page, REGLES_DES_COULEURS);
   await poserTheme(page, pose);
-  return lireViolations(resultat.violations).map((defaut) => `thème ${autre}, ${defaut}`);
+  return violations.map((defaut) => `thème ${autre}, ${defaut}`);
 }
 
 /** Change les couleurs sans passer par le bouton : le choix de la personne, gardé par le navigateur, ne bouge pas. */
