@@ -164,6 +164,8 @@ export interface BilanFermeture {
   stages: number;
   demandesStage: number;
   contenusCollectifs: number;
+  /** Avis d'incident « envoyés » dont des messages attendaient encore : la copie ne les enverra pas, l'équipe les refait. */
+  avisIncident: number;
 }
 
 type Compteurs = Omit<BilanFermeture, 'comptes'>;
@@ -186,6 +188,7 @@ const RIEN: Compteurs = {
   stages: 0,
   demandesStage: 0,
   contenusCollectifs: 0,
+  avisIncident: 0,
 };
 
 async function fermerCompte(
@@ -296,6 +299,20 @@ async function fermerCollectif(d: Depots, instant: string, ecrire: boolean): Pro
   };
 }
 
+/** Au-delà de ce qu'une équipe envoie en 60 jours, la durée de garde d'un avis envoyé. */
+const AVIS_LUS = 10_000;
+
+/** Compté avant toute fermeture : chaque compte fermé annule ses messages. */
+async function avisEnCoursDEnvoi(d: Depots): Promise<number> {
+  let nombre = 0;
+  for (const avis of await d.avisIncidents.recents(AVIS_LUS)) {
+    if (avis.statut !== 'envoye') continue;
+    const bilan = await d.courriels.bilanAvis(avis.id);
+    if (bilan['en-attente'] + bilan['en-cours'] > 0) nombre += 1;
+  }
+  return nombre;
+}
+
 /** Une transaction par compte, puis une pour les contenus à plusieurs : interrompue, la commande se relance et reprend. */
 export async function fermerAcces(
   stockage: Stockage,
@@ -307,7 +324,8 @@ export async function fermerAcces(
   const passer = <T>(action: (d: Depots) => Promise<T>) =>
     ecrire ? stockage.transaction(action) : stockage.lire(action);
   const comptes = await stockage.lire((d) => d.usagers.identifiants());
-  const bilan: BilanFermeture = { comptes: comptes.length, ...RIEN };
+  const avisIncident = await stockage.lire(avisEnCoursDEnvoi);
+  const bilan: BilanFermeture = { comptes: comptes.length, ...RIEN, avisIncident };
   const ajouter = (partie: Partial<Compteurs>) => {
     for (const cle of Object.keys(partie) as (keyof Compteurs)[]) bilan[cle] += partie[cle] ?? 0;
   };

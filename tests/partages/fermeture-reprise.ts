@@ -43,6 +43,7 @@ const RIEN: BilanFermeture = {
   stages: 0,
   demandesStage: 0,
   contenusCollectifs: 0,
+  avisIncident: 0,
 };
 
 export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
@@ -321,6 +322,10 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
           await d.partenariats.inserer(partenariats[0]!);
           await d.stages.inserer({ ...stages[0]!, creeParId: A, reluParId: A });
           await d.stageInterets.inserer({ ...stageInterets[0]!, usagerId: A });
+          const avis = FICTIF.avisIncidents!.find((a) => a.statut === 'envoye')!;
+          await d.avisIncidents.inserer(avis);
+          const perimeLe = le(30).maintenant.toISOString();
+          await d.courriels.mettreEnFileAvis({ avisId: avis.id, usagerIds: [B], creeLe: debut, perimeLe });
         });
         const club = await creerClub(
           A,

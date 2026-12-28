@@ -23,7 +23,9 @@ const ETATS: Record<string, string> = {
 function etatDe(avis: ResumeAvis): string {
   if (avis.statut === 'envoye' && avis.envoyeLe !== null) {
     const messages = avis.nombre ?? 0;
-    return `Envoyé le ${formaterDateHeure(avis.envoyeLe, 'fr')} · ${messages} message${messages > 1 ? 's' : ''}`;
+    const manques =
+      avis.nonRecus > 0 ? `, dont ${avis.nonRecus} en échec ou annulé${avis.nonRecus > 1 ? 's' : ''}` : '';
+    return `Envoyé le ${formaterDateHeure(avis.envoyeLe, 'fr')} · ${messages} message${messages > 1 ? 's' : ''}${manques}`;
   }
   return avis.perime
     ? `Version de plus de ${VALIDITE_BROUILLON_JOURS} jours, à refaire`
