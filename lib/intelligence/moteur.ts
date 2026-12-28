@@ -14,6 +14,8 @@ import {
   type LectureScientifique,
   type LecturesCanoniques,
 } from '@/lib/science';
+import { sourcesDe } from '@/lib/science/charge';
+import type { SourcesLecture } from '@/lib/science/contrat';
 import { proposerAdaptation, type PropositionAdaptation } from './adaptatif';
 import { assemblerAthleteNumerique, type AthleteNumerique } from './athlete-numerique';
 import { lireChargeFenetre, monotonieFoster, rapportChargeAigueChronique } from './charge-interne';
@@ -58,6 +60,7 @@ export interface InstantaneIntelligence {
   charge28Etat: EtatLecture;
   charge7Connues: number;
   charge7Inconnues: number;
+  charge7Sources: SourcesLecture;
   acwr: number | null;
   facteurs: FacteurExplique[];
   avertissement: typeof AVERTISSEMENT_NON_MEDICAL;
@@ -103,13 +106,15 @@ export function assemblerIntelligence(entree: {
   tests: readonly { protocole: string; date: string; distanceM: number; dureeS: number; valideHumain: boolean }[];
   seancesManquees: number | null;
 }): InstantaneIntelligence {
-  const stravaExclues = entree.sorties.filter((s) => s.date <= entree.aujourdhui && !usageIaAutorise(s.origine)).length;
+  const exclues = entree.sorties.filter((s) => s.date <= entree.aujourdhui && !usageIaAutorise(s.origine));
+  const stravaExclues = exclues.length;
   const autorisees = entree.sorties.filter((s) => usageIaAutorise(s.origine));
   const retenues = seancesAutorisees(autorisees, entree.aujourdhui);
   const depuis7 = joursAvant(entree.aujourdhui, 7);
   const depuis14 = joursAvant(entree.aujourdhui, 14);
   const depuis28 = joursAvant(entree.aujourdhui, 28);
-  const recentes = retenues.filter((s) => dansFenetre(s.date, depuis7, entree.aujourdhui));
+  const dansLesSeptJours = (s: SortieIntelligence) => dansFenetre(s.date, depuis7, entree.aujourdhui);
+  const recentes = retenues.filter(dansLesSeptJours);
   const precedentes = retenues.filter((s) => dansFenetre(s.date, depuis14, depuis7));
   const mois = retenues.filter((s) => dansFenetre(s.date, depuis28, entree.aujourdhui));
   const lecture7 = lireChargeFenetre(recentes);
@@ -221,6 +226,11 @@ export function assemblerIntelligence(entree: {
     charge28Etat: lecture28.etat,
     charge7Connues: lecture7.connues,
     charge7Inconnues: lecture7.inconnues,
+    charge7Sources: sourcesDe(
+      recentes,
+      exclues.filter(dansLesSeptJours).length,
+      autorisees.filter((s) => s.doublonDe !== null && dansLesSeptJours(s)).length,
+    ),
     acwr,
     facteurs: expliquerFacteurs([...new Set(facteursCodes)]),
     avertissement: AVERTISSEMENT_NON_MEDICAL,

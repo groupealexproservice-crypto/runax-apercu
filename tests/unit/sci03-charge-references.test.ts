@@ -8,6 +8,7 @@ import {
   adapterDepuisDomaine,
   adapterDepuisIntelligence,
   adapterDepuisLab,
+  envelopperChargeIntelligence,
   fenetreGlissante,
   lecturesEquivalentes,
   lireChargeFoster,
@@ -116,6 +117,35 @@ describe('SCI-03 : projection réelle du journal et moteur Intelligence', () => 
     expect(instantane.stravaExclues).toBe(fixture.sources.stravaExclues);
     expect(assemblage(lireProjection([...lignes].reverse())).contrat.charge7).toEqual(contrat.charge7);
   });
+
+  it('la provenance native couvre la fenêtre et les séances réellement retenues', () => {
+    const { instantane } = assemblage(
+      lireProjection([
+        ligneStockee(A),
+        ligneStockee({ ...B, origine: 'fichier', rpe: null }),
+        ligneStockee(COPIE),
+        ligneStockee({ ...C, id: 'strava-dans', origine: 'strava' }),
+        ligneStockee({ ...C, id: 'strava-avant', origine: 'strava', date: FENETRE.debutExclus }),
+        ligneStockee({ ...C, id: 'strava-apres', origine: 'strava', date: '2026-12-27' }),
+        ligneStockee({ ...C, id: 'distance-invalide', origine: 'direct', distanceM: 0 }),
+      ]),
+    );
+    expect(instantane.stravaExclues).toBe(2);
+    expect(envelopperChargeIntelligence(instantane, FENETRE)).toMatchObject({
+      valeur: 280,
+      etat: 'partielle',
+      connues: 1,
+      inconnues: 1,
+      sources: {
+        origines: ['fichier', 'saisie'],
+        sports: ['course'],
+        manuelles: 1,
+        importees: 1,
+        stravaExclues: 1,
+        doublonsIgnores: 1,
+      },
+    });
+  });
 });
 
 describe('SCI-03 : trois services réels sur stockage JSON jetable', () => {
@@ -147,6 +177,7 @@ describe('SCI-03 : trois services réels sur stockage JSON jetable', () => {
         expect(lecturesEquivalentes(lectures[0]!, lecture)).toBe(true);
       }
       expect(intel.chargeNative).toMatchObject(fixture.attendu);
+      expect(intel.chargeNative.sources).toEqual(intel.canonique.charge7.sources);
       expect(await lireStock()).toEqual(avant);
       const temoin = await lireContratIntelligenceDe('sci03-temoin', options);
       expect(temoin.canonique.charge7).toMatchObject({ valeur: 150, etat: 'complete', connues: 1, inconnues: 0 });

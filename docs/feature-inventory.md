@@ -69,3 +69,5 @@ Les huit moteurs de la section 10 ont une page `/mon-espace/intelligence`. Aucun
 Le dossier de valorisation détaillé reste dans `docs/valuation/`. L’estimation 213 750 $ de la PR #24 n’est pas additionnée à 125 000 $. La cible de 500 000 $ CA n’est pas une valeur acquise.  
 La mise en ligne sur `runax.ca` est préparée dans `docs/mise-en-ligne-runax-ca.md` et n’est pas faite.  
 Sans second journal, sans connecteur simulé, sans paiement simulé.
+
+Le contrat de charge native Intelligence expose les sources sur sept jours. Les [preuves JSON et PostgreSQL](science/sci03-charge-fixtures-validation.md#provenance-de-la-charge-native-sur-sept-jours) portent sur la traçabilité et l’abstention du calcul.
