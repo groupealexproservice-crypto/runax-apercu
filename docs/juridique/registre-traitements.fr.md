@@ -273,13 +273,13 @@
 
 ### T22 — Profil de coureur et Académie
 
-| Rubrique      | Contenu                                                                        |
-| ------------- | ------------------------------------------------------------------------------ |
-| Finalité      | Proposer des modules de l'Académie adaptés à la personne                       |
-| Données       | Discipline, objectif, niveau, volume, disponibilités, historique ; modules lus |
-| Destinataires | La personne seulement : le coach ne voit pas le profil                         |
-| Durée         | Tant que le compte existe                                                      |
-| Code          | `lib/domain/onboarding.ts`, `lib/domain/academie.ts`                           |
+| Rubrique      | Contenu                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Finalité      | Proposer des modules de l'Académie adaptés à la personne, lui dire ce qu'elle a lu et corriger ses quiz                              |
+| Données       | Discipline, objectif, niveau, volume, disponibilités, historique ; modules lus ; essais de quiz (réponses choisies, résultat, dates) |
+| Destinataires | La personne seulement : ni le coach ni l'équipe n'ont de page qui les montre                                                         |
+| Durée         | Tant que le compte existe ; la personne peut effacer ses essais de quiz avant                                                        |
+| Code          | `lib/domain/onboarding.ts`, `lib/domain/academie.ts`, `lib/serveur/academie.ts`                                                      |
 
 ### T23 — Challenges collectifs
 

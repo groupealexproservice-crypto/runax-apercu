@@ -22,16 +22,16 @@ Une fonctionnalité n’est `EXISTING — VALIDATED` que si le code existe et qu
 
 ## Huit espaces existants
 
-| Espace       | Entrée                                            | Statut                | Écart                                                                                                            |
-| ------------ | ------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Athlète      | `/mon-espace`, `/espaces/athlete`                 | EXISTING — IMPROVE    | Journal, profil, export, suppression. Le tableau de bord lit journal et profil. Page `/mon-espace/intelligence`. |
-| Entraîneurs  | `/mon-espace/coach`, `/espaces/pro`               | EXISTING — INCOMPLETE | Suivi, programmes, messages, séances Lab partagées. Pas de facturation coach.                                    |
-| Pilotage     | `/administration`, `/espaces/admin`               | EXISTING — INCOMPLETE | Signalements, comptes, journal, valorisation interne. Pas d’administration commerciale complète.                 |
-| Aide au plan | `/entrainement/plans`, `/espaces/ai`              | EXISTING — INCOMPLETE | Plan d’exemple. Coach déterministe de la PR #24, sans modèle externe.                                            |
-| Académie     | `/apprendre`, `/espaces/academy`                  | EXISTING — INCOMPLETE | Cours et méthodes. Catalogue vidéo sans vidéo publiée.                                                           |
-| Communauté   | `/communaute`, `/espaces/communaute`              | EXISTING — VALIDATED  | Fil, clubs, challenges, modération, en aperçu non ouvert.                                                        |
-| Stages       | `/espaces/camps`                                  | EXISTING — INCOMPLETE | Catalogue, fiche, demande d’intérêt et gestion par l’équipe. Aucun stage publié, ni réservation ni paiement.     |
-| Charge       | `/mon-espace/performance`, `/espaces/performance` | EXISTING — IMPROVE    | Charge, monotonie, ACWR, lectures Lab. L’ACWR n’est pas un prédicteur de blessure.                               |
+| Espace       | Entrée                                                   | Statut                | Écart                                                                                                            |
+| ------------ | -------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Athlète      | `/mon-espace`, `/espaces/athlete`                        | EXISTING — IMPROVE    | Journal, profil, export, suppression. Le tableau de bord lit journal et profil. Page `/mon-espace/intelligence`. |
+| Entraîneurs  | `/mon-espace/coach`, `/espaces/pro`                      | EXISTING — INCOMPLETE | Suivi, programmes, messages, séances Lab partagées. Pas de facturation coach.                                    |
+| Pilotage     | `/administration`, `/espaces/admin`                      | EXISTING — INCOMPLETE | Signalements, comptes, journal, valorisation interne. Pas d’administration commerciale complète.                 |
+| Aide au plan | `/entrainement/plans`, `/espaces/ai`                     | EXISTING — INCOMPLETE | Plan d’exemple. Coach déterministe de la PR #24, sans modèle externe.                                            |
+| Académie     | `/espaces/academy`, `/mon-espace/academie`, `/apprendre` | EXISTING — INCOMPLETE | Six modules et leurs quiz (`docs/academie.md`), cours et méthodes écrits. Catalogue vidéo sans vidéo publiée.    |
+| Communauté   | `/communaute`, `/espaces/communaute`                     | EXISTING — VALIDATED  | Fil, clubs, challenges, modération, en aperçu non ouvert.                                                        |
+| Stages       | `/espaces/camps`                                         | EXISTING — INCOMPLETE | Catalogue, fiche, demande d’intérêt et gestion par l’équipe. Aucun stage publié, ni réservation ni paiement.     |
+| Charge       | `/mon-espace/performance`, `/espaces/performance`        | EXISTING — IMPROVE    | Charge, monotonie, ACWR, lectures Lab. L’ACWR n’est pas un prédicteur de blessure.                               |
 
 ## Matrice des écarts
 
