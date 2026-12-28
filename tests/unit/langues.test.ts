@@ -2570,6 +2570,7 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
       'Mes plans enregistrés',
       "Des plans d'exemple que vous avez gardés. Aucun n'est validé par un entraîneur.",
       'Aucun plan enregistré pour l’instant.',
+      'Créez un plan d’exemple selon vos jours libres, puis enregistrez-le : il s’ouvrira d’ici.',
       'Enregistré le {date} · exemple, non validé par un entraîneur',
       { un: '{n} plan sur {max} possibles.', plusieurs: '{n} plans sur {max} possibles.' },
       'Créer un plan d’exemple',

@@ -421,7 +421,8 @@
   min-height: 48px;
   padding: 0 18px;
   border-radius: var(--r-pill);
-  border: 0;
+  /* Le pied de page est de la même couleur en thème clair : un filet l'en détache. */
+  border: 1px solid var(--nuit-muted);
   background: var(--inverse);
   color: var(--inverse-text);
   font-weight: 600;

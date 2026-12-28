@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { CarteSortie } from '@/components/espace/CarteSortie';
+import { EtatVide } from '@/components/espace/EtatVide';
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { libelleNature } from '@/lib/domain/sorties';
@@ -23,6 +24,20 @@ export default async function Page() {
   const t = textes.journal;
   const sorties = await journalDe(usager.id);
 
+  const actions = (
+    <>
+      <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
+        {textes.tableau.ajouter}
+      </Lien>
+      <Lien className="btn btn--ghost" href="/outils/import">
+        {t.importer}
+      </Lien>
+      <Lien className="btn btn--ghost" href="/mon-espace/sorties/direct">
+        {t.direct}
+      </Lien>
+    </>
+  );
+
   return (
     <>
       <PageHero
@@ -37,48 +52,42 @@ export default async function Page() {
       />
       <section className="sec">
         <div className="wrap pile">
-          <div className="btn-row">
-            <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
-              {textes.tableau.ajouter}
-            </Lien>
-            <Lien className="btn btn--ghost" href="/outils/import">
-              {t.importer}
-            </Lien>
-            <Lien className="btn btn--ghost" href="/mon-espace/sorties/direct">
-              {t.direct}
-            </Lien>
-          </div>
-          <p className="small">{t.reperes}</p>
           {sorties.length === 0 ? (
-            <p className="callout">{t.vide}</p>
+            <EtatVide espace="activites" texte={t.vide}>
+              {actions}
+            </EtatVide>
           ) : (
-            <ul className="liste-sorties">
-              {sorties.map((s) => (
-                <li key={s.id}>
-                  <CarteSortie
-                    niveau={2}
-                    href={`/mon-espace/sorties/${s.id}`}
-                    titre={s.titre}
-                    type={libelleNature(s, langue)}
-                    date={s.date}
-                    distanceM={s.distanceM}
-                    dureeS={s.dureeS}
-                    allure={s.allure}
-                    langue={langue}
-                    rpe={s.rpe}
-                    deniveleM={s.deniveleM}
-                    trace={s.traceGps}
-                    traceMasquee={s.traceMasquee}
-                    pied={
-                      <>
-                        <p className="carte-sortie__note">{s.partage === 'membres' ? t.partagee : t.privee}</p>
-                        {s.doublonDe === null ? null : <p className="carte-sortie__note">{t.repetee}</p>}
-                      </>
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
+            <>
+              <div className="btn-row">{actions}</div>
+              <p className="small">{t.reperes}</p>
+              <ul className="liste-sorties">
+                {sorties.map((s) => (
+                  <li key={s.id}>
+                    <CarteSortie
+                      niveau={2}
+                      href={`/mon-espace/sorties/${s.id}`}
+                      titre={s.titre}
+                      type={libelleNature(s, langue)}
+                      date={s.date}
+                      distanceM={s.distanceM}
+                      dureeS={s.dureeS}
+                      allure={s.allure}
+                      langue={langue}
+                      rpe={s.rpe}
+                      deniveleM={s.deniveleM}
+                      trace={s.traceGps}
+                      traceMasquee={s.traceMasquee}
+                      pied={
+                        <>
+                          <p className="carte-sortie__note">{s.partage === 'membres' ? t.partagee : t.privee}</p>
+                          {s.doublonDe === null ? null : <p className="carte-sortie__note">{t.repetee}</p>}
+                        </>
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </div>
       </section>
