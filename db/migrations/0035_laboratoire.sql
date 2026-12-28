@@ -1,3 +1,3 @@
--- 0035 · Laboratoire et zones. Numéro réservé à CLAUDE-SCI.
--- Corps à écrire par son seul propriétaire : jusque-là, elle ne change rien.
+-- 0035 · Numéro gardé, sans contenu. Les zones d'allure et les tests de terrain vivent dans les tables du laboratoire (0026).
+-- Close avant toute mise en service : elle ne change rien, et rien ne s'y ajoutera.
 SELECT 1;

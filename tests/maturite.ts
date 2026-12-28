@@ -59,7 +59,7 @@ export const DOMAINES: Domaine[] = [
       parcours: p('tests/e2e/premier-parcours.spec.ts'),
       accessibilite: p('tests/e2e/premier-parcours.spec.ts'),
       effacement: p('tests/partages/protection-donnees.ts'),
-      fonctions: m('Zones d’après un test de terrain ; passeport de carrière en aperçu fermé'),
+      fonctions: m('Passeport de carrière en aperçu fermé'),
       relecture: NON_RELU,
       service: FERME,
     },
