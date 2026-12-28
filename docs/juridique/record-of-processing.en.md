@@ -368,14 +368,14 @@
 
 ### T30 — Race goals
 
-| Item       | Content                                                                                                                                                                                                                          |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose    | Keep the races and personal goals the person prepares, count the days left and find the result again                                                                                                                             |
-| Data       | Type (race or personal goal), optional name and note, date and time zone, distance, terrain, priority, target time, status, time achieved, linked activity from the log; 200 at most per account                                 |
-| Recipients | The person only. A coach who follows the person reads the target race of the performance lab (date, distance, target time and entered time) if the person shares the "goal" category; never the name, the note or any other goal |
-| Limits     | No goal is public or ranked. A time read from a linked activity stays in the log: it is not copied into the target race                                                                                                          |
-| Retention  | As long as the account exists; each goal can be erased at any time, and an erased activity loses its link                                                                                                                        |
-| Code       | `lib/domain/objectifs.ts`, `lib/serveur/objectifs.ts`; tests: `tests/partages/objectifs.ts`                                                                                                                                      |
+| Item       | Content                                                                                                                                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Keep the races and personal goals the person prepares, count the days left and find the result again; build the person's career passport on display, from the log and these goals                                                      |
+| Data       | Type (race or personal goal), optional name and note, date and time zone, distance, terrain, priority, target time, status, time achieved, linked activity from the log; 200 at most per account                                       |
+| Recipients | The person only. A coach who follows the person reads the target race of the performance lab (date, distance, target time and entered time) if the person shares the "goal" category; never the name, the note or any other goal       |
+| Limits     | No goal is public or ranked. A time read from a linked activity stays in the log: it is not copied into the target race. The passport is neither kept nor shared; the document the person downloads leaves out their Strava activities |
+| Retention  | As long as the account exists; each goal can be erased at any time, and an erased activity loses its link                                                                                                                              |
+| Code       | `lib/domain/objectifs.ts`, `lib/serveur/objectifs.ts`, `lib/career/carriere.ts`, `lib/serveur/carriere.ts`; tests: `tests/partages/objectifs.ts`, `tests/partages/carriere.ts`                                                         |
 
 ## 4. Processing done on the device, with no data received by RUNAX
 

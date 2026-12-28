@@ -368,14 +368,14 @@
 
 ### T30 — Objectifs de course
 
-| Rubrique      | Contenu                                                                                                                                                                                                                                     |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Finalité      | Garder les courses et les buts personnels que la personne prépare, compter les jours qui restent et retrouver le résultat                                                                                                                   |
-| Données       | Nature (course ou but personnel), nom et note facultatifs, date et fuseau horaire, distance, terrain, priorité, temps visé, état, temps obtenu, sortie du journal reliée ; 200 au plus par compte                                           |
-| Destinataires | La personne seulement. Un coach qui suit la personne lit la course visée du laboratoire de performance (date, distance, temps visé et temps saisi) si elle partage la catégorie « objectif » ; jamais le nom, la note, ni un autre objectif |
-| Limites       | Aucun objectif n'est public ni classé. Un temps lu sur une sortie reliée reste dans le journal : il n'est pas recopié dans la course visée                                                                                                  |
-| Durée         | Tant que le compte existe ; chaque objectif s'efface à tout moment, et une sortie effacée perd son lien                                                                                                                                     |
-| Code          | `lib/domain/objectifs.ts`, `lib/serveur/objectifs.ts` ; tests : `tests/partages/objectifs.ts`                                                                                                                                               |
+| Rubrique      | Contenu                                                                                                                                                                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Finalité      | Garder les courses et les buts personnels que la personne prépare, compter les jours qui restent et retrouver le résultat ; établir à l'affichage son passeport de carrière, tiré du journal et de ces objectifs                                       |
+| Données       | Nature (course ou but personnel), nom et note facultatifs, date et fuseau horaire, distance, terrain, priorité, temps visé, état, temps obtenu, sortie du journal reliée ; 200 au plus par compte                                                      |
+| Destinataires | La personne seulement. Un coach qui suit la personne lit la course visée du laboratoire de performance (date, distance, temps visé et temps saisi) si elle partage la catégorie « objectif » ; jamais le nom, la note, ni un autre objectif            |
+| Limites       | Aucun objectif n'est public ni classé. Un temps lu sur une sortie reliée reste dans le journal : il n'est pas recopié dans la course visée. Le passeport n'est ni gardé, ni partagé ; le document que la personne télécharge exclut ses sorties Strava |
+| Durée         | Tant que le compte existe ; chaque objectif s'efface à tout moment, et une sortie effacée perd son lien                                                                                                                                                |
+| Code          | `lib/domain/objectifs.ts`, `lib/serveur/objectifs.ts`, `lib/career/carriere.ts`, `lib/serveur/carriere.ts` ; tests : `tests/partages/objectifs.ts`, `tests/partages/carriere.ts`                                                                       |
 
 ## 4. Traitements faits sur l'appareil, sans donnée reçue par RUNAX
 

@@ -129,6 +129,11 @@ export async function objectifsAVenir(d: Depots, usagerId: string, maintenant: D
   return rangerObjectifs((await lireObjectifs(d, usagerId, maintenant)).stockes, maintenant).aVenir;
 }
 
+/** Tous les objectifs d'une personne, tels que sa page les lit : pour son passeport de carrière. */
+export async function objectifsPourCarriere(d: Depots, usagerId: string, maintenant: Date): Promise<Objectif[]> {
+  return (await lireObjectifs(d, usagerId, maintenant)).stockes.map(versObjectif);
+}
+
 /** Le coach du suivi en cours voit-il la course visée ? Null sans suivi. */
 async function coachVoitLaCourse(d: Depots, usagerId: string, course: LabCourseStockee | null) {
   const suivi = await suiviEnCours(d, usagerId);
