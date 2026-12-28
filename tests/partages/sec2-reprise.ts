@@ -3,11 +3,19 @@
  * personne peut encore lire d'une autre.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { terminerAffectationParEquipe } from '@/lib/serveur/coaching';
+import {
+  accorderRoleCoach,
+  espaceCoachPour,
+  proposerAffectation,
+  repondreAProposition,
+  terminerAffectationParEquipe,
+} from '@/lib/serveur/coaching';
 import type { Donnees } from '@/lib/serveur/modele';
+import { definirSelectionLab, selectionPourCoach } from '@/lib/serveur/performance-lab';
+import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { fermerAcces } from '@/lib/serveur/sauvegarde/fermeture';
 import { correspondantsDe, filPour } from '@/lib/serveur/suivi';
-import { donneesCompletes, lecturesDAutrui } from './sec2-lectures-tiers';
+import { donneesCompletes, LECTURES_DU_COACH, lecturesDAutrui, vide } from './sec2-lectures-tiers';
 import type { StockageDeTest } from './stockages';
 
 /** Une copie restaurée, et son contenu tel qu'il est gardé, sans aucune règle de lecture. */
@@ -86,6 +94,39 @@ export function suiteContreLectureReprise(copier: FabriqueCopie): void {
         correspondants: [...seuls].sort(),
       });
     }, 120_000);
+
+    it('le même coach, accepté de nouveau après la reprise, ne retrouve rien d’avant sans un nouveau choix', async () => {
+      const donnees = donneesCompletes();
+      const suivi = (donnees.affectations ?? []).find((a) => a.statut === 'active');
+      const seance = donnees.labSelection?.[0]?.sortieId;
+      const equipe = { usagerId: donnees.usagers[0]!.id, estAdmin: true };
+      if (!suivi || !seance) throw new Error('Le jeu fictif n’a plus de suivi actif ni de séance choisie.');
+      const { athleteId, coachId } = suivi;
+      const pseudo = (id: string) => donnees.usagers.find((u) => u.id === id)!.pseudo;
+      copie = await copier(donnees);
+      const { stockage } = copie;
+      for (const [nom, lire] of Object.entries(LECTURES_DU_COACH)) {
+        expect(vide(await lire(coachId, athleteId, { stockage, maintenant: LE })), nom).toBe(false);
+      }
+
+      await fermerAcces(stockage, { maintenant: LE });
+      const options = { stockage, maintenant: new Date(LE.getTime() + 60_000) };
+      await accorderRoleCoach(equipe, pseudo(coachId), options);
+      await proposerAffectation(equipe, { coachPseudo: pseudo(coachId), athletePseudo: pseudo(athleteId) }, options);
+      const proposee = (await stockage.lire((d) => d.affectations.deAthlete(athleteId))).find(
+        (a) => a.statut === 'proposee',
+      );
+      await repondreAProposition(athleteId, proposee!.id, true, { ...options, avertissementLu: true });
+
+      const ensuite = { stockage, maintenant: new Date(LE.getTime() + 120_000) };
+      expect(await espaceCoachPour(coachId, proposee!.id, ensuite)).toMatchObject({ programmes: [], partages: [] });
+      expect(await plansPourCoach(coachId, proposee!.id, ensuite)).toEqual([]);
+      for (const [nom, lire] of Object.entries(LECTURES_DU_COACH)) {
+        expect(vide(await lire(coachId, athleteId, ensuite)), nom).toBe(true);
+      }
+      await definirSelectionLab(athleteId, [seance], proposee!.id, ensuite);
+      expect((await selectionPourCoach(coachId, athleteId, ensuite))?.map((s) => s.id)).toEqual([seance]);
+    }, 60_000);
 
     it('une proposition que l’équipe arrête sans réponse de l’athlète n’ouvre aucun fil', async () => {
       const donnees = donneesCompletes();
