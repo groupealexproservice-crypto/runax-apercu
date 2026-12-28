@@ -37,13 +37,26 @@ export function Assistant({ actif }: { actif: boolean }) {
       <button
         type="button"
         className="assistant-fab"
+        aria-label={actif ? `${t('assistant.fab')} ${t('assistant.subtitle')}` : t('assistant.fab')}
         aria-expanded={ouvert}
         aria-controls="assistant-panel"
         onClick={() => setOuvert((o) => !o)}
       >
         <span className="assistant-fab__dot" aria-hidden="true" />
-        {t('assistant.fab')}
-        {actif ? <small>{t('assistant.subtitle')}</small> : null}
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 5h16v11H11l-4.5 4v-4H4z" />
+        </svg>
+        <span className="assistant-fab__nom">
+          {t('assistant.fab')}
+          {actif ? <small>{t('assistant.subtitle')}</small> : null}
+        </span>
       </button>
 
       {ouvert ? (

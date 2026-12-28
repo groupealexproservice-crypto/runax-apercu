@@ -27,7 +27,8 @@ function hotePublic() {
   const brut = texte('NEXT_PUBLIC_SITE_URL');
   if (brut === '') return '';
   try {
-    return new URL(brut).hostname.toLowerCase();
+    // Le point final désigne le même hôte (lib/domain/hotes.ts).
+    return new URL(brut).hostname.toLowerCase().replace(/\.+$/, '');
   } catch {
     return '';
   }
@@ -157,8 +158,12 @@ function retour() {
     process.exit(1);
   }
   console.log('Retour arrière de préproduction, sans exécution automatique :');
-  console.log('1. Arrêter l’application de préproduction.');
-  console.log('2. Si le schéma a changé, restaurer la copie d’avant migration dans une base vierge.');
+  console.log(`1. Comparer les migrations : git diff --name-only ${commit} HEAD -- db/migrations`);
+  console.log(
+    '   Un seul fichier de différence : pas de retour possible. Garder la base et livrer une nouvelle version',
+  );
+  console.log('   (docs/operations/retour-application.md). Une copie restaurée reste fermée (SEC-P0-B).');
+  console.log('2. Aucune différence : arrêter l’application de préproduction.');
   console.log(`3. Redéployer le commit ${commit} sur l’hébergeur de préproduction seulement.`);
   console.log('4. Vérifier /api/sante. Ne pas toucher runax.ca, le DNS ni la boutique Shopify.');
 }

@@ -7,7 +7,6 @@
 import type { Charge } from '@/lib/domain/performance';
 import { prixMensuel } from '@/lib/domain/taxes';
 import type { EtatEspace } from '@/lib/ecosysteme/espaces';
-import type { Formes } from '@/lib/i18n/remplir';
 import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesEspaces {
@@ -18,7 +17,6 @@ interface TextesEspaces {
   /** État écrit pour chaque espace. « En aperçu » disparaît quand le site s'ouvre à l'indexation (lib/config.ts). */
   etats: Record<EtatEspace, string>;
   ouvrir: string;
-  stages: { titre: string; aucun: string; places: Formes; complet: string };
   journal: { titre: string; connexion: string };
   totaux: {
     titre: string;
@@ -69,12 +67,6 @@ const fr: TextesEspaces = {
   voirCoaching: 'Voir le coaching',
   etats: { apercu: 'En aperçu', moteur: 'Pas encore ouvert' },
   ouvrir: 'Ouvrir cet espace',
-  stages: {
-    titre: 'Stages ouverts',
-    aucun: 'Aucun stage n’est publié. Aucun montant n’est encaissé tant qu’un prix n’est pas approuvé.',
-    places: { un: '{n} place restante', plusieurs: '{n} places restantes' },
-    complet: 'Complet',
-  },
   journal: { titre: 'Votre journal', connexion: '<lien>Connectez-vous</lien> pour voir vos totaux.' },
   totaux: {
     titre: 'D’après votre journal',
@@ -147,12 +139,6 @@ const en: TextesEspaces = {
   voirCoaching: 'See the coaching page',
   etats: { apercu: 'Preview', moteur: 'Not open yet' },
   ouvrir: 'Open this space',
-  stages: {
-    titre: 'Open camps',
-    aucun: 'No camp is published. No amount is charged until a price is approved.',
-    places: { un: '{n} place left', plusieurs: '{n} places left' },
-    complet: 'Full',
-  },
   journal: { titre: 'Your log', connexion: '<lien>Sign in</lien> to see your totals.' },
   totaux: {
     titre: 'From your log',

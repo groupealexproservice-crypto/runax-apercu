@@ -25,14 +25,7 @@ import { profilPourMoteurs } from './profil-moteurs';
 import { versJournal, versJournalPourIa } from './journal';
 import { noterRevocation, objetSeanceLab } from './revocations/noter';
 import type { AffectationStockee } from './modele';
-import type {
-  LabAvisStocke,
-  LabCourseStockee,
-  LabMesureStockee,
-  LabPrevuStocke,
-  LabProfilStocke,
-  LabTestStocke,
-} from './modele-decrit';
+import type { LabAvisStocke, LabCourseStockee, LabPrevuStocke, LabProfilStocke, LabTestStocke } from './modele-decrit';
 
 const REFUS = 'Accès refusé.';
 
@@ -228,51 +221,6 @@ export async function enregistrerProfilLab(
     };
     await d.labProfils.enregistrer(ligne);
     return ligne;
-  });
-}
-
-export async function enregistrerMesureLab(
-  usagerId: string,
-  champs: Omit<LabMesureStockee, 'id' | 'usagerId' | 'corrigeeLe' | 'supprimeeLe'>,
-  options?: OptionsStockage,
-): Promise<LabMesureStockee> {
-  const maintenant = maintenantDe(options).toISOString();
-  if (champs.mesureLe > maintenant) throw new ErreurMetier('Mesure datée dans le futur.');
-  const ligne: LabMesureStockee = {
-    id: randomUUID(),
-    usagerId,
-    ...champs,
-    corrigeeLe: null,
-    supprimeeLe: null,
-  };
-  await stockageDe(options).transaction(async (d) => {
-    await d.usagers.verrouiller(usagerId);
-    await d.labMesures.inserer(ligne);
-  });
-  return ligne;
-}
-
-export async function corrigerMesureLab(
-  usagerId: string,
-  mesureId: string,
-  valeur: number,
-  options?: OptionsStockage,
-): Promise<void> {
-  const instant = maintenantDe(options).toISOString();
-  await stockageDe(options).transaction(async (d) => {
-    const mesure = await d.labMesures.trouver({ id: mesureId }, { verrouiller: true });
-    if (!mesure || mesure.usagerId !== usagerId || mesure.supprimeeLe !== null) throw new ErreurMetier(REFUS);
-    const corrigeeLe = instant < mesure.mesureLe ? mesure.mesureLe : instant;
-    await d.labMesures.modifier({ id: mesureId }, { valeur, corrigeeLe });
-  });
-}
-
-export async function supprimerMesureLab(usagerId: string, mesureId: string, options?: OptionsStockage): Promise<void> {
-  const instant = maintenantDe(options).toISOString();
-  await stockageDe(options).transaction(async (d) => {
-    const mesure = await d.labMesures.trouver({ id: mesureId }, { verrouiller: true });
-    if (!mesure || mesure.usagerId !== usagerId || mesure.supprimeeLe !== null) throw new ErreurMetier(REFUS);
-    await d.labMesures.modifier({ id: mesureId }, { supprimeeLe: instant });
   });
 }
 

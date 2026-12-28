@@ -197,6 +197,13 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
     expect(lu.signaux).toEqual([]);
     expect(lu.allureComparable).toBe(false);
     expect(lu.adaptation).toMatchObject({ code: 'aucune', appliquee: false });
+    expect(lu.adaptation.base).toEqual({
+      joursSansSeance: 1,
+      fatigueDeclaree: null,
+      chargeRecente: 754,
+      chargePrecedente: 668,
+      seancesManquees: 0,
+    });
     // Un jour sans sortie n’atteste pas un repos : le rapport des charges reste absent.
     expect(lu.acwr).toBeNull();
     expect(lu.hub).toMatchObject({
@@ -205,6 +212,8 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
       doublons: 0,
       metres: 108_000,
       dureeS: 36_660,
+      premiere: '2026-11-29',
+      derniere: '2026-12-25',
       sources: { saisie: 12, fichier: 0, autre: 0 },
     });
     expect((await lireIntelligenceEtContratDe('bea', le())).instantane).toEqual(lu);
@@ -281,6 +290,7 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
     await viser('ana', 10_000);
     const avecCible = (await lireIntelligenceDe('ana', le())).prediction;
     expect(avecCible).toMatchObject({ distanceCibleM: 10_000, estimeS: null, source: null, confiance: 'insuffisante' });
+    expect(avecCible).toMatchObject({ effort: null, marge: null });
   });
 
   it('V03 : la récupération suit l’accord ; le retrait l’efface sans toucher aux autres moteurs', async () => {
@@ -300,7 +310,13 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
       reference: 'personnelle',
       facteurs: ['fatigue-au-dessus-de-la-reference', 'sommeil-suffisant', 'qualite-sommeil-faible'],
     });
-    expect({ ...avec, recuperation: null }).toEqual({ ...sans, recuperation: null });
+    // La fatigue du jour, sous le seuil de 4, est lue par l’adaptation sans changer sa proposition.
+    expect(avec.adaptation.base.fatigueDeclaree).toBe(3);
+    expect({
+      ...avec,
+      recuperation: null,
+      adaptation: { ...avec.adaptation, base: { ...avec.adaptation.base, fatigueDeclaree: null } },
+    }).toEqual({ ...sans, recuperation: null });
     // Même accord chez l’autre compte, aucun bilan : aucun indice, et aucun emprunt.
     expect((await lireIntelligenceDe('bea', le())).recuperation).toMatchObject({
       valeur: null,
@@ -409,6 +425,8 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
       source: 'effort-journal',
       diagnostic: false,
     });
+    expect(prediction.effort).toEqual({ distanceM: 5_000, dureeS: 1440, date: '2026-12-09' });
+    expect(prediction.marge).toBe(cible > 10_000 ? 0.06 : 0.03);
   });
 
   it('V06 : un test validé passe devant le journal ; tant qu’il ne l’est pas, il ne sert à rien', async () => {
@@ -422,6 +440,7 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
     const lu = await lireIntelligenceDe('ana', le());
     // 2 760 × (21 097 / 10 000)^1,06 ; rapport des distances supérieur à 2 : fourchette de 6 %.
     expect(lu.prediction).toMatchObject({ estimeS: 6090, basS: 5725, hautS: 6455, source: 'test-valide' });
+    expect(lu.prediction.effort).toEqual({ distanceM: 10_000, dureeS: 2760, date: '2026-12-16' });
     expect(lu.prediction.facteurs).toEqual(['prediction-riegel', 'test-valide-prefere']);
     expect(lu.athlete.dernierTestValide).toEqual({
       protocole: '10km',

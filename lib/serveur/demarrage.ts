@@ -72,7 +72,11 @@ export function verifierDemarrage(
     refuse = true;
   }
   try {
-    lireConfigurationStockage(env);
+    const { type } = lireConfigurationStockage(env);
+    // Un fichier local disparaît à la mise en ligne suivante, et les comptes avec lui, sans que /api/sante le dise.
+    if (production && type !== 'postgres') {
+      throw new ErreurConfigurationStockage('En production, RUNAX_STOCKAGE doit valoir postgres.');
+    }
   } catch (erreur) {
     if (!(erreur instanceof ErreurConfigurationStockage)) throw erreur;
     journal.error(`[démarrage] Configuration du stockage refusée : ${erreur.message}`);

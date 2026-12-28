@@ -11,6 +11,8 @@ import { dansFenetre, joursAvant } from '@/lib/intelligence/dates';
 import { CATALOGUE_FACTEURS } from '@/lib/intelligence/facteurs';
 import { scorePerformance, type SeanceScore } from '@/lib/intelligence/performance-score';
 import { indiceRecuperation } from '@/lib/intelligence/recovery-index';
+import { assemblerIntelligence } from '@/lib/intelligence/moteur';
+import { VERSIONS_MOTEURS } from '@/lib/intelligence/version';
 import { allureRalentie } from '@/lib/performance-lab/signaux';
 
 const JOUR = '2026-12-26';
@@ -29,6 +31,14 @@ const valeur = (seances: readonly SeanceScore[]) => scorePerformance(seances, JO
 
 describe('SCI-V02 : une seule composante change à la fois', () => {
   it('socle : 64 points', () => expect(valeur(SOCLE)).toBe(64));
+
+  it('demande trois courses, dont une dans chaque quinzaine : ce que la fiche écrit sans données suffisantes', () => {
+    expect(valeur([course(2, 8000), course(16, 8000)])).toBeNull();
+    expect(valeur([course(2, 8000), course(4, 8000), course(9, 8000)])).toBeNull();
+    expect(valeur([course(16, 8000), course(20, 8000), course(23, 8000)])).toBeNull();
+    expect(valeur([course(2, 8000), course(9, 8000, null), course(16, 8000)])).toBeNull();
+    expect(valeur([course(2, 8000), course(9, 8000), course(16, 8000)])).not.toBeNull();
+  });
 
   it('régularité : ne baisse jamais avec le nombre de séances, plafonne à douze', () => {
     // n séances par quinzaine, toutes identiques : seule la régularité bouge ; le reste vaut 56 points.
@@ -171,5 +181,38 @@ describe('le texte d’une règle dit le seuil que le calcul applique', () => {
     // Les textes affichés portent des espaces insécables.
     expect(textesPerformance.fr.labSignal['allure-ralentie'].replace(/\s/g, ' ')).toContain('de plus de 8 %');
     expect(textesPerformance.en.labSignal['allure-ralentie']).toContain('more than 8%');
+  });
+});
+
+describe('versions', () => {
+  it('chaque lecture porte la version publiée de son moteur', () => {
+    const lu = assemblerIntelligence({
+      sorties: [],
+      distanceCibleM: null,
+      aujourdhui: JOUR,
+      bilans: [],
+      accordRecuperation: false,
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      tests: [],
+      seancesManquees: null,
+    });
+    expect(lu.versions).toEqual(VERSIONS_MOTEURS);
+    expect({
+      performance: lu.score.version,
+      recuperation: lu.recuperation.version,
+      adaptatif: lu.adaptation.version,
+      athlete: lu.athlete.version,
+      course: lu.prediction.version,
+      hub: lu.hub.version,
+    }).toEqual({
+      performance: VERSIONS_MOTEURS.performance,
+      recuperation: VERSIONS_MOTEURS.recuperation,
+      adaptatif: VERSIONS_MOTEURS.adaptatif,
+      athlete: VERSIONS_MOTEURS.athlete,
+      course: VERSIONS_MOTEURS.course,
+      hub: VERSIONS_MOTEURS.hub,
+    });
   });
 });

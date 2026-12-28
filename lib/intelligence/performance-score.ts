@@ -49,6 +49,8 @@ export interface ScorePerformance {
   valeur: number | null;
   etat: EtatLecture;
   confiance: 'insuffisante' | 'moyenne' | 'elevee';
+  /** Courses autorisées lues sur 28 jours. */
+  seances28: number;
   composantes: {
     regularite: number | null;
     progression: number | null;
@@ -99,12 +101,14 @@ function scoreVide(
   facteurs: string[],
   niveau: NiveauPratique = 'indetermine',
   etat: EtatLecture = 'vide',
+  seances28 = 0,
 ): ScorePerformance {
   return {
     version: 5,
     valeur: null,
     etat,
     confiance: 'insuffisante',
+    seances28,
     composantes: { ...COMPOSANTES_VIDES },
     ponderation: PONDERATION_SCORE,
     niveau,
@@ -140,7 +144,7 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
     return scoreVide(['journal-insuffisant', `niveau-${niveau}`], niveau, 'vide');
   }
   if (recentes.length < 3) {
-    return scoreVide(['journal-insuffisant', `niveau-${niveau}`], niveau, 'indisponible');
+    return scoreVide(['journal-insuffisant', `niveau-${niveau}`], niveau, 'indisponible', recentes.length);
   }
 
   const regularite = borner(recentes.length / 12);
@@ -191,6 +195,7 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
     valeur: valeur === null ? null : Math.max(0, Math.min(100, valeur)),
     etat: couvertureComplete && valeur !== null ? 'complete' : 'indisponible',
     confiance: valeur === null ? 'insuffisante' : confiance,
+    seances28: recentes.length,
     composantes,
     ponderation: PONDERATION_SCORE,
     niveau,

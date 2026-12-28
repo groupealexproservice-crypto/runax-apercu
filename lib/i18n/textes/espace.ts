@@ -14,19 +14,26 @@ import { textesParLangue } from '@/lib/i18n/typographie';
 interface TextesEspace {
   menu: {
     nom: string;
-    /** Les cinq onglets. */
+    /** Les cinq espaces. */
     aujourdhui: string;
     entrainement: string;
     activites: string;
     analyse: string;
     communaute: string;
-    /** Le volet des autres pages, puis leur liste en bas de page sur un petit écran. */
+    /** Les autres pages : leur volet, sa fermeture, et leur liste en bas de page sans JavaScript. */
     plus: string;
+    fermer: string;
     autres: string;
     espaceCoach: string;
+    administration: string;
+    objectifs: string;
+    stages: string;
     nouvelle: string;
     direct: string;
+    importer: string;
+    outils: string;
     recap: string;
+    zones: string;
     pilotage: string;
     suiviCoach: string;
     messages: string;
@@ -45,6 +52,8 @@ interface TextesEspace {
     intelligence: string;
     partenaire: string;
   };
+  /** Les groupes de « Plus » (lib/navigation-membre.ts). */
+  groupesPlus: { profil: string; outils: string; equipe: string; reglages: string };
   fil: { espace: string; journal: string };
   tableau: {
     metaTitre: string;
@@ -87,6 +96,7 @@ interface TextesEspace {
       aucune: string;
       suivi: string;
       libre: string;
+      planSansDate: string;
     };
     premierParcours: {
       titre: string;
@@ -229,11 +239,18 @@ const fr: TextesEspace = {
     analyse: 'Analyse',
     communaute: 'Communauté',
     plus: 'Plus',
+    fermer: 'Fermer',
     autres: 'Autres pages de Mon espace',
     espaceCoach: 'Espace coach',
+    administration: 'Administration',
+    objectifs: 'Objectifs',
+    stages: 'Stages',
     nouvelle: 'Nouvelle sortie',
     direct: 'Chronomètre et suivi',
+    importer: 'Importer un fichier',
+    outils: 'Tous les outils',
     recap: 'Récaps',
+    zones: 'Zones d’entraînement',
     pilotage: 'Poste de pilotage',
     suiviCoach: 'Mon coaching',
     messages: 'Messages',
@@ -252,6 +269,7 @@ const fr: TextesEspace = {
     intelligence: 'Intelligence',
     partenaire: 'Espace partenaire',
   },
+  groupesPlus: { profil: 'Profil', outils: 'Outils', equipe: 'Équipe', reglages: 'Réglages' },
   fil: { espace: 'Mon espace', journal: 'Mon journal' },
   tableau: {
     metaTitre: 'Aujourd’hui',
@@ -290,6 +308,7 @@ const fr: TextesEspace = {
       aucune: 'Aucune séance datée pour aujourd’hui',
       suivi: 'Les programmes de votre coach apparaissent ici dès qu’ils sont publiés.',
       libre: 'Suivez un plan gratuit, ou notez votre sortie du jour.',
+      planSansDate: 'Ouvrez votre plan pour dater une séance, ou notez votre sortie du jour.',
     },
     premierParcours: {
       titre: 'Premiers pas',
@@ -320,10 +339,10 @@ const fr: TextesEspace = {
       profil: 'Profil : {discipline}, {niveau}.',
       sansProfil: 'Aucun profil de coureur n’est encore enregistré.',
       volumeDeclare: 'Volume déclaré : {minutes} min par semaine.',
-      disponibilites: 'Disponibilités : {texte}.',
-      historique: 'Historique déclaré : {texte}.',
+      disponibilites: 'Disponibilités : {texte}',
+      historique: 'Historique déclaré : {texte}',
       lienProfil: 'Corriger le profil de coureur',
-      objectif: 'Objectif principal : {objectif}.',
+      objectif: 'Objectif principal : {objectif}',
       sansObjectif: 'Aucun objectif principal n’est déclaré.',
       course: 'Course visée le {date}, {km} km.',
       sansCourse: 'Aucune course n’est enregistrée dans le laboratoire.',
@@ -471,11 +490,18 @@ const en: TextesEspace = {
     analyse: 'Insights',
     communaute: 'Community',
     plus: 'More',
+    fermer: 'Close',
     autres: 'Other My space pages',
     espaceCoach: 'Coach area',
+    administration: 'Administration',
+    objectifs: 'Goals',
+    stages: 'Training camps',
     nouvelle: 'New run',
     direct: 'Stopwatch and tracking',
+    importer: 'Import a file',
+    outils: 'All tools',
     recap: 'Recaps',
+    zones: 'Training zones',
     pilotage: 'Training dashboard',
     suiviCoach: 'My coaching',
     messages: 'Messages',
@@ -494,6 +520,7 @@ const en: TextesEspace = {
     intelligence: 'Intelligence',
     partenaire: 'Partner area',
   },
+  groupesPlus: { profil: 'Profile', outils: 'Tools', equipe: 'Team', reglages: 'Settings' },
   fil: { espace: 'My space', journal: 'My log' },
   tableau: {
     metaTitre: 'Today',
@@ -532,6 +559,7 @@ const en: TextesEspace = {
       aucune: 'No session dated for today',
       suivi: 'Your coach programs appear here as soon as they are published.',
       libre: 'Follow a free plan, or log your run of the day.',
+      planSansDate: 'Open your plan to date a session, or log your run of the day.',
     },
     premierParcours: {
       titre: 'Getting started',
@@ -562,10 +590,10 @@ const en: TextesEspace = {
       profil: 'Profile: {discipline}, {niveau}.',
       sansProfil: 'No runner profile is saved yet.',
       volumeDeclare: 'Declared volume: {minutes} min per week.',
-      disponibilites: 'Availability: {texte}.',
-      historique: 'Declared history: {texte}.',
+      disponibilites: 'Availability: {texte}',
+      historique: 'Declared history: {texte}',
       lienProfil: 'Correct the runner profile',
-      objectif: 'Main goal: {objectif}.',
+      objectif: 'Main goal: {objectif}',
       sansObjectif: 'No main goal is declared.',
       course: 'Target race on {date}, {km} km.',
       sansCourse: 'No race is saved in the lab.',

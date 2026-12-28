@@ -736,6 +736,7 @@ describe('espace coach, dans chaque langue', () => {
       passages: null,
       ressenti: '',
       rpe: 4,
+      effortDe: null,
       traceGps: null,
       traceMasquee: true,
       charge: 240,

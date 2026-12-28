@@ -1,7 +1,9 @@
 # Recovery Index : couverture des références
 
-Cette correction technique de la version 5 ne modifie ni sa formule de score, ni ses coefficients, ni
-ses seuils de fatigue/sommeil, ni les règles de consentement ou de sélection calendaire.
+Cette correction ne modifie ni la formule de score, ni ses coefficients, ni ses seuils de fatigue et de
+sommeil, ni les règles de consentement ou de sélection calendaire. Elle porte pourtant la version 6 : pour un
+même historique, la confiance et la référence affichées peuvent changer, et deux lectures différentes ne
+partagent pas un numéro.
 
 La référence personnelle existe seulement si au moins une observation historique valide a contribué
 à la moyenne de fatigue ou à la moyenne de durée du sommeil. Une note seule, une mesure invalide ou

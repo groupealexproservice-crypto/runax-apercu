@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { allerAuClavier, refuserTemoins, verifierAccessibilite } from './controles';
+import { ouvrirPlus } from './membres';
 import { PORT_LANGUES_E2E } from './serveurs';
 
 const SERVEUR_BILINGUE = `http://localhost:${PORT_LANGUES_E2E}`;
@@ -136,9 +137,8 @@ for (const en of [false, true]) {
         await expect(page).toHaveURL(/\/mon-espace\/performance$/);
         await expect(performance).toHaveAttribute('aria-current', 'page');
         await mesurer(page, taille, prefixe + '/mon-espace/performance');
-        const intelligence = page.locator(
-          `nav.menu-espace a[href="${prefixe}/mon-espace/intelligence"]:visible, nav.espace-plus-mobile a[href="${prefixe}/mon-espace/intelligence"]:visible`,
-        );
+        // En portrait, cette page est dans le volet « Plus » ; en paysage, dans la colonne de gauche.
+        const intelligence = (await ouvrirPlus(page)).locator(`a[href="${prefixe}/mon-espace/intelligence"]`);
         await expect(intelligence).toHaveCount(1);
         await intelligence.click();
         await expect(page).toHaveURL(/\/mon-espace\/intelligence$/);

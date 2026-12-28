@@ -3,6 +3,7 @@
  * se mêlent jamais à de vrais comptes.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { jourDans } from '@/lib/domain/fuseaux';
 import {
   campagneParAdresse,
   campagnesPourEquipe,
@@ -14,6 +15,9 @@ import { avisDe } from '@/lib/serveur/avis';
 import { concoursPourEquipe, verifierTirage } from '@/lib/serveur/concours';
 import { catalogueClubs, gestionClub, pageClub } from '@/lib/serveur/clubs';
 import { etatConnexions } from '@/lib/serveur/connexions';
+import { consentementsDe } from '@/lib/serveur/consentements';
+import { journalDe } from '@/lib/serveur/journal';
+import { objectifsDe } from '@/lib/serveur/objectifs';
 import {
   espacePartenaire,
   lireCode,
@@ -21,7 +25,9 @@ import {
   pagePartenaires,
   partenairesDuChallenge,
 } from '@/lib/serveur/partenaires';
+import { plansDe } from '@/lib/serveur/plans-enregistres';
 import { receptionsPourEquipe, relancerReception } from '@/lib/serveur/receptions';
+import { profilCoureurDe } from '@/lib/serveur/suivi';
 import { chargerDemonstration } from '../../scripts/donnees-demonstration';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
@@ -160,6 +166,34 @@ export function suiteDemonstration(fabrique: FabriqueStockage): void {
         ['Marque de démonstration', 'active', true],
       ]);
       expect(demandes.map((d) => [d.courriel, d.statut])).toEqual([['demo-boutique@example.test', 'nouvelle']]);
+    });
+
+    it('l’espace de l’exemple est rempli : profil, plan en cours, deux courses à venir, et aucune donnée de santé', async () => {
+      const ana = await compte('ana');
+      expect((await profilCoureurDe(ana, options))?.discipline).toBe('route');
+      const [plan, ...autresPlans] = await plansDe(ana, options);
+      expect(autresPlans).toEqual([]);
+      expect(plan?.plan.semaines).toHaveLength(12);
+      const seances = plan?.plan.seancesStructurees ?? [];
+      expect(seances.map((seance) => seance.status)).toEqual(['planned', 'planned', 'planned']);
+      expect(seances[0]?.localDay).toBe(jourDans(maintenant, 'America/Montreal'));
+      const jourDuPlan = Math.floor((maintenant.getTime() - Date.parse(plan?.creeLe ?? '')) / 86_400_000);
+      expect(jourDuPlan).toBeGreaterThanOrEqual(21);
+      expect(jourDuPlan).toBeLessThan(28);
+      const { objectifs } = await objectifsDe(ana, options);
+      expect(objectifs.map((o) => [o.titre, o.priorite, o.etat, Date.parse(o.date) > maintenant.getTime()])).toEqual([
+        ['5 km de démonstration', 'B', 'prevu', true],
+        ['10 km de démonstration', 'A', 'prevu', true],
+      ]);
+      expect(await consentementsDe(ana, options)).toEqual([]);
+      const sorties = await journalDe(ana, options);
+      expect(sorties.length).toBeGreaterThanOrEqual(12);
+      // Ce que le connecteur d'essai apporte arrive sans effort noté : la charge de sa semaine se dit incomplète.
+      const sansEffort = sorties.filter((sortie) => sortie.rpe === null);
+      expect(new Set(sansEffort.map((sortie) => sortie.origine))).toEqual(new Set(['connecteur']));
+      expect(sorties.every((sortie) => /de démonstration$/i.test(sortie.titre) && sortie.fcMoyenne === null)).toBe(
+        true,
+      );
     });
   });
 
