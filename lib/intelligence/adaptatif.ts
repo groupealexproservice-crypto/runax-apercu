@@ -1,5 +1,5 @@
 /**
- * BENEX Adaptive Training Engine — propositions, jamais d'application automatique.
+ * RUNAX Adaptive Training Engine — propositions, jamais d'application automatique.
  * Une hausse de charge injustifiée est refusée. L'athlète (ou le coach) décide.
  * Une reprise après interruption n'est pas une promesse médicale.
  */

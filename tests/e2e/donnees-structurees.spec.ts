@@ -30,7 +30,7 @@ test.describe('Données structurées', () => {
     expect(JSON.parse(scripts[0] ?? '')).toMatchObject({
       '@type': 'Course',
       name: 'Foulée et cadence : courir plus léger',
-      provider: { '@type': 'Organization', name: 'BENEX ATHLETIC' },
+      provider: { '@type': 'Organization', name: 'RUNAX' },
     });
   });
 });

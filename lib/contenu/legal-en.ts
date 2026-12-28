@@ -1,8 +1,10 @@
 import { SEUIL_PUBLIC } from '@/lib/domain/campagnes';
 import { config } from '@/lib/config';
+import { POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { lignesConservation } from '@/lib/domain/conservation';
 import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
 import { prixMensuel } from '@/lib/domain/taxes';
+import { formaterDateLongue } from '@/lib/domain/validation';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { ContenuPage } from './types';
 
@@ -18,6 +20,7 @@ import type { ContenuPage } from './types';
  * (docs/a-confirmer.md, docs/decisions.md « Pages légales en anglais »).
  */
 const avisModele = 'Template to be validated by a lawyer before publication. Translation to be reviewed.';
+const versionEnVigueur = `Version of ${formaterDateLongue(POLITIQUE_VERSION, 'en')}.`;
 const planDuSite = { href: '/plan-du-site', titre: 'Site map' };
 
 export const legalEn: ContenuPage[] = [
@@ -27,7 +30,7 @@ export const legalEn: ContenuPage[] = [
     parent: planDuSite,
     kicker: 'Legal',
     titre: 'Privacy policy',
-    lead: 'What data, why, for how long, and what your rights are.',
+    lead: `What data, why, for how long, and what your rights are. ${versionEnVigueur}`,
     etiquette: { variante: 'confirm', texte: avisModele },
     sections: [
       {
@@ -55,6 +58,7 @@ export const legalEn: ContenuPage[] = [
           'Recovery check-ins: your fatigue, sleep and a note are kept only with your express “recovery” consent, given in My space. A health alert comes from these check-ins and your sessions, or from French words such as “douleur” (pain) in the notes of a run. Without this consent, no check-in is kept and no health alert is calculated. When you withdraw it, check-ins, health alerts and the automatic messages citing them are erased.',
           'Training load: the weekly load, alerts (rising load, repeated high effort, no session in 7 days) and reminders, if you ask for them, are calculated automatically from the sessions you log. They are guides, not medical advice; no decision is made without a person.',
           'Run recap: a month or a year of running, calculated from your log each time you open it, with no copy kept. Its image is drawn in your browser and is never sent to us; if you share it, it goes to the app you choose. Activities imported from Strava never appear on this image.',
+          'Your shoes, if you describe any: the name of each pair, the kilometres already run and the pair worn for each run. No one else sees them.',
           'Runner profile: your discipline, goal, level and availability are used to suggest Academy modules. This profile stays private: your coach does not see it.',
           'Clubs, challenges and events: what you create (name, description, dates, place and time), your memberships, your role and your sign-ups. A confirmed email address is needed to create one, and to join a club. In a club: your posts, your replies to runs (yes, maybe or no), the invitations you create, of which only a hash of the link is kept, and, if someone running the club removes you, that removal and its date. Who actually came to a run is never recorded. Rankings and a club’s consistency count only shared activities, never activities imported from Strava.',
           'Notifications from your clubs and your challenges: their type, their date and what they are about, without any text. You choose in My space which ones you receive. An email repeats them only if you ask for it, and gives no detail.',
@@ -73,7 +77,7 @@ export const legalEn: ContenuPage[] = [
           'No audience measurement or advertising tool is installed. The cookie banner lets you refuse non-essential cookies. Your choice is remembered in your browser, with its date, for six months; you are then asked again.',
           `So that ${MARQUE} can be installed as an app and show a page when there is no connection, your browser keeps a copy of this offline page and of the site's technical files (scripts, styles, fonts). These files are the same for everyone and contain no information about you: no page of your space or of the community is kept on your device. You can erase them by deleting the site's data in your browser.`,
           `At your request, the Import a run tool also keeps your choice about GPS positions and your privacy zones in your browser. None of this is sent to ${MARQUE}; you can erase it at any time from the tool.`,
-          `The light or dark theme you choose is kept in your browser (benex-theme). Nothing is sent to ${MARQUE}.`,
+          `The light or dark theme you choose is kept in your browser (runax-theme). Nothing is sent to ${MARQUE}.`,
         ],
       },
       {
@@ -96,7 +100,7 @@ export const legalEn: ContenuPage[] = [
         titre: 'Export and deletion',
         paragraphes: [
           'From My space, you can download your data as a JSON file, including the history of your consents, the stored heart rate, your recovery check-ins, your messages, the clubs, challenges and events you created or joined, your posts, your invitations, your replies and your notifications, your part in group challenges, the partner codes you read, your access to a brand, the draws your account came out of, your reports with their outcome, and the moderation decisions concerning your content or your profile, with the removed username and profile description while they are kept. The export contains neither your password nor the hash of your sessions, nor the names of the people who reported your content.',
-          'You can edit your profile and your activities at any time. Deleting your account removes your sessions, your activities, their comments and kudos, your check-ins, your alerts, your messages with a coach, the challenges and events you created, your club posts, your invitations, your replies to runs and your notifications, the partner codes you read, your access to a brand, your blocks, your own reports, the moderation decisions concerning your content or your profile, the history of your consents, and pending links and emails. A club you are responsible for passes to the member with the highest role, then to the longest-standing one; with no other member, it is deleted. The runs you proposed to a club stay with it, with no link to you. In a group challenge, your kilometres from weeks still open leave the total; those of closed weeks stay in a sum that points to no one. Your place in a draw stays, with no link to you.',
+          'You can edit your profile and your activities at any time. Deleting your account removes your sessions, your activities, their comments and kudos, your shoes, your check-ins, your alerts, your messages with a coach, the challenges and events you created, your club posts, your invitations, your replies to runs and your notifications, the partner codes you read, your access to a brand, your blocks, your own reports, the moderation decisions concerning your content or your profile, the history of your consents, and pending links and emails. A club you are responsible for passes to the member with the highest role, then to the longest-standing one; with no other member, it is deleted. The runs you proposed to a club stay with it, with no link to you. In a group challenge, your kilometres from weeks still open leave the total; those of closed weeks stay in a sum that points to no one. Your place in a draw stays, with no link to you.',
         ],
       },
       {
@@ -133,7 +137,7 @@ export const legalEn: ContenuPage[] = [
     parent: planDuSite,
     kicker: 'Legal',
     titre: 'Terms of use',
-    lead: 'The rules for accessing the site and the subscription, pending their final version.',
+    lead: `The rules for accessing the site and the subscription, pending their final version. ${versionEnVigueur}`,
     etiquette: { variante: 'confirm', texte: avisModele },
     sections: [
       {
@@ -232,7 +236,7 @@ export const legalEn: ContenuPage[] = [
       {
         titre: 'Logo',
         paragraphes: [
-          `No logo file has been provided yet: the ${MARQUE} name is written in the headline font, and the app icon is a placeholder.`,
+          `The ${MARQUE} logo is a supplied file. Its outlines are used without modification; only its colour follows the theme of the page. The app icon uses its symbol.`,
         ],
       },
       {

@@ -59,7 +59,7 @@ export function SiteFooter({ langue }: { langue: Locale }) {
       <div className="wrap">
         <div className="ftr__top">
           <div className="ftr__brand">
-            <Marque langue={langue} signature={false} />
+            <Marque />
             <p className="ftr__tag">{t('meta.tagline')}</p>
             <p>{t('footer.pitch')}</p>
           </div>

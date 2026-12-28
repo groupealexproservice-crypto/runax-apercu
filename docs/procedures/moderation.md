@@ -1,13 +1,13 @@
 # Procédure : modération de la communauté
 
-> **Brouillon interne, à faire valider** par BENEX ATHLETIC et par le juriste. Écrit le 13 décembre 2026 à partir du code de la
+> **Brouillon interne, à faire valider** par RUNAX et par le juriste. Écrit le 13 décembre 2026 à partir du code de la
 > branche de travail. `docs/a-confirmer.md` demande qu'aucune modération ne soit ouverte sans procédure écrite : celle-ci
 > doit être adoptée, avec ses délais, avant l'ouverture de la communauté.
 
 ## 1. Ce qui peut être signalé et par qui
 
 - **Contenus** : une sortie partagée (titre et notes), un commentaire, un profil (pseudo et présentation), un club, un
-  challenge ou un événement (nom, lieu et description). BENEX ATHLETIC ne reçoit ni photo ni vidéo de membres.
+  challenge ou un événement (nom, lieu et description). RUNAX ne reçoit ni photo ni vidéo de membres.
 - **Messages** : il n'existe pas de messagerie entre membres. Un fil existe entre une athlète et le coach qu'elle a
   accepté ; seules ces deux personnes et l'équipe le lisent. Un message ne se signale pas en ligne : la personne écrit à
   l'adresse de contact. L'équipe n'ouvre un fil (Administration › Messages) que pour répondre à une demande ou à un
@@ -119,11 +119,11 @@ Dans `/administration/contestations` :
   jusqu'à la réponse) ; pseudo retiré, tant que la décision est en vigueur ; journal de l'équipe, 2 ans. Elles sont
   appliquées par la purge planifiée. Une décision part avec le compte de la personne visée : son pseudo retiré redevient
   alors libre. `[À CONFIRMER : garder ou non une liste de pseudos interdits]`
-- Rapport de transparence et base de données de transparence de l'Union : à vérifier selon la taille de BENEX ATHLETIC
+- Rapport de transparence et base de données de transparence de l'Union : à vérifier selon la taille de RUNAX
   (dispense des petites entreprises). `[À CONFIRMER]`
 
 ## 8. Revue
 
 Une fois par trimestre : nombre de signalements, délais réels, contestations acceptées, règles le plus souvent en
-cause. Ajuster les règles ou les délais avec l'accord de BENEX ATHLETIC ; toute modification des règles publiées passe par une
+cause. Ajuster les règles ou les délais avec l'accord de RUNAX ; toute modification des règles publiées passe par une
 nouvelle version des conditions d'utilisation. `[À DÉCIDER]`

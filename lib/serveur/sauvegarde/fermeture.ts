@@ -11,7 +11,9 @@ import { affectationOuverte } from '@/lib/domain/coaching';
 import { terminerSuiviDans } from '../coaching';
 import { retirerConsentementDans } from '../consentements';
 import type { Depots, Stockage } from '../depots';
+import { comptesTousFictifs } from '../migration/transfert';
 import type { Donnees } from '../modele';
+import { ErreurSauvegarde } from './types';
 
 /**
  * - `fermee` : ce qui ouvrait un accès y est retiré ou coupé.
@@ -93,6 +95,45 @@ export const EFFET_REPRISE: Record<Exclude<keyof Donnees, 'version' | 'reprise'>
 };
 
 const ACCORDS_FERMES = ['sante', 'recuperation'] as const;
+type AccordFerme = (typeof ACCORDS_FERMES)[number];
+
+/** Accords de la copie dont le retrait est prouvé, par compte. */
+export type RetraitsProuves = ReadonlyMap<string, ReadonlySet<AccordFerme>>;
+
+/**
+ * Données de santé à effacer de la copie. Fermer un accord ne les efface pas : elles restent, sans accès, dans la copie en
+ * quarantaine. `tous` : tout le monde ; une liste : les seules personnes dont le retrait est prouvé.
+ */
+export type EffacementSante = 'aucun' | 'tous' | RetraitsProuves;
+
+const ERREUR_REEL =
+  'La copie contient des comptes qui ne sont pas fictifs (courriel en @example.test, pseudo en « test- ») : aucune donnée réelle ne peut être effacée ni fermée par cette commande. Rien n’a été écrit.';
+
+/** Aucune reprise n'écrit sur des données réelles : décision du dirigeant du 27 décembre 2026 (docs/sauvegardes.md). */
+export async function exigerCopieFictive(stockage: Stockage): Promise<void> {
+  const usagers = await stockage.lire(async (d) => d.usagers.parIds(await d.usagers.identifiants()));
+  if (!comptesTousFictifs({ usagers })) throw new ErreurSauvegarde(ERREUR_REEL, 'cible');
+}
+
+/**
+ * Retraits prouvés par l'ancienne base, encore lisible : un accord ouvert dans la copie et qui ne l'est plus là-bas, même
+ * redonné ensuite sous un nouvel accord. Un compte absent de l'ancienne base relève des suppressions.
+ */
+export async function retraitsDepuis(ancienne: Stockage, copie: Stockage): Promise<RetraitsProuves> {
+  const retraits = new Map<string, Set<AccordFerme>>();
+  for (const id of await copie.lire((d) => d.usagers.identifiants())) {
+    const ouverts = (await copie.lire((d) => d.consentements.de(id))).filter((c) => c.retireLe === null);
+    const encore = await ancienne.lire(async (d) =>
+      (await d.usagers.parId(id)) ? (await d.consentements.de(id)).filter((c) => c.retireLe === null) : null,
+    );
+    if (encore === null) continue;
+    const types = ACCORDS_FERMES.filter((type) =>
+      ouverts.some((c) => c.type === type && !encore.some((autre) => autre.id === c.id)),
+    );
+    if (types.length > 0) retraits.set(id, new Set(types));
+  }
+  return retraits;
+}
 
 /** Aucune empreinte scrypt n'a cette forme : aucun mot de passe ne la vérifie. La personne en choisit un nouveau. */
 export const MOT_DE_PASSE_FERME = 'ferme-a-la-reprise';
@@ -104,6 +145,8 @@ export interface BilanFermeture {
   liens: number;
   courrielsEnAttente: number;
   accords: number;
+  /** Sorties avec fréquence cardiaque et bilans de récupération à effacer : zéro sans effacement demandé. */
+  donneesSante: number;
   suivis: number;
   coachs: number;
   profilsPublics: number;
@@ -122,6 +165,7 @@ const RIEN: Compteurs = {
   liens: 0,
   courrielsEnAttente: 0,
   accords: 0,
+  donneesSante: 0,
   suivis: 0,
   coachs: 0,
   profilsPublics: 0,
@@ -133,7 +177,13 @@ const RIEN: Compteurs = {
   contenusCollectifs: 0,
 };
 
-async function fermerCompte(d: Depots, id: string, instant: string, ecrire: boolean): Promise<Partial<Compteurs>> {
+async function fermerCompte(
+  d: Depots,
+  id: string,
+  instant: string,
+  ecrire: boolean,
+  effacer: EffacementSante,
+): Promise<Partial<Compteurs>> {
   // Le suivi avant le compte : même ordre de verrous que sa fin demandée par l'athlète.
   const suivis = (await d.affectations.deAthlete(id)).filter((a) => affectationOuverte(a.statut));
   if (ecrire) {
@@ -145,7 +195,13 @@ async function fermerCompte(d: Depots, id: string, instant: string, ecrire: bool
   const donnes = (await d.consentements.de(id)).filter((c) => c.retireLe === null);
   const jetons = await d.jetons.de(id);
   const courriels = (await d.courriels.de(id)).filter((c) => c.statut === 'en-attente' || c.statut === 'en-cours');
-  const partagees = (await d.sorties.deAuteur(id)).filter((s) => s.partage !== 'prive');
+  const sorties = await d.sorties.deAuteur(id);
+  const partagees = sorties.filter((s) => s.partage !== 'prive');
+  const efface = (type: AccordFerme) =>
+    effacer === 'tous' || (effacer !== 'aucun' && (effacer.get(id)?.has(type) ?? false));
+  const donneesSante =
+    (efface('sante') ? sorties.filter((s) => s.fcMoyenne !== null || s.fcMax !== null).length : 0) +
+    (efface('recuperation') ? (await d.bilansRecuperation.deAthlete(id)).length : 0);
   const connexions = await d.connexions.compter({ usagerId: id, statut: 'active' });
   const avis = await d.preferencesAvis.compter({ usagerId: id, courriel: true });
   if (ecrire) {
@@ -160,8 +216,11 @@ async function fermerCompte(d: Depots, id: string, instant: string, ecrire: bool
     for (const c of courriels) {
       await d.courriels.modifier(c.id, { statut: 'annule', traiteLe: instant, verrouilleLe: null, destinataire: null });
     }
-    // Sans accord ouvert, l'effacement est refait : il ne laisse rien d'un retrait interrompu.
-    for (const type of ACCORDS_FERMES) await retirerConsentementDans(d, id, type, new Date(instant));
+    for (const type of ACCORDS_FERMES) {
+      // Sans accord ouvert, l'effacement est refait : il ne laisse rien d'un retrait interrompu.
+      if (efface(type)) await retirerConsentementDans(d, id, type, new Date(instant));
+      else await d.consentements.retirer(id, type, instant);
+    }
     for (const sortie of partagees) await d.sorties.definirPartage(sortie.id, 'prive', null);
     if (connexions > 0) {
       await d.connexions.modifier(
@@ -177,6 +236,7 @@ async function fermerCompte(d: Depots, id: string, instant: string, ecrire: bool
     liens: jetons.length,
     courrielsEnAttente: courriels.length,
     accords: ACCORDS_FERMES.filter((type) => donnes.some((c) => c.type === type)).length,
+    donneesSante,
     profilsPublics: usager.profilPublic ? 1 : 0,
     sortiesPartagees: partagees.length,
     connexions,
@@ -211,10 +271,11 @@ async function fermerCollectif(d: Depots, ecrire: boolean): Promise<Partial<Comp
 /** Une transaction par compte, puis une pour les contenus à plusieurs : interrompue, la commande se relance et reprend. */
 export async function fermerAcces(
   stockage: Stockage,
-  options: { essai?: boolean; maintenant?: Date } = {},
+  options: { essai?: boolean; maintenant?: Date; effacerSante?: EffacementSante } = {},
 ): Promise<BilanFermeture> {
   const instant = (options.maintenant ?? new Date()).toISOString();
   const ecrire = !options.essai;
+  if (ecrire) await exigerCopieFictive(stockage);
   const passer = <T>(action: (d: Depots) => Promise<T>) =>
     ecrire ? stockage.transaction(action) : stockage.lire(action);
   const comptes = await stockage.lire((d) => d.usagers.identifiants());
@@ -222,7 +283,8 @@ export async function fermerAcces(
   const ajouter = (partie: Partial<Compteurs>) => {
     for (const cle of Object.keys(partie) as (keyof Compteurs)[]) bilan[cle] += partie[cle] ?? 0;
   };
-  for (const id of comptes) ajouter(await passer((d) => fermerCompte(d, id, instant, ecrire)));
+  for (const id of comptes)
+    ajouter(await passer((d) => fermerCompte(d, id, instant, ecrire, options.effacerSante ?? 'aucun')));
   ajouter(await passer((d) => fermerCollectif(d, ecrire)));
   return bilan;
 }

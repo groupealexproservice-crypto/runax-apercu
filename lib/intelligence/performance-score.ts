@@ -1,5 +1,5 @@
 /**
- * BENEX Performance Score — indice de progression, version 4.
+ * RUNAX Performance Score — indice de progression, version 4.
  *
  * Pondération documentée (choix d'ingénierie, pas une vérité scientifique) :
  * - régularité 25 % : séances de course des 28 derniers jours, plafond 12 ;

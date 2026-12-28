@@ -377,9 +377,7 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
           texteLu: TEXTES_CONSENTEMENT.sante.textes.en.texte,
         },
       ]);
-      expect(TEXTES_CONSENTEMENT.sante.textes.en.texte).toMatch(
-        /^I agree that BENEX ATHLETIC keeps the average and maximum/,
-      );
+      expect(TEXTES_CONSENTEMENT.sante.textes.en.texte).toMatch(/^I agree that RUNAX keeps the average and maximum/);
     });
 
     it('la suppression du compte efface l’historique de ses accords, et seulement le sien', async () => {
