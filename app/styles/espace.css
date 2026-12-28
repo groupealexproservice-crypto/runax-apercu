@@ -1,39 +1,5 @@
 /* Mon espace, communauté et journal : styles des écrans de compte, de sorties et de communauté. */
 
-/* Menu commun de Mon espace */
-.espace {
-  padding-bottom: var(--sp-8);
-}
-.espace__menu {
-  border-bottom: 1px solid var(--line);
-  background: var(--graphite-0);
-}
-.menu-espace ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin: 0;
-  padding: var(--sp-3) 0;
-  list-style: none;
-}
-.menu-espace a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 var(--sp-3);
-  border-radius: var(--r-pill);
-  color: var(--muted);
-  font-size: var(--fs-sm);
-  text-decoration: none;
-}
-.menu-espace a:hover {
-  color: var(--chalk);
-}
-.menu-espace a[aria-current] {
-  color: var(--chalk);
-  background: var(--accent-soft);
-}
-
 /* Rythme vertical des écrans (compte, Mon espace, communauté, équipe). Titres, paragraphes et listes n'ont pas de
    marge (base.css) : sans ces règles, chaque bloc colle au précédent. Les pages de contenu et les outils ont le leur
    (.sections-contenu, .prose, .outil). Contrôlé par tests/unit/espacement.test.ts et tests/e2e/controles.ts. */

@@ -23,6 +23,7 @@ import { sitePages } from '../../lib/navigation';
 import { refuserTemoins, verifierAccessibilite } from './controles';
 import { attendreCourriel, lienDe } from './courriels';
 import { FICHIER_GPX, gpxFictif } from './fichiers';
+import { ouvrirPlus } from './membres';
 import { PORT_LANGUES_E2E } from './serveurs';
 
 /**
@@ -48,12 +49,16 @@ const SIGNATURE = {
   en: 'Train smarter. Run stronger. Go further.',
 };
 
-/**
- * Menu de Mon espace en anglais : les cinq onglets et les autres pages. Sur ordinateur, tout est dans le même menu ; sur
- * téléphone, les autres pages sont en bas de page, et seuls les liens visibles comptent.
- */
+/** Les cinq espaces du menu des membres, en anglais. Les autres pages sont dans « More » (membres.ts, ouvrirPlus). */
 function menuEspace(page: Page): Locator {
-  return page.getByRole('navigation', { name: /^(My space|Other My space pages)$/ });
+  return page.getByRole('navigation', { name: 'My space', exact: true });
+}
+
+/** La page affichée est celle en cours dans « More » ; sur téléphone, le volet se referme ensuite. */
+async function attendreDansPlus(page: Page, nom: string): Promise<void> {
+  const plus = await ouvrirPlus(page);
+  await expect(plus.getByRole('link', { name: nom, exact: true })).toHaveAttribute('aria-current', 'page');
+  await page.keyboard.press('Escape');
 }
 
 /** Contexte avec une adresse distincte : les limites de tentatives ne se mélangent pas entre parcours. */
@@ -1100,10 +1105,6 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         await expect(lien).not.toHaveAttribute('hreflang');
       }
       const menu = menuEspace(page);
-      // L'action du jour et le lien du menu ont chacun la même destination anglaise.
-      const suiviCoach = menu.getByRole('link', { name: 'My coaching', exact: true });
-      await expect(suiviCoach).toHaveAttribute('href', '/en/mon-espace/coaching');
-      await expect(suiviCoach).not.toHaveAttribute('hreflang');
       await expect(menu.getByRole('link', { name: 'Today', exact: true })).toHaveAttribute('aria-current', 'page');
       for (const [nom, adresse] of [
         ['Training', '/en/mon-espace/plans'],
@@ -1114,8 +1115,17 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         await expect(onglet).toHaveAttribute('href', adresse);
         await expect(onglet).not.toHaveAttribute('hreflang');
       }
-      await expect(menu.getByRole('link', { name: 'New run', exact: true })).not.toHaveAttribute('hreflang');
-      await expect(menu.getByRole('link', { name: 'Security', exact: true })).toHaveAttribute(
+      await expect(menu.getByRole('link', { name: 'Community', exact: true })).toHaveAttribute(
+        'href',
+        '/en/communaute',
+      );
+      const plus = await ouvrirPlus(page);
+      // L'action du jour et le lien du menu ont chacun la même destination anglaise.
+      const suiviCoach = plus.getByRole('link', { name: 'My coaching', exact: true });
+      await expect(suiviCoach).toHaveAttribute('href', '/en/mon-espace/coaching');
+      await expect(suiviCoach).not.toHaveAttribute('hreflang');
+      await expect(plus.getByRole('link', { name: 'New run', exact: true })).not.toHaveAttribute('hreflang');
+      await expect(plus.getByRole('link', { name: 'Security', exact: true })).toHaveAttribute(
         'href',
         '/en/mon-espace/securite',
       );
@@ -1124,16 +1134,13 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         ['Privacy', '/en/mon-espace/confidentialite'],
         ['Moderation', '/en/mon-espace/moderation'],
       ] as const) {
-        await expect(menu.getByRole('link', { name: nom, exact: true })).toHaveAttribute('href', adresse);
+        await expect(plus.getByRole('link', { name: nom, exact: true })).toHaveAttribute('href', adresse);
       }
       // Depuis #141, toutes les pages du menu s'ouvrent en anglais.
       expect(
         await menu.locator('a[hreflang]:visible').evaluateAll((liens) => liens.map((a) => a.getAttribute('href'))),
       ).toEqual([]);
-      await expect(menu.getByRole('link', { name: 'Community', exact: true })).toHaveAttribute(
-        'href',
-        '/en/communaute',
-      );
+      await page.keyboard.press('Escape');
       await verifierAccessibilite(page);
 
       // 3. Journal vide, puis nouvelle sortie : formulaire et refus du serveur en anglais.
@@ -1298,10 +1305,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         page.getByText('Your profile is visible only if you open it to signed-in members. It is closed by default.'),
       ).toBeVisible();
       await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a')).toHaveText(['Home', 'My space']);
-      await expect(menuEspace(page).getByRole('link', { name: 'My profile', exact: true })).toHaveAttribute(
-        'aria-current',
-        'page',
-      );
+      await attendreDansPlus(page, 'My profile');
       await expect(page.getByText('No blocked members.', { exact: true })).toBeVisible();
       await page.getByLabel('Public username').fill('x');
       await page.getByRole('button', { name: 'Save the profile' }).click();
@@ -1368,7 +1372,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(cartes.filter({ hasText: 'Strava' })).toContainText(
         'never be shared with other members or used by artificial intelligence',
       );
-      const importer = page.getByRole('main').getByRole('link', { name: 'Import a file', exact: true });
+      const importer = page.locator('.espace__page').getByRole('link', { name: 'Import a file', exact: true });
       await expect(importer).toHaveAttribute('href', '/en/outils/import');
       await expect(importer).not.toHaveAttribute('hreflang');
       await expect(page.getByText(/^A provider is connected only after it has given its approval\./)).toBeVisible();
@@ -1379,10 +1383,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page).toHaveTitle('Account security · RUNAX');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Account security');
       await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a')).toHaveText(['Home', 'My space']);
-      await expect(menuEspace(page).getByRole('link', { name: 'Security', exact: true })).toHaveAttribute(
-        'aria-current',
-        'page',
-      );
+      await attendreDansPlus(page, 'Security');
       await expect(page.locator('p.adresse-courriel')).toHaveText(`${pseudo}@example.test`);
       await expect(page.getByRole('note').filter({ hasText: 'Address not confirmed yet.' })).toContainText(
         'Without a confirmed address, you cannot share your runs or comment in the community.',
@@ -1504,10 +1505,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy and data');
       await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a')).toHaveText(['Home', 'My space']);
-      await expect(menuEspace(page).getByRole('link', { name: 'Privacy', exact: true })).toHaveAttribute(
-        'aria-current',
-        'page',
-      );
+      await attendreDansPlus(page, 'Privacy');
       const principal = page.getByRole('main');
       await expect(principal.getByRole('heading', { level: 2 })).toHaveText([
         'Export my data',
@@ -2951,15 +2949,14 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await page.goto('/en/mon-espace/moderation');
       await expect(page).toHaveURL(/\/en\/compte\/connexion\?suite=%2Fmon-espace%2Fmoderation$/);
       await inscrireEnAnglais(page, `test-langue-${randomBytes(3).toString('hex')}`);
-      const menu = menuEspace(page);
-      await menu.getByRole('link', { name: 'Moderation', exact: true }).click();
+      await (await ouvrirPlus(page)).getByRole('link', { name: 'Moderation', exact: true }).click();
       await expect(page).toHaveURL(/\/en\/mon-espace\/moderation$/);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
       await expect(page).toHaveTitle('Moderation · RUNAX');
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Moderation');
       await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a')).toHaveText(['Home', 'My space']);
-      await expect(menu.getByRole('link', { name: 'Moderation', exact: true })).toHaveAttribute('aria-current', 'page');
+      await attendreDansPlus(page, 'Moderation');
       await expect(principal.getByRole('heading', { level: 2 })).toHaveText([
         'Decisions about your content',
         'Your reports',

@@ -1,4 +1,5 @@
-/* Direction RUNAX Performance Lab ; présentation seulement, sans toucher aux lectures ni aux gardes serveur. */
+/* Mise en page des membres (components/espace/MiseEnPageMembre.tsx). Jusqu'à 860 px, les cinq espaces sont une barre au bas
+   de l'écran et « Plus » ouvre un volet ; au-delà, le menu entier est la colonne de gauche et suit le défilement. */
 .espace--runax {
   --accent: #4c77ff;
   --accent-vif: #6b92ff;
@@ -29,6 +30,295 @@ html[data-theme='clair'] .espace--runax {
   --accent-soft: #e9efff;
   --accent-line: #4c77ff;
 }
+
+/* Un contenu large (tableau, dessin) défile dans sa page au lieu d'élargir l'écran. */
+.espace__page {
+  min-width: 0;
+}
+
+.espace__menu .wrap {
+  width: auto;
+}
+
+/* Espaces et liens de « Plus » */
+.menu-espace ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.menu-espace a,
+.menu-espace__plus button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.menu-espace a:hover,
+.menu-espace__plus button:hover {
+  color: var(--chalk);
+}
+.menu-espace a[aria-current] {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+.menu-espace__espaces a[aria-current],
+.menu-espace__plus button[aria-current] {
+  color: #ffffff;
+  background: #2454f5;
+}
+.menu-espace a:focus-visible,
+.menu-espace button:focus-visible,
+.menu-espace summary:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+.menu-espace svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.menu-plus__titre {
+  padding: 0 var(--sp-3);
+  color: var(--muted-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Volet « Plus » du téléphone. Il ne reçoit pas de `display` : fermé, le navigateur le cache. */
+.volet-plus {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  max-height: 85dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: var(--graphite-1);
+  color: var(--chalk);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.volet-plus::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+.volet-plus__contenu {
+  padding: 0 var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom));
+}
+.volet-plus__haut {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+  background: var(--graphite-1);
+}
+.volet-plus__haut h2 {
+  font-size: var(--fs-xl);
+  line-height: 1.2;
+  text-transform: none;
+}
+.volet-plus__fermer {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.volet-plus .menu-plus__titre {
+  padding: 0;
+}
+.volet-plus .menu-plus__groupe + .menu-plus__groupe {
+  margin-top: var(--sp-4);
+}
+.volet-plus ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.volet-plus a {
+  height: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  background: var(--graphite-2);
+  color: var(--chalk);
+  line-height: 1.25;
+}
+.volet-plus a[aria-current] {
+  border-color: var(--accent-line);
+}
+
+@media (max-width: 860px) {
+  /* La barre des espaces et le bouton de l'assistant sont fixés : la fin de la page et l'élément atteint au clavier
+     restent au-dessus d'eux. */
+  body:has(.espace) {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  html:has(.espace) {
+    scroll-padding-bottom: calc(148px + env(safe-area-inset-bottom));
+  }
+  body:has(.espace) .assistant-fab {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  body:has(.espace) .assistant-panel {
+    bottom: calc(144px + env(safe-area-inset-bottom));
+    max-height: min(620px, calc(100vh - 190px));
+  }
+  .espace__menu {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    border-top: 1px solid var(--line);
+    background: var(--graphite-0);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .menu-plus {
+    display: none;
+  }
+  /* Chaque espace a la largeur de son nom, 44 px au moins, puis une part égale du reste : à 320 px, six colonnes égales
+     seraient plus étroites que « Communauté ». Texte agrandi par le lecteur : la barre passe sur deux lignes. */
+  .menu-espace .menu-espace__espaces {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: 640px;
+    margin-inline: auto;
+    padding: 4px;
+  }
+  .menu-espace__espaces li {
+    flex: 1 1 auto;
+    min-width: 44px;
+  }
+  .menu-espace__espaces a,
+  .menu-espace__plus button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 54px;
+    padding: 4px 1px;
+    font-size: clamp(0.65rem, 2.8vw, 0.75rem);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+}
+/* Sans JavaScript, « Plus » ne s'ouvre pas : ses pages sont en bas de chaque écran (PlusSansScript). */
+@media (scripting: none) {
+  .menu-espace__plus {
+    display: none;
+  }
+}
+.plus-sans-script {
+  padding-block: var(--sp-5);
+}
+.plus-sans-script .menu-plus__titre {
+  padding: 0;
+}
+.plus-sans-script ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plus-sans-script a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (min-width: 861px) {
+  .espace {
+    display: grid;
+    grid-template-columns: 234px minmax(0, 1fr);
+  }
+  .espace__page {
+    padding-bottom: var(--sp-7);
+  }
+  .espace__menu {
+    background: #141922;
+  }
+  .espace__menu .wrap {
+    height: 100%;
+  }
+  .menu-espace {
+    position: sticky;
+    top: var(--header-h);
+    max-height: calc(100vh - var(--header-h));
+    padding: 18px 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .menu-espace__espaces,
+  .menu-plus {
+    --chalk: #ffffff;
+    --muted: #c4cfdf;
+    --muted-2: #9fadc2;
+    --accent-ink: #9cb5ff;
+    --accent-soft: rgba(156, 181, 255, 0.16);
+    --line: #535e74;
+    color: var(--chalk);
+  }
+  .menu-espace__espaces li + li {
+    margin-top: 2px;
+  }
+  .menu-espace__plus,
+  .plus-sans-script {
+    display: none;
+  }
+  .menu-plus {
+    margin-top: var(--sp-3);
+    border-top: 1px solid var(--line);
+  }
+  .menu-plus summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0 var(--sp-3);
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+  }
+  .menu-plus summary::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translate(-2px, -2px);
+  }
+  .menu-plus[open] summary::after {
+    transform: rotate(225deg) translate(-2px, -2px);
+  }
+  .menu-plus__groupe + .menu-plus__groupe {
+    margin-top: var(--sp-4);
+  }
+  .menu-plus__groupe a {
+    min-height: 40px;
+  }
+}
+
+/* Écrans des membres : titres plus calmes que ceux des pages publiques, cartes arrondies. */
 .espace--runax .page-hero {
   padding: clamp(20px, 3vw, 36px) 0 clamp(18px, 2vw, 28px);
 }
@@ -54,17 +344,6 @@ html[data-theme='clair'] .espace--runax {
 .espace--runax .card {
   border-radius: 16px;
 }
-.espace--runax .menu-espace a[aria-current] {
-  color: #ffffff;
-  background: #2454f5;
-}
-.espace--runax .menu-espace a[aria-current]:hover {
-  color: #ffffff;
-}
-.espace--runax .menu-espace a:focus-visible {
-  outline: 2px solid var(--accent-ink);
-  outline-offset: 2px;
-}
 .espace--runax .espace__page .sec {
   padding-block: clamp(20px, 3vw, 36px);
 }
@@ -74,55 +353,24 @@ html[data-theme='clair'] .espace--runax {
 .espace--runax .runax-seance-principale h2 {
   color: var(--accent-ink);
 }
-.espace--runax .menu-espace a {
-  text-decoration: none;
-}
+
+/* Tableau de bord : la séance du jour sur toute la largeur, les autres cartes deux par deux. */
 @media (min-width: 861px) {
-  .espace--runax {
-    grid-template-columns: 234px minmax(0, 1fr);
-  }
-  .espace--runax .espace__menu {
-    background: #141922;
-    color: #ffffff;
-    --chalk: #ffffff;
-    --muted: #c4cfdf;
-    --accent-ink: #9cb5ff;
-    --line: #535e74;
-  }
-  .espace--runax .menu-espace a {
-    border-radius: 11px;
-  }
-  .espace--runax .runax-dashboard {
+  .runax-dashboard {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--sp-4);
     align-items: start;
   }
-  .espace--runax .runax-dashboard > * {
+  .espace .runax-dashboard > * {
     grid-column: 1 / -1;
     min-width: 0;
     margin-top: 0;
   }
-  .espace--runax .runax-dashboard > .seance-jour {
+  .espace .runax-dashboard > .seance-jour {
     grid-column: auto;
   }
-  .espace--runax .runax-dashboard > .runax-seance-principale {
+  .espace .runax-dashboard > .runax-seance-principale {
     grid-column: 1 / -1;
-  }
-}
-@media (max-width: 860px) {
-  .espace--runax .menu-espace > ul {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    padding-inline: 4px;
-  }
-  .espace--runax .menu-espace a {
-    font-size: 0.72rem;
-    white-space: normal;
-    text-align: center;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    line-height: 1.2;
-    min-height: 54px;
   }
 }

@@ -14,18 +14,24 @@ import { textesParLangue } from '@/lib/i18n/typographie';
 interface TextesEspace {
   menu: {
     nom: string;
-    /** Les cinq onglets. */
+    /** Les cinq espaces. */
     aujourdhui: string;
     entrainement: string;
     activites: string;
     analyse: string;
     communaute: string;
-    /** Le volet des autres pages, puis leur liste en bas de page sur un petit écran. */
+    /** Les autres pages : leur volet, sa fermeture, et leur liste en bas de page sans JavaScript. */
     plus: string;
+    fermer: string;
     autres: string;
     espaceCoach: string;
+    administration: string;
+    objectifs: string;
+    stages: string;
     nouvelle: string;
     direct: string;
+    importer: string;
+    outils: string;
     recap: string;
     pilotage: string;
     suiviCoach: string;
@@ -45,6 +51,8 @@ interface TextesEspace {
     intelligence: string;
     partenaire: string;
   };
+  /** Les groupes de « Plus » (lib/navigation-membre.ts). */
+  groupesPlus: { profil: string; outils: string; equipe: string; reglages: string };
   fil: { espace: string; journal: string };
   tableau: {
     metaTitre: string;
@@ -229,10 +237,16 @@ const fr: TextesEspace = {
     analyse: 'Analyse',
     communaute: 'Communauté',
     plus: 'Plus',
+    fermer: 'Fermer',
     autres: 'Autres pages de Mon espace',
     espaceCoach: 'Espace coach',
+    administration: 'Administration',
+    objectifs: 'Objectifs',
+    stages: 'Stages',
     nouvelle: 'Nouvelle sortie',
     direct: 'Chronomètre et suivi',
+    importer: 'Importer un fichier',
+    outils: 'Tous les outils',
     recap: 'Récaps',
     pilotage: 'Poste de pilotage',
     suiviCoach: 'Mon coaching',
@@ -252,6 +266,7 @@ const fr: TextesEspace = {
     intelligence: 'Intelligence',
     partenaire: 'Espace partenaire',
   },
+  groupesPlus: { profil: 'Profil', outils: 'Outils', equipe: 'Équipe', reglages: 'Réglages' },
   fil: { espace: 'Mon espace', journal: 'Mon journal' },
   tableau: {
     metaTitre: 'Aujourd’hui',
@@ -471,10 +486,16 @@ const en: TextesEspace = {
     analyse: 'Insights',
     communaute: 'Community',
     plus: 'More',
+    fermer: 'Close',
     autres: 'Other My space pages',
     espaceCoach: 'Coach area',
+    administration: 'Administration',
+    objectifs: 'Goals',
+    stages: 'Training camps',
     nouvelle: 'New run',
     direct: 'Stopwatch and tracking',
+    importer: 'Import a file',
+    outils: 'All tools',
     recap: 'Recaps',
     pilotage: 'Training dashboard',
     suiviCoach: 'My coaching',
@@ -494,6 +515,7 @@ const en: TextesEspace = {
     intelligence: 'Intelligence',
     partenaire: 'Partner area',
   },
+  groupesPlus: { profil: 'Profile', outils: 'Tools', equipe: 'Team', reglages: 'Settings' },
   fil: { espace: 'My space', journal: 'My log' },
   tableau: {
     metaTitre: 'Today',
