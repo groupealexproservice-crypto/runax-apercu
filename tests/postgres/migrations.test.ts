@@ -127,6 +127,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0034_organisations.sql',
   '0035_laboratoire.sql',
   '0036_journal_revocations.sql',
+  '0037_demandes_stage_suspendues.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

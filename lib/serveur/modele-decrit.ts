@@ -564,6 +564,8 @@ export interface InteretStageStocke {
   versionLue: number;
   /** L'équipe a noté lui avoir écrit. */
   contacteLe: string | null;
+  /** Suspendue par une reprise après sauvegarde : l'équipe ne la lit plus, jusqu'à ce que la personne la refasse. */
+  suspendueLe: string | null;
 }
 
 /** Essai d'un quiz de l'Académie (docs/academie.md). Seule la personne le lit : ni un coach, ni l'équipe. */

@@ -1080,6 +1080,7 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       accordVersion: texte,
       versionLue: entier,
       contacteLe: horodatageOuNul,
+      suspendueLe: horodatageOuNul,
     },
     cle: ['stageId', 'usagerId'],
     references: { stageId: cascade('stages'), usagerId: cascade('usagers') },
