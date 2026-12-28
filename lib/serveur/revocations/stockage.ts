@@ -9,7 +9,6 @@ import { randomUUID } from 'node:crypto';
 import { ErreurConflit } from '../depots/conflit';
 import type { Depots, Stockage } from '../depots/types';
 import type { RevocationStockee, TypeRevocation } from '../modele-decrit';
-import { appliquerOrpheline } from './effets';
 import {
   defautsDeSuite,
   empreinteEntree,
@@ -81,6 +80,12 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
 
   const derniereDe = async (d: Depots) => (await d.revocations.liste({}, { recentes: true, limite: 1 }))[0] ?? null;
 
+  /** Chargé au besoin : les règles métier importent les dépôts, qui importent ce fichier. */
+  async function appliquer(d: Depots, orpheline: EntreeRevocation): Promise<void> {
+    const { appliquerOrpheline } = await import('./effets');
+    await sansNoter(d, () => appliquerOrpheline(d, cles, orpheline, horloge()));
+  }
+
   /** Remet dans l'ordre ce qui attend. Faux dès qu'une remise échoue : la suite attendra aussi. */
   async function remettre(d: Depots): Promise<boolean> {
     for (const ligne of await d.revocations.liste({ temoinLe: null })) {
@@ -127,7 +132,7 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
       // L'insertion passe d'abord : si la transaction de l'autre est encore ouverte, l'unicité fait attendre son issue.
       await d.revocations.inserer({ ...orpheline, temoinLe: horloge().toISOString() });
       if (orpheline.type === type && orpheline.compte === compte && orpheline.objet === objet) return;
-      await sansNoter(d, () => appliquerOrpheline(d, cles, orpheline, horloge()));
+      await appliquer(d, orpheline);
       return inscrire(d, type, compteId, objetId);
     }
     const maintenant = horloge().toISOString();
@@ -218,7 +223,7 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
         const orpheline = await orphelineApres(await derniereDe(d));
         if (!orpheline) return false;
         await d.revocations.inserer({ ...orpheline, temoinLe: horloge().toISOString() });
-        await sansNoter(d, () => appliquerOrpheline(d, cles, orpheline, horloge()));
+        await appliquer(d, orpheline);
         return true;
       });
     },
