@@ -54,19 +54,11 @@ describe('compatibilité PR 39 × PR 36 — charges, durées, persisté', () => 
   });
 
   it('n’écrit plus un zéro de charge dans semainesDe quand le RPE manque', () => {
-    const semaines = semainesDe(
-      [seance('2026-12-24', { rpe: 7, dureeS: 2400 }), seance('2026-12-22', { rpe: null, dureeS: 2400 })],
-      JOUR,
-      1,
-    );
+    const seances = [seance('2026-12-24', { rpe: 7, dureeS: 2400 }), seance('2026-12-22', { rpe: null, dureeS: 2400 })];
+    const semaines = semainesDe(seances, JOUR, 1);
     expect(semaines[0]).toMatchObject({ charge: 280, chargeEtat: 'partielle', sansRpe: 1 });
-    expect(
-      chargeRecente(
-        [seance('2026-12-24', { rpe: 7, dureeS: 2400 }), seance('2026-12-22', { rpe: null, dureeS: 2400 })],
-        JOUR,
-      ),
-    ).toBeNull();
-    expect(envelopperSemaineDomaine(semaines[0]!)).toMatchObject({ valeur: 280, etat: 'partielle' });
+    expect(chargeRecente(seances, JOUR)).toBeNull();
+    expect(envelopperSemaineDomaine(semaines[0]!, seances)).toMatchObject({ valeur: 280, etat: 'partielle' });
   });
 
   it('distingue semaine vide, indisponible et complète', () => {
