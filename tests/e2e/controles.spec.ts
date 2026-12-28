@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { CLE_THEME } from '../../lib/theme';
 import {
   REGLES_DES_COULEURS,
   TOUTES_LES_REGLES,
@@ -87,9 +88,13 @@ async function poser(page: Page, html: string): Promise<() => Promise<void>> {
 }
 
 test.beforeEach(async ({ page }) => {
+  // Le témoin est valide dans le thème sombre, fautif dans le clair : choisir le thème de visite explicitement,
+  // même si le thème livré par défaut change. Le contrôle d'accessibilité doit voir le défaut dans l'autre thème.
+  await page.addInitScript((cle) => localStorage.setItem(cle, 'sombre'), CLE_THEME);
   await page.goto(PAGE);
   // L'application doit être prête : en démarrant, elle retirerait ce qui a été ajouté à sa page.
   await refuserTemoins(page);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'sombre');
 });
 
 test('le contrôle d’accessibilité accepte une page conforme et refuse un défaut de chaque sorte', async ({ page }) => {

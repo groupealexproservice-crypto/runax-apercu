@@ -105,7 +105,7 @@ export function assemblerIntelligence(entree: {
   tests: readonly { protocole: string; date: string; distanceM: number; dureeS: number; valideHumain: boolean }[];
   seancesManquees: number | null;
 }): InstantaneIntelligence {
-  const stravaExclues = entree.sorties.filter((s) => !usageIaAutorise(s.origine)).length;
+  const stravaExclues = entree.sorties.filter((s) => s.date <= entree.aujourdhui && !usageIaAutorise(s.origine)).length;
   const autorisees = entree.sorties.filter((s) => usageIaAutorise(s.origine));
   const retenues = seancesAutorisees(autorisees, entree.aujourdhui);
   const depuis7 = joursAvant(entree.aujourdhui, 7);

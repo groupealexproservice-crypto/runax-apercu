@@ -15,6 +15,7 @@ import './styles/clubs.css';
 import './styles/partenaires.css';
 import './styles/recap.css';
 import './styles/indicateurs.css';
+import './styles/objectifs.css';
 import { AvisPolitique } from '@/components/compte/AvisPolitique';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { ThemeInitial } from '@/components/layout/ThemeInitial';

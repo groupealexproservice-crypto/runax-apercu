@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { config as configuration } from '@/lib/config';
+import { normaliserHote } from '@/lib/domain/hotes';
 import { ENTETE_LANGUE } from '@/lib/i18n/locales';
 import { aiguiller } from '@/lib/i18n/pages';
 
@@ -17,9 +18,27 @@ function corpsActionTropGrand(request: NextRequest): boolean {
   return !/^\d{1,9}$/.test(longueur) || Number(longueur) > LIMITE_ACTION;
 }
 
+/** Chemin d'aujourd'hui d'une page demandée à une ancienne adresse ; sinon, le même. */
+function cheminActuel(chemin: string): string {
+  const sansPrefixe = /^\/fr(?:\/|$)/.test(chemin) ? chemin.slice(3) || '/' : chemin;
+  // Les clubs avaient leur page sous « Communauté », avec leur identifiant ; app/clubs/[slug] y reconnaît l'ancien lien.
+  return sansPrefixe.replace(/^(\/en)?\/communaute\/clubs(?=(?:\/[^/]+)?$)/, '$1/clubs');
+}
+
+/**
+ * Vrai si le visiteur a demandé « www. » devant l'hôte de l'adresse publique. Un hébergeur transmet l'hôte demandé dans
+ * l'un ou l'autre en-tête : si l'un des deux est déjà l'adresse publique, rien n'est renvoyé, sinon la page tournerait en rond.
+ */
+function demandeAvecWww(request: NextRequest): boolean {
+  const hote = normaliserHote(new URL(configuration.siteUrl).host);
+  const demandes = ['host', 'x-forwarded-host'].map((nom) => normaliserHote(request.headers.get(nom)?.split(',')[0]));
+  return demandes.includes(`www.${hote}`) && !demandes.includes(hote);
+}
+
 /**
  * Proxy (anciennement « middleware ») :
- * 1. adresses : le français n'a pas de préfixe ; « /fr/... » redirige vers l'adresse sans préfixe ;
+ * 1. adresses : le français n'a pas de préfixe ; « /fr/... », une ancienne adresse et « www. » mènent à l'adresse
+ *    d'aujourd'hui, en une seule redirection. L'hôte d'arrivée vient de la configuration, jamais de la requête ;
  * 2. langue : « /en/... » d'une page traduite est réécrit vers la même route, avec la langue dans l'en-tête
  *    x-runax-langue (lib/i18n/pages.ts) ; une langue non servie ou une page non traduite n'est pas réécrite et répond
  *    404. L'en-tête est toujours posé ici, d'après l'adresse : une valeur envoyée par le navigateur est écrasée ;
@@ -36,10 +55,14 @@ export function proxy(request: NextRequest) {
     });
   }
 
-  if (pathname === '/fr' || pathname.startsWith('/fr/')) {
-    const url = request.nextUrl.clone();
-    url.pathname = pathname.slice(3) || '/';
-    return NextResponse.redirect(url, 308);
+  const chemin = cheminActuel(pathname);
+  const avecWww = demandeAvecWww(request);
+  if (avecWww || chemin !== pathname) {
+    const url = avecWww ? new URL(configuration.siteUrl) : request.nextUrl.clone();
+    url.pathname = chemin;
+    url.search = request.nextUrl.search;
+    // Pas de copie dans le navigateur : si le domaine revient à son ancien service, ces renvois ne le suivent pas.
+    return NextResponse.redirect(url, { status: 308, headers: { 'Cache-Control': 'no-store' } });
   }
 
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');

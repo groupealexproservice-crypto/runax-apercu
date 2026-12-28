@@ -30,6 +30,7 @@ import {
   creerStockagePostgres,
   creerStockagePostgresPourReprise,
 } from '@/lib/serveur/depots/postgres';
+import { ecartSchemaPostgres } from '@/lib/serveur/demarrage';
 import { lireSuppressions, type SuppressionCompte } from '@/lib/serveur/journal-suppressions';
 import { creerMagasinDeReprise, ErreurQuarantaineFichier, NOM_FICHIER_REPRISE } from '@/lib/serveur/stockage';
 import { creerEnvoiCourriel } from '@/lib/serveur/courriel';
@@ -51,6 +52,7 @@ import {
   RETENTION_JOURS_PAR_DEFAUT,
 } from '@/lib/serveur/sauvegarde/manifeste';
 import { restaurerPostgres, sauvegarderPostgres } from '@/lib/serveur/sauvegarde/postgres';
+import { etatReprisePostgres } from '@/lib/serveur/sauvegarde/quarantaine-postgres';
 import {
   fusionnerSuppressions,
   reappliquerSuppressions,
@@ -303,23 +305,46 @@ async function ouvrirReprise(
       );
     }
     stockage = creerStockageJson(creerMagasinDeReprise(dossierCible));
+    // La marque est vérifiée tout de suite, comme en PostgreSQL : même sans rien à faire, pas de « terminé » hors d'une copie.
+    await stockage.lire(async () => undefined);
   } else {
     const baseConfirmee = exigerBase(lues);
     const pool = creerPoolPostgres(exigerVariable(env, 'RUNAX_RESTAURATION_DATABASE_URL'), {
       nomApplication: 'runax-reprise',
     });
     fermer = () => pool.end();
-    const { rows } = await pool.query<{ base: string }>('SELECT current_database() AS base');
-    if (rows[0]?.base !== baseConfirmee) {
-      await fermer();
-      throw new ErreurSauvegarde(
-        `La connexion désigne la base « ${rows[0]?.base ?? '?'} », pas « ${baseConfirmee} » : rien n'a été fait.`,
-        'cible',
-      );
-    }
     stockage = creerStockagePostgresPourReprise(pool);
+    try {
+      await exigerCopieRestauree(pool, baseConfirmee);
+    } catch (erreur) {
+      await fermer();
+      throw erreur;
+    }
   }
   return { stockage, fermer };
+}
+
+/** Refus expliqués avant la première lecture ; chaque transaction revérifie ensuite la quarantaine. */
+async function exigerCopieRestauree(pool: pg.Pool, baseConfirmee: string): Promise<void> {
+  const client = await pool.connect();
+  try {
+    const { rows } = await client.query<{ base: string }>('SELECT current_database() AS base');
+    const etat = await etatReprisePostgres(client);
+    let motif: string | null = null;
+    if (rows[0]?.base !== baseConfirmee) {
+      motif = `La connexion désigne la base « ${rows[0]?.base ?? '?'} », pas « ${baseConfirmee} » : rien n'a été fait.`;
+    } else if (etat === null) {
+      motif = `La base « ${baseConfirmee} » n'est pas une copie restaurée : rien n'a été fait. Cette commande ne touche jamais une base en service.`;
+    } else if (etat.etape !== 'integrite') {
+      motif = "Copie incomplète ou altérée : rien n'a été fait. Refaites la restauration dans une base vierge.";
+    } else {
+      const ecart = await ecartSchemaPostgres(client);
+      if (ecart !== null) motif = `Copie à mettre à niveau d'abord, rien n'a été fait : ${ecart}`;
+    }
+    if (motif !== null) throw new ErreurSauvegarde(motif, 'cible');
+  } finally {
+    client.release();
+  }
 }
 
 /**
@@ -373,30 +398,29 @@ async function suppressions(env: Env, lues: Map<string, string>): Promise<void> 
     );
   }
   const essai = enEssai(lues);
-  const sources: SuppressionCompte[][] = [];
-  if (fichierJournal) {
-    const lecture = lireSuppressions(await readFile(path.resolve(fichierJournal), 'utf8'));
-    console.log(
-      `Journaux du serveur : ${lecture.suppressions.length} suppression(s) lue(s)` +
-        (lecture.illisibles > 0 ? `, ${lecture.illisibles} ligne(s) marquée(s) mais illisible(s), à examiner.` : '.'),
-    );
-    sources.push(lecture.suppressions);
-  }
-  if (depuisAncienne) {
-    const ancienne = creerPoolPostgres(exigerVariable(env, 'RUNAX_ANCIENNE_DATABASE_URL'), {
-      nomApplication: 'runax-suppressions',
-    });
-    try {
-      const liste = await suppressionsDuJournal(creerStockagePostgres(ancienne));
-      console.log(`Journal de l'équipe de l'ancienne base : ${liste.length} suppression(s) lue(s).`);
-      sources.push(liste);
-    } finally {
-      await ancienne.end();
-    }
-  }
-
   const { stockage, fermer } = await ouvrirReprise(env, lues);
   try {
+    const sources: SuppressionCompte[][] = [];
+    if (fichierJournal) {
+      const lecture = lireSuppressions(await readFile(path.resolve(fichierJournal), 'utf8'));
+      console.log(
+        `Journaux du serveur : ${lecture.suppressions.length} suppression(s) lue(s)` +
+          (lecture.illisibles > 0 ? `, ${lecture.illisibles} ligne(s) marquée(s) mais illisible(s), à examiner.` : '.'),
+      );
+      sources.push(lecture.suppressions);
+    }
+    if (depuisAncienne) {
+      const ancienne = creerPoolPostgres(exigerVariable(env, 'RUNAX_ANCIENNE_DATABASE_URL'), {
+        nomApplication: 'runax-suppressions',
+      });
+      try {
+        const liste = await suppressionsDuJournal(creerStockagePostgres(ancienne));
+        console.log(`Journal de l'équipe de l'ancienne base : ${liste.length} suppression(s) lue(s).`);
+        sources.push(liste);
+      } finally {
+        await ancienne.end();
+      }
+    }
     const bilan = await reappliquerSuppressions(stockage, fusionnerSuppressions(...sources), { essai });
     console.log(
       `${essai ? SIMULATION : 'Réapplication terminée'} : ${bilan.lues} suppression(s) distincte(s), ` +

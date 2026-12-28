@@ -1,0 +1,32 @@
+/*
+ * Objectifs d'une personne. Le repère du jour et la ligne viennent des sorties d'un club (clubs.css) ; seul le prochain
+ * objectif prend l'accent.
+ */
+.objectifs {
+  display: grid;
+  gap: var(--sp-5);
+  padding: 0;
+  list-style: none;
+}
+.objectifs--a-venir > li:first-child .repere-jour {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.objectif__etiquettes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* Le temps d'un résultat et sa source se lisent ensemble */
+.objectif__temps {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+/* Les kilomètres s'écrivent seulement pour « Autre distance ». Un navigateur sans :has() les montre toujours. */
+@supports selector(:has(option:checked)) {
+  .form:not(:has(option[value='autre']:checked)) .champ-autre-distance {
+    display: none;
+  }
+}

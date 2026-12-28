@@ -24,6 +24,7 @@ export interface TextesObjectifs {
   ajouterLead: string;
   modifierTitre: string;
   vide: string;
+  prochaine: { titre: string; vide: string; ajouter: string; tous: string };
   groupes: { aVenir: string; aConclure: string; termines: string; abandonnes: string };
   aConclureIndice: string;
   compte: { jour: string; demain: string; hier: string; avant: string; apres: string; semaines: Formes };
@@ -38,6 +39,7 @@ export interface TextesObjectifs {
     date: string;
     dateIndice: string;
     distance: string;
+    distanceIndice: string;
     sansDistance: string;
     autre: string;
     autreDistance: string;
@@ -57,7 +59,8 @@ export interface TextesObjectifs {
   };
   erreurs: Record<ErreurSaisie, string>;
   refus: Record<RefusObjectif, string>;
-  fiche: { date: string; distance: string; tempsVise: string; allureVisee: string; terrain: string; note: string };
+  fiche: { distance: string; tempsVise: string; terrain: string; note: string };
+  gestion: string;
   modifier: string;
   resultat: {
     titre: string;
@@ -69,7 +72,10 @@ export interface TextesObjectifs {
     temps: string;
     tempsIndice: string;
     enregistrer: string;
+    /** Même geste, pour un but sans distance. */
+    atteint: string;
     enregistre: string;
+    changer: string;
     ecrit: string;
     lu: string;
     allure: string;
@@ -91,21 +97,28 @@ export interface TextesObjectifs {
   supprimerIndice: string;
   supprimerBouton: string;
   laboratoire: { suivie: string; explication: string; lien: string };
-  coach: { voit: string; neVoitPas: string; lien: string };
-  sortie: { titre: string; resultatDe: string; proposition: string; relier: string };
+  /** Qui d'autre voit quoi, selon le suivi et les accords du moment. */
+  regards: { personne: string; coachVoit: string; coachVoitCelle: string; coachNeVoitPas: string; lien: string };
+  sortie: { titre: string; resultatDe: string; proposition: string; relier: string; reliee: string };
 }
 
 export const textesObjectifs: Record<Locale, TextesObjectifs> = {
   fr: {
     metaTitre: 'Objectifs',
     titre: 'Vos objectifs',
-    lead: 'Vos courses et vos buts personnels, du plus proche au plus lointain. Personne d’autre ne les voit.',
+    lead: 'Vos courses et vos buts personnels, du plus proche au plus lointain, et ce qu’il en a été.',
     ajouter: 'Ajouter un objectif',
     ajouterTitre: 'Nouvel objectif',
     ajouterLead:
       'Une date et une distance suffisent pour une course. Le reste est facultatif et se change à tout moment.',
     modifierTitre: 'Modifier l’objectif',
     vide: 'Aucun objectif pour l’instant. Ajoutez votre prochaine course ou un but à vous : son compte à rebours commencera ici.',
+    prochaine: {
+      titre: 'Prochaine course',
+      vide: 'Aucune course prévue. Ajoutez la vôtre pour suivre son compte à rebours.',
+      ajouter: 'Ajouter une course',
+      tous: 'Tous vos objectifs',
+    },
     groupes: { aVenir: 'À venir', aConclure: 'À conclure', termines: 'Terminés', abandonnes: 'Abandonnés' },
     aConclureIndice: 'La date est passée. Notez le résultat, ou abandonnez l’objectif.',
     compte: {
@@ -127,6 +140,7 @@ export const textesObjectifs: Record<Locale, TextesObjectifs> = {
       date: 'Date',
       dateIndice: 'Le jour de la course, ou celui où vous voulez avoir atteint votre but.',
       distance: 'Distance',
+      distanceIndice: 'Demandée pour une course, facultative pour un but personnel.',
       sansDistance: 'Sans distance',
       autre: 'Autre distance',
       autreDistance: 'Distance en kilomètres',
@@ -177,13 +191,12 @@ export const textesObjectifs: Record<Locale, TextesObjectifs> = {
       sortieReliee: 'Cette sortie est déjà le résultat de « {nom} ».',
     },
     fiche: {
-      date: 'Date',
       distance: 'Distance',
       tempsVise: 'Temps visé',
-      allureVisee: 'Allure visée',
       terrain: 'Terrain',
       note: 'Note',
     },
+    gestion: 'Gérer cet objectif',
     modifier: 'Modifier',
     resultat: {
       titre: 'Résultat',
@@ -195,7 +208,9 @@ export const textesObjectifs: Record<Locale, TextesObjectifs> = {
       temps: 'Temps officiel',
       tempsIndice: 'Facultatif. S’il est écrit, il passe avant le temps de la sortie.',
       enregistrer: 'Enregistrer le résultat',
+      atteint: 'Marquer comme atteint',
       enregistre: 'Résultat enregistré.',
+      changer: 'Changer le résultat',
       ecrit: 'Temps écrit par vous',
       lu: 'Temps lu dans votre sortie',
       allure: 'Allure moyenne',
@@ -222,28 +237,40 @@ export const textesObjectifs: Record<Locale, TextesObjectifs> = {
       explication: 'Le laboratoire de performance suit votre prochaine course A sur 10 km, semi-marathon ou marathon.',
       lien: 'Ouvrir le laboratoire',
     },
-    coach: {
-      voit: 'Votre coach voit la course suivie par le laboratoire : date, distance, temps visé et temps écrit. Le nom, la note et vos autres objectifs restent à vous.',
-      neVoitPas:
+    regards: {
+      personne: 'Personne d’autre que vous ne voit vos objectifs.',
+      coachVoit:
+        'Votre coach voit la course suivie par le laboratoire : date, distance, temps visé et temps écrit. Le nom, la note et vos autres objectifs restent à vous.',
+      coachVoitCelle:
+        'Votre coach voit la date, la distance, le temps visé et le temps écrit de cette course. Son nom et sa note restent à vous.',
+      coachNeVoitPas:
         'Votre coach ne voit aucun de vos objectifs. Vous pouvez lui montrer la course suivie par le laboratoire.',
-      lien: 'Choisir ce que mon coach voit',
+      lien: 'Choisir ce que votre coach voit',
     },
     sortie: {
       titre: 'Objectif',
-      resultatDe: 'Cette sortie est le résultat de {lien}.',
-      proposition: 'Vous aviez prévu {lien}. Cette sortie en est-elle le résultat ?',
+      // Le lien montre le nom que la personne a donné à son objectif.
+      resultatDe: 'Cette sortie est le résultat de l’objectif <lien>nommé ici</lien>.',
+      proposition: 'Vous aviez prévu <lien>cette course</lien>. Cette sortie en est-elle le résultat ?',
       relier: 'Oui, relier cette sortie',
+      reliee: 'Sortie reliée à votre objectif.',
     },
   },
   en: {
     metaTitre: 'Goals',
     titre: 'Your goals',
-    lead: 'Your races and personal goals, nearest first. Nobody else can see them.',
+    lead: 'Your races and personal goals, nearest first, and how they turned out.',
     ajouter: 'Add a goal',
     ajouterTitre: 'New goal',
     ajouterLead: 'A date and a distance are enough for a race. Everything else is optional and can change at any time.',
     modifierTitre: 'Edit the goal',
     vide: 'No goals yet. Add your next race or a goal of your own: its countdown will start here.',
+    prochaine: {
+      titre: 'Next race',
+      vide: 'No race planned. Add yours to follow its countdown.',
+      ajouter: 'Add a race',
+      tous: 'All your goals',
+    },
     groupes: { aVenir: 'Upcoming', aConclure: 'To wrap up', termines: 'Finished', abandonnes: 'Dropped' },
     aConclureIndice: 'The date has passed. Record the result, or drop the goal.',
     compte: {
@@ -265,6 +292,7 @@ export const textesObjectifs: Record<Locale, TextesObjectifs> = {
       date: 'Date',
       dateIndice: 'Race day, or the day you want to have reached your goal.',
       distance: 'Distance',
+      distanceIndice: 'Needed for a race, optional for a personal goal.',
       sansDistance: 'No distance',
       autre: 'Another distance',
       autreDistance: 'Distance in kilometers',
@@ -314,13 +342,12 @@ export const textesObjectifs: Record<Locale, TextesObjectifs> = {
       sortieReliee: 'This run is already the result of “{nom}”.',
     },
     fiche: {
-      date: 'Date',
       distance: 'Distance',
       tempsVise: 'Goal time',
-      allureVisee: 'Goal pace',
       terrain: 'Terrain',
       note: 'Note',
     },
+    gestion: 'Manage this goal',
     modifier: 'Edit',
     resultat: {
       titre: 'Result',
@@ -332,7 +359,9 @@ export const textesObjectifs: Record<Locale, TextesObjectifs> = {
       temps: 'Official time',
       tempsIndice: 'Optional. If you write it, it takes precedence over the time of the run.',
       enregistrer: 'Save the result',
+      atteint: 'Mark as reached',
       enregistre: 'Result saved.',
+      changer: 'Change the result',
       ecrit: 'Time written by you',
       lu: 'Time read from your run',
       allure: 'Average pace',
@@ -359,16 +388,21 @@ export const textesObjectifs: Record<Locale, TextesObjectifs> = {
       explication: 'The performance lab follows your next A race over 10 km, half marathon or marathon.',
       lien: 'Open the lab',
     },
-    coach: {
-      voit: 'Your coach can see the race followed by the lab: date, distance, goal time and written time. The name, the note and your other goals stay yours.',
-      neVoitPas: 'Your coach cannot see any of your goals. You can show them the race followed by the lab.',
-      lien: 'Choose what my coach sees',
+    regards: {
+      personne: 'Nobody but you can see your goals.',
+      coachVoit:
+        'Your coach can see the race followed by the lab: date, distance, goal time and written time. The name, the note and your other goals stay yours.',
+      coachVoitCelle:
+        'Your coach can see the date, distance, goal time and written time of this race. Its name and note stay yours.',
+      coachNeVoitPas: 'Your coach cannot see any of your goals. You can show them the race followed by the lab.',
+      lien: 'Choose what your coach sees',
     },
     sortie: {
       titre: 'Goal',
-      resultatDe: 'This run is the result of {lien}.',
-      proposition: 'You had planned {lien}. Is this run its result?',
+      resultatDe: 'This run is the result of the goal <lien>named here</lien>.',
+      proposition: 'You had planned <lien>this race</lien>. Is this run its result?',
       relier: 'Yes, link this run',
+      reliee: 'Run linked to your goal.',
     },
   },
 };
