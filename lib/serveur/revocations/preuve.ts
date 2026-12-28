@@ -3,6 +3,7 @@
  * « complète » n'ouvre rien : aucun code ne lève une quarantaine.
  */
 import type { Stockage } from '../depots/types';
+import type { RevocationStockee } from '../modele-decrit';
 import { defautsDeSuite, pseudonyme, type ClesRevocations, type EntreeRevocation } from './journal';
 import type { Ancre } from './stockage';
 import type { LectureTemoin } from './temoin';
@@ -41,7 +42,14 @@ export async function evaluerPreuve(
   if (temoin.confirme > (temoin.entrees.at(-1)?.numero ?? 0)) motifs.push('dernières entrées confirmées disparues');
   const locales = await copie.lire((d) => d.revocations.liste());
   if (locales.length === 0) motifs.push('copie antérieure à l’ouverture du journal');
-  if (locales.some((l) => parNumero.get(l.numero)?.empreinte !== l.empreinte)) {
+  // Une ligne que la copie attendait encore de remettre a pu changer de numéro ensuite : son identifiant la retrouve.
+  const parId = new Map(temoin.entrees.map((e) => [e.id, e]));
+  const retrouvee = (l: RevocationStockee) => {
+    if (l.temoinLe !== null) return parNumero.get(l.numero)?.empreinte === l.empreinte;
+    const e = parId.get(l.id);
+    return e?.type === l.type && e.compte === l.compte && e.objet === l.objet;
+  };
+  if (!locales.every(retrouvee)) {
     motifs.push('la copie et le témoin ne viennent pas du même journal');
   }
   const intact = motifs.length === 0;
@@ -52,12 +60,12 @@ export async function evaluerPreuve(
   else if (prouveJusquA !== null && Date.parse(prouveJusquA) < Date.parse(coupureLe)) {
     motifs.push('retraits inconnus entre la dernière ancre et la coupure');
   }
-  const tete = locales.at(-1)?.numero ?? 0;
+  const connues = new Set(locales.map((l) => l.id));
   return {
     complete: motifs.length === 0,
     motifs,
     prouveJusquA,
-    depuisLaCopie: intact ? temoin.entrees.filter((e) => e.numero > tete) : [],
+    depuisLaCopie: intact ? temoin.entrees.filter((e) => !connues.has(e.id)) : [],
   };
 }
 

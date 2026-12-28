@@ -37,8 +37,13 @@ const FACTEUR_LECTURE = 15;
 
 export const BATTEMENT_MS = 60 * 60 * 1000;
 
+/** Attente au plus derrière les retraits des autres ; au-delà, celui-ci a lieu et sa preuve attend. */
+const ATTENTE_FILE_MS = 10_000;
+
 /** Le témoin et la base ne sont pas prêts pour une écriture : reprendre d'abord. */
 class ReprendreDAbord extends Error {}
+/** Un autre retrait de ce processus écrit déjà : attendre sans garder de connexion à la base. */
+class AttendreSonTour extends Error {}
 
 export class ErreurBaseAncienne extends Error {
   constructor() {
@@ -61,8 +66,9 @@ export interface StockageJournalise extends Stockage {
    * été ramenée en arrière sous l'application.
    */
   battre(options?: { force?: boolean }): Promise<boolean>;
-  /** Raison pour laquelle cette base ne peut pas servir avec ce témoin, ou null. N'écrit rien. */
-  controler(): Promise<string | null>;
+  /** Raison pour laquelle cette base ne peut pas servir avec ce témoin, ou null. N'écrit rien. `enCoursAccepte` : un seul
+   * lot en trop, non confirmé, ne compte pas ; à n'employer qu'après `resoudre`, quand une autre instance écrit. */
+  controler(options?: { enCoursAccepte?: boolean }): Promise<string | null>;
   /** Reprend un retrait interrompu entre le témoin et la base. Vrai si quelque chose a été appliqué. */
   resoudre(): Promise<boolean>;
   /** Réécrit au témoin les entrées que la base possède et qu'il a perdues. Ne remplace rien. */
@@ -97,6 +103,21 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
   const console_ = contexte.journal ?? console;
   const horloge = contexte.horloge ?? (() => new Date());
   let enReposJusqua = 0;
+  let enFile = 0;
+  let file: Promise<void> = Promise.resolve();
+
+  /** Une place dans la file des écritures de ce processus. `rendre` est à appeler dans tous les cas. */
+  function prendreTour() {
+    const pret = file;
+    let finir = () => {};
+    file = new Promise<void>((fini) => (finir = fini));
+    enFile += 1;
+    const rendre = () => {
+      enFile -= 1;
+      finir();
+    };
+    return { pret, rendre };
+  }
 
   /**
    * Accès au témoin borné dans le temps : la limite vaut pour toutes les opérations de la séance ensemble. Seul le témoin est
@@ -105,7 +126,7 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
   function seance({ insister = false, facteur = 1 } = {}) {
     let restant = delai * facteur;
     return async <T>(operation: (t: Temoin) => Promise<T>): Promise<T> => {
-      if (!insister && performance.now() < enReposJusqua) throw new TemoinInjoignable();
+      if (restant <= 0 || (!insister && performance.now() < enReposJusqua)) throw new TemoinInjoignable();
       const debut = performance.now();
       let minuterie: NodeJS.Timeout | undefined;
       const trop = new Promise<never>((_, refuser) => {
@@ -160,6 +181,25 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
     return suite;
   }
 
+  /**
+   * Avant d'écrire à la suite : le témoin a-t-il la dernière entrée que la base dit lui avoir remise ? Un disque démonté
+   * laisse voir un dossier vide, et une base ramenée en arrière ne connaît pas la dernière entrée confirmée.
+   */
+  async function memeHistoire(
+    derniere: EntreeRevocation | null,
+    remise: EntreeRevocation | null,
+    voir: Seance,
+  ): Promise<boolean> {
+    const confirme = await voir((t) => t.dernierConfirme());
+    if (confirme > (derniere?.numero ?? 0)) return false;
+    // Confirmée au témoin, encore en attente ici : seule une base ramenée en arrière donne cela.
+    if (confirme > (remise?.numero ?? 0) && (await voir((t) => t.lire(confirme))) === null) return false;
+    if (remise === null) return true;
+    const presente = await voir((t) => t.lire(remise.numero));
+    if (presente === null) throw new TemoinInjoignable();
+    return memeEntree(presente, remise);
+  }
+
   /** Ce que le témoin a de plus que cette base, dont `derniere` est la fin : rien, un lot interrompu, ou un retard. */
   async function orphelinesApres(derniere: EntreeRevocation | null, voir: Seance): Promise<Orphelines> {
     const debut = (derniere?.numero ?? 0) + 1;
@@ -196,10 +236,10 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
     d: Depots,
     demandes: readonly AInscrire[],
     sansTemoin: boolean,
+    voir: Seance,
   ): Promise<EntreeRevocation | null> {
     await verrouiller(d);
     const derniere = await derniereDe(d);
-    const voir = seance();
     let joignable = !sansTemoin;
     if (joignable) {
       try {
@@ -208,7 +248,9 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
           await voir((t) => t.lire(1));
           throw new ReprendreDAbord();
         }
-        const orphelines = await orphelinesApres(derniere, voir);
+        const orphelines = (await memeHistoire(derniere, sansRemise(derniere), voir))
+          ? await orphelinesApres(derniere, voir)
+          : 'ancienne';
         if (orphelines === 'ancienne') {
           signalerAncienne();
           joignable = false;
@@ -253,8 +295,8 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
   }
 
   /** Après la validation seulement. Un échec ne change rien au retrait : le prochain tour de tâches confirmera. */
-  async function confirmer(entree: EntreeRevocation | null): Promise<void> {
-    if (entree) await seance()((t) => t.confirmer(entree)).catch(() => undefined);
+  async function confirmer(entree: EntreeRevocation | null, voir: Seance): Promise<void> {
+    if (entree) await voir((t) => t.confirmer(entree)).catch(() => undefined);
   }
 
   async function executer<T>(
@@ -263,25 +305,49 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
   ): Promise<{ resultat: T; entree: EntreeRevocation | null }> {
     let reprises = 0;
     let sansTemoin = false;
+    // Une seule séance pour tout le geste, reprise d'un autre retrait comprise : la personne n'attend pas plus.
+    const voir = seance();
+    let place: ReturnType<typeof prendreTour> | null = null;
+    const quitterLaFile = () => {
+      place?.rendre();
+      place = null;
+    };
     for (let tour = 1; ; tour += 1) {
       try {
         const fait = await base.transaction(async (d) => {
           const { resultat, demandes } = await action(d);
-          const entree = demandes.length === 0 ? null : await inscrire(d, demandes, sansTemoin);
+          if (demandes.length > 0 && place === null) {
+            if (enFile > 0) throw new AttendreSonTour();
+            place = prendreTour();
+          }
+          const entree = demandes.length === 0 ? null : await inscrire(d, demandes, sansTemoin, voir);
           if (exigerTemoin && demandes.length > 0 && entree === null) throw new TemoinInjoignable();
           return { resultat, entree };
         });
-        await confirmer(fait.entree);
+        quitterLaFile();
+        await confirmer(fait.entree, voir);
         return fait;
       } catch (erreur) {
-        if (tour >= TOURS_MAX) throw erreur;
+        if (erreur instanceof AttendreSonTour) {
+          const debut = performance.now();
+          place = prendreTour();
+          await place.pret;
+          sansTemoin ||= performance.now() - debut > ATTENTE_FILE_MS;
+          tour -= 1;
+          continue;
+        }
+        if (tour >= TOURS_MAX) {
+          quitterLaFile();
+          throw erreur;
+        }
         if (erreur instanceof ReprendreDAbord) {
           reprises += 1;
           // Une reprise impossible ne retient pas le retrait d'une autre personne : il a lieu, sa preuve attend.
-          sansTemoin = reprises > REPRISES_MAX || (await reprendre().catch(() => null))?.etat !== 'calme';
+          sansTemoin = reprises > REPRISES_MAX || (await reprendre({ voir }).catch(() => null))?.etat !== 'calme';
           continue;
         }
         if (erreur instanceof ErreurConflit && erreur.contrainte.startsWith('revocations_')) continue;
+        quitterLaFile();
         throw erreur;
       }
     }
@@ -328,9 +394,14 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
     await verrouiller(d);
     const attente = await d.revocations.liste({ temoinLe: null });
     const derniere = await derniereDe(d);
+    const premiere = attente[0];
+    const remise = premiere ? ((await d.revocations.liste({ numero: premiere.numero - 1 }))[0] ?? null) : derniere;
+    // Sans première ligne, rien ne verrouille : une autre instance a pu ouvrir le journal depuis la lecture.
+    const ancienne = async () => rendre(derniere === null && (await derniereDe(d)) !== null ? 'encore' : 'ancienne');
+    if (!(await memeHistoire(derniere, remise && sansRemise(remise), voir))) return ancienne();
     if (attente.length === 0) {
       const orphelines = await orphelinesApres(derniere, voir);
-      if (orphelines === 'ancienne') return rendre('ancienne');
+      if (orphelines === 'ancienne') return ancienne();
       if (orphelines !== 'calme') return rendre('encore', { appliquees: await adopter(d, orphelines, []) });
       if (derniere !== null) return rendre('calme', { fin: sansRemise(derniere) });
       const id = randomUUID();
@@ -350,16 +421,21 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
     let remises = 0;
     for (const ligne of attente) {
       const entree = sansRemise(ligne);
-      if (!(await voir((t) => t.ajouter(entree)))) {
-        const presente = await voir((t) => t.lire(entree.numero));
-        if (!presente || !memeEntree(presente, entree)) {
-          // Les remises de ce pas sont d'abord validées ; le lot interrompu sera reçu au suivant.
-          if (remises > 0) return rendre('encore');
-          const avant = (await d.revocations.liste({ numero: entree.numero - 1 }))[0] ?? null;
-          const orphelines = await orphelinesApres(avant, voir);
-          if (typeof orphelines === 'string') return rendre(orphelines === 'calme' ? 'encore' : 'ancienne');
-          return rendre('encore', { appliquees: await adopter(d, orphelines, attente) });
-        }
+      let presente: EntreeRevocation | null;
+      try {
+        presente = (await voir((t) => t.ajouter(entree))) ? entree : await voir((t) => t.lire(entree.numero));
+      } catch (erreur) {
+        // Ce qui est déjà remis est validé : une longue attente se vide en plusieurs fois.
+        if (remises > 0 && erreur instanceof TemoinInjoignable) return rendre('encore');
+        throw erreur;
+      }
+      if (!presente || !memeEntree(presente, entree)) {
+        // Les remises de ce pas sont d'abord validées ; le lot interrompu sera reçu au suivant.
+        if (remises > 0) return rendre('encore');
+        const avant = (await d.revocations.liste({ numero: entree.numero - 1 }))[0] ?? null;
+        const orphelines = await orphelinesApres(avant, voir);
+        if (typeof orphelines === 'string') return rendre(orphelines === 'calme' ? 'encore' : 'ancienne');
+        return rendre('encore', { appliquees: await adopter(d, orphelines, attente) });
       }
       await d.revocations.modifier({ id: ligne.id }, { temoinLe: horloge().toISOString() });
       remises += 1;
@@ -367,11 +443,13 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
     return rendre('encore');
   }
 
-  async function reprendre({ insister = false } = {}): Promise<Passe & { etat: Etat }> {
+  async function reprendre({ insister = false, voir: commune }: { insister?: boolean; voir?: Seance } = {}): Promise<
+    Passe & { etat: Etat }
+  > {
     let appliquees = 0;
     let ouverte = false;
     for (let tour = 1; tour <= TOURS_MAX; tour += 1) {
-      const voir = seance({ insister });
+      const voir = commune ?? seance({ insister });
       let fait: Passe;
       try {
         fait = await base.transaction((d) => passe(d, voir));
@@ -387,8 +465,8 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
       if (fait.etat === 'ancienne') signalerAncienne();
       if (fait.fin) {
         const { fin } = fait;
-        const confirme = await seance({ insister })((t) => t.dernierConfirme()).catch(() => fin.numero);
-        if (confirme < fin.numero) await confirmer(fin);
+        const confirme = await voir((t) => t.dernierConfirme()).catch(() => fin.numero);
+        if (confirme < fin.numero) await confirmer(fin, voir);
         // La première ancre part dès l'ouverture, quel que soit l'appelant : le démarrage du serveur en est un.
         if (ouverte) console_.info(ligneAncre(fin));
       }
@@ -399,7 +477,7 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
 
   const lignes = () => base.lire((d) => d.revocations.liste());
 
-  async function controler(): Promise<string | null> {
+  async function controler({ enCoursAccepte = false } = {}): Promise<string | null> {
     const voir = seance({ insister: true, facteur: FACTEUR_LECTURE });
     try {
       // Le témoin d'abord, la base ensuite : ce qui est confirmé au témoin doit déjà être dans la base.
@@ -420,7 +498,10 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
         }
       }
       if (defautsDeSuite(cles, lecture.entrees).length > 0) return 'témoin des révocations altéré.';
-      const enPlus = Math.max(fin, lecture.confirme) - (locales.at(-1)?.numero ?? 0);
+      const tete = locales.at(-1)?.numero ?? 0;
+      const enPlus = Math.max(fin, lecture.confirme) - tete;
+      const premiereEnPlus = parNumero.get(tete + 1);
+      if (enCoursAccepte && premiereEnPlus && lecture.confirme <= tete && fin <= premiereEnPlus.finLot) return null;
       if (enPlus > 0) return `base plus ancienne que son témoin (${enPlus} entrée(s) de retard) : ouverture interdite.`;
       return null;
     } catch (erreur) {
@@ -465,11 +546,13 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
       if (defautsDeSuite(cles, locales.map(sansRemise)).length > 0) {
         throw new Error('Journal altéré dans la base : rien n’est écrit.');
       }
-      const voir = seance({ insister: true, facteur: FACTEUR_LECTURE });
+      const { entrees } = await seance({ insister: true, facteur: FACTEUR_LECTURE })((t) => t.toutLire());
+      const presentes = new Set(entrees.map((e) => e.numero));
       let nombre = 0;
       // Ce qui attend encore n'est pas une perte : la reprise s'en charge, dans l'ordre.
       for (const ligne of locales) {
-        if (ligne.temoinLe !== null && (await voir((t) => t.ajouter(sansRemise(ligne))))) nombre += 1;
+        if (ligne.temoinLe === null || presentes.has(ligne.numero)) continue;
+        if (await seance({ insister: true })((t) => t.ajouter(sansRemise(ligne)))) nombre += 1;
       }
       return nombre;
     },

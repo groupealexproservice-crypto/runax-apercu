@@ -23,6 +23,7 @@ import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './d
 import { ErreurMetier } from './erreurs';
 import { profilPourMoteurs } from './profil-moteurs';
 import { versJournal, versJournalPourIa } from './journal';
+import { noterRevocation, objetSeanceLab } from './revocations/noter';
 import type { AffectationStockee } from './modele';
 import type {
   LabAvisStocke,
@@ -412,6 +413,11 @@ export async function definirSelectionLab(
     }
     const siennes = new Set((await d.sorties.deAuteur(usagerId)).map((s) => s.id));
     if (sortieIds.some((id) => !siennes.has(id))) throw new ErreurMetier(REFUS);
+    const gardees = new Set(sortieIds);
+    for (const { sortieId } of await d.labSelection.liste({ usagerId })) {
+      if (gardees.has(sortieId)) continue;
+      noterRevocation(d, { type: 'partage', compteId: usagerId, objetId: objetSeanceLab(sortieId) });
+    }
     await d.labSelection.supprimer({ usagerId });
     for (const sortieId of sortieIds) await d.labSelection.inserer({ usagerId, sortieId });
   });
