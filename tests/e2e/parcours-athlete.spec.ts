@@ -8,11 +8,9 @@ import { PORT_LANGUES_E2E } from './serveurs';
 /**
  * De l'inscription au coach, par les vrais écrans : objectif, plan, séance, sortie notée puis importée, analyse,
  * adaptation acceptée par la personne, et ce que son coach lit avant, pendant et après un partage. Comptes et sorties
- * fictifs. Le second serveur publie les deux langues.
+ * fictifs. Le premier serveur seul envoie les courriels sur les deux stockages ; l'anglais se lit sur le second.
  */
-const SERVEUR = `http://localhost:${PORT_LANGUES_E2E}`;
-const APPAREIL = { baseURL: SERVEUR, timezoneId: 'America/Montreal' };
-test.use(APPAREIL);
+const APPAREIL = { timezoneId: 'America/Montreal' };
 
 /** Fichier de montre fictif : 5 km en 30 minutes, sans effort ressenti, un point par minute. */
 function gpxDe(depart: Date): Buffer {
@@ -41,6 +39,19 @@ async function noterSortie(
   await page.getByLabel('Effort ressenti, de 1 à 10 (facultatif)').fill(sortie.effort);
   await page.getByRole('button', { name: 'Enregistrer la sortie' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(sortie.titre);
+  return new URL(page.url()).pathname;
+}
+
+/** Importe la sortie de la montre, sans rien ajouter au formulaire. */
+async function importerDeLaMontre(page: Page, depart: Date): Promise<string> {
+  await page.goto('/outils/import');
+  await page.getByLabel('Utiliser les positions, dans ce navigateur seulement', { exact: true }).check();
+  await page
+    .getByLabel('Choisir un fichier GPX, TCX ou FIT')
+    .setInputFiles({ name: 'montre-fictive.gpx', mimeType: 'application/gpx+xml', buffer: gpxDe(depart) });
+  await expect(page.getByLabel('Date de la sortie')).toHaveValue(dateDuJour(depart));
+  await page.getByRole('button', { name: 'Enregistrer dans mon journal' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('montre-fictive');
   return new URL(page.url()).pathname;
 }
 
@@ -151,23 +162,11 @@ test('de l’inscription au coach : ce que la personne note compte partout, et s
     const longue = await noterSortie(page, {
       ...{ titre: 'Seconde sortie du parcours', date: jour, km: '8', duree: '48:00', effort: '5' },
     });
-    await page.goto('/outils/import');
-    await page.getByLabel('Utiliser les positions, dans ce navigateur seulement', { exact: true }).check();
-    await page
-      .getByLabel('Choisir un fichier GPX, TCX ou FIT')
-      .setInputFiles({ name: 'montre-fictive.gpx', mimeType: 'application/gpx+xml', buffer: gpxDe(depart) });
-    await expect(page.getByLabel('Date de la sortie')).toHaveValue(jour);
-    await page.getByRole('button', { name: 'Enregistrer dans mon journal' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('montre-fictive');
-    const importee = new URL(page.url()).pathname;
+    const importee = await importerDeLaMontre(page, depart);
     const effort = page.getByRole('listitem').filter({ hasText: 'Effort ressenti' });
     await expect(effort).toContainText('7/10');
     await expect(page.getByText(/^Effort ressenti\s: noté sur l’autre enregistrement de cette sortie\./)).toBeVisible();
     await controlerEcran(page, 'sortie-importee');
-    await page.goto(`/en${importee}`);
-    await expect(page.getByText(/^Perceived effort: rated on the other record of this run\./)).toBeVisible();
-    await page.getByRole('link', { name: 'the other record of this run' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sortie du parcours');
 
     // 5. Analyse : 7 × 30 + 5 × 48 points, chaque sortie une fois. L'adaptation reste une proposition.
     await verifierSaCharge(450, 2);
@@ -262,5 +261,31 @@ test('de l’inscription au coach : ce que la personne note compte partout, et s
     await verifierSaCharge(530, 3);
   } finally {
     for (const session of [contexte, coach.contexte, admin.contexte]) await session.close().catch(() => undefined);
+  }
+});
+
+test('en anglais : un effort noté à la main reste après l’import de la montre, et la page dit d’où il vient', async ({
+  browser,
+}, testInfo) => {
+  testInfo.setTimeout(120_000);
+  const depart = new Date(Date.now() - 45 * 60_000);
+  const bilingue = { ...APPAREIL, baseURL: `http://localhost:${PORT_LANGUES_E2E}` };
+  const { contexte, page } = await ouvrirMembre(browser, testInfo, 'effort-en', bilingue);
+  try {
+    const titre = 'Parc X 5K';
+    await noterSortie(page, { titre, date: dateDuJour(depart), km: '5', duree: '30:00', effort: '7' });
+    const importee = await importerDeLaMontre(page, depart);
+    await page.goto(`/en${importee}`);
+    await expect(page.getByRole('listitem').filter({ hasText: 'Perceived effort' })).toContainText('7/10');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Load (effort × minutes)' })).toContainText('210');
+    await expect(page.getByText(/^Perceived effort: rated on the other record of this run\./)).toBeVisible();
+    await controlerEcran(page, 'sortie-importee-en');
+    await page.getByRole('link', { name: 'the other record of this run' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(titre);
+    await page.goto('/en/mon-espace/intelligence');
+    await expect(page.getByTestId('charge-etat')).toHaveAttribute('data-etat', 'complete');
+    await expect(page.getByTestId('charge-etat')).toContainText('210');
+  } finally {
+    await contexte.close();
   }
 });
