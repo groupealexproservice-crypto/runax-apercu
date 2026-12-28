@@ -243,7 +243,7 @@ describe('« Modération », dans chaque langue', () => {
             'Vous pouvez contester cette décision jusqu’au 1er décembre 2026 à 10 h 00 (heure de Montréal).',
             'Contester cette décision',
             'Pourquoi contestez-vous cette décision ?',
-            'Une personne de l’équipe BENEX ATHLETIC réexamine le contenu et vous répond sur cette page. Vous ne pouvez contester qu’une fois.',
+            'Une personne de l’équipe RUNAX réexamine le contenu et vous répond sur cette page. Vous ne pouvez contester qu’une fois.',
             'Envoyer la contestation',
           ],
           liens: [],
@@ -254,7 +254,7 @@ describe('« Modération », dans chaque langue', () => {
             'You can appeal this decision until December 1, 2026 at 10:00 a.m. (Montréal time).',
             'Appeal this decision',
             'Why are you appealing this decision?',
-            'A person on the BENEX ATHLETIC team re-examines the content and answers you on this page. You can appeal only once.',
+            'A person on the RUNAX team re-examines the content and answers you on this page. You can appeal only once.',
             'Send the appeal',
           ],
           liens: [],
@@ -895,8 +895,8 @@ describe('espace coach, dans chaque langue', () => {
 
   it('sans athlète, la page le dit ; sans le rôle coach, elle n’existe pas', async () => {
     for (const [langue, vide] of [
-      ['fr', 'Aucun athlète rattaché pour l’instant. L’équipe BENEX ATHLETIC rattache les athlètes à chaque coach.'],
-      ['en', 'No athletes assigned yet. The BENEX ATHLETIC team assigns athletes to each coach.'],
+      ['fr', 'Aucun athlète rattaché pour l’instant. L’équipe RUNAX rattache les athlètes à chaque coach.'],
+      ['en', 'No athletes assigned yet. The RUNAX team assigns athletes to each coach.'],
     ] as const) {
       etat.estCoach = true;
       const html = await rendre(langue, ouvrirListe());

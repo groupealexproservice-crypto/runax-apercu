@@ -3520,8 +3520,9 @@ indépendante, donc un service de plus, à payer et à tenir. `npm run sauvegard
 copie restaurée, tous les accords de santé et de récupération sont retirés, et tous les suivis terminés. Un retrait oublié
 ne peut plus revenir ouvert.
 
-- **Prix, à confirmer** : après un sinistre, chacun redonne son accord et l'équipe propose de nouveau les suivis. Les
-  fréquences cardiaques et les bilans de tous sont effacés de la copie ; ils restent dans la sauvegarde chiffrée.
+- **Fermer n'est plus effacer** (directive du dirigeant, 27 décembre) : la commande garde les données de santé, sans accès.
+  L'effacement se demande, pour tous ou pour les seuls retraits prouvés par l'ancienne base. Il est refusé dès qu'un compte est
+  réel. Comparatif des options : `docs/operations/sec-p0b-options-reprise.md`.
 - **Étendu à tout ce qui se révoque** : mots de passe, sessions, liens, rôles de coach, profils et sorties partagés, services
   connectés, invitations, accès de partenaires. Clubs, challenges et événements sont masqués, à rouvrir un à un.
 - **Données en service hors d'atteinte** : la copie JSON porte un autre nom et une marque ; les commandes exigent les deux. Un

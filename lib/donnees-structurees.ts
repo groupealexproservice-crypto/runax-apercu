@@ -1,7 +1,8 @@
 /**
  * Données structurées (JSON-LD) pour les moteurs de recherche. Elles ne décrivent que ce que le site affiche déjà :
- * aucune note, aucun avis, aucun logo. L'offre du coaching reprend le prix affiché, avant taxes, et n'est annoncée que
- * si le paiement est ouvert : un moteur de recherche ne doit pas proposer un achat impossible.
+ * aucune note, aucun avis. Le logo est l'icône de l'application, tirée du logo officiel. L'offre du coaching reprend le
+ * prix affiché, avant taxes, et n'est annoncée que si le paiement est ouvert : un moteur de recherche ne doit pas
+ * proposer un achat impossible.
  */
 
 import type { ContenuPage } from '@/lib/contenu/types';
@@ -25,6 +26,7 @@ export function siteEtOrganisationJsonLd(
     '@id': `${siteUrl}/#organisation`,
     name: NOM,
     url: siteUrl,
+    logo: `${siteUrl}/icones/icone-512.png`,
     description: descriptionSite(langue),
   };
   const site = {

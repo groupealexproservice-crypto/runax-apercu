@@ -296,7 +296,7 @@ export function validerDemande(saisie: SaisieDemande): Resultat<DemandeValidee> 
  * déjà présenté ne change plus : le corriger demande une nouvelle version.
  */
 export const ACCORD_DEMANDE: { version: string; textes: Readonly<Record<Locale, string>> } = {
-  version: '2026-12-24',
+  version: '2026-12-27',
   textes: {
     fr: `J’accepte que ${MARQUE} garde ces informations pour étudier ma demande et y répondre. Seule l’équipe les lit, elles ne servent à aucune publicité, et elles sont effacées au plus tard 12 mois après leur réception. Je peux demander leur suppression à tout moment.`,
     en: `I agree that ${MARQUE} keeps this information to study my request and reply to it. Only the team reads it, it is not used for any advertising, and it is erased at the latest 12 months after it is received. I can ask for it to be deleted at any time.`,

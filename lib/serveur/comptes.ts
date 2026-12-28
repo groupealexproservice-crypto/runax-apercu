@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
+import { texteAccepte } from '@/lib/domain/consentements-remplaces';
 import { libelleRegle } from '@/lib/domain/moderation';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import { pseudoRetire } from './moderation';
@@ -194,6 +195,11 @@ export async function accepterPolitique(usagerId: string, options?: OptionsStock
   await stockageDe(options).transaction((d) => d.usagers.accepterPolitique(usagerId, POLITIQUE_VERSION, instant));
 }
 
+/** Version acceptée par ce compte : la page du nouvel accord ne montre que ce qui a changé depuis (`changementsDepuis`). */
+export async function politiqueAcceptee(usagerId: string, options?: OptionsStockage): Promise<string> {
+  return (await stockageDe(options).lire((d) => d.usagers.parId(usagerId)))?.politiqueVersion ?? '';
+}
+
 export async function profilDe(usagerId: string, options?: OptionsStockage): Promise<ProfilComplet | null> {
   const u = await stockageDe(options).lire((d) => d.usagers.parId(usagerId));
   if (!u) return null;
@@ -350,18 +356,17 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         ),
       },
       // Accords particuliers, actifs ou retirés, avec la version et la langue du texte lu ; titre et texte dans cette
-      // langue. Le texte d'une version remplacée n'est plus dans le code : texteLu vaut alors null.
+      // langue, tels qu'ils ont été lus, même sous l'ancien nom. Une version dont le texte n'est pas gardé donne null.
       consentements: consentements.map((c) => {
-        const texte = TEXTES_CONSENTEMENT[c.type];
-        const lu = texte.textes[c.langue];
+        const lu = texteAccepte(c.type, c.version, c.langue);
         return {
           type: c.type,
-          titre: lu.titre,
+          titre: (lu ?? TEXTES_CONSENTEMENT[c.type].textes[c.langue]).titre,
           version: c.version,
           langue: c.langue,
           accordeLe: c.accordeLe,
           retireLe: c.retireLe,
-          texteLu: c.version === texte.version ? lu.texte : null,
+          texteLu: lu?.texte ?? null,
         };
       }),
       // Courriels de service envoyés ou prévus : nature, dates et état ; ni texte ni lien, sauf le texte d'un avis

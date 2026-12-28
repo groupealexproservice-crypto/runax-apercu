@@ -1,5 +1,5 @@
 /**
- * BENEX Data Hub — lecture canonique du journal autorisé, version 3.
+ * RUNAX Data Hub — lecture canonique du journal autorisé, version 3.
  * Unités : mètre et seconde. Jour civil : America/Montreal.
  * Strava est exclu même si l’appelant l’a laissé passer.
  */

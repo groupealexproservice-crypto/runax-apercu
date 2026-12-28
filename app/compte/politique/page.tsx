@@ -5,10 +5,11 @@ import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
 import { seDeconnecter } from '@/lib/actions/compte';
-import { POLITIQUE_CHANGEMENTS, POLITIQUE_VERSION, suiteSure } from '@/lib/domain/comptes';
+import { changementsDepuis, POLITIQUE_VERSION, suiteSure } from '@/lib/domain/comptes';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
+import { politiqueAcceptee } from '@/lib/serveur/comptes';
 import { usagerConnecte } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
@@ -36,6 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const t = getT(langue);
   // La version est la date de son texte (AAAA-MM-JJ), écrite dans la langue de la page.
   const dateVersion = formaterDateLongue(POLITIQUE_VERSION, langue);
+  const changements = changementsDepuis(await politiqueAcceptee(usager.id), langue);
   return (
     <>
       <PageHero
@@ -49,7 +51,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
           <section aria-labelledby="changements-titre">
             <h2 id="changements-titre">{t('account.policy.changes')}</h2>
             <ul className="liste-regles">
-              {POLITIQUE_CHANGEMENTS[langue].map((changement) => (
+              {changements.map((changement) => (
                 <li key={changement}>{changement}</li>
               ))}
             </ul>

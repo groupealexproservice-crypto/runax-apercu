@@ -1,32 +1,32 @@
-# Politique de confidentialité de BENEX ATHLETIC — brouillon
+# Politique de confidentialité de RUNAX — brouillon
 
 > **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
-> Version de travail du 24 décembre 2026, écrite à partir de ce que fait le code (voir « Sources dans le code » à la
-> fin). Les passages `[À COMPLÉTER : …]` sont à remplir par BENEX ATHLETIC ; les notes « Note pour le juriste » signalent un
+> Version de travail du 24 décembre 2026, nom mis à jour le 27 décembre 2026, écrite à partir de ce que fait le code (voir « Sources dans le code » à la
+> fin). Les passages `[À COMPLÉTER : …]` sont à remplir par RUNAX ; les notes « Note pour le juriste » signalent un
 > choix à trancher. La page publiée sur le site (`/legal/confidentialite`) reste la version courte actuelle jusqu'à
 > l'adoption de ce texte. Version anglaise : `privacy-policy.en.md`.
 
 ## 1. Qui est responsable de vos données
 
-BENEX ATHLETIC est une plateforme de course à pied : apprentissage, outils, journal d'entraînement, communauté et coaching.
+RUNAX est une plateforme de course à pied : apprentissage, outils, journal d'entraînement, communauté et coaching.
 
-- Responsable du traitement : `[À COMPLÉTER : dénomination légale de l'entreprise qui exploite BENEX ATHLETIC, forme juridique,
+- Responsable du traitement : `[À COMPLÉTER : dénomination légale de l'entreprise qui exploite RUNAX, forme juridique,
 adresse, numéro d'entreprise du Québec (NEQ)]`.
 - Responsable de la protection des renseignements personnels : `[À COMPLÉTER : nom et fonction]`, joignable à
   `[À COMPLÉTER : adresse courriel]`. Sur le site, ces deux valeurs viennent des variables `PRIVACY_OFFICER_NAME` et
   `PRIVACY_OFFICER_EMAIL` ; tant qu'elles sont vides, la page indique « à désigner ».
 - Adresse de contact générale : `[À COMPLÉTER : CONTACT_EMAIL]`.
 
-> **Note pour le juriste** : si BENEX ATHLETIC vise des personnes de l'Union européenne ou du Royaume-Uni, dire s'il faut un
+> **Note pour le juriste** : si RUNAX vise des personnes de l'Union européenne ou du Royaume-Uni, dire s'il faut un
 > représentant (RGPD, article 27 ; UK GDPR, article 27) et le nommer ici.
 
 ## 2. À qui s'applique cette politique
 
-Elle s'applique au site BENEX ATHLETIC et à son application installable (la même chose, ouverte depuis l'écran d'accueil d'un
+Elle s'applique au site RUNAX et à son application installable (la même chose, ouverte depuis l'écran d'accueil d'un
 téléphone ou d'un ordinateur), que vous ayez un compte ou non. Elle ne s'applique pas aux sites d'autres entreprises
-vers lesquels BENEX ATHLETIC renvoie.
+vers lesquels RUNAX renvoie.
 
-Aucune application BENEX ATHLETIC n'est publiée dans l'App Store ni dans Google Play.
+Aucune application RUNAX n'est publiée dans l'App Store ni dans Google Play.
 
 ## 3. Ce que nous recueillons, pourquoi, et sur quelle base
 
@@ -73,7 +73,7 @@ juridique.
   nommer une marque qui le soutient ; cette mention est la même pour tout le monde.
 - Aucune vente, location ou échange de vos données.
 - Aucun profilage publicitaire, aucune recommandation automatique de contenus ou de personnes.
-- Aucune décision automatisée : chaque retrait de contenu est décidé par une personne de l'équipe BENEX ATHLETIC. Les
+- Aucune décision automatisée : chaque retrait de contenu est décidé par une personne de l'équipe RUNAX. Les
   alertes de charge et de récupération sont calculées automatiquement à partir de vos séances et de vos bilans ; ce sont
   des repères, jamais un diagnostic, et rien n'en découle sans la décision d'une personne.
   Un tirage au sort classe au hasard les personnes admises ; une personne de l'équipe vérifie chacune avant toute suite.
@@ -96,7 +96,7 @@ juridique.
 
 Les fichiers GPX, TCX et FIT que vous ouvrez dans l'outil « Importer une sortie » sont lus **dans votre navigateur**.
 Le suivi en direct demande la position seulement si vous l'autorisez. Ni le fichier ni aucune latitude ou longitude ne
-sont envoyés à BENEX ATHLETIC.
+sont envoyés à RUNAX.
 
 - Avant le premier import, vous choisissez si les positions GPS du fichier peuvent servir au calcul (distance, allure
   par kilomètre, profil d'altitude, tracé). Rien n'est coché d'avance. Sans votre accord, aucune position n'entre dans
@@ -110,10 +110,10 @@ sont envoyés à BENEX ATHLETIC.
   trace de 600 m ou moins ne donne aucun dessin. La forme du dessin peut tout de même permettre à une personne qui
   connaît l'endroit de le reconnaître : vous pouvez l'effacer sans effacer la sortie. La fréquence cardiaque part
   seulement si votre accord « données de santé » est en cours.
-- Le dessin peut être lu par vous, par le coach d'un suivi actif, et par l'équipe BENEX ATHLETIC. Chaque lecture par
+- Le dessin peut être lu par vous, par le coach d'un suivi actif, et par l'équipe RUNAX. Chaque lecture par
   l'équipe est inscrite au journal des décisions, sans coordonnée.
 
-Les zones ne protègent que ce que BENEX ATHLETIC affiche : un fichier que vous partagez ailleurs garde toutes ses positions.
+Les zones ne protègent que ce que RUNAX affiche : un fichier que vous partagez ailleurs garde toutes ses positions.
 
 ## 6. Témoins et stockage dans votre navigateur
 
@@ -122,7 +122,7 @@ Les zones ne protègent que ce que BENEX ATHLETIC affiche : un fichier que vous 
 | `runax-session`             | Témoin (cookie) HttpOnly, SameSite=Lax, sécurisé en production | Garder votre connexion. Nécessaire au compte                                                                                                                                              | 30 jours                                                                |
 | `runax-temoins`             | Stockage local du navigateur                                   | Garder votre choix sur les témoins, avec sa date et la version du bandeau                                                                                                                 | 6 mois, puis redemandé                                                  |
 | `runax-confidentialite-gps` | Stockage local du navigateur                                   | Garder, à votre demande, votre choix pour les positions GPS et vos zones de confidentialité                                                                                               | Jusqu'à ce que vous les effaciez                                        |
-| `benex-theme`               | Stockage local du navigateur                                   | Garder le thème clair ou sombre que vous choisissez. Aucune donnée n'est envoyée                                                                                                          | Jusqu'à ce que vous changiez de thème ou effaciez les données du site   |
+| `runax-theme`               | Stockage local du navigateur                                   | Garder le thème clair ou sombre que vous choisissez. Aucune donnée n'est envoyée                                                                                                          | Jusqu'à ce que vous changiez de thème ou effaciez les données du site   |
 | `runax-statique-v…`         | Cache du navigateur (service worker)                           | Permettre l'installation et afficher une page quand la connexion manque. Fichiers publics identiques pour tous, sans donnée personnelle ; aucune page de votre espace ni de la communauté | Jusqu'à la version suivante du site ou l'effacement des données du site |
 
 Aucun autre témoin n'est déposé. Le bandeau de témoins permet de tout refuser aussi simplement que de tout accepter ;
@@ -134,15 +134,15 @@ tout outil futur non essentiel ne se chargera qu'après votre accord.
 
 ## 7. Qui voit vos données
 
-| Qui                                      | Ce qu'il voit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Personne sans compte                     | Aucune sortie de membre, aucun profil, aucun commentaire, aucun pseudo de membre. D'un club public : son nom, sa présentation, le titre et le jour de ses prochaines sorties, et le nombre de ses membres à partir de 5                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Membres connectés                        | Les sorties que vous partagez, vos commentaires et vos bravos, et votre profil s'il est public. Rien, dans les deux sens, si l'un a bloqué l'autre                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Membres d'un même club                   | Votre pseudo, votre rôle, vos nouvelles, vos réponses « oui » ou « peut-être » (les « non » sont seulement comptés), et le nombre de semaines, sur les quatre dernières, où vous avez partagé une course. L'administration du club voit aussi qui en a été retiré et qui a créé chaque invitation                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Un coach qui vous suit                   | Votre pseudo, les programmes, les séances du journal (titre, date, distance, durée, allure, dénivelé, effort), vos plans enregistrés, vos alertes d'entraînement, les messages du fil, et le dessin du tracé s'il a été gardé ; la durée moyenne de votre sommeil et vos alertes de santé, seulement avec l'accord « récupération ». Ni votre courriel, ni votre fréquence cardiaque, ni vos notes, ni le détail de vos bilans, ni votre profil de coureur, ni les sorties importées de Strava, ni une latitude ou une longitude. Rien de ce qui date d'avant ce suivi, sauf les catégories que vous choisissez, un choix que vous retirez quand vous voulez. Ce qu'il verra vous est dit avant d'accepter le suivi |
-| L'équipe BENEX ATHLETIC (administration) | Les signalements, les sorties partagées et les commentaires ; une sortie privée seulement si elle fait l'objet d'un signalement ouvert. La lecture d'un tracé et chaque lecture ou écriture dans un fil entre athlète et coach sont inscrites au journal ; un message de l'équipe s'affiche comme venant de l'équipe                                                                                                                                                                                                                                                                                                                                                                                                |
-| Personne, sauf vous                      | Votre fréquence cardiaque, le détail de vos bilans de récupération, votre profil de coureur, vos chaussures, votre courriel, vos accords, votre second facteur                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Nos sous-traitants (section 8)           | Les données qu'ils hébergent ou transmettent pour nous, sans droit de s'en servir pour eux-mêmes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Qui                             | Ce qu'il voit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Personne sans compte            | Aucune sortie de membre, aucun profil, aucun commentaire, aucun pseudo de membre. D'un club public : son nom, sa présentation, le titre et le jour de ses prochaines sorties, et le nombre de ses membres à partir de 5                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Membres connectés               | Les sorties que vous partagez, vos commentaires et vos bravos, et votre profil s'il est public. Rien, dans les deux sens, si l'un a bloqué l'autre                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Membres d'un même club          | Votre pseudo, votre rôle, vos nouvelles, vos réponses « oui » ou « peut-être » (les « non » sont seulement comptés), et le nombre de semaines, sur les quatre dernières, où vous avez partagé une course. L'administration du club voit aussi qui en a été retiré et qui a créé chaque invitation                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Un coach qui vous suit          | Votre pseudo, les programmes, les séances du journal (titre, date, distance, durée, allure, dénivelé, effort), vos plans enregistrés, vos alertes d'entraînement, les messages du fil, et le dessin du tracé s'il a été gardé ; la durée moyenne de votre sommeil et vos alertes de santé, seulement avec l'accord « récupération ». Ni votre courriel, ni votre fréquence cardiaque, ni vos notes, ni le détail de vos bilans, ni votre profil de coureur, ni les sorties importées de Strava, ni une latitude ou une longitude. Rien de ce qui date d'avant ce suivi, sauf les catégories que vous choisissez, un choix que vous retirez quand vous voulez. Ce qu'il verra vous est dit avant d'accepter le suivi |
+| L'équipe RUNAX (administration) | Les signalements, les sorties partagées et les commentaires ; une sortie privée seulement si elle fait l'objet d'un signalement ouvert. La lecture d'un tracé et chaque lecture ou écriture dans un fil entre athlète et coach sont inscrites au journal ; un message de l'équipe s'affiche comme venant de l'équipe                                                                                                                                                                                                                                                                                                                                                                                                |
+| Personne, sauf vous             | Votre fréquence cardiaque, le détail de vos bilans de récupération, votre profil de coureur, vos chaussures, votre courriel, vos accords, votre second facteur                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Nos sous-traitants (section 8)  | Les données qu'ils hébergent ou transmettent pour nous, sans droit de s'en servir pour eux-mêmes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 Une sortie est privée par défaut, et votre profil aussi. Partager une sortie demande une action de votre part, et
 votre adresse doit être confirmée pour partager ou commenter. Les pages où des membres se montrent ne sont pas proposées
@@ -172,7 +172,7 @@ signalement.
 
 ## 8. Sous-traitants et lieu d'hébergement
 
-BENEX ATHLETIC n'a encore aucun fournisseur : le service n'est pas en ligne. Ce qui est prévu :
+RUNAX n'a encore aucun fournisseur : le service n'est pas en ligne. Ce qui est prévu :
 
 | Service                      | Fournisseur prévu                  | Lieu prévu        |
 | ---------------------------- | ---------------------------------- | ----------------- |
@@ -181,7 +181,7 @@ BENEX ATHLETIC n'a encore aucun fournisseur : le service n'est pas en ligne. Ce 
 | Envoi des courriels          | Amazon SES, région Canada (Centre) | Montréal (Canada) |
 | Copies de sauvegarde         | `[À COMPLÉTER]`                    | Montréal (Canada) |
 
-Chaque fournisseur sera lié par un contrat qui l'oblige à protéger vos données et à ne s'en servir que pour BENEX ATHLETIC.
+Chaque fournisseur sera lié par un contrat qui l'oblige à protéger vos données et à ne s'en servir que pour RUNAX.
 
 > **Note pour le juriste** : avant toute communication de renseignements hors du Québec, la Loi 25 (art. 17) exige
 > une évaluation des facteurs relatifs à la vie privée ; à faire pour chaque fournisseur. Pour les personnes de
@@ -231,7 +231,7 @@ d'accès.
 - vos données peuvent subsister dans les copies de sauvegarde chiffrées jusqu'à leur rotation. Si une copie est
   restaurée, la suppression de votre compte est appliquée de nouveau avant la remise en service.
 
-> **Note pour le juriste** : ces durées sont des propositions. Aucun compte inactif n'est supprimé aujourd'hui ; BENEX ATHLETIC
+> **Note pour le juriste** : ces durées sont des propositions. Aucun compte inactif n'est supprimé aujourd'hui ; RUNAX
 > doit décider s'il le fait, après quel délai et avec quel préavis.
 
 ## 10. Comment nous protégeons vos données
@@ -284,7 +284,7 @@ l'Union européenne ou au Royaume-Uni, auprès de l'autorité de protection des 
 
 ## 12. Âge minimal
 
-BENEX ATHLETIC n'est pas destiné aux enfants. L'âge minimal pour créer un compte dépend de votre pays ou de votre région de
+RUNAX n'est pas destiné aux enfants. L'âge minimal pour créer un compte dépend de votre pays ou de votre région de
 résidence, de 13 à 16 ans (14 ans au Québec). Aucun consentement parental n'est prévu : une personne sous l'âge minimal
 ne peut pas créer de compte. Le détail est dans les règles pour les mineurs (`regles-mineurs.fr.md`).
 

@@ -1,22 +1,22 @@
-# Registre des traitements de BENEX ATHLETIC — brouillon
+# Registre des traitements de RUNAX — brouillon
 
 > **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
-> Version de travail du 24 décembre 2026, écrite à partir de ce que fait le code. Il suit l'article 30 du RGPD et sert
+> Version de travail du 24 décembre 2026, nom mis à jour le 27 décembre 2026, écrite à partir de ce que fait le code. Il suit l'article 30 du RGPD et sert
 > aussi d'inventaire pour la Loi 25 (politiques et pratiques, art. 3.2). Les passages `[À COMPLÉTER : …]` sont à
-> remplir par BENEX ATHLETIC. Version anglaise : `record-of-processing.en.md`.
+> remplir par RUNAX. Version anglaise : `record-of-processing.en.md`.
 >
 > **État** : aucun traitement n'est en production. Le registre décrit ce que fera le service à son ouverture ; il est
 > mis à jour à chaque nouveau traitement ou changement d'un traitement.
 
 ## 1. Identification
 
-| Élément                                                    | Valeur                                                                  |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Responsable du traitement                                  | `[À COMPLÉTER : dénomination légale, adresse, NEQ]`                     |
-| Responsable de la protection des renseignements personnels | `[À COMPLÉTER : nom, fonction, courriel]` (Loi 25, art. 3.1)            |
-| Représentant dans l'Union européenne ou au Royaume-Uni     | `[À DÉCIDER : requis si BENEX ATHLETIC vise des personnes de ces pays]` |
-| Délégué à la protection des données                        | `[À DÉCIDER : probablement non requis (RGPD, art. 37), à confirmer]`    |
-| Date de création du registre                               | 13 décembre 2026                                                        |
+| Élément                                                    | Valeur                                                               |
+| ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| Responsable du traitement                                  | `[À COMPLÉTER : dénomination légale, adresse, NEQ]`                  |
+| Responsable de la protection des renseignements personnels | `[À COMPLÉTER : nom, fonction, courriel]` (Loi 25, art. 3.1)         |
+| Représentant dans l'Union européenne ou au Royaume-Uni     | `[À DÉCIDER : requis si RUNAX vise des personnes de ces pays]`       |
+| Délégué à la protection des données                        | `[À DÉCIDER : probablement non requis (RGPD, art. 37), à confirmer]` |
+| Date de création du registre                               | 13 décembre 2026                                                     |
 
 ## 2. Vue d'ensemble
 
@@ -62,7 +62,7 @@
 | Personnes concernées | Membres                                                                                                                                                                                                                                                                                                                      |
 | Données              | Pseudo, courriel, empreinte du mot de passe (scrypt, sel aléatoire), pays ou région, âge minimal appliqué, langue des courriels, présentation facultative (300 caractères au plus), profil public ou non, dates de création, d'acceptation de la politique et de confirmation de l'adresse, version de la politique acceptée |
 | Source               | La personne                                                                                                                                                                                                                                                                                                                  |
-| Destinataires        | La personne ; les membres connectés voient le pseudo, et le profil s'il est public ; l'équipe BENEX ATHLETIC pour la modération                                                                                                                                                                                              |
+| Destinataires        | La personne ; les membres connectés voient le pseudo, et le profil s'il est public ; l'équipe RUNAX pour la modération                                                                                                                                                                                                       |
 | Durée                | Tant que le compte existe ; supprimées avec lui                                                                                                                                                                                                                                                                              |
 | Sécurité             | Mot de passe de 12 caractères au moins, empreinte seulement ; la réponse ne dit pas si un courriel a un compte ; export sans mot de passe ni empreinte de session                                                                                                                                                            |
 | Code                 | `lib/serveur/comptes.ts`, `lib/domain/comptes.ts`                                                                                                                                                                                                                                                                            |
@@ -179,13 +179,13 @@
 
 ### T13 — Limitation des tentatives
 
-| Rubrique | Contenu                                                                                                                                                                                                                                                                                                                              |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Finalité | Empêcher la découverte de mots de passe et l'abus des formulaires                                                                                                                                                                                                                                                                    |
-| Données  | Empreinte SHA-256 de la clé comptée : adresse IP (transmise par le proxy de l'hébergeur), courriel saisi ou identifiant du compte, selon le formulaire ; heure de chaque tentative acceptée. Une empreinte d'adresse IP se retrouve par essais : la donnée est pseudonymisée, pas anonyme                                            |
-| Lieu     | Avec PostgreSQL, table non journalisée `limitation_tentatives`, partagée par les instances. Les copies chiffrées de BENEX ATHLETIC n'en gardent que la structure ; PostgreSQL ne la copie pas vers un serveur de secours et la vide après un arrêt brutal. Avec le fichier JSON, mémoire du processus, jamais écrite dans le fichier |
-| Durée    | Une heure au plus : la tâche planifiée efface chaque minute les tentatives plus anciennes                                                                                                                                                                                                                                            |
-| Code     | `lib/serveur/limitation.ts`, `lib/serveur/depots/`, `db/migrations/0008_limitation_tentatives.sql`, `lib/actions/`                                                                                                                                                                                                                   |
+| Rubrique | Contenu                                                                                                                                                                                                                                                                                                                     |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité | Empêcher la découverte de mots de passe et l'abus des formulaires                                                                                                                                                                                                                                                           |
+| Données  | Empreinte SHA-256 de la clé comptée : adresse IP (transmise par le proxy de l'hébergeur), courriel saisi ou identifiant du compte, selon le formulaire ; heure de chaque tentative acceptée. Une empreinte d'adresse IP se retrouve par essais : la donnée est pseudonymisée, pas anonyme                                   |
+| Lieu     | Avec PostgreSQL, table non journalisée `limitation_tentatives`, partagée par les instances. Les copies chiffrées de RUNAX n'en gardent que la structure ; PostgreSQL ne la copie pas vers un serveur de secours et la vide après un arrêt brutal. Avec le fichier JSON, mémoire du processus, jamais écrite dans le fichier |
+| Durée    | Une heure au plus : la tâche planifiée efface chaque minute les tentatives plus anciennes                                                                                                                                                                                                                                   |
+| Code     | `lib/serveur/limitation.ts`, `lib/serveur/depots/`, `db/migrations/0008_limitation_tentatives.sql`, `lib/actions/`                                                                                                                                                                                                          |
 
 ### T14 — Sauvegardes et restauration
 
@@ -212,7 +212,7 @@
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Finalité      | Aviser les personnes touchées par un incident de confidentialité qui présente un risque de préjudice sérieux (Loi 25) ou un risque élevé (RGPD, art. 34)                                                                                                                                                                                                                                                                                        |
 | Données       | Texte de l'avis, écrit par l'équipe en français et en anglais, le même pour toutes les personnes avisées, **sans renseignement sur une personne** ; comptes visés : tous, ou une liste d'identifiants de comptes, vidée à l'envoi ; dates et nombre de messages. Un message par compte dans la file d'envoi (T4), qui relit l'adresse et la langue du compte au moment de l'envoi. L'export des données d'un compte avisé reprend le texte reçu |
-| Destinataires | L'équipe BENEX ATHLETIC ; chaque personne avisée reçoit le texte dans la langue de ses courriels                                                                                                                                                                                                                                                                                                                                                |
+| Destinataires | L'équipe RUNAX ; chaque personne avisée reçoit le texte dans la langue de ses courriels                                                                                                                                                                                                                                                                                                                                                         |
 | Sous-traitant | Celui de T4 (envoi des courriels)                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Durée         | Texte : 60 jours après l'envoi ; version préparée mais jamais envoyée : 7 jours. Le registre des incidents, tenu hors de la plateforme, en garde la copie                                                                                                                                                                                                                                                                                       |
 | Code          | `lib/domain/avis-incident.ts`, `lib/serveur/avis-incident.ts`, `app/administration/avis/` ; marche à suivre : `docs/procedures/incidents-confidentialite.md`, section 3.4                                                                                                                                                                                                                                                                       |
@@ -365,9 +365,9 @@
 | Durée         | 90 jours après la fin du stage, son annulation ou son archivage ; tout de suite au retrait ou à la suppression du compte                                                                                     |
 | Code          | `lib/domain/stages.ts`, `lib/serveur/stages.ts` ; tests : `tests/partages/stages-serveur.ts` ; règles : `docs/stages.md`                                                                                     |
 
-## 4. Traitements faits sur l'appareil, sans donnée reçue par BENEX ATHLETIC
+## 4. Traitements faits sur l'appareil, sans donnée reçue par RUNAX
 
-Ces opérations se font dans le navigateur de la personne. BENEX ATHLETIC ne reçoit rien ; elles sont listées pour la
+Ces opérations se font dans le navigateur de la personne. RUNAX ne reçoit rien ; elles sont listées pour la
 transparence et pour l'analyse des témoins.
 
 | Opération                                                  | Ce qui reste sur l'appareil                                                 | Durée                                                                    |
@@ -377,7 +377,7 @@ transparence et pour l'analyse des témoins.
 | Choix des témoins                                          | Clé `runax-temoins` du stockage local, avec date et version                 | 6 mois, puis redemandé                                                   |
 | Application installable                                    | Cache `runax-statique-v…` : fichiers publics, aucune donnée personnelle     | Jusqu'à la version suivante du site                                      |
 | Recherche de l'assistant                                   | Rien : recherche parmi les titres des pages, sans intelligence artificielle | —                                                                        |
-| Choix du thème clair ou sombre                             | Clé `benex-theme` du stockage local                                         | Jusqu'à ce que la personne change de thème ou efface les données du site |
+| Choix du thème clair ou sombre                             | Clé `runax-theme` du stockage local                                         | Jusqu'à ce que la personne change de thème ou efface les données du site |
 
 ## 5. Sous-traitants prévus
 
@@ -439,21 +439,21 @@ Le texte français et le texte anglais (annexe B du registre anglais) portent la
 dans la langue de la page, et chaque accord garde la langue du texte lu avec sa version (traitement T8). Le texte
 anglais n'est présenté que si l'anglais est servi ; il reste à relire par le juriste avant de l'être.
 
-**Fréquence cardiaque de mes sorties importées** (type `sante`, version 2026-12-22)
+**Fréquence cardiaque de mes sorties importées** (type `sante`, version 2026-12-27)
 
-> J’accepte que BENEX ATHLETIC garde la fréquence cardiaque moyenne et maximale des fichiers que j’importe, pour l’afficher dans mon journal. Ce sont des données de santé : elles ne sont visibles que par moi. Ni les autres membres, ni les coachs, ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Je peux retirer cet accord à tout moment : les valeurs déjà gardées sont alors effacées.
+> J’accepte que RUNAX garde la fréquence cardiaque moyenne et maximale des fichiers que j’importe, pour l’afficher dans mon journal. Ce sont des données de santé : elles ne sont visibles que par moi. Ni les autres membres, ni les coachs, ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Je peux retirer cet accord à tout moment : les valeurs déjà gardées sont alors effacées.
 
-**Avertissement de responsabilité du coaching** (type `avertissement-coaching`, version 2026-12-22)
+**Avertissement de responsabilité du coaching** (type `avertissement-coaching`, version 2026-12-27)
 
-> Le coaching BENEX ATHLETIC est un accompagnement sportif. Il ne remplace ni un avis médical, ni un diagnostic, ni un traitement. Avant de commencer ou d’augmenter l’entraînement, en cas de douleur, de malaise, de maladie, de grossesse ou de blessure, je consulte un professionnel de la santé. Je reste seul juge de mon effort : j’adapte ou j’arrête une séance au moindre doute. Les allures et les plans proposés sont des repères, à valider avec mon coach.
+> Le coaching RUNAX est un accompagnement sportif. Il ne remplace ni un avis médical, ni un diagnostic, ni un traitement. Avant de commencer ou d’augmenter l’entraînement, en cas de douleur, de malaise, de maladie, de grossesse ou de blessure, je consulte un professionnel de la santé. Je reste seul juge de mon effort : j’adapte ou j’arrête une séance au moindre doute. Les allures et les plans proposés sont des repères, à valider avec mon coach.
 
-**Bilans de récupération et alertes de santé** (type `recuperation`, version 2026-12-24)
+**Bilans de récupération et alertes de santé** (type `recuperation`, version 2026-12-27)
 
-> J’accepte que BENEX ATHLETIC garde mes bilans de récupération (fatigue, durée et qualité du sommeil, note) et en tire des alertes de santé, avec mes séances et avec des mots comme « douleur » ou « blessure » dans le ressenti ou les notes de mes sorties. Ce sont des données de santé. Si un coach me suit, il en voit seulement la durée moyenne de mon sommeil et ces alertes, jamais mes réponses ni mes notes. Quand il confirme une alerte, un message automatique la cite dans notre conversation, que l’équipe peut aussi ouvrir. Ni les autres membres ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Ces alertes ne sont pas un diagnostic. Je peux retirer cet accord à tout moment : mes bilans, ces alertes et les messages automatiques qui les citent sont alors effacés.
+> J’accepte que RUNAX garde mes bilans de récupération (fatigue, durée et qualité du sommeil, note) et en tire des alertes de santé, avec mes séances et avec des mots comme « douleur » ou « blessure » dans le ressenti ou les notes de mes sorties. Ce sont des données de santé. Si un coach me suit, il en voit seulement la durée moyenne de mon sommeil et ces alertes, jamais mes réponses ni mes notes. Quand il confirme une alerte, un message automatique la cite dans notre conversation, que l’équipe peut aussi ouvrir. Ni les autres membres ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Ces alertes ne sont pas un diagnostic. Je peux retirer cet accord à tout moment : mes bilans, ces alertes et les messages automatiques qui les citent sont alors effacés.
 
-**Demande de partenariat** (version 2026-12-24)
+**Demande de partenariat** (version 2026-12-27)
 
-> J’accepte que BENEX ATHLETIC garde ces informations pour étudier ma demande et y répondre. Seule l’équipe les lit, elles ne servent à aucune publicité, et elles sont effacées au plus tard 12 mois après leur réception. Je peux demander leur suppression à tout moment.
+> J’accepte que RUNAX garde ces informations pour étudier ma demande et y répondre. Seule l’équipe les lit, elles ne servent à aucune publicité, et elles sont effacées au plus tard 12 mois après leur réception. Je peux demander leur suppression à tout moment.
 
 Ce dernier texte vient de `lib/domain/partenaires.ts` : la personne qui écrit pour une marque n'a pas de compte, et la version
 qu'elle a lue est gardée avec sa demande (T27).
@@ -465,3 +465,15 @@ qu'elle a lue est gardée avec sa demande (T27).
 > J’ai atteint l’âge de la majorité là où j’habite.
 
 Ce texte vient de `lib/domain/stages.ts` ; la version lue est gardée avec la demande (T29).
+
+### Versions remplacées le 27 décembre 2026
+
+La plateforme s'appelait BENEX ATHLETIC jusqu'au 27 décembre 2026. La demande d'intérêt pour un stage est un texte
+nouveau. Les quatre autres ne diffèrent des précédents que par ce nom : `sante` et `avertissement-coaching`, version
+2026-12-22 ; `recuperation` et la demande de partenariat, version 2026-12-24.
+
+- Un accord donné sous l'ancien nom n'est pas présumé donné sous le nouveau : il est redemandé. D'ici là, aucune
+  fréquence cardiaque nouvelle n'est gardée, aucun bilan nouveau n'est accepté, et le coach ne lit plus aucune donnée
+  de santé. Ce qui était gardé le reste, sous les yeux de la personne seule, jusqu'à son geste : renouveler ou retirer.
+- Le texte d'origine de chaque accord de compte est gardé mot pour mot (`lib/domain/consentements-remplaces.ts`), et
+  l'export du compte rend à la personne celui qu'elle a lu.

@@ -14,6 +14,7 @@
  */
 import type { Depots, Stockage } from '../depots';
 import { retirerCompte } from '../comptes';
+import { exigerCopieFictive } from './fermeture';
 import { suppressionDepuisEvenement, type SuppressionCompte } from '../journal-suppressions';
 
 export interface BilanReapplication {
@@ -63,6 +64,7 @@ export async function reappliquerSuppressions(
   suppressions: readonly SuppressionCompte[],
   options: { essai?: boolean } = {},
 ): Promise<BilanReapplication> {
+  if (!options.essai) await exigerCopieFictive(stockage);
   const liste = fusionnerSuppressions([...suppressions]);
   let reappliquees = 0;
   let dejaAbsentes = 0;

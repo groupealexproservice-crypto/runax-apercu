@@ -8,6 +8,7 @@ import { PRIX_ABONNEMENT_HT_CENTS } from './taxes';
 
 type Env = Record<string, string | undefined>;
 
+/** Identifiant du produit dans la boutique, jamais affiché : il ne suit pas le nom de la plateforme. */
 export const HANDLE_COACHING_SHOPIFY = 'benex-coaching-humain-personnalise';
 export const PRIX_COACHING_SHOPIFY_CENTS = PRIX_ABONNEMENT_HT_CENTS;
 /** Variante lue le 26 décembre 2026. Identifiant public de catalogue, pas un secret. */

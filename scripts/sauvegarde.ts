@@ -8,6 +8,8 @@
  *   npm run sauvegarde:lister
  *   npm run sauvegarde:suppressions -- --base <nom> [--journal <fichier>] [--ancienne-base] [--appliquer]   (PostgreSQL)
  *   npm run sauvegarde:suppressions -- --dossier <d> [--journal <fichier>] [--ancienne-base] [--appliquer] (fichier JSON)
+ *   npm run sauvegarde:fermer-acces -- --base <nom> | --dossier <d> [--ancienne-base | --effacer-sante] [--appliquer]
+ *   Sans --appliquer, ces commandes simulent ; elles refusent d'écrire si un seul compte de la copie est réel.
  *
  * Variables : RUNAX_SAUVEGARDE_DOSSIER (obligatoire), RUNAX_SAUVEGARDE_CLE (32 octets en base64, obligatoire),
  * RUNAX_SAUVEGARDE_CLES_PRECEDENTES, RUNAX_SAUVEGARDE_RETENTION_JOURS (30), RUNAX_SAUVEGARDE_AGE_MAX_HEURES (26),
@@ -34,7 +36,12 @@ import { creerEnvoiCourriel } from '@/lib/serveur/courriel';
 import { lireConfigurationCourriel } from '@/lib/serveur/courriel/configuration';
 import { lireCles } from '@/lib/serveur/sauvegarde/chiffrement';
 import { AGE_MAX_HEURES_PAR_DEFAUT, controlerSauvegardes, envoyerAlerte } from '@/lib/serveur/sauvegarde/controle';
-import { fermerAcces, type BilanFermeture } from '@/lib/serveur/sauvegarde/fermeture';
+import {
+  fermerAcces,
+  retraitsDepuis,
+  type BilanFermeture,
+  type EffacementSante,
+} from '@/lib/serveur/sauvegarde/fermeture';
 import { restaurerFichier, sauvegarderFichier } from '@/lib/serveur/sauvegarde/fichier';
 import {
   appliquerRotation,
@@ -258,6 +265,7 @@ const LIBELLES_FERMETURE: Record<Exclude<keyof BilanFermeture, 'comptes'>, strin
   liens: 'liens envoyés par courriel',
   courrielsEnAttente: 'courriels en attente',
   accords: 'accords de santé ou de récupération',
+  donneesSante: 'sorties avec fréquence cardiaque et bilans à effacer',
   suivis: 'suivis et propositions de suivi',
   coachs: 'rôles de coach',
   profilsPublics: 'profils publics',
@@ -319,9 +327,29 @@ async function ouvrirReprise(
  */
 async function fermer(env: Env, lues: Map<string, string>): Promise<void> {
   const essai = enEssai(lues);
+  const tous = lues.has('effacer-sante');
+  const prouves = lues.has('ancienne-base');
+  if (tous && prouves) {
+    throw new ErreurSauvegarde(
+      'Choisissez --effacer-sante (tous) ou --ancienne-base (retraits prouvés).',
+      'configuration',
+    );
+  }
   const reprise = await ouvrirReprise(env, lues);
   try {
-    const { comptes, ...ouverts } = await fermerAcces(reprise.stockage, { essai });
+    let effacerSante: EffacementSante = tous ? 'tous' : 'aucun';
+    if (prouves) {
+      const ancienne = creerPoolPostgres(exigerVariable(env, 'RUNAX_ANCIENNE_DATABASE_URL'), {
+        nomApplication: 'runax-retraits',
+      });
+      try {
+        effacerSante = await retraitsDepuis(creerStockagePostgres(ancienne), reprise.stockage);
+        console.log(`Ancienne base : ${effacerSante.size} personne(s) ont retiré un accord depuis la sauvegarde.`);
+      } finally {
+        await ancienne.end();
+      }
+    }
+    const { comptes, ...ouverts } = await fermerAcces(reprise.stockage, { essai, effacerSante });
     console.log(`${essai ? SIMULATION : 'Accès fermés'} : ${comptes} compte(s) lu(s).`);
     for (const [cle, nombre] of Object.entries(ouverts)) {
       console.log(`- ${LIBELLES_FERMETURE[cle as keyof typeof ouverts]} : ${nombre}`);

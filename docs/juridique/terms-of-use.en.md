@@ -1,15 +1,15 @@
-# BENEX ATHLETIC Terms of Use — draft
+# RUNAX Terms of Use — draft
 
 > **Draft for review by a lawyer. Do not publish as is.**
-> Working version of December 24, 2026, written from what the code does. Passages marked `[TO BE COMPLETED: …]` are
-> for BENEX ATHLETIC to fill in; "Note for the lawyer" flags a choice to be made. The page published on the site
+> Working version of December 24, 2026, name updated on December 27, 2026, written from what the code does. Passages marked `[TO BE COMPLETED: …]` are
+> for RUNAX to fill in; "Note for the lawyer" flags a choice to be made. The page published on the site
 > (`/legal/conditions`, and `/en/legal/conditions` once English is published) remains the current short version until this
 > text is adopted. French version: `conditions-utilisation.fr.md`, which prevails.
 
 ## 1. Purpose
 
-These terms govern access to the BENEX ATHLETIC site, its installable app and its content, with or without an account. BENEX ATHLETIC
-is operated by `[TO BE COMPLETED: legal name, address, NEQ]` ("BENEX ATHLETIC", "we").
+These terms govern access to the RUNAX site, its installable app and its content, with or without an account. RUNAX
+is operated by `[TO BE COMPLETED: legal name, address, NEQ]` ("RUNAX", "we").
 
 By creating an account, you accept these terms and the privacy policy; the date and version accepted are kept with
 your account. Without an account, using the site means accepting the sections that concern you (sections 5, 9 and 11
@@ -35,7 +35,7 @@ to 14).
 - You can download your data and delete your account at any time, from My space › Privacy and data. Deletion is
   final.
 
-## 4. What BENEX ATHLETIC offers today
+## 4. What RUNAX offers today
 
 - **Learn**: courses, methods, injury prevention and a video library. Video entries are marked "to be produced" as
   long as no video is published.
@@ -46,7 +46,7 @@ to 14).
   and, with your express consent, recovery check-ins.
 - **Community**: sharing activities with signed-in members, kudos ("bravos"), comments, profiles, clubs, challenges and
   events created by members, blocking and reporting.
-- **Coaching**: the BENEX ATHLETIC team may propose a coach; the coaching, and the message thread that comes with it, only
+- **Coaching**: the RUNAX team may propose a coach; the coaching, and the message thread that comes with it, only
   start after your agreement and your acceptance of the coaching liability notice (section 6).
 
 **Not** offered today: payment and subscription, automatic connection of a watch or an app (Strava, Garmin or
@@ -71,11 +71,11 @@ No payment is requested today, and no card is stored.
 - Health, injury prevention and recovery content is general information. It makes no diagnosis and replaces neither
   medical advice nor treatment.
 - Plans are examples of structure, generated from your answers, until a coach has validated them. They do not take
-  your medical history into account. A target pace is shown as confirmed only if the BENEX ATHLETIC coach has validated it.
+  your medical history into account. A target pace is shown as confirmed only if the RUNAX coach has validated it.
 - In case of pain, injury, unusual shortness of breath, feeling unwell, palpitations or any worrying sign, stop
   exercising and see a health professional. Before starting or resuming training, if you have a heart, respiratory or
   metabolic condition or are pregnant, ask your doctor.
-- Before coaching starts, you read and accept the coaching liability notice. Its current text (version 2026-12-22)
+- Before coaching starts, you read and accept the coaching liability notice. Its current text (version 2026-12-27)
   says in particular that coaching is sports guidance, that it replaces neither medical advice, nor a diagnosis, nor a
   treatment, and that the paces and plans proposed are benchmarks to be validated with your coach. Your acceptance is
   kept with its date and the version of the text.
@@ -92,17 +92,17 @@ No payment is requested today, and no card is stored.
 
   They do not see your email address, your positions or the details of your check-ins. You can end the follow-up at any time.
 
-- The BENEX ATHLETIC team can read a thread between an athlete and a coach, or write in it, when needed. Each access is
+- The RUNAX team can read a thread between an athlete and a coach, or write in it, when needed. Each access is
   recorded in its log, and its messages are shown as coming from the team.
 
 > **Note for the lawyer**: check the scope of the notice regarding a coach's liability for a fault in their
-> instructions, and what BENEX ATHLETIC must require from coaches (qualifications, insurance).
+> instructions, and what RUNAX must require from coaches (qualifications, insurance).
 
 ## 7. Your content
 
 - You keep all your rights to what you publish: activities, titles, notes, comments, bio, clubs and their posts, challenges
   and events.
-- By sharing an activity, commenting or creating a club, a challenge or an event, you allow BENEX ATHLETIC to host that content and show it to signed-in members, free
+- By sharing an activity, commenting or creating a club, a challenge or an event, you allow RUNAX to host that content and show it to signed-in members, free
   of charge, for as long as it is shared. A club you make public can also be read without an account: its name, its
   description, the title and day of its runs. This permission is non-exclusive and allows no other use (no advertising, no
   resale, no training of artificial intelligence).
@@ -110,12 +110,12 @@ No payment is requested today, and no card is stored.
   longer shown. Backup copies follow the privacy policy.
 - You only publish what you have the right to publish, and no personal information about another person without their
   consent.
-- A club, a challenge between members or an event is created by a member, not by the BENEX ATHLETIC team. The person who
+- A club, a challenge between members or an event is created by a member, not by the RUNAX team. The person who
   proposes a club run or an event is responsible for its place, its running, its safety and the permits it needs. No entry
   fee is collected on the site.
 - A club's leaders and administration can remove a post; its administration gives roles and can remove a person from the
   club. The person removed is told about it and cannot come back until the removal is lifted.
-- A group challenge is run by the BENEX ATHLETIC team. Its rules, dated and numbered, are published on its page and add to
+- A group challenge is run by the RUNAX team. Its rules, dated and numbered, are published on its page and add to
   these terms; a new version applies only to activities still to come. Taking part is free, and everyone remains the
   judge of their own effort.
 - A brand may support a challenge: its page names it, with the mention of a commercial partnership. A code is offered by the
@@ -131,7 +131,7 @@ No payment is requested today, and no card is stored.
 > code, and what the full rules must contain.
 
 > **Note for the lawyer**: an event brings people together in person, and a member may be 13 or 14. The site does not keep
-> the date of birth, so it cannot reserve events for adults. Clarify BENEX ATHLETIC's liability for an event or a club run
+> the date of birth, so it cannot reserve events for adults. Clarify RUNAX's liability for an event or a club run
 > proposed by a member, and say whether a minor can propose one or sign up (`minors-policy.en.md`).
 
 ## 8. Community rules
@@ -154,7 +154,7 @@ events you created, and vice versa. A person already signed up for one of them k
 - Any signed-in member can report an activity, a comment, a profile, a club, a club post, a challenge or an event from the
   page concerned. For illegal content, anyone can also write to `[TO BE COMPLETED: contact address]` stating the content, the reason and their contact
   details.
-- Each report is reviewed by a person on the BENEX ATHLETIC team: no automated tool detects or removes content.
+- Each report is reviewed by a person on the RUNAX team: no automated tool detects or removes content.
 - If content breaks a rule, the team hides it. If a profile breaks a rule through its username or its description,
   the team replaces the username with a neutral one, removes the description, or both; the rest of the profile and the
   activities do not change. Nobody, including the person concerned, can take the removed username again while the
@@ -168,7 +168,7 @@ events you created, and vice versa. A person already signed up for one of them k
   person has replaced in the meantime. If it is rejected, the removed description is erased.
 - The person who reported follows the status of their report in My space › Moderation: under review, content removed
   or measure taken on the profile, reviewed without removal, or decision lifted after review. To contest a decision
-  not to remove content, they can write to BENEX ATHLETIC from the contact page.
+  not to remove content, they can write to RUNAX from the contact page.
 - These internal channels do not deprive anyone of their other remedies, in particular before the courts or, in the
   European Union, before a certified out-of-court dispute settlement body.
 
@@ -185,12 +185,12 @@ events you created, and vice versa. A person already signed up for one of them k
 
 You can close your account at any time (section 3).
 
-`[TO BE DECIDED: may BENEX ATHLETIC suspend or close the account of a member who seriously or repeatedly breaches these terms?
+`[TO BE DECIDED: may RUNAX suspend or close the account of a member who seriously or repeatedly breaches these terms?
 If so: grounds, prior notice, duration, appeal.]` This feature does not exist today.
 
 ## 11. Intellectual property
 
-BENEX ATHLETIC content (texts, courses, plans, logo, brand) belongs to BENEX ATHLETIC. You may view it for your personal use; any other
+RUNAX content (texts, courses, plans, logo, brand) belongs to RUNAX. You may view it for your personal use; any other
 reproduction requires our written consent. Third-party elements (fonts, open-source software) and their licences are
 listed on the site's licences page.
 
@@ -203,7 +203,7 @@ automatically; extract community content in bulk; disrupt the service.
 
 - The service is being opened. It may be interrupted for maintenance or in case of failure; we make encrypted backup
   copies and can restore the service.
-- BENEX ATHLETIC is not liable for an injury or damage resulting from training done without following the health warnings
+- RUNAX is not liable for an injury or damage resulting from training done without following the health warnings
   (section 6), subject to what the law does not allow to be excluded.
 
 > **Note for the lawyer**: the Quebec Consumer Protection Act, the Civil Code of Québec (art. 1474) and European Union

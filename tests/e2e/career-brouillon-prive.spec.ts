@@ -101,7 +101,7 @@ for (const { locale, prefix, baseURL } of scenarios) {
       await expect(preview).not.toContainText(marker);
 
       const [file] = await Promise.all([a.page.waitForEvent('download', { timeout: 10000 }), download.click()]);
-      expect(file.suggestedFilename()).toMatch(/^benex-(passport-draft|passeport-brouillon)-v1\.json$/);
+      expect(file.suggestedFilename()).toMatch(/^runax-(passport-draft|passeport-brouillon)-v1\.json$/);
       expect(JSON.parse(await readFile(await file.path(), 'utf8'))).toEqual(expected);
       expect(observed.some((request) => request.includes(marker))).toBe(false);
       expect(
