@@ -265,7 +265,7 @@ Vous pouvez à tout moment :
 - **consulter et télécharger vos données** : Mon espace › Confidentialité et données › Exporter mes données, un fichier JSON
   qui contient votre compte, vos sorties, vos plans, vos commentaires et bravos, vos clubs avec vos nouvelles, vos réponses
   et vos notifications, les codes de partenaires que vous avez lus, vos accès à une marque, les tirages où votre compte est sorti,
-  vos blocages, vos signalements avec la suite donnée, les décisions qui visent vos contenus ou votre profil, l'historique de vos accords et la fréquence cardiaque gardée. Il
+  vos demandes d'intérêt pour un stage, vos blocages, vos signalements avec la suite donnée, les décisions qui visent vos contenus ou votre profil, l'historique de vos accords et la fréquence cardiaque gardée. Il
   ne contient ni votre mot de passe, ni vos jetons de session, ni le nom des personnes qui ont signalé vos contenus ;
 - **corriger** votre profil et vos sorties ;
 - **retirer votre accord** pour la fréquence cardiaque : les valeurs gardées sont effacées tout de suite ;

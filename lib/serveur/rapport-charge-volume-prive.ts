@@ -1,6 +1,6 @@
 import 'server-only';
 import { politiqueAAccepter } from '@/lib/domain/comptes';
-import { doublonsParmi } from '@/lib/domain/doublons';
+import { rapprocherSorties } from '@/lib/domain/doublons';
 import { usageIaAutorise } from '@/lib/domain/sorties';
 import { dateDuJour } from '@/lib/domain/validation';
 import { adapterDepuisDomaine } from '@/lib/science';
@@ -40,13 +40,12 @@ export async function lireRapportChargeVolumePrive(jeton: string | undefined): P
     // Projection de dépôt dédiée, sans ligne complète. Strava est éliminé au dépôt AVANT
     // dédoublonnage ; la règle canonique est également appliquée ici en défense supplémentaire.
     const autorisees = (await d.sorties.pourRapportChargeVolumeDe(usager.id)).filter((s) => usageIaAutorise(s.origine));
-    const doublons = doublonsParmi(autorisees);
-    const seances = autorisees.map((s) => ({
+    const seances = rapprocherSorties(autorisees).map((s) => ({
       date: s.date,
       distanceM: s.distanceM,
       dureeS: s.dureeS,
       rpe: s.rpe,
-      doublonDe: doublons.get(s.id) ?? null,
+      doublonDe: s.doublonDe,
       sport: s.sport,
       origine: s.origine,
     }));

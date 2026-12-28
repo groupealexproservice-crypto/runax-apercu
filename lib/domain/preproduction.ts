@@ -3,6 +3,8 @@
  * En essai, le site ne doit ni s’indexer, ni encaisser, ni servir runax.ca.
  */
 
+import { normaliserHote } from './hotes';
+
 type Env = Record<string, string | undefined>;
 
 const HOTES_PRODUCTION = new Set(['runax.ca', 'www.runax.ca']);
@@ -27,7 +29,7 @@ function hotePublic(env: Env): string | null {
   const brut = texte(env, 'NEXT_PUBLIC_SITE_URL');
   if (brut === '') return null;
   try {
-    return new URL(brut).hostname.toLowerCase();
+    return normaliserHote(new URL(brut).hostname);
   } catch {
     return null;
   }

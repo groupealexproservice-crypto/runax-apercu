@@ -31,6 +31,9 @@ tout le monde faute de pouvoir la connaître, ou **perdue**.
 Le classement de chaque collection est dans `EFFET_REPRISE` (`lib/serveur/sauvegarde/fermeture.ts`) : le code ne compile pas
 si une nouvelle collection n'y est pas classée.
 
+Stages : `stages` et `stage_jours` sont sans accès. `stage_interets` est perdue : un retrait fait après la sauvegarde n'y est
+pas, donc l'équipe relit la liste avant d'écrire à quelqu'un.
+
 ## Ce qui empêche de toucher aux données en service
 
 - **Fichier JSON** : la restauration écrit `donnees-en-quarantaine.json`, un nom qu'aucun serveur ne lit, même d'une ancienne
@@ -39,12 +42,23 @@ si une nouvelle collection n'y est pas classée.
   la copie, même renommée. **Limite** : une ancienne version du serveur ne connaît pas la marque ; elle ouvrirait la copie
   renommée à la main.
 - **PostgreSQL** : la quarantaine est inscrite dans la base ; les commandes exigent le nom retapé et cette quarantaine.
+  Une base rendue par le fournisseur à un instant passé s'y met par `sauvegarde:mettre-en-quarantaine`, avant tout serveur.
   Elle tient si la base est renommée ou recopiée (`CREATE DATABASE … TEMPLATE`, `pg_dump`). La recopie, dont l'intégrité n'est
   pas prouvée, est fermée aussi aux commandes de reprise. **Limites** : une version antérieure au verrou ne le lit pas ; une
   extraction partielle (`pg_dump --table` ou `--no-comments`) ne l'emporte pas et ne doit jamais servir de base.
 - **Données fictives seulement** : ces deux commandes refusent d'écrire si la copie contient un seul compte réel.
 - **Essai par défaut** : `suppressions` et `fermer-acces` n'écrivent qu'avec `--appliquer`.
 - **Interruption** : chaque compte est fermé dans sa propre transaction ; la commande se relance et finit.
+
+## Ce que la copie garde
+
+- **Lire n'écrit rien.** Une copie JSON d'un ancien format est complétée en mémoire. Le complément s'écrit avec la première
+  commande `--appliquer` : des champs en plus, aucune ligne en moins, ni donnée de santé ni inscription à un challenge.
+- **Fermer ne retire que des accès** : sessions, liens envoyés, rôles de coach, invitations de club et accès de partenaires.
+  Toutes les autres lignes restent, en JSON comme en PostgreSQL. Une seconde fermeture ne change plus rien.
+- **Limite, en PostgreSQL** : mettre à niveau une copie d'avant la migration 0020 applique les retraits qu'elle prévoit (données
+  de santé sans accord, inscriptions au challenge d'un club quitté). La sauvegarde les garde.
+- Preuves : `tests/partages/sec2-reprise.ts` sur les deux stockages, `tests/unit/sec2-reprise.test.ts` pour l'ancien format.
 
 ## Avant et après
 

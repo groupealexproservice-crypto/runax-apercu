@@ -53,7 +53,13 @@ describe('adresses où le proxy s’exécute', () => {
     expect(passe('/outils', PRECHARGEMENT)).toBe(false);
     expect(passe('/', PRECHARGEMENT)).toBe(false);
     expect(passe('/entrainement', PRECHARGEMENT)).toBe(false);
-    expect(passe('/outils', { purpose: 'prefetch' })).toBe(false);
+  });
+
+  it('une page préchargée par le navigateur, qui l’affichera telle quelle : elle garde sa politique de contenu', () => {
+    for (const page of ['/', '/outils', '/compte/connexion']) {
+      expect(passe(page, { purpose: 'prefetch' }), page).toBe(true);
+      expect(passe(page, { 'sec-purpose': 'prefetch;prerender' }), page).toBe(true);
+    }
   });
 });
 

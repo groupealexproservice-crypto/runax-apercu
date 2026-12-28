@@ -3544,3 +3544,65 @@ conseil sur les 26, et 24 questions ordinaires sur 24 toujours servies.
   de vraies personnes. Une préoccupation dite seulement avec des mots courants peut encore passer. Rien ici n'est validé
   par une personne qualifiée en santé, et une réponse n'est jamais un diagnostic.
 - **Contrôle** : `tests/unit/corpus/questions-coach.ts`, `tests/unit/intelligence-lecture.test.ts`.
+
+## RUNAX, seul nom public (27 décembre 2026)
+
+Directive d'Alexandre Ben Amor : BENEX ATHLETIC devient RUNAX, sans « Athletic », et `runax.ca` est le seul domaine officiel.
+Le nom affiché vient d'une seule constante. Le détail, et ce qui garde l'ancien nom pour ne rien casser :
+`docs/operations/marque-runax-01.md`.
+
+- **Aucun accord n'est présumé** : le nom fait partie du texte accepté, donc la politique et chaque accord sont redemandés.
+- **Limite** : le domaine montre encore l'ancienne vitrine. Rien n'a changé dans le DNS, la boutique ou les courriels.
+- **Contrôle** : `tests/unit/nom-et-prix.test.ts`, `tests/partages/accords-ancien-nom.ts`, `npm run verif`.
+
+## Cinq espaces pour les membres (27 et 28 décembre 2026)
+
+Architecture de Dot, conçue pour les pages qui existent (`docs/ux-runax/architecture-sur-mesure-2027.md`) : Aujourd'hui,
+Plan, Activités, Analyse, Communauté. C'est un chemin plus court vers les mêmes pages : aucune adresse, aucun droit et aucun
+des huit espaces du produit ne change.
+
+- **La navigation suit la personne** jusque dans la communauté, les clubs et les challenges. Un visiteur garde l'en-tête public.
+- **Thème clair au départ**, sombre gardé ; un choix déjà fait reste respecté.
+- **Contrôle** : `tests/e2e/menu-membre.spec.ts`, `tests/e2e/langues.spec.ts`, axe et contraste dans les deux thèmes.
+
+## Plusieurs objectifs, une seule course visée au laboratoire (28 décembre 2026)
+
+Une personne suit jusqu'à 200 courses et buts, avec une priorité A, B ou C (migration 0032). Le laboratoire continue de lire une
+seule course : la prochaine course A. La liste et le formulaire du laboratoire écrivent la même course, sans la doubler.
+
+- **Pourquoi** : remplacer la course du laboratoire aurait changé ce qu'un coach lit déjà. Le coach ne voit ni la liste, ni les
+  noms, ni les notes, et rien sans l'accord de l'athlète.
+- **Un résultat** se note à partir du jour de la course, à l'heure du lieu, et peut se relier à une sortie du journal.
+- **Limites** : aucun calendrier officiel n'est relié ; une course se saisit à la main.
+- **Contrôle** : `tests/partages/objectifs.ts` (JSON et PostgreSQL), `tests/e2e/objectifs.spec.ts`.
+
+## Stages : signaler son intérêt, jamais s'inscrire (28 décembre 2026)
+
+L'équipe peut écrire, relire et publier un stage ; une personne signale son intérêt et le retire (migration 0031). Ni prix, ni
+paiement, ni place réservée : `docs/stages.md`.
+
+- **Pourquoi** : une inscription engage un lieu, une assurance et un contrat qui n'existent pas encore.
+- **Un changement de dates se relit** : la demande est marquée, et chacun la confirme ou la retire.
+- **Limites** : aucun stage réel n'est écrit. La durée de garde (90 jours) et le texte de l'accord attendent une relecture
+  juridique.
+- **Contrôle** : `tests/partages/stages-serveur.ts`, `tests/e2e/stages.spec.ts`.
+
+## Une copie restaurée reste fermée partout où elle va (28 décembre 2026)
+
+La quarantaine d'une sauvegarde restaurée suit maintenant la base quand on la recopie, quand on l'exporte et quand on la met à
+niveau. Elle s'inscrit avec le rôle ordinaire d'un hébergeur, sans superutilisateur. Chaque commande de reprise dit d'abord si
+elle vise bien une copie restaurée, même quand il n'y a rien à faire.
+
+- **Rien n'est effacé** : c'est la décision du dirigeant (`docs/operations/sec-p0b-options-reprise.md`).
+- **Aucune commande ne lève la quarantaine.** SEC-P0-B reste ouvert.
+- **Contrôle** : `tests/postgres/sec2-reprise-cible.test.ts`, `tests/postgres/sec2-reprise-migration.test.ts`.
+
+## `www.runax.ca` mène à la racine, sans copie dans le navigateur (28 décembre 2026)
+
+Une adresse demandée avec `www.` mène à la même page sans `www.`, en une seule redirection. La réponse est permanente, mais
+n'est pas gardée par le navigateur (`no-store`).
+
+- **Pourquoi** : une redirection permanente gardée par un navigateur survivrait à un retour arrière, et le domaine ne pourrait
+  plus servir son ancien contenu à cette personne.
+- **L'hôte d'arrivée vient de la configuration**, jamais de la requête.
+- **Contrôle** : `tests/unit/proxy.test.ts`.

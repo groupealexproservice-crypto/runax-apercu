@@ -17,4 +17,4 @@ Lire d’abord `docs/architecture-benex.md`, `docs/feature-inventory.md` et `doc
 
 ## Reprise
 
-Branche de travail de ce cycle : `cursor/benex-ecosysteme-p0-p1-20f1`, partie de `feature/challenges-and-recap`.
+Candidat rapproché, vérifié par la CI : `claude/busy-pasteur-tz72ra` (28 décembre 2026). État, blocages et marche à suivre : `docs/passation.md`.

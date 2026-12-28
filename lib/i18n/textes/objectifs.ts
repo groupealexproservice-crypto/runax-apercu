@@ -1,7 +1,7 @@
 /** Textes des objectifs (Mon espace) : liste, fiche, formulaire, résultat, et lien avec une sortie du journal. */
 import type { ErreurSaisie, EtatObjectif, NatureObjectif, PrioriteObjectif } from '@/lib/domain/objectifs';
-import type { Locale } from '../locales';
 import type { Formes } from '../remplir';
+import { textesParLangue } from '../typographie';
 
 /** Raison d'un refus du service (lib/serveur/objectifs.ts). */
 export type RefusObjectif =
@@ -102,7 +102,7 @@ export interface TextesObjectifs {
   sortie: { titre: string; resultatDe: string; proposition: string; relier: string; reliee: string };
 }
 
-export const textesObjectifs: Record<Locale, TextesObjectifs> = {
+export const textesObjectifs = textesParLangue<TextesObjectifs>({
   fr: {
     metaTitre: 'Objectifs',
     titre: 'Vos objectifs',
@@ -405,4 +405,4 @@ export const textesObjectifs: Record<Locale, TextesObjectifs> = {
       reliee: 'Run linked to your goal.',
     },
   },
-};
+});

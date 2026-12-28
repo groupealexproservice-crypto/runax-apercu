@@ -60,7 +60,7 @@ describe('preuve de mise en ligne : la bonne plateforme', () => {
     expect(code).toBe(0);
     expect(releve.map(({ id }) => id)).toEqual(Object.keys(POINTS));
     expect(rendre(releve, ADRESSE, new Date())).toMatch(
-      /VERDICT : EN LIGNE .*20 réussis, 0 échoués, 0 non vérifiables/,
+      /VERDICT : EN LIGNE .*21 réussis, 0 échoués, 0 non vérifiables/,
     );
     expect(new Set(recues.map((recue) => recue.split(' ')[0]))).toEqual(new Set(['GET', 'HEAD']));
   });
@@ -102,6 +102,22 @@ const DEFAUTS: [string, string, Defaut][] = [
     'www en renvoi temporaire',
     'www',
     ({ hote, securise }, r) => void (hote !== DOMAINE && securise && (r.statut = 302)),
+  ],
+  [
+    'un ancien lien qui mène à l’accueil',
+    'anciennes',
+    ({ chemin }, r) => void (chemin === '/pages/coaching' && (r.entetes.location = '/')),
+  ],
+  [
+    'un ancien lien perdu',
+    'anciennes',
+    ({ chemin }, r) => void (chemin === '/products/runax-club' && Object.assign(r, { statut: 404, entetes: {} })),
+  ],
+  [
+    'le catalogue renvoyé vers l’accueil',
+    'anciennes',
+    ({ chemin }, r) =>
+      void (chemin === '/collections/femme' && Object.assign(r, { statut: 308, entetes: { location: '/' } })),
   ],
   [
     'un lien de panier',

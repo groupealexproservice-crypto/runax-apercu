@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { chargeSeance } from '@/lib/domain/charge';
 import { estConnecteur } from '@/lib/domain/connecteurs';
 import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domain/consentements';
-import { dejaAuJournal, doublonsParmi, estEmpreinteFichier } from '@/lib/domain/doublons';
+import { dejaAuJournal, estEmpreinteFichier, rapprocherSorties } from '@/lib/domain/doublons';
 import { toursSansFrequence, type ToursStockes } from '@/lib/domain/tours';
 import { passagesConcordants, type PassagesStockes } from '@/lib/domain/passages';
 import {
@@ -28,7 +28,7 @@ import { noterEvenement } from './audit';
 import { actualiserContributions } from './contributions';
 import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import type { AccordsNotes, SortieStockee } from './modele';
+import type { AccordsNotes, AffectationStockee, SortieStockee } from './modele';
 import { exigerAdresseConfirmee } from './securite-compte';
 
 export type Partage = 'prive' | 'membres';
@@ -71,6 +71,8 @@ export interface SortieDetail {
   passages: PassagesStockes | null;
   ressenti: string;
   rpe: number | null;
+  /** Sortie répétée où cet effort a été noté (rapprocherSorties) ; null s'il est noté sur celle-ci, ou s'il manque. */
+  effortDe: string | null;
   traceGps: SortieStockee['traceGps'];
   traceMasquee: boolean;
   charge: number | null;
@@ -89,7 +91,7 @@ export interface SortieJournal extends SortieDetail {
   doublonDe: string | null;
 }
 
-function versDetail(s: SortieStockee): SortieDetail {
+function versDetail(s: SortieStockee & { effortDe?: string | null }): SortieDetail {
   const ind = indicateurs(s.distanceM, s.dureeS);
   return {
     id: s.id,
@@ -113,6 +115,7 @@ function versDetail(s: SortieStockee): SortieDetail {
     passages: s.passages ?? null,
     ressenti: s.ressenti,
     rpe: s.rpe,
+    effortDe: s.effortDe ?? null,
     traceGps: s.traceGps ?? null,
     traceMasquee: s.traceMasquee === true,
     charge: chargeSeance(s.rpe, s.dureeS),
@@ -146,10 +149,9 @@ function pourAutrui<T extends SortieDetail>(vue: T): T {
 
 /** Le journal d'une personne, du plus récent au plus ancien. Les doublons se cherchent parmi les sorties données. */
 export function versJournal(sorties: SortieStockee[]): SortieJournal[] {
-  const doublons = doublonsParmi(sorties);
-  return [...sorties]
+  return rapprocherSorties(sorties)
     .sort(parDateDecroissante)
-    .map((sortie) => ({ ...versDetail(sortie), doublonDe: doublons.get(sortie.id) ?? null }));
+    .map((sortie) => ({ ...versDetail(sortie), doublonDe: sortie.doublonDe }));
 }
 
 /**
@@ -185,8 +187,7 @@ export async function journalDe(usagerId: string, options?: OptionsStockage): Pr
  *  Exclure Strava avant de rechercher les doublons pour ne pas écarter une activité autorisée. */
 export async function journalEtActivitesChargeDe(usagerId: string, options?: OptionsStockage) {
   const sorties = await stockageDe(options).lire((d) => d.sorties.deAuteur(usagerId));
-  const autorisees = sorties.filter((s) => usageIaAutorise(s.origine));
-  const doublons = doublonsParmi(autorisees);
+  const autorisees = rapprocherSorties(sorties.filter((s) => usageIaAutorise(s.origine)));
   return {
     journal: versJournal(sorties),
     activitesCharge: autorisees.map((s) => ({
@@ -195,11 +196,12 @@ export async function journalEtActivitesChargeDe(usagerId: string, options?: Opt
       distanceM: s.distanceM,
       dureeS: s.dureeS,
       rpe: s.rpe,
-      doublonDe: doublons.get(s.id) ?? null,
+      doublonDe: s.doublonDe,
     })),
   };
 }
 
+/** La sortie telle qu'elle est écrite, pour la modifier : un effort repris d'une autre n'y entre pas. */
 export async function sortieDeJournal(
   usagerId: string,
   sortieId: string,
@@ -212,6 +214,31 @@ export async function sortieDeJournal(
 export interface SortieLue {
   sortie: SortieDetail;
   proprietaire: boolean;
+}
+
+/** Les sorties de cette personne que son coach peut lire. Jamais celles de Strava. */
+async function lisiblesPourCoach(
+  d: Depots,
+  suivi: AffectationStockee,
+  sorties: readonly SortieStockee[],
+): Promise<SortieStockee[]> {
+  return lisiblesParCoach(
+    d,
+    suivi,
+    'journal',
+    sorties.filter((sortie) => sortie.origine !== 'strava'),
+  );
+}
+
+/** Une sortie sans effort peut en reprendre un d'une sortie répétée : il faut alors lire tout le journal. */
+async function aRapprocher(d: Depots, sortie: SortieStockee): Promise<SortieStockee[]> {
+  return sortie.rpe === null ? d.sorties.deAuteur(sortie.auteurId) : [sortie];
+}
+
+/** Le détail d'une sortie lue parmi celles-ci ; null si elle n'y est pas. */
+function detailParmi(sorties: readonly SortieStockee[], sortieId: string): SortieDetail | null {
+  const sortie = rapprocherSorties(sorties).find((s) => s.id === sortieId);
+  return sortie ? versDetail(sortie) : null;
 }
 
 /**
@@ -228,15 +255,15 @@ export async function sortiePourLecteur(
   const stockage = stockageDe(options);
   const sortie = await stockage.lire((d) => d.sorties.parId(sortieId));
   if (!sortie) return null;
-  if (sortie.auteurId === lecteur.id) return { sortie: versDetail(sortie), proprietaire: true };
+  if (sortie.auteurId === lecteur.id) {
+    const sienne = detailParmi(await stockage.lire((d) => aRapprocher(d, sortie)), sortie.id);
+    return sienne && { sortie: sienne, proprietaire: true };
+  }
   const suivie = await stockage.lire(async (d) => {
     const suivi = await suiviActifDe(d, lecteur.id, sortie.auteurId);
-    return suivi && { lisible: (await lisiblesParCoach(d, suivi, 'journal', [sortie])).length > 0 };
+    return suivi && { detail: detailParmi(await lisiblesPourCoach(d, suivi, await aRapprocher(d, sortie)), sortie.id) };
   });
-  if (suivie) {
-    if (sortie.origine === 'strava' || !suivie.lisible) return null;
-    return { sortie: pourAutrui(versDetail(sortie)), proprietaire: false };
-  }
+  if (suivie) return suivie.detail && { sortie: pourAutrui(suivie.detail), proprietaire: false };
   if (!lecteur.estAdmin) return null;
   const signalee = await stockage.lire(async (d) =>
     (await d.signalements.sortiesSignalees([sortie.id])).has(sortie.id),
@@ -263,8 +290,7 @@ export async function journalPourCoach(
   return stockageDe(options).lire(async (d) => {
     const suivi = await suiviActifDe(d, coachId, athleteId);
     if (!suivi) return null;
-    const sorties = (await d.sorties.deAuteur(athleteId)).filter((sortie) => sortie.origine !== 'strava');
-    return versJournal(await lisiblesParCoach(d, suivi, 'journal', sorties)).map(pourAutrui);
+    return versJournal(await lisiblesPourCoach(d, suivi, await d.sorties.deAuteur(athleteId))).map(pourAutrui);
   });
 }
 
