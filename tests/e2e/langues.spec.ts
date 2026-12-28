@@ -1105,10 +1105,6 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         await expect(lien).not.toHaveAttribute('hreflang');
       }
       const menu = menuEspace(page);
-      // L'action du jour et le lien du menu ont chacun la même destination anglaise.
-      const suiviCoach = menu.getByRole('link', { name: 'My coaching', exact: true });
-      await expect(suiviCoach).toHaveAttribute('href', '/en/mon-espace/coaching');
-      await expect(suiviCoach).not.toHaveAttribute('hreflang');
       await expect(menu.getByRole('link', { name: 'Today', exact: true })).toHaveAttribute('aria-current', 'page');
       for (const [nom, adresse] of [
         ['Training', '/en/mon-espace/plans'],
@@ -1124,6 +1120,10 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         '/en/communaute',
       );
       const plus = await ouvrirPlus(page);
+      // L'action du jour et le lien du menu ont chacun la même destination anglaise.
+      const suiviCoach = plus.getByRole('link', { name: 'My coaching', exact: true });
+      await expect(suiviCoach).toHaveAttribute('href', '/en/mon-espace/coaching');
+      await expect(suiviCoach).not.toHaveAttribute('hreflang');
       await expect(plus.getByRole('link', { name: 'New run', exact: true })).not.toHaveAttribute('hreflang');
       await expect(plus.getByRole('link', { name: 'Security', exact: true })).toHaveAttribute(
         'href',
@@ -1372,7 +1372,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(cartes.filter({ hasText: 'Strava' })).toContainText(
         'never be shared with other members or used by artificial intelligence',
       );
-      const importer = page.getByRole('main').getByRole('link', { name: 'Import a file', exact: true });
+      const importer = page.locator('.espace__page').getByRole('link', { name: 'Import a file', exact: true });
       await expect(importer).toHaveAttribute('href', '/en/outils/import');
       await expect(importer).not.toHaveAttribute('hreflang');
       await expect(page.getByText(/^A provider is connected only after it has given its approval\./)).toBeVisible();
