@@ -25,6 +25,8 @@ const PRODUCTION_VALIDE: Record<string, string | undefined> = {
   NEXT_PUBLIC_SITE_URL: 'https://www.runax.example',
   RUNAX_COURRIEL_EXPEDITEUR: 'RUNAX <ne-pas-repondre@courriel.runax.example>',
   RUNAX_CLE_SECOND_FACTEUR: Buffer.alloc(32, 1).toString('base64'),
+  RUNAX_STOCKAGE: 'postgres',
+  RUNAX_DATABASE_URL: 'postgres://role-fictif@base.example/runax',
 };
 
 const MESSAGE = { a: 'personne@example.test', sujet: 'Essai', texte: 'Bonjour' };
@@ -350,6 +352,17 @@ describe('contrôle au démarrage du serveur', () => {
     verifierDemarrage(PRODUCTION_VALIDE, arreter, journal);
     expect(arreter).not.toHaveBeenCalled();
     expect(journal.error).not.toHaveBeenCalled();
+  });
+
+  it('refuse de garder les comptes de production dans un fichier local, oublié ou demandé', () => {
+    for (const reglage of [undefined, '', 'json']) {
+      const { arreter, journal } = sondes();
+      verifierDemarrage({ ...PRODUCTION_VALIDE, RUNAX_STOCKAGE: reglage }, arreter, journal);
+      expect(arreter, String(reglage)).toHaveBeenCalledWith(1);
+      expect(journal.error.mock.calls).toEqual([
+        ['[démarrage] Configuration du stockage refusée : En production, RUNAX_STOCKAGE doit valoir postgres.'],
+      ]);
+    }
   });
 
   it('ne peut pas être contourné par la phase déclarée de Next.js', () => {

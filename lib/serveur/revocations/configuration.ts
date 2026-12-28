@@ -1,0 +1,37 @@
+/** Réglages du journal des révocations : ensemble ou pas du tout. Sans eux, l'application marche comme avant. */
+import path from 'node:path';
+
+export class ErreurConfigurationRevocations extends Error {}
+
+export interface ConfigurationRevocations {
+  cle: Buffer;
+  dossier: string;
+}
+
+const BASE64_32_OCTETS = /^[A-Za-z0-9+/]{43}=$/;
+
+export function lireConfigurationRevocations(
+  env: Record<string, string | undefined> = process.env,
+): ConfigurationRevocations | null {
+  const cle = env.RUNAX_REVOCATIONS_CLE?.trim() ?? '';
+  const dossier = env.RUNAX_REVOCATIONS_DOSSIER?.trim() ?? '';
+  if (!cle && !dossier) return null;
+  if (!cle || !dossier) {
+    throw new ErreurConfigurationRevocations('RUNAX_REVOCATIONS_CLE et RUNAX_REVOCATIONS_DOSSIER vont ensemble.');
+  }
+  if (!BASE64_32_OCTETS.test(cle)) {
+    throw new ErreurConfigurationRevocations('RUNAX_REVOCATIONS_CLE doit être une clé de 32 octets en base64.');
+  }
+  if (cle === env.RUNAX_SAUVEGARDE_CLE?.trim()) {
+    throw new ErreurConfigurationRevocations('RUNAX_REVOCATIONS_CLE doit différer de la clé des sauvegardes.');
+  }
+  if (!path.isAbsolute(dossier)) {
+    throw new ErreurConfigurationRevocations('RUNAX_REVOCATIONS_DOSSIER doit être un chemin absolu.');
+  }
+  const donnees = path.resolve(env.RUNAX_DATA_DIR?.trim() || '.donnees');
+  const relatif = path.relative(donnees, path.resolve(dossier));
+  if (relatif === '' || (!relatif.startsWith('..') && !path.isAbsolute(relatif))) {
+    throw new ErreurConfigurationRevocations('Le témoin ne peut pas être rangé avec les données qu’il doit prouver.');
+  }
+  return { cle: Buffer.from(cle, 'base64'), dossier: path.resolve(dossier) };
+}

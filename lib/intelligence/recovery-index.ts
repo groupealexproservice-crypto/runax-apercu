@@ -1,5 +1,5 @@
 /**
- * RUNAX Recovery Index — estimation de récupération, version 5.
+ * RUNAX Recovery Index — estimation de récupération, version 6.
  *
  * Références personnelles : la moyenne des bilans déjà saisis, pas un seuil universel.
  * Sans accord « recuperation », aucune donnée de santé n'entre ici et l'indice reste vide.
@@ -17,7 +17,7 @@ export interface BilanIndex {
 }
 
 export interface IndiceRecuperation {
-  version: 5;
+  version: 6;
   valeur: number | null;
   /** Date du bilan qui entre dans cette estimation, jamais celle d’un bilan non consenti. */
   dateBilan: string | null;
@@ -58,7 +58,7 @@ function qualiteValide(valeur: number | null): valeur is number {
 
 function vide(facteurs: string[], dateBilan: string | null = null): IndiceRecuperation {
   return {
-    version: 5,
+    version: 6,
     valeur: null,
     dateBilan,
     confiance: 'insuffisante',
@@ -155,7 +155,7 @@ export function indiceRecuperation(entree: {
   const couverture = Math.min(fatiguesHistoriques.length, sommeilsHistoriques.length);
   const confianceBrute = couverture >= 5 ? 'elevee' : couverture >= 2 ? 'moyenne' : 'insuffisante';
   return {
-    version: 5,
+    version: 6,
     valeur,
     dateBilan: dernier.date,
     confiance: !chargesCompletes && confianceBrute === 'elevee' ? 'moyenne' : confianceBrute,

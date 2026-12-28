@@ -4,10 +4,12 @@
  */
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
-  const { migrerBaseHebergee, verifierBaseAuDemarrage, verifierDemarrage } = await import('./lib/serveur/demarrage');
+  const { migrerBaseHebergee, verifierBaseAuDemarrage, verifierDemarrage, verifierRevocationsAuDemarrage } =
+    await import('./lib/serveur/demarrage');
   verifierDemarrage();
   await migrerBaseHebergee();
   await verifierBaseAuDemarrage();
+  await verifierRevocationsAuDemarrage();
   const { demarrerTaches, intervalleTaches } = await import('./lib/serveur/taches');
   const intervalle = intervalleTaches();
   if (intervalle === null) {

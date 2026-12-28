@@ -37,6 +37,8 @@ describe('tableau de maturité', () => {
         expect(GENRES[cle], ou).toBeDefined();
         expect(etat.preuve, ou).toMatch(GENRES[cle]!);
         expect(existsSync(etat.preuve), ou).toBe(true);
+        // « sante.test.ts » vérifie la santé du serveur, pas celle d'une personne.
+        expect(etat.preuve, ou).not.toMatch(/\/sante\.(test\.)?ts$/);
         if (cle === 'accessibilite') expect(lire(etat.preuve), ou).toContain('verifierAccessibilite(');
         if (cle === 'effacement') expect(lire(etat.preuve), ou).toMatch(/supprimerCompte|exporterDonnees/);
         if (cle === 'langues' || cle === 'affichage') {

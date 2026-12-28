@@ -38,6 +38,7 @@ import { accorderDans } from './consentements';
 import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { AffectationStockee, ProgrammeStocke, UsagerStocke } from './modele';
+import { noterRevocation } from './revocations/noter';
 
 export interface ChampsProgramme {
   titre: string;
@@ -155,6 +156,7 @@ async function affectationActive(
 /** Termine une affectation et archive les programmes publiés pour cette athlète : elle ne les voit plus. */
 async function terminerAffectation(d: Depots, affectation: AffectationStockee, maintenant: Date): Promise<void> {
   const instant = maintenant.toISOString();
+  noterRevocation(d, { type: 'suivi', compteId: affectation.athleteId, objetId: affectation.id });
   await d.affectations.modifier(affectation.id, { statut: 'terminee', termineeLe: instant });
   await d.programmes.archiverPubliesDePaire(affectation.coachId, affectation.athleteId, instant);
   await d.partagesSuivi.modifier({ affectationId: affectation.id, retireLe: null }, { retireLe: instant });
@@ -423,6 +425,9 @@ export async function definirPartagesSuivi(
     }
     const actuels = await partagesDuSuivi(d, affectation);
     for (const categorie of actuels.filter((c) => !categories.includes(c))) {
+      for (const { id } of await d.partagesSuivi.liste({ affectationId, categorie, retireLe: null })) {
+        noterRevocation(d, { type: 'partage', compteId: athleteId, objetId: id });
+      }
       await d.partagesSuivi.modifier({ affectationId, categorie, retireLe: null }, { retireLe: instant });
     }
     for (const categorie of new Set(categories.filter((c) => !actuels.includes(c)))) {

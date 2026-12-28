@@ -235,6 +235,38 @@
   }
 }
 
+/* Page demandée, pas encore prête (components/i18n/Langue.tsx). Une réponse en moins de 250 ms n'allume rien. */
+.attente {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 3px;
+  background: var(--accent-ink);
+  visibility: hidden;
+  animation: attente-parait 0s 250ms forwards;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .attente {
+    transform-origin: left;
+    animation:
+      attente-parait 0s 250ms forwards,
+      attente-passe 1.1s 250ms var(--ease) infinite alternate;
+  }
+}
+@keyframes attente-parait {
+  to {
+    visibility: visible;
+  }
+}
+@keyframes attente-passe {
+  from {
+    transform: translateX(0) scaleX(0.2);
+  }
+  to {
+    transform: translateX(80%) scaleX(0.2);
+  }
+}
+
 /* Menu mobile plein écran (élément <dialog>) */
 .menu-m {
   width: 100%;
@@ -248,7 +280,7 @@
   color: var(--chalk);
 }
 .menu-m::backdrop {
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--rideau);
 }
 .menu-m__top {
   display: flex;
@@ -301,8 +333,6 @@
 
 /* Pied de page */
 .ftr {
-  background: var(--pied);
-  border-top: 1px solid var(--line);
   padding: clamp(48px, 7vw, 80px) 0 calc(28px + env(safe-area-inset-bottom));
   margin-top: 0;
 }
@@ -396,13 +426,18 @@
   color: var(--inverse-text);
   font-weight: 600;
   font-size: 0.875rem;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-lg);
 }
 .assistant-fab__dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: var(--accent);
+}
+.assistant-fab svg {
+  display: none;
+  width: 24px;
+  height: 24px;
 }
 .assistant-fab small {
   font-weight: 500;
@@ -431,7 +466,7 @@ body:has(input:focus, select:focus, textarea:focus) .assistant-fab {
   border: 1px solid var(--line);
   border-radius: 20px;
   padding: 18px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--shadow-lg);
 }
 .assistant-panel__h {
   display: flex;
@@ -509,7 +544,7 @@ body:has(input:focus, select:focus, textarea:focus) .assistant-fab {
   border: 1px solid var(--line-2);
   border-radius: 20px;
   padding: 20px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--shadow-lg);
 }
 /* Bandeau ouvert : l'élément atteint au clavier reste au-dessus de lui, et le bas de la page se lit jusqu'au bout. */
 html:has(.cookie:not([hidden])) {

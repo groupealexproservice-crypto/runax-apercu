@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { OBJECTIFS_MAX, type ChampsObjectif } from '@/lib/domain/objectifs';
+import { typographier } from '@/lib/i18n/typographie';
 import { definirPartagesSuivi } from '@/lib/serveur/coaching';
 import { exporterDonnees, supprimerCompte } from '@/lib/serveur/comptes';
 import type { Stockage } from '@/lib/serveur/depots';
@@ -347,7 +348,7 @@ export function suiteObjectifs(fabrique: FabriqueStockage): void {
         const autre = await ajouterObjectif(A, champs({ titre: 'Course du lac', priorite: 'C' }), options());
         await expect(
           noterResultat(A, autre, await version(A, autre), { resultatS: null, sortieId: bonne }, options()),
-        ).rejects.toThrow('« Course du parc »');
+        ).rejects.toThrow(typographier('« Course du parc »'));
         // Corriger la date de la course ne peut pas la détacher en silence de sa sortie.
         await expect(
           modifierObjectif(

@@ -1,4 +1,44 @@
-# Inventaire fonctionnel — phase 0
+# Inventaire fonctionnel de RUNAX
+
+## Douze domaines, au 28 décembre 2026
+
+Ce que chaque domaine a, ce qui est prouvé par un test, ce qui manque, et le chemin jusqu'à sa validation. **Rien n'est en
+service** : « fonctionne » veut dire testé avec des données fictives, en JSON et en PostgreSQL. Les critères comptés, avec
+leurs preuves : `docs/maturite.md`.
+
+| Domaine           | Existe                                                                                                        | Fonctionne, avec preuve                                                                                              | Manque                                                        | Chemin jusqu'à la validation                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Athlete           | Compte, profil, journal, import GPX, TCX et FIT, suivi en direct, plans, objectifs, équipement, récap, export | `journal.spec.ts`, `objectifs.spec.ts`, `equipement.spec.ts`, `premier-parcours.spec.ts`                             | Zones personnelles ; saison ; passeport de carrière ouvert    | Essai du GPS sur de vrais téléphones ; zones après un test de terrain ; relecture                   |
+| Coach             | Suivi accepté par l'athlète, partages par catégorie, programmes, messages, avis, alertes                      | `coaching.spec.ts`, `tests/partages/{coaching-serveur,sec-p1c-coach-revocation}.ts`                                  | Paiement (fermé) ; durée de garde d'un suivi terminé          | Décision sur la durée de garde ; contrat ; premier suivi réel avec accord                           |
+| Performance Lab   | Records, tests validés, charge, monotonie, course visée, prédictions, rapport privé                           | `laboratoire.spec.ts`, `tests/partages/performance-lab-serveur.ts`                                                   | Stratégie de course ouverte ; rapports partagés               | Relecture par une personne qualifiée en sciences du sport                                           |
+| Health & Recovery | Bilans et fréquence cardiaque sous accord, alertes, retrait à tout moment                                     | `consentement-intelligence.spec.ts`, `tests/partages/{versions-accord-recuperation,sec-p0a-consentement-alertes}.ts` | Deux lectures de la récupération à départager ; aucune montre | Relecture par une personne qualifiée en santé ; SEC-P0-B fermé                                      |
+| Nutrition         | Outil de calcul sur ce que la personne déclare, sans rien garder                                              | `calendrier-nutrition.spec.ts`                                                                                       | Historique ; conseils personnels                              | Relecture par une ou un nutritionniste, puis un accord particulier avant de garder quoi que ce soit |
+| Academy           | Six cours, méthodes, repères santé, modules proposés selon le profil, vidéothèque annoncée vide               | `parcours.spec.ts`, `langues.spec.ts`                                                                                | Vidéos à tourner ; progression et quiz gardés                 | Relecture des contenus ; tournage                                                                   |
+| Community         | Fil, bravos, commentaires, clubs, challenges, blocage, signalement, modération avec contestation              | `clubs.spec.ts`, `challenges-collectifs.spec.ts`, `social-suivi.spec.ts`                                             | Équipe de modération nommée                                   | Décision d'ouverture ; règles pour les mineurs                                                      |
+| Events            | Événements de clubs, calendrier personnel, objectifs avec compte à rebours et résultat                        | `calendrier-nutrition.spec.ts`, `objectifs.spec.ts`                                                                  | Calendrier officiel des courses ; inscription à une course    | Source officielle autorisée et tenue à jour                                                         |
+| Camps             | Catalogue, page d'un stage, demande d'intérêt, écriture et suivi par l'équipe                                 | `stages.spec.ts`, `tests/partages/stages-serveur.ts`                                                                 | Un stage réel ; inscription ferme ; paiement (fermé)          | Lieu, assurance et contrat ; relecture juridique de l'accord et des 90 jours                        |
+| Marketplace       | Partenaires avec accord signé et preuves, codes, tirages d'essai, avis                                        | `partenaires.spec.ts`, `tests/partages/partenaires-serveur.ts`                                                       | Catalogue, stock, commandes ; aucun partenaire réel           | Contrats de vente ; décision d'ouvrir le paiement                                                   |
+| Enterprise        | Règles de rôles d'une organisation, hors de l'application                                                     | `tests/unit/enterprise-mvp01-roles.test.ts`                                                                          | Tout l'espace : organisation, membres, rapports               | Besoin réel d'un client ; isolation entre organisations ; contrat                                   |
+| Data Hub          | Import de fichiers, doublons entre sources, provenance, écran d'état des montres, connecteur d'essai          | `connecteurs.spec.ts`, `ingest01-fichiers-tronques.spec.ts`, `tests/partages/connecteurs-serveur.ts`                 | Aucune montre reliée ; accès pour des tiers                   | Accord et clés de chaque fabricant ; respect de leurs conditions                                    |
+
+## Huit moteurs, au 28 décembre 2026
+
+Chaque moteur dit ses formules (`docs/science/formules-huit-moteurs.md`), sa version, ses limites, et s'abstient quand une
+donnée manque. **Aucun n'est validé scientifiquement** : les tests prouvent que le code calcule ce que la formule annonce, pas
+que la formule dit vrai d'un athlète (`docs/science/sci03-scenarios-executables.md`).
+
+| Moteur            | Ce qu'il lit                           | Prouvé                                                      | Manque                                | Chemin jusqu'à la validation                               |
+| ----------------- | -------------------------------------- | ----------------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------- |
+| Intelligence      | Les sept autres                        | Même réponse à la même date, dans tout ordre de saisie      | Mêmes manques que les sept autres     | Validation des sept autres                                 |
+| Digital Athlete   | Journal, profil, tests validés         | Habitudes calculées sans donnée inventée ; doublons ignorés | Contraintes et préférences            | Comparaison à des athlètes réels, avec accord              |
+| Race Predictor    | Performances récentes et tests validés | Riegel vérifié à la main ; abstention hors domaine          | Dénivelé, météo, terrain              | Comparaison à des résultats réels                          |
+| Performance Score | Journal avec effort ressenti           | Borné, monotone ; chaque composante absente est dite        | Tests validés et discipline           | Choix des poids par une personne qualifiée                 |
+| Recovery Index    | Bilans sous accord                     | Confiance limitée par les mesures vraiment remplies         | Fréquence cardiaque et variabilité    | Relecture en santé ; protocole de mesure                   |
+| Risk Monitor      | Charge, effort, bilans sous accord     | Signaux sans diagnostic ni probabilité ; abstention         | Antécédents, volontairement non lus   | Relecture en santé ; seuils comparés à des données réelles |
+| Adaptive Training | Séances prévues, charge, bilans        | Ordre des règles contradictoires ; ne change jamais le plan | Lecture du contenu du plan enregistré | Décision du coach dans la boucle, puis essai accompagné    |
+| Data Hub          | Journal et imports                     | Unités, sources, doublons, jour civil, changement d'heure   | Montres                               | Accord de chaque fabricant                                 |
+
+## Relevé du 26 décembre 2026 (historique)
 
 Date : 26 décembre 2026. Branche de travail : `feature/grok-super-lab-a`.  
 Base : `feature/challenges-and-recap` (`e40afc7`), après la fusion de la PR #24.  
@@ -69,3 +109,5 @@ Les huit moteurs de la section 10 ont une page `/mon-espace/intelligence`. Aucun
 Le dossier de valorisation détaillé reste dans `docs/valuation/`. L’estimation 213 750 $ de la PR #24 n’est pas additionnée à 125 000 $. La cible de 500 000 $ CA n’est pas une valeur acquise.  
 La mise en ligne sur `runax.ca` est préparée dans `docs/mise-en-ligne-runax-ca.md` et n’est pas faite.  
 Sans second journal, sans connecteur simulé, sans paiement simulé.
+
+Le contrat de charge native Intelligence expose les sources sur sept jours. Les [preuves JSON et PostgreSQL](science/sci03-charge-fixtures-validation.md#provenance-de-la-charge-native-sur-sept-jours) portent sur la traçabilité et l’abstention du calcul.

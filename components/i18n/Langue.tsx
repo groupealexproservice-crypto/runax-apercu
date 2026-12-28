@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Fragment,
@@ -11,6 +11,7 @@ import {
   type AnchorHTMLAttributes,
   type PropsWithChildren,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { defaultLocale, intlLocale, langueDuChemin, localePath, nomsDesLangues, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { cibleDuLien, langueServiePour, pageTraduite } from '@/lib/i18n/pages';
@@ -56,6 +57,12 @@ type ProprietesLien = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   prefetch?: boolean;
 };
 
+/** Trait en haut de l'écran tant que la page demandée se prépare. Rien les premiers instants (app/styles/layout.css). */
+function Attente() {
+  const { pending } = useLinkStatus();
+  return pending ? createPortal(<span className="attente" aria-hidden="true" />, document.body) : null;
+}
+
 /**
  * Lien interne qui suit la langue de la page : « /outils » devient « /en/outils » sur une page anglaise, si la page
  * est traduite. Sinon le lien mène à la page française, signalée comme telle, et la charge en entier : la mise en page
@@ -79,6 +86,7 @@ export function Lien({ href, prefetch, children, ...autres }: ProprietesLien) {
   return (
     <Link href={cible.href} prefetch={prefetch} {...autres}>
       {children}
+      <Attente />
     </Link>
   );
 }

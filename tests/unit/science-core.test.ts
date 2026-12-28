@@ -198,7 +198,7 @@ describe('contrat RUNAX SCIENTIFIC CORE', () => {
       1,
     )[0];
     const nativeIntel = envelopperChargeIntelligence(instantane, FENETRE);
-    const nativeDomaine = envelopperSemaineDomaine(semaine!);
+    const nativeDomaine = envelopperSemaineDomaine(semaine!, ATHLETE);
     const canonique = adapterDepuisIntelligence(ATHLETE, JOUR).charge7;
     expect(instantane.charge7).toBe(520);
     expect(semaine?.charge).toBe(1103);

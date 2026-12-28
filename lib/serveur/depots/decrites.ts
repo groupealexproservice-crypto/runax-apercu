@@ -63,7 +63,7 @@ import { TERRAINS_SORTIE } from '@/lib/domain/sorties';
 import { locales } from '@/lib/i18n/locales';
 import { AVIS_MAX, STATUTS_AVIS_LAB } from '@/lib/performance-lab/coaching';
 import { CONTEXTE_MAX, PROTOCOLE_MAX } from '@/lib/performance-lab/essais';
-import type { LignesDecrites, NomDecrit } from '../modele-decrit';
+import { TYPES_REVOCATION, type LignesDecrites, type NomDecrit } from '../modele-decrit';
 import {
   booleen,
   date,
@@ -944,6 +944,27 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
     cle: ['sortieId'],
     references: { sortieId: cascade('sorties'), usagerId: cascade('usagers'), chaussureId: cascade('chaussures') },
     export: { section: 'equipement' },
+  },
+  revocations: {
+    table: 'revocations',
+    champs: {
+      id: texte,
+      numero: entier,
+      type: liste(TYPES_REVOCATION),
+      compte: texte,
+      objet: texte,
+      le: horodatage,
+      precedente: texte,
+      empreinte: texte,
+      finLot: entier,
+      temoinLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'revocations_numero_key', champs: ['numero'] }],
+    controles: [
+      { nom: 'revocations_numero_check', respecte: (r) => r.numero >= 1 },
+      { nom: 'revocations_fin_lot_check', respecte: (r) => r.finLot >= r.numero },
+    ],
   },
   objectifsCourse: {
     table: 'objectifs_course',

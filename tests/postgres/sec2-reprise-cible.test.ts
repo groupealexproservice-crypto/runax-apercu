@@ -7,7 +7,6 @@ import { randomBytes } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
-import { creerPoolPostgres, creerStockagePostgres } from '@/lib/serveur/depots/postgres';
 import { MARQUE_SUPPRESSION } from '@/lib/serveur/journal-suppressions';
 import { cheminOutil } from '@/lib/serveur/sauvegarde/outils-postgres';
 import { etatReprisePostgres } from '@/lib/serveur/sauvegarde/quarantaine-postgres';
@@ -17,30 +16,13 @@ import {
   Atelier,
   avecClient,
   empreinte,
+  ouvrir,
   reprise,
   urlVers,
   type BaseJetable,
   type CopieRestauree,
 } from './sec2-aide-reprise';
 
-/** Ce que ferait un serveur lancé sur cette base : lire, puis écrire. */
-async function ouvrir(url: string): Promise<{ lecture: string; ecriture: string }> {
-  const pool = creerPoolPostgres(url, { nomApplication: 'runax-sec2-serveur' });
-  const stockage = creerStockagePostgres(pool);
-  const essayer = async (action: Promise<number>) =>
-    action.then(
-      (nombre) => `${nombre} compte(s)`,
-      (erreur: Error) => (/quarantaine/.test(erreur.message) ? 'quarantaine' : erreur.message),
-    );
-  try {
-    return {
-      lecture: await essayer(stockage.lire((d) => d.usagers.compter())),
-      ecriture: await essayer(stockage.transaction((d) => d.usagers.compter())),
-    };
-  } finally {
-    await pool.end();
-  }
-}
 const FERMEE = { lecture: 'quarantaine', ecriture: 'quarantaine' };
 
 decrireSiPostgres('SEC-P0-B, contre-lecture : la cible de la reprise', () => {
@@ -100,6 +82,59 @@ decrireSiPostgres('SEC-P0-B, contre-lecture : la cible de la reprise', () => {
     expect(await ouvrir(urlVers(renommee))).toEqual(FERMEE);
     // Et la reprise elle-même ne s'y fait plus : une marque incomplète ne prouve rien.
     expect(reprise(urlVers(renommee), 'fermer-acces', '--base', renommee, '--appliquer').code).toBe(1);
+  }, 120_000);
+
+  it('fermer les accès conserve les inscriptions historiques d’un challenge de club', async () => {
+    const ancienne = await atelier.cloner(source);
+    const challenge = 'challenge-fictif-1';
+    const historique = await avecClient(ancienne.url, async (client) => {
+      const { rows } = await client.query(
+        `INSERT INTO challenge_participants (challenge_id, usager_id, rejoint_le)
+          SELECT h.id, u.id, h.cree_le FROM challenges h CROSS JOIN usagers u
+          WHERE h.id = $1 AND NOT EXISTS (
+            SELECT 1 FROM club_membres m WHERE m.club_id = h.club_id AND m.usager_id = u.id
+          )
+          ORDER BY u.id LIMIT 1 RETURNING usager_id`,
+        [challenge],
+      );
+      expect(rows).toHaveLength(1);
+      return rows[0];
+    });
+    const lire = (url: string) =>
+      avecClient(url, async (client) => ({
+        inscriptions: (await client.query('SELECT * FROM challenge_participants ORDER BY ordre')).rows,
+        bilans: (await client.query('SELECT * FROM bilans_recuperation ORDER BY athlete_id, date_bilan')).rows,
+        sessions: (await client.query('SELECT 1 FROM sessions')).rowCount,
+        challenge: (await client.query('SELECT masque FROM challenges WHERE id = $1', [challenge])).rows[0],
+      }));
+    const avant = await lire(ancienne.url);
+    expect(avant.inscriptions).toContainEqual(expect.objectContaining(historique));
+    expect(avant.bilans.length).toBeGreaterThan(0);
+    expect(avant.sessions).toBeGreaterThan(0);
+    expect(avant.challenge).toEqual({ masque: false });
+
+    const empreinteSource = await empreinte(ancienne.url);
+    const restauree = await atelier.copieDe(ancienne);
+    expect(await lire(restauree.url)).toEqual(avant);
+    expect(await ouvrir(restauree.url)).toEqual(FERMEE);
+
+    const empreinteCopie = await empreinte(restauree.url);
+    const argumentsCible = ['fermer-acces', '--base', restauree.nom];
+    expect(reprise(restauree.url, ...argumentsCible)).toMatchObject({
+      code: 0,
+      sortie: expect.stringContaining('Essai, rien n’est écrit'),
+    });
+    expect(await empreinte(restauree.url)).toBe(empreinteCopie);
+
+    const appliquer = () => reprise(restauree.url, ...argumentsCible, '--appliquer');
+    expect(appliquer()).toMatchObject({ code: 0 });
+    expect(await lire(restauree.url)).toEqual({ ...avant, sessions: 0, challenge: { masque: true } });
+
+    const ferme = await empreinte(restauree.url);
+    expect(appliquer()).toMatchObject({ code: 0 });
+    expect(await empreinte(restauree.url)).toBe(ferme);
+    expect(await empreinte(ancienne.url)).toBe(empreinteSource);
+    expect(await ouvrir(restauree.url)).toEqual(FERMEE);
   }, 120_000);
 
   it('recopiée par PostgreSQL ou par pg_dump, la copie reste fermée au serveur', async () => {

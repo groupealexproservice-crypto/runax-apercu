@@ -15,8 +15,8 @@ La part est le nombre de critères remplis sur le nombre de critères applicable
 | Nutrition         | 5 / 8            | 63 % | Toutes les fonctions demandées sont présentes : Historique des déclarations. Relu par une personne qualifiée : Aucune relecture qualifiée consignée. En service : Rien n’est en service ; feu vert écrit requis                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Relecture par une ou un nutritionniste ; accord particulier avant tout stockage |
 | Academy           | 6 / 11           | 55 % | Données gardées à l’identique en JSON et PostgreSQL : Modules lus gardés dans le profil ; aucun test PostgreSQL propre à l’Academy. Accès d’une autre personne refusé, avec test : Aucun test propre à l’Academy. Toutes les fonctions demandées sont présentes : Vidéos à tourner ; suivi des connaissances : règles seules. Relu par une personne qualifiée : Aucune relecture qualifiée consignée. En service : Rien n’est en service ; feu vert écrit requis                                                                                                                                                                                                                                | Contenus, vidéos                                                                |
 | Community         | 8 / 11           | 73 % | Toutes les fonctions demandées sont présentes : Liste des fonctions attendues à confirmer. Relu par une personne qualifiée : Aucune relecture qualifiée consignée. En service : Rien n’est en service ; feu vert écrit requis                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Modération, décision d’ouverture                                                |
-| Events            | 8 / 11           | 73 % | Toutes les fonctions demandées sont présentes : Une seule course visée à la fois ; aucun calendrier officiel relié. Relu par une personne qualifiée : Aucune relecture qualifiée consignée. En service : Rien n’est en service ; feu vert écrit requis                                                                                                                                                                                                                                                                                                                                                                                                                                          | Community, Performance Lab                                                      |
-| Camps             | 3 / 11           | 27 % | Données gardées à l’identique en JSON et PostgreSQL : Aucune table. Accès d’une autre personne refusé, avec test : Dépend des données. Parcours testé dans un navigateur, ordinateur et mobile : Aucun parcours : aucun stage publié. Contrôle d’accessibilité automatique dans ce parcours : Dépend du parcours. Export et suppression du compte couverts : Dépend des données. Toutes les fonctions demandées sont présentes : Stages, demandes d’intérêt, inscription. Relu par une personne qualifiée : Aucune relecture qualifiée consignée. En service : Rien n’est en service ; feu vert écrit requis                                                                                    | Lieu, dates, prix, assurance, contrat                                           |
+| Events            | 8 / 11           | 73 % | Toutes les fonctions demandées sont présentes : Aucun calendrier officiel relié ; aucune inscription à une course. Relu par une personne qualifiée : Aucune relecture qualifiée consignée. En service : Rien n’est en service ; feu vert écrit requis                                                                                                                                                                                                                                                                                                                                                                                                                                           | Community, Performance Lab                                                      |
+| Camps             | 8 / 11           | 73 % | Toutes les fonctions demandées sont présentes : Aucun stage réel écrit ; ni inscription ferme, ni liste d’attente, ni paiement. Relu par une personne qualifiée : Aucune relecture qualifiée consignée. En service : Rien n’est en service ; feu vert écrit requis                                                                                                                                                                                                                                                                                                                                                                                                                              | Lieu, dates, prix, assurance, contrat                                           |
 | Marketplace       | 8 / 11           | 73 % | Toutes les fonctions demandées sont présentes : Catalogue et commandes ; seuls les partenaires existent. Relu par une personne qualifiée : Aucune relecture qualifiée consignée. En service : Rien n’est en service ; feu vert écrit requis                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Contrats de vente ; paiement interdit                                           |
 | Enterprise        | 1 / 11           | 9 %  | Page dans l’application : Aucune page. Page en français et en anglais : Dépend de la page. Données gardées à l’identique en JSON et PostgreSQL : Aucune table. Accès d’une autre personne refusé, avec test : Modèle d’essai seulement, hors application. Parcours testé dans un navigateur, ordinateur et mobile : Aucun parcours. Contrôle d’accessibilité automatique dans ce parcours : Dépend du parcours. Export et suppression du compte couverts : Dépend des données. Toutes les fonctions demandées sont présentes : Tout l’espace d’organisation. Relu par une personne qualifiée : Aucune relecture qualifiée consignée. En service : Rien n’est en service ; feu vert écrit requis | Rôles d’organisation, contrat                                                   |
 | Data Hub          | 8 / 11           | 73 % | Toutes les fonctions demandées sont présentes : Aucune montre reliée ; accès pour des tiers : modèle d’essai. Relu par une personne qualifiée : Aucune relecture qualifiée consignée. En service : Rien n’est en service ; feu vert écrit requis                                                                                                                                                                                                                                                                                                                                                                                                                                                | Contrats avec les fabricants de montres                                         |
@@ -65,10 +65,10 @@ La part est le nombre de critères remplis sur le nombre de critères applicable
 
 ### Health & Recovery
 
-- [x] Règles écrites et testées : `tests/unit/sante.test.ts`
+- [x] Règles écrites et testées : `tests/unit/fraicheur-bilan.test.ts`
 - [x] Page dans l’application : `app/mon-espace/pilotage/page.tsx`
 - [x] Page en français et en anglais : `app/mon-espace/pilotage/page.tsx`
-- [x] Données gardées à l’identique en JSON et PostgreSQL : `tests/postgres/sante.test.ts`
+- [x] Données gardées à l’identique en JSON et PostgreSQL : `tests/postgres/versions-accord-recuperation.test.ts`
 - [x] Accès d’une autre personne refusé, avec test : `tests/partages/sec-p0a-consentement-alertes.ts`
 - [x] Parcours testé dans un navigateur, ordinateur et mobile : `tests/e2e/consentement-intelligence.spec.ts`
 - [x] Contrôle d’accessibilité automatique dans ce parcours : `tests/e2e/coaching.spec.ts`
@@ -129,7 +129,7 @@ La part est le nombre de critères remplis sur le nombre de critères applicable
 - [x] Parcours testé dans un navigateur, ordinateur et mobile : `tests/e2e/calendrier-nutrition.spec.ts`
 - [x] Contrôle d’accessibilité automatique dans ce parcours : `tests/e2e/calendrier-nutrition.spec.ts`
 - [x] Export et suppression du compte couverts : `tests/partages/performance-lab-serveur.ts`
-- [ ] Toutes les fonctions demandées sont présentes : Une seule course visée à la fois ; aucun calendrier officiel relié
+- [ ] Toutes les fonctions demandées sont présentes : Aucun calendrier officiel relié ; aucune inscription à une course
 - [ ] Relu par une personne qualifiée : Aucune relecture qualifiée consignée
 - [ ] En service : Rien n’est en service ; feu vert écrit requis
 
@@ -138,12 +138,12 @@ La part est le nombre de critères remplis sur le nombre de critères applicable
 - [x] Règles écrites et testées : `tests/unit/camps-interet.test.ts`
 - [x] Page dans l’application : `app/espaces/camps/page.tsx`
 - [x] Page en français et en anglais : `app/espaces/camps/page.tsx`
-- [ ] Données gardées à l’identique en JSON et PostgreSQL : Aucune table
-- [ ] Accès d’une autre personne refusé, avec test : Dépend des données
-- [ ] Parcours testé dans un navigateur, ordinateur et mobile : Aucun parcours : aucun stage publié
-- [ ] Contrôle d’accessibilité automatique dans ce parcours : Dépend du parcours
-- [ ] Export et suppression du compte couverts : Dépend des données
-- [ ] Toutes les fonctions demandées sont présentes : Stages, demandes d’intérêt, inscription
+- [x] Données gardées à l’identique en JSON et PostgreSQL : `tests/postgres/stages-serveur.test.ts`
+- [x] Accès d’une autre personne refusé, avec test : `tests/partages/stages-serveur.ts`
+- [x] Parcours testé dans un navigateur, ordinateur et mobile : `tests/e2e/stages.spec.ts`
+- [x] Contrôle d’accessibilité automatique dans ce parcours : `tests/e2e/stages.spec.ts`
+- [x] Export et suppression du compte couverts : `tests/partages/stages-serveur.ts`
+- [ ] Toutes les fonctions demandées sont présentes : Aucun stage réel écrit ; ni inscription ferme, ni liste d’attente, ni paiement
 - [ ] Relu par une personne qualifiée : Aucune relecture qualifiée consignée
 - [ ] En service : Rien n’est en service ; feu vert écrit requis
 
@@ -191,16 +191,16 @@ La part est le nombre de critères remplis sur le nombre de critères applicable
 
 ## Moteurs
 
-| Nom               | Critères remplis | Part | Ce qui manque                                                                                                                                                                                                                                                                                                                   | Dépend de                                 |
-| ----------------- | ---------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Intelligence      | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Réunit les sept autres ; mêmes manques. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique                                                                            | Les sept autres moteurs                   |
-| Digital Athlete   | 6 / 10           | 60 % | Lecture testée dans un navigateur : Aucune vérification propre à ce moteur. Toutes les entrées attendues sont lues : Habitudes, contraintes et préférences. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique | Journal, profil de coureur, tests validés |
-| Race Predictor    | 6 / 10           | 60 % | Lecture testée dans un navigateur : Aucune vérification propre à ce moteur. Toutes les entrées attendues sont lues : Dénivelé, météo et terrain. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique            | Journal, tests, course visée              |
-| Performance Score | 6 / 10           | 60 % | Lecture testée dans un navigateur : Aucune vérification propre à ce moteur. Toutes les entrées attendues sont lues : Tests validés et discipline. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique           | Journal avec effort ressenti              |
-| Recovery Index    | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Fréquence cardiaque et variabilité. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique                                                                                | Accord récupération, bilans               |
-| Risk Monitor      | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Antécédents ; volontairement non lus. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique                                                                              | Journal, bilans avec accord               |
-| Adaptive Training | 6 / 10           | 60 % | Lecture testée dans un navigateur : Aucune vérification propre à ce moteur. Toutes les entrées attendues sont lues : Contenu du plan enregistré. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique            | Séances prévues, charge, bilans           |
-| Data Hub          | 6 / 10           | 60 % | Lecture testée dans un navigateur : Aucune vérification propre à ce moteur. Toutes les entrées attendues sont lues : Montres. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique                               | Journal, imports                          |
+| Nom               | Critères remplis | Part | Ce qui manque                                                                                                                                                                                                                                        | Dépend de                                 |
+| ----------------- | ---------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Intelligence      | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Réunit les sept autres ; mêmes manques. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique | Les sept autres moteurs                   |
+| Digital Athlete   | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Habitudes, contraintes et préférences. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique  | Journal, profil de coureur, tests validés |
+| Race Predictor    | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Dénivelé, météo et terrain. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique             | Journal, tests, course visée              |
+| Performance Score | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Tests validés et discipline. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique            | Journal avec effort ressenti              |
+| Recovery Index    | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Fréquence cardiaque et variabilité. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique     | Accord récupération, bilans               |
+| Risk Monitor      | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Antécédents ; volontairement non lus. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique   | Journal, bilans avec accord               |
+| Adaptive Training | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Contenu du plan enregistré. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique             | Séances prévues, charge, bilans           |
+| Data Hub          | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Montres. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique                                | Journal, imports                          |
 
 ### Intelligence
 
@@ -223,7 +223,7 @@ La part est le nombre de critères remplis sur le nombre de critères applicable
 - [x] S’abstient si une donnée manque, avec test : `tests/unit/intelligence-moteurs.test.ts`
 - [x] Même lecture en JSON et PostgreSQL : `tests/postgres/huit-moteurs-serveur.test.ts`
 - [x] Affiché avec ses limites, dans les deux langues : `app/mon-espace/intelligence/page.tsx`
-- [ ] Lecture testée dans un navigateur : Aucune vérification propre à ce moteur
+- [x] Lecture testée dans un navigateur : `tests/e2e/sci-cinq-moteurs.spec.ts`
 - [ ] Toutes les entrées attendues sont lues : Habitudes, contraintes et préférences
 - [ ] Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée
 - [ ] Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique
@@ -236,7 +236,7 @@ La part est le nombre de critères remplis sur le nombre de critères applicable
 - [x] S’abstient si une donnée manque, avec test : `tests/unit/intelligence-moteurs.test.ts`
 - [x] Même lecture en JSON et PostgreSQL : `tests/postgres/huit-moteurs-serveur.test.ts`
 - [x] Affiché avec ses limites, dans les deux langues : `app/mon-espace/intelligence/page.tsx`
-- [ ] Lecture testée dans un navigateur : Aucune vérification propre à ce moteur
+- [x] Lecture testée dans un navigateur : `tests/e2e/sci-cinq-moteurs.spec.ts`
 - [ ] Toutes les entrées attendues sont lues : Dénivelé, météo et terrain
 - [ ] Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée
 - [ ] Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique
@@ -249,7 +249,7 @@ La part est le nombre de critères remplis sur le nombre de critères applicable
 - [x] S’abstient si une donnée manque, avec test : `tests/unit/intelligence-moteurs.test.ts`
 - [x] Même lecture en JSON et PostgreSQL : `tests/postgres/huit-moteurs-serveur.test.ts`
 - [x] Affiché avec ses limites, dans les deux langues : `app/mon-espace/intelligence/page.tsx`
-- [ ] Lecture testée dans un navigateur : Aucune vérification propre à ce moteur
+- [x] Lecture testée dans un navigateur : `tests/e2e/sci-cinq-moteurs.spec.ts`
 - [ ] Toutes les entrées attendues sont lues : Tests validés et discipline
 - [ ] Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée
 - [ ] Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique
@@ -288,7 +288,7 @@ La part est le nombre de critères remplis sur le nombre de critères applicable
 - [x] S’abstient si une donnée manque, avec test : `tests/unit/intelligence-moteurs.test.ts`
 - [x] Même lecture en JSON et PostgreSQL : `tests/postgres/huit-moteurs-serveur.test.ts`
 - [x] Affiché avec ses limites, dans les deux langues : `app/mon-espace/intelligence/page.tsx`
-- [ ] Lecture testée dans un navigateur : Aucune vérification propre à ce moteur
+- [x] Lecture testée dans un navigateur : `tests/e2e/sci-cinq-moteurs.spec.ts`
 - [ ] Toutes les entrées attendues sont lues : Contenu du plan enregistré
 - [ ] Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée
 - [ ] Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique
@@ -301,7 +301,7 @@ La part est le nombre de critères remplis sur le nombre de critères applicable
 - [x] S’abstient si une donnée manque, avec test : `tests/unit/intelligence-moteurs.test.ts`
 - [x] Même lecture en JSON et PostgreSQL : `tests/postgres/huit-moteurs-serveur.test.ts`
 - [x] Affiché avec ses limites, dans les deux langues : `app/mon-espace/intelligence/page.tsx`
-- [ ] Lecture testée dans un navigateur : Aucune vérification propre à ce moteur
+- [x] Lecture testée dans un navigateur : `tests/e2e/sci-cinq-moteurs.spec.ts`
 - [ ] Toutes les entrées attendues sont lues : Montres
 - [ ] Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée
 - [ ] Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique

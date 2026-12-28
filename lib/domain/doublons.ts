@@ -3,6 +3,8 @@
  * même fichier envoyé deux fois. Une seule règle sert à l'import, aux challenges collectifs et au bilan de course.
  */
 
+import { usageIaAutorise, type OrigineSortie } from './sorties';
+
 export const ECART_DISTANCE_M = 50;
 export const ECART_DUREE_S = 60;
 
@@ -84,7 +86,7 @@ function reperes(sortie: SortieDeSource): string[] {
   return communs;
 }
 
-/** Sorties qui en répètent une autre : identifiant du doublon -> identifiant de la sortie gardée. */
+/** Sorties qui en répètent une autre, par préférence : identifiant du doublon -> identifiant de la sortie gardée. */
 export function doublonsParmi(sorties: readonly SortieDeSource[]): Map<string, string> {
   const gardees = new Map<string, { rang: number; sortie: SortieDeSource }[]>();
   const doublons = new Map<string, string>();
@@ -108,6 +110,42 @@ export function doublonsParmi(sorties: readonly SortieDeSource[]): Map<string, s
     }
   });
   return doublons;
+}
+
+/** Une sortie lue avec les autres. Un résultat de lecture : il ne s'enregistre jamais. */
+export type SortieRapprochee<T> = T & {
+  /** Sortie que celle-ci répète. */
+  doublonDe: string | null;
+  /** Sortie répétée où la personne a écrit l'effort ressenti lu ici ; null si cet effort est le sien, ou s'il manque. */
+  effortDe: string | null;
+};
+
+/**
+ * Les sorties dans l'ordre reçu, chacune avec celle qu'elle répète et l'effort ressenti à compter.
+ * Une personne note son effort sur sa saisie, puis importe le fichier de sa montre : le fichier est gardé, et reprend cet
+ * effort s'il n'en a pas. Le sien fait toujours foi. Rien ne passe entre une sortie Strava et une autre. Donner seulement
+ * les sorties que le lecteur peut lire : l'effort d'une autre se lirait ici.
+ */
+export function rapprocherSorties<T extends SortieDeSource & { origine: OrigineSortie; rpe: number | null }>(
+  sorties: readonly T[],
+): SortieRapprochee<T>[] {
+  const doublons = doublonsParmi(sorties);
+  const parId = new Map(sorties.map((sortie) => [sortie.id, sortie]));
+  const efforts = new Map<string, T>();
+  for (const [copieId, gardeeId] of doublons) {
+    const [copie, gardee] = [parId.get(copieId), parId.get(gardeeId)];
+    if (!copie || !gardee || copie.rpe === null || gardee.rpe !== null || efforts.has(gardeeId)) continue;
+    if (usageIaAutorise(copie.origine) === usageIaAutorise(gardee.origine)) efforts.set(gardeeId, copie);
+  }
+  return sorties.map((sortie) => {
+    const source = efforts.get(sortie.id);
+    return {
+      ...sortie,
+      rpe: source ? source.rpe : sortie.rpe,
+      doublonDe: doublons.get(sortie.id) ?? null,
+      effortDe: source?.id ?? null,
+    };
+  });
 }
 
 /** Les sorties sans leurs doublons, dans l'ordre reçu. */

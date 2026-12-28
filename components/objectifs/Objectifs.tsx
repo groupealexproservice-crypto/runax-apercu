@@ -61,7 +61,6 @@ export function EtiquettesObjectif({
   const t = textesObjectifs[langue];
   return (
     <p className="objectif__etiquettes">
-      {objectif.etat === 'prevu' ? null : <Badge variant="confirm">{t.etats[objectif.etat]}</Badge>}
       {objectif.nature === 'personnel' ? <Badge>{t.natures.personnel}</Badge> : null}
       <Badge variant={objectif.priorite === 'A' ? 'example' : 'neutral'}>{t.priorites[objectif.priorite]}</Badge>
       {suivie ? <Badge>{t.laboratoire.suivie}</Badge> : null}

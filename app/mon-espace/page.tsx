@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { CarteChallengeEspace } from '@/components/campagnes/CarteChallengeEspace';
 import { CarteClubsEspace } from '@/components/clubs/CarteClubsEspace';
+import { CarteProchaineCourse } from '@/components/objectifs/Objectifs';
 import { CartePartenaireEspace } from '@/components/partenaires/CartePartenaireEspace';
 import { CarteRecapEspace } from '@/components/recap/CarteRecapEspace';
 import { TexteMarkdown } from '@/components/contenu/TexteMarkdown';
@@ -206,7 +207,7 @@ export default async function Page() {
                 <p>
                   <strong>{t.seance.aucune}</strong>
                 </p>
-                <p>{actifs.length > 0 ? t.seance.suivi : t.seance.libre}</p>
+                <p>{actifs.length > 0 ? t.seance.suivi : plans.length > 0 ? t.seance.planSansDate : t.seance.libre}</p>
               </>
             ) : null}
             <div className="btn-row" data-testid="actions-jour">
@@ -240,6 +241,8 @@ export default async function Page() {
               ) : null}
             </div>
           </article>
+
+          <CarteProchaineCourse usagerId={usager.id} langue={langue} />
 
           {programme ? (
             <article className="seance-jour pile">

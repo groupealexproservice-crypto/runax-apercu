@@ -3,7 +3,15 @@
 import { expect, it } from 'vitest';
 import { lecturesEquivalentes } from '@/lib/science';
 import { lireContratDomaineDe, lireContratIntelligenceDe, lireContratLabDe } from '@/lib/serveur/science';
-import { C, CAS, PILES, ligneStockee, verifierLecture, type Cas } from '../partages/sci03-charge-fixtures';
+import {
+  C,
+  CAS,
+  PILES,
+  ligneStockee,
+  verifierLecture,
+  verifierProvenanceSemaineDomaine,
+  type Cas,
+} from '../partages/sci03-charge-fixtures';
 import { insererUsagers, usagerDeTest } from '../partages/stockages';
 import { decrireSiPostgres, stockagePostgresDeTest } from './aide';
 
@@ -28,6 +36,15 @@ function attenduApresRefus(fixture: Cas): Cas {
 }
 
 decrireSiPostgres('SCI-03 : trois services réels sur PostgreSQL jetable', () => {
+  it('provenance native de la semaine Domaine', async () => {
+    const base = await stockagePostgresDeTest();
+    try {
+      await verifierProvenanceSemaineDomaine(base.stockage);
+    } finally {
+      await base.fermer();
+    }
+  });
+
   it.each(CAS)('$id : validation d’écriture, lectures canoniques et intégrité', async (fixture) => {
     const base = await stockagePostgresDeTest();
     const { stockage } = base;
@@ -75,6 +92,7 @@ decrireSiPostgres('SCI-03 : trois services réels sur PostgreSQL jetable', () =>
         expect(lecturesEquivalentes(lectures[0]!, lecture)).toBe(true);
       }
       expect(intel.chargeNative).toMatchObject(attendu.attendu);
+      expect(intel.chargeNative.sources).toEqual(intel.canonique.charge7.sources);
       expect(await lireStock()).toEqual(avant);
       expect(await lireTemoinStock()).toEqual(avantTemoin);
       const temoin = await lireContratIntelligenceDe('sci03-temoin', options);

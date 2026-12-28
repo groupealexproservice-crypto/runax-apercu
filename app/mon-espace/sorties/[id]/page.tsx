@@ -22,6 +22,7 @@ import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
+import { textesSortie } from '@/lib/i18n/textes/sortie';
 import { equipementDe } from '@/lib/serveur/equipement';
 import { journalDe, sortiePourLecteur, type SortieDetail, type SortieJournal } from '@/lib/serveur/journal';
 import { objectifsDeLaSortie } from '@/lib/serveur/objectifs';
@@ -94,6 +95,28 @@ function MemeSortie({
       <p>{t.distincte}</p>
       <ReponseJumelle sortieId={sortie.id} distincte={false} libelle={t.reprendre} />
     </div>
+  );
+}
+
+/** Un effort repris d'une sortie répétée se dit, avec le chemin vers elle. Qui lit cet effort peut lire cette sortie. */
+function OrigineEffort({
+  sortie,
+  proprietaire,
+  langue,
+}: {
+  sortie: SortieDetail;
+  proprietaire: boolean;
+  langue: Locale;
+}) {
+  if (sortie.effortDe === null) return null;
+  const t = textesSortie[langue];
+  return (
+    <p className="small">
+      {texteRiche(t.effortRepris, {
+        lien: (contenu) => <Lien href={`/mon-espace/sorties/${sortie.effortDe}`}>{contenu}</Lien>,
+      })}
+      {proprietaire ? ` ${t.noterIci}` : null}
+    </p>
   );
 }
 
@@ -197,6 +220,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               <span>{t.commentaires}</span>
             </li>
           </ul>
+          <OrigineEffort sortie={sortie} proprietaire={proprietaire} langue={langue} />
 
           {sortie.traceGps ? (
             <TraceSvg trace={sortie.traceGps} titre={tr('run.route', { title: sortie.titre })} />

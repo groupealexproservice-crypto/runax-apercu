@@ -1,0 +1,191 @@
+/**
+ * Contre-lecture de SEC-P0-B, sur les deux stockages : ce que la fermeture par défaut garde de la copie, et ce qu'une
+ * personne peut encore lire d'une autre.
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import { lireActiviteRecue } from '@/lib/domain/connecteurs';
+import {
+  accorderRoleCoach,
+  espaceCoachPour,
+  proposerAffectation,
+  repondreAProposition,
+  terminerAffectationParEquipe,
+} from '@/lib/serveur/coaching';
+import { connecterCompte } from '@/lib/serveur/connexions';
+import type { Donnees } from '@/lib/serveur/modele';
+import { definirSelectionLab, selectionPourCoach } from '@/lib/serveur/performance-lab';
+import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
+import { recevoirEvenement, relancerReception, traiterReceptionsDues } from '@/lib/serveur/receptions';
+import { fermerAcces } from '@/lib/serveur/sauvegarde/fermeture';
+import { correspondantsDe, filPour } from '@/lib/serveur/suivi';
+import { donneesCompletes, LECTURES_DU_COACH, lecturesDAutrui, vide } from './sec2-lectures-tiers';
+import type { StockageDeTest } from './stockages';
+
+/** Une copie restaurée, et son contenu tel qu'il est gardé, sans aucune règle de lecture. */
+export interface CopieDeTest extends StockageDeTest {
+  brut(): Promise<Donnees>;
+}
+export type FabriqueCopie = (donnees: Donnees) => Promise<CopieDeTest>;
+
+const LE = new Date('2026-12-28T15:00:00.000Z');
+
+const nombres = (donnees: Donnees): Record<string, number> =>
+  Object.fromEntries(
+    Object.entries(donnees).flatMap(([nom, liste]) => (Array.isArray(liste) ? [[nom, liste.length]] : [])),
+  );
+
+/** Lignes en moins, par collection. */
+function perdues(avant: Donnees, apres: Donnees): Record<string, number> {
+  const reste = nombres(apres);
+  return Object.fromEntries(
+    Object.entries(nombres(avant)).flatMap(([nom, n]) =>
+      n === (reste[nom] ?? 0) ? [] : [[nom, n - (reste[nom] ?? 0)]],
+    ),
+  );
+}
+
+export function suiteContreLectureReprise(copier: FabriqueCopie): void {
+  describe('SEC-P0-B, contre-lecture : la copie fermée', () => {
+    let copie: CopieDeTest | null = null;
+    afterEach(async () => {
+      await copie?.fermer();
+      copie = null;
+    });
+
+    it('lire la copie n’écrit rien ; la fermer ne retire que des accès, et une seconde fois ne change rien', async () => {
+      const donnees = donneesCompletes();
+      const [club] = donnees.clubs ?? [];
+      const [challenge] = (donnees.challenges ?? []).filter((c) => c.clubId === club?.id);
+      const membres = (donnees.clubMembres ?? []).map((m) => m.usagerId);
+      const parti = donnees.usagers.find((u) => !membres.includes(u.id));
+      const [bilan] = donnees.bilansRecuperation ?? [];
+      if (!challenge || !parti || !bilan) throw new Error('Le jeu fictif n’a plus de quoi vérifier la conservation.');
+      // Écrits par une ancienne version : une inscription gardée après le départ du club, un bilan sans accord ouvert.
+      const horsClub = { challengeId: challenge.id, usagerId: parti.id, rejointLe: '2026-01-08T10:00:00.000Z' };
+      donnees.challengeParticipants?.push(horsClub);
+      donnees.bilansRecuperation?.push({ ...bilan, athleteId: parti.id, affectationId: null, consentementId: null });
+
+      copie = await copier(donnees);
+      const avant = await copie.brut();
+      await copie.stockage.lire((d) => d.usagers.compter());
+      expect(await copie.brut()).toEqual(avant);
+
+      await fermerAcces(copie.stockage, { maintenant: LE });
+      const apres = await copie.brut();
+      // Des accès, pas des données : sessions, liens envoyés, rôles de coach, invitations et accès de partenaires.
+      const { sessions, jetons, coachs, clubInvitations, marqueAcces } = nombres(avant);
+      expect(perdues(avant, apres)).toEqual({ sessions, jetons, coachs, clubInvitations, marqueAcces });
+      expect(apres.challengeParticipants).toContainEqual(horsClub);
+
+      await fermerAcces(copie.stockage, { maintenant: LE });
+      expect(await copie.brut()).toEqual(apres);
+    }, 60_000);
+
+    it('la copie fermée, personne ne lit plus rien d’une autre personne, sauf le fil d’un suivi que les deux ont eu', async () => {
+      const donnees = donneesCompletes();
+      copie = await copier(donnees);
+      const avant = await lecturesDAutrui(copie.stockage, LE);
+      expect([...avant].filter(([, reponses]) => reponses.length === 0)).toEqual([]);
+
+      await fermerAcces(copie.stockage, { maintenant: LE });
+      const reste = [...(await lecturesDAutrui(copie.stockage, LE))].filter(([, reponses]) => reponses.length > 0);
+      const acceptes = (donnees.affectations ?? []).filter((a) => a.repondueLe !== null && a.statut !== 'refusee');
+      const deux = acceptes.flatMap((a) => [`${a.coachId} › ${a.athleteId}`, `${a.athleteId} › ${a.coachId}`]);
+      const seuls = new Set(acceptes.flatMap((a) => [`${a.coachId} › tous`, `${a.athleteId} › tous`]));
+      expect(Object.fromEntries(reste.map(([nom, reponses]) => [nom, reponses.sort()]))).toEqual({
+        fil: deux.sort(),
+        correspondants: [...seuls].sort(),
+      });
+    }, 120_000);
+
+    it('le même coach, accepté de nouveau après la reprise, ne retrouve rien d’avant sans un nouveau choix', async () => {
+      const donnees = donneesCompletes();
+      const suivi = (donnees.affectations ?? []).find((a) => a.statut === 'active');
+      const seance = donnees.labSelection?.[0]?.sortieId;
+      const equipe = { usagerId: donnees.usagers[0]!.id, estAdmin: true };
+      if (!suivi || !seance) throw new Error('Le jeu fictif n’a plus de suivi actif ni de séance choisie.');
+      const { athleteId, coachId } = suivi;
+      const pseudo = (id: string) => donnees.usagers.find((u) => u.id === id)!.pseudo;
+      copie = await copier(donnees);
+      const { stockage } = copie;
+      for (const [nom, lire] of Object.entries(LECTURES_DU_COACH)) {
+        expect(vide(await lire(coachId, athleteId, { stockage, maintenant: LE })), nom).toBe(false);
+      }
+
+      await fermerAcces(stockage, { maintenant: LE });
+      const options = { stockage, maintenant: new Date(LE.getTime() + 60_000) };
+      await accorderRoleCoach(equipe, pseudo(coachId), options);
+      await proposerAffectation(equipe, { coachPseudo: pseudo(coachId), athletePseudo: pseudo(athleteId) }, options);
+      const proposee = (await stockage.lire((d) => d.affectations.deAthlete(athleteId))).find(
+        (a) => a.statut === 'proposee',
+      );
+      await repondreAProposition(athleteId, proposee!.id, true, { ...options, avertissementLu: true });
+
+      const ensuite = { stockage, maintenant: new Date(LE.getTime() + 120_000) };
+      expect(await espaceCoachPour(coachId, proposee!.id, ensuite)).toMatchObject({ programmes: [], partages: [] });
+      expect(await plansPourCoach(coachId, proposee!.id, ensuite)).toEqual([]);
+      for (const [nom, lire] of Object.entries(LECTURES_DU_COACH)) {
+        expect(vide(await lire(coachId, athleteId, ensuite)), nom).toBe(true);
+      }
+      await definirSelectionLab(athleteId, [seance], proposee!.id, ensuite);
+      expect((await selectionPourCoach(coachId, athleteId, ensuite))?.map((s) => s.id)).toEqual([seance]);
+    }, 60_000);
+
+    it('un service reconnecté après la reprise n’apporte que ce qu’il envoie ensuite, pas les messages d’avant', async () => {
+      const donnees = donneesCompletes();
+      const { receptions = [], connexions = [] } = donnees;
+      const attente = receptions.find((r) => r.statut === 'attente' && r.usagerId !== null);
+      const connexion = connexions.find((c) => c.usagerId === attente?.usagerId && c.statut === 'active');
+      const activite = lireActiviteRecue(attente?.contenu);
+      if (!attente || !connexion || !activite) throw new Error('Le jeu fictif n’a plus de message en attente.');
+      const { usagerId, fournisseur, compteExterne } = connexion;
+      receptions.push({
+        ...attente,
+        id: 'sec2-echec',
+        evenementId: 'sec2-echec',
+        contenu: { ...activite, id: 'sec2-echouee' },
+        statut: 'echec',
+        prochainEssaiLe: null,
+        traiteeLe: attente.recueLe,
+      });
+      copie = await copier(donnees);
+      const { stockage } = copie;
+      await fermerAcces(stockage, { maintenant: LE });
+      const options = { stockage, maintenant: new Date(LE.getTime() + 60_000), journal: { warn: () => {} } };
+      const journal = async () => (await stockage.lire((d) => d.sorties.deAuteur(usagerId))).map((s) => s.id);
+      const avant = await journal();
+
+      await connecterCompte(usagerId, fournisseur, compteExterne, options);
+      await traiterReceptionsDues(options);
+      await relancerReception({ usagerId, estAdmin: true }, 'sec2-echec', options);
+      expect(await journal()).toEqual(avant);
+      for (const id of [attente.id, 'sec2-echec']) {
+        expect(await stockage.lire((d) => d.receptions.trouver({ id }))).toMatchObject({
+          statut: 'ignoree',
+          raison: 'acces-retire',
+          contenu: null,
+        });
+      }
+
+      const neuve = { ...activite, id: 'sec2-neuve' };
+      const envoi = { id: 'sec2-neuve', compte: compteExterne, emisLe: LE.toISOString(), geste: 'activite' } as const;
+      await recevoirEvenement(fournisseur, { ...envoi, activite: neuve }, options);
+      expect(await journal()).toHaveLength(avant.length + 1);
+    }, 60_000);
+
+    it('une proposition que l’équipe arrête sans réponse de l’athlète n’ouvre aucun fil', async () => {
+      const donnees = donneesCompletes();
+      const proposee = (donnees.affectations ?? []).find((a) => a.statut === 'proposee');
+      const equipe = donnees.usagers.find((u) => u.id !== proposee?.athleteId && u.id !== proposee?.coachId);
+      if (!proposee || !equipe) throw new Error('Le jeu fictif n’a plus de proposition en attente.');
+      copie = await copier(donnees);
+      const options = { stockage: copie.stockage, maintenant: LE };
+      await terminerAffectationParEquipe({ usagerId: equipe.id, estAdmin: true }, proposee.id, options);
+      const { athleteId, coachId } = proposee;
+      expect(await filPour(athleteId, coachId, options)).toBeNull();
+      expect(await filPour(coachId, athleteId, options)).toBeNull();
+      expect((await correspondantsDe(athleteId, options)).map((c) => c.id)).not.toContain(coachId);
+      expect((await correspondantsDe(coachId, options)).map((c) => c.id)).not.toContain(athleteId);
+    }, 60_000);
+  });
+}

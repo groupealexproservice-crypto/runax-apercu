@@ -3,6 +3,7 @@
  * Ce n'est pas un double biologique. Strava est exclu. Les doublons ne comptent qu'une fois.
  *
  * Version 4 : « doublon ignoré » ne regarde plus que les courses autorisées ; une copie Strava n’y change rien.
+ * Version 5 : une sortie Strava datée d’après le jour lu n’est plus comptée parmi les exclusions.
  */
 
 import { dansFenetre, joursAvant } from './dates';
@@ -20,7 +21,7 @@ export interface SeanceAthlete {
 }
 
 export interface AthleteNumerique {
-  version: 4;
+  version: 5;
   nature: 'statistique';
   discipline: string | null;
   objectif: string | null;
@@ -84,7 +85,7 @@ export function assemblerAthleteNumerique(entree: {
   ];
 
   return {
-    version: 4,
+    version: 5,
     nature: 'statistique',
     discipline: entree.discipline,
     objectif: entree.objectif,
