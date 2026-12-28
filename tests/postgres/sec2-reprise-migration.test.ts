@@ -8,7 +8,15 @@ import { afterEach, expect, it } from 'vitest';
 import { etatReprisePostgres, marquerReprisePostgres } from '@/lib/serveur/sauvegarde/quarantaine-postgres';
 import { appliquerMigrations, DOSSIER_MIGRATIONS } from '../../scripts/db-migrer.mjs';
 import { decrireSiPostgres } from './aide';
-import { administrer, Atelier, avecClient, lancerScript, type BaseJetable, type Resultat } from './sec2-aide-reprise';
+import {
+  administrer,
+  Atelier,
+  avecClient,
+  lancerScript,
+  reprise,
+  type BaseJetable,
+  type Resultat,
+} from './sec2-aide-reprise';
 
 const SHA = 'c'.repeat(64);
 
@@ -41,6 +49,11 @@ decrireSiPostgres('SEC-P0-B, contre-lecture : migrer une copie restaurée', () =
 
   it('en production, la copie se migre sans nouvelle sauvegarde et reste en quarantaine', async () => {
     const copie = await ancienneCopie();
+    // Les étapes suivantes lisent des tables que cette copie n'a pas encore : elles renvoient à celle-ci.
+    expect(reprise(copie.url, 'fermer-acces', '--base', copie.nom)).toMatchObject({
+      code: 1,
+      sortie: expect.stringContaining('npm run db:migrer'),
+    });
     const sauvegardes = await atelier.dossier();
     const resultat = migrer(copie, {
       RUNAX_ENVIRONNEMENT: 'production',
@@ -51,6 +64,7 @@ decrireSiPostgres('SEC-P0-B, contre-lecture : migrer une copie restaurée', () =
     const depot = (await readdir(DOSSIER_MIGRATIONS)).filter((f) => /^\d{4}_.*\.sql$/.test(f));
     expect(await lire(copie)).toEqual({ etat: { etape: 'integrite', sha256: SHA }, migrations: depot.length });
     expect(await readdir(sauvegardes)).toEqual([]);
+    expect(reprise(copie.url, 'fermer-acces', '--base', copie.nom).code).toBe(0);
   }, 60_000);
 
   it.each(['production', 'essai'])(
