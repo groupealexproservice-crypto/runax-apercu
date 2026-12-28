@@ -31,6 +31,9 @@ tout le monde faute de pouvoir la connaître, ou **perdue**.
 Le classement de chaque collection est dans `EFFET_REPRISE` (`lib/serveur/sauvegarde/fermeture.ts`) : le code ne compile pas
 si une nouvelle collection n'y est pas classée.
 
+Stages : `stages` et `stage_jours` sont sans accès. `stage_interets` est perdue : un retrait fait après la sauvegarde n'y est
+pas, donc l'équipe relit la liste avant d'écrire à quelqu'un.
+
 ## Ce qui empêche de toucher aux données en service
 
 - **Fichier JSON** : la restauration écrit `donnees-en-quarantaine.json`, un nom qu'aucun serveur ne lit, même d'une ancienne
