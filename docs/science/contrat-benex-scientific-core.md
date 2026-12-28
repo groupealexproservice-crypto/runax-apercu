@@ -39,6 +39,14 @@ Strava du journal personnel peuvent figurer dans cette provenance. La lecture ca
 d’exclure ces sorties avant son propre dédoublonnage. Un [cas commun aux deux stockages](../../tests/partages/sci03-charge-fixtures.ts)
 vérifie ces périmètres et leurs métadonnées sur des données fictives.
 
+Chaque contrat serveur Intelligence ou Lab assemble ses lectures natives et canoniques dans un seul instantané du
+stockage. La page Performance lit son journal, Lab v1, les moteurs et l’atelier dans le même instantané et fixe une
+seule date civile. Les filtres du journal personnel et des calculs IA continuent de s’appliquer à leurs projections
+respectives. Une écriture terminée pendant la première lecture devient visible à la lecture suivante. La
+[suite de régression](../../tests/partages/science-lecture-coherente.ts) intercale une modification ou une suppression
+réelle pendant la construction des réponses sur JSON et PostgreSQL. Elle vérifie aussi l’isolation des comptes et le
+retrait du consentement.
+
 ## 2. Adaptateurs
 
 | Fonction                       | Rôle                                                            |

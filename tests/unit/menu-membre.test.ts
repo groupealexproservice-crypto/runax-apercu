@@ -50,6 +50,7 @@ const AJOUTEES = [
   '/espaces/camps',
   '/administration',
   '/mon-espace/carriere',
+  '/mon-espace/zones',
 ];
 const RESERVEES = ['/mon-espace/coach', '/administration', '/mon-espace/carriere'];
 const TOUT = { coach: true, carriere: true, administration: true };
@@ -75,7 +76,7 @@ const COLONNE = /<details class="menu-plus".*?<\/details>/s;
 const VOLET = /<dialog class="volet-plus".*?<\/dialog>/s;
 
 describe('menu des membres', () => {
-  it('garde les 25 destinations d’avant, une seule fois chacune, et en ajoute six', () => {
+  it('garde les 25 destinations d’avant, une seule fois chacune, et en ajoute sept', () => {
     const apres = [...espaces, ...liensDe(TOUT)];
     expect(AVANT).toHaveLength(25);
     expect(AVANT.filter((adresse) => !apres.includes(adresse))).toEqual([]);

@@ -180,7 +180,8 @@ test('de l’inscription au coach : ce que la personne note compte partout, et s
     });
     await page.goto(importee);
     await page.getByRole('button', { name: 'Oui, relier cette sortie' }).click();
-    await expect(page.getByRole('link', { name: 'Course fictive du jour' })).toBeVisible();
+    // La question nomme déjà la course : seule cette phrase dit que le lien est écrit.
+    await expect(page.getByText('Cette sortie est le résultat de l’objectif Course fictive du jour.')).toBeVisible();
     await page.goto(duJour);
     await expect(page.getByRole('link', { name: 'montre-fictive' })).toBeVisible();
     await verifierSaCharge(450, 2);

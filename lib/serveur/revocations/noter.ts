@@ -15,6 +15,9 @@ export interface RevocationNotee {
 /** Accords qui ouvrent un accès. L'avertissement du coaching est une lecture confirmée : il n'entre pas au journal. */
 export const TYPES_CONSENTEMENT_JOURNALISES = ['sante', 'recuperation'] as const;
 
+/** Séance choisie pour le coach au laboratoire : sa sélection n'a pas d'identifiant propre. */
+export const objetSeanceLab = (sortieId: string) => `seance-lab:${sortieId}`;
+
 const notees = new WeakMap<Depots, RevocationNotee[]>();
 
 export function noterRevocation(d: Depots, revocation: RevocationNotee): void {

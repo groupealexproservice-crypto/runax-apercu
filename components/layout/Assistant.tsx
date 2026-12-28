@@ -37,6 +37,7 @@ export function Assistant({ actif }: { actif: boolean }) {
       <button
         type="button"
         className="assistant-fab"
+        aria-label={actif ? `${t('assistant.fab')} ${t('assistant.subtitle')}` : t('assistant.fab')}
         aria-expanded={ouvert}
         aria-controls="assistant-panel"
         onClick={() => setOuvert((o) => !o)}
