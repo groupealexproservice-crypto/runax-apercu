@@ -16,7 +16,7 @@ export interface PointTrace {
   fc?: number | undefined;
   /** Cadence lue dans le fichier, seulement si le point la donne. */
   cad?: number | undefined;
-  /** Premier point d’un segment GPX suivant : la distance jusqu’au segment précédent n’est pas comptée. */
+  /** Premier point d’un segment suivant : la distance jusqu’au segment précédent n’est pas comptée. */
   debutSegment?: boolean | undefined;
 }
 
@@ -93,7 +93,7 @@ export function resumer(points: PointTrace[]): ResumeSortie {
   // Découpage par kilomètre complet, temps interpolé entre les deux points encadrants.
   const kilometres: Kilometre[] = [];
   let kmSuivant = 1;
-  let tempsPrecedentS: number | null = 0;
+  let tempsPrecedentS: number | null = points[0]?.t === undefined ? null : 0;
   for (let i = 1; i < points.length && kmSuivant * 1000 <= distanceM; i++) {
     const prev = points[i - 1];
     const cur = points[i];
@@ -112,7 +112,8 @@ export function resumer(points: PointTrace[]): ResumeSortie {
         dureeS: duree === null ? null : round1(duree),
         allureSKm: duree === null ? null : round1(duree),
       });
-      if (tempsCibleS !== null) tempsPrecedentS = tempsCibleS;
+      // Sans l'heure d'une frontière, le kilomètre suivant n'a pas non plus de durée mesurable.
+      tempsPrecedentS = tempsCibleS;
       kmSuivant++;
     }
   }
@@ -297,6 +298,7 @@ export function parserTcx(xml: string): PointTrace[] {
       for (const act of enfants(acts, 'Activity')) {
         for (const lap of enfants(act, 'Lap')) {
           for (const track of enfants(lap, 'Track')) {
+            let premierDuTrack = true;
             for (const tp of enfants(track, 'Trackpoint')) {
               const pos = enfants(tp, 'Position')[0];
               if (!pos) continue;
@@ -315,7 +317,9 @@ export function parserTcx(xml: string): PointTrace[] {
                 t,
                 fc: fcNoeud ? nombre(texte(fcNoeud, 'Value')) : undefined,
                 cad: nombre(texte(tp, 'Cadence')),
+                ...(points.length > 0 && premierDuTrack ? { debutSegment: true } : {}),
               });
+              premierDuTrack = false;
             }
           }
         }
