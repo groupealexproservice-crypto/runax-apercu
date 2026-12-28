@@ -14,7 +14,6 @@ interface TextesStrategie {
     resume: string;
     legende: string;
     troncon: string;
-    montee: string;
     allure: string;
     cumul: string;
     /** Marques « {debut} », « {fin} ». */
@@ -23,10 +22,9 @@ interface TextesStrategie {
     entre: string;
     /** Marque « {allure} », sans unité. */
     plat: string;
-    deuxValeurs: string;
-    limitesTitre: string;
     /** Marques « {bas} », « {haut} ». */
     rapport: string;
+    limitesTitre: string;
     limites: string[];
     details: string;
     sourceNom: string;
@@ -36,6 +34,7 @@ interface TextesStrategie {
     relectureNom: string;
     relecture: string;
     refuse: string;
+    premierChamp: string;
   };
   form: {
     titre: string;
@@ -73,17 +72,15 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
       titre: 'Vos allures, tronçon par tronçon',
       resume: '{km} km en {temps}, {montee} m de montée. {terrain}.',
       legende: 'Allure et temps de chaque tronçon',
-      troncon: 'Tronçon',
-      montee: 'Montée',
+      troncon: 'Tronçon et montée',
       allure: 'Allure par km',
       cumul: 'Temps cumulé',
       ligne: 'Km {debut} à {fin}',
       entre: '{min} à {max}',
       plat: 'Sur un parcours tout plat, le même effort donnerait {allure} par km.',
-      deuxValeurs:
-        'Deux valeurs viennent de deux rapports publiés, pas d’une marge d’erreur : vos allures peuvent en sortir.',
-      limitesTitre: 'Ce que ce calcul ne sait pas',
-      rapport: 'Un mètre de montée compte ici comme {bas} à {haut} mètres de plat.',
+      rapport:
+        'Un mètre de montée compte ici comme {bas} à {haut} mètres de plat : ce sont deux rapports publiés, pas une marge d’erreur. Vos allures peuvent sortir de ces plages.',
+      limitesTitre: 'Ce que ce calcul ne sait pas :',
       limites: [
         'Une descente compte comme du plat : la source ne dit pas ce qu’elle fait gagner ou perdre.',
         'Plus une montée est raide, moins ces allures sont sûres.',
@@ -104,6 +101,7 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
       relecture:
         'Des tests informatiques vérifient le calcul. Aucune personne qualifiée en sciences du sport ne l’a encore relu.',
       refuse: 'Aucune allure calculée : corrigez les champs signalés.',
+      premierChamp: 'Aller au premier champ à corriger',
     },
     form: {
       titre: 'Votre parcours',
@@ -149,17 +147,15 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
       titre: 'Your paces, section by section',
       resume: '{km} km in {temps}, {montee} m of climbing. {terrain}.',
       legende: 'Pace and time for each section',
-      troncon: 'Section',
-      montee: 'Climb',
+      troncon: 'Section and climb',
       allure: 'Pace per km',
       cumul: 'Cumulative time',
       ligne: 'Km {debut} to {fin}',
       entre: '{min} to {max}',
       plat: 'On an entirely flat course, the same effort would give {allure} per km.',
-      deuxValeurs:
-        'Two values come from two published ratios, not from a margin of error: your paces may fall outside them.',
-      limitesTitre: 'What this calculation does not know',
-      rapport: 'One metre of climb counts here as {bas} to {haut} metres of flat ground.',
+      rapport:
+        'One metre of climb counts here as {bas} to {haut} metres of flat ground: these are two published ratios, not a margin of error. Your paces may fall outside these ranges.',
+      limitesTitre: 'What this calculation does not know:',
       limites: [
         'A descent counts as flat ground: the source does not say how much time it saves or costs.',
         'The steeper the climb, the less reliable these paces are.',
@@ -179,6 +175,7 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
       relectureNom: 'Review',
       relecture: 'Automated tests check the calculation. Nobody qualified in sport science has reviewed it yet.',
       refuse: 'No pace calculated: correct the fields marked below.',
+      premierChamp: 'Go to the first field to correct',
     },
     form: {
       titre: 'Your course',

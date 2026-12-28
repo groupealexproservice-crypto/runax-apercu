@@ -59,7 +59,8 @@ export default async function Page({ searchParams }: Props) {
             <div id="resultat">
               {'erreurs' in lecture ? (
                 <p className="form-status form-status--error" role="alert">
-                  {t.resultat.refuse}
+                  {t.resultat.refuse}{' '}
+                  <a href={`#strategie-${Object.keys(lecture.erreurs)[0]}`}>{t.resultat.premierChamp}</a>
                 </p>
               ) : (
                 <Repartition course={lecture} langue={langue} />

@@ -47,7 +47,6 @@ export function Repartition({ course, langue }: { course: StrategieLue; langue: 
           <thead>
             <tr>
               <th scope="col">{t.troncon}</th>
-              <th scope="col">{t.montee}</th>
               <th scope="col">{t.allure}</th>
               <th scope="col">{t.cumul}</th>
             </tr>
@@ -57,8 +56,9 @@ export function Repartition({ course, langue }: { course: StrategieLue; langue: 
               <tr key={finM}>
                 <th scope="row">
                   {remplir(t.ligne, { debut: formaterKm(finM - distanceM, langue), fin: formaterKm(finM, langue) })}
+                  <br />
+                  <span className="small">{`+${formaterEntier(monteeM, langue)}\u00a0m`}</span>
                 </th>
-                <td>{`${formaterEntier(monteeM, langue)}\u00a0m`}</td>
                 <td>{entre(allureSKm)}</td>
                 <td>{entre(cumulS)}</td>
               </tr>
@@ -69,15 +69,12 @@ export function Repartition({ course, langue }: { course: StrategieLue; langue: 
       {montee > 0 ? (
         <>
           <p>{remplir(t.plat, { allure: entre(platSKm) })}</p>
-          <p>{t.deuxValeurs}</p>
+          <p>{remplir(t.rapport, { bas: formaterDecimal(bas, langue), haut: formaterDecimal(haut, langue) })}</p>
         </>
       ) : null}
-      <h3>{t.limitesTitre}</h3>
+      <p>{t.limitesTitre}</p>
       <ul>
-        {[
-          remplir(t.rapport, { bas: formaterDecimal(bas, langue), haut: formaterDecimal(haut, langue) }),
-          ...t.limites,
-        ].map((limite) => (
+        {t.limites.map((limite) => (
           <li key={limite}>{limite}</li>
         ))}
       </ul>

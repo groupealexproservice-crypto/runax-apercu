@@ -47,6 +47,8 @@ test('un temps visé se répartit selon les montées, et une saisie incomplète 
       'Indiquez la montée en mètres, sans décimale. Écrivez 0 s’il n’y en a pas.',
     );
     await expect(page.getByLabel('Fin du tronçon 2 (km)')).toHaveValue('6');
+    await page.getByRole('link', { name: 'Aller au premier champ à corriger' }).click();
+    await expect(page.getByLabel('Terrain')).toBeFocused();
     await expect(allures).toHaveCount(0);
     await verifierAccessibilite(page);
 
@@ -55,11 +57,13 @@ test('un temps visé se répartit selon les montées, et une saisie incomplète 
     await page.getByLabel('Montée du tronçon 2 (m)').fill('100');
     await calculer.click();
     await expect(allures).toContainText('10 km en 50:00, 120 m de montée. Route.');
-    await expect(ligne(1)).toHaveText(/Km 0 à 4\s*20\sm\s*4:51 à 4:53\s*19:25 à 19:33/);
-    await expect(ligne(2)).toHaveText(/Km 4 à 6\s*100\sm\s*5:36 à 5:48\s*30:46 à 31:00/);
-    await expect(ligne(3)).toHaveText(/Km 6 à 10\s*0\sm\s*4:45 à 4:49\s*50:00/);
+    await expect(ligne(1)).toHaveText(/Km 0 à 4\s*\+20\sm\s*4:51 à 4:53\s*19:25 à 19:33/);
+    await expect(ligne(2)).toHaveText(/Km 4 à 6\s*\+100\sm\s*5:36 à 5:48\s*30:46 à 31:00/);
+    await expect(ligne(3)).toHaveText(/Km 6 à 10\s*\+0\sm\s*4:45 à 4:49\s*50:00/);
     await expect(allures).toContainText('le même effort donnerait 4:45 à 4:49 par km.');
-    await expect(allures).toContainText('Un mètre de montée compte ici comme 3,3 à 4,4 mètres de plat.');
+    await expect(allures).toContainText(
+      'Un mètre de montée compte ici comme 3,3 à 4,4 mètres de plat : ce sont deux rapports publiés',
+    );
     await expect(allures).toContainText('Une descente compte comme du plat');
     await verifierAccessibilite(page);
     expect(await defautsAuClavier(page)).toEqual([]);
@@ -67,14 +71,16 @@ test('un temps visé se répartit selon les montées, et une saisie incomplète 
     // 4. En montagne, un mètre monté compte plus : la même course demande d'autres allures.
     await page.getByLabel('Terrain').selectOption('montagne');
     await calculer.click();
-    await expect(ligne(2)).toHaveText(/Km 4 à 6\s*100\sm\s*6:23 à 6:42\s*31:45 à 32:09/);
+    await expect(ligne(2)).toHaveText(/Km 4 à 6\s*\+100\sm\s*6:23 à 6:42\s*31:45 à 32:09/);
 
     // 5. Le lien gardé redonne la même saisie, dans l'autre langue aussi ; rien n'est resté dans le compte.
     const { search } = new URL(page.url());
     await page.goto(`/en/mon-espace/performance/strategie${search}`);
     const paces = page.getByRole('region', { name: 'Your paces, section by section' });
-    await expect(paces.getByRole('row').nth(2)).toHaveText(/Km 4 to 6\s*100\sm\s*6:23 to 6:42\s*31:45 to 32:09/);
-    await expect(paces).toContainText('One metre of climb counts here as 8 to 10 metres of flat ground.');
+    await expect(paces.getByRole('row').nth(2)).toHaveText(/Km 4 to 6\s*\+100\sm\s*6:23 to 6:42\s*31:45 to 32:09/);
+    await expect(paces).toContainText(
+      'One metre of climb counts here as 8 to 10 metres of flat ground: these are two published ratios',
+    );
     await verifierAccessibilite(page);
     await page.goto('/en/mon-espace/performance/strategie');
     await expect(page.getByLabel('End of section 1 (km)')).toHaveValue('');
