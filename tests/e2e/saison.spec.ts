@@ -80,14 +80,16 @@ test('saison : un plan placé, des courses autour d’une séance dure, les conf
     await expect(conflit(regleVeille)).not.toContainText('Quai X');
     await expect(conflit(regleMemeJour)).toContainText(formaterDateLongue(lendemain));
     await expect(conflit(regleMemeJour).getByRole('link')).toHaveText(['Parc X', 'Quai X']);
-    await expect(page.getByText(/^La semaine d’avant, du .+\s: \d séances prévues, dont \d dures?\.$/)).toHaveCount(3);
+    await expect(page.getByText(/^La semaine d’avant, du .+\s:\s\d\sséances prévues, dont \d\sdures?\.$/)).toHaveCount(
+      3,
+    );
     await page.getByText('Ce que cette page compare').click();
     await expect(page.getByText(/^Une séance prévue dans le laboratoire ne dit pas sa nature/)).toBeVisible();
     await controlerEcran(page, 'calendrier-conflits');
     await page.goto('/en/mon-espace/calendrier');
     await expect(page.getByRole('heading', { name: 'Hard session on the eve of an A race' })).toBeVisible();
     await expect(
-      page.getByText(/^The week before, from .+: \d planned sessions, including \d hard ones?\.$/),
+      page.getByText(/^The week before, from .+:\s\d\splanned sessions, including \d\shard ones?\.$/),
     ).toHaveCount(3);
     await controlerEcran(page, 'calendrier-conflits-anglais');
 
@@ -97,12 +99,13 @@ test('saison : un plan placé, des courses autour d’une séance dure, les conf
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page).toHaveURL(new RegExp(`${seconde}$`));
     await page.goto(troisieme);
+    await page.getByText('Abandonner cet objectif', { exact: true }).click();
     await page.getByRole('button', { name: 'Abandonner l’objectif' }).click();
     await expect(page.getByRole('button', { name: 'Reprendre cet objectif' })).toBeVisible();
     await page.goto('/mon-espace/calendrier');
     await expect(aVerifier.getByRole('heading', { level: 3 })).toHaveText([regleVeille]);
     await page.goto(plan);
-    await expect(page.getByText(/^Version du plan : 1\./)).toBeVisible();
+    await expect(page.getByText(/^Version du plan\s:\s1\./)).toBeVisible();
 
     // 6. Le plan retiré : ses séances sortent du calendrier, les courses restent.
     await page.goto(`${plan}/calendrier`);
