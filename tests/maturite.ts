@@ -102,10 +102,10 @@ export const DOMAINES: Domaine[] = [
     nom: 'Health & Recovery',
     dependances: 'Accords santé et récupération, relecture qualifiée',
     criteres: {
-      regles: p('tests/unit/sante.test.ts'),
+      regles: p('tests/unit/fraicheur-bilan.test.ts'),
       page: p('app/mon-espace/pilotage/page.tsx'),
       langues: p('app/mon-espace/pilotage/page.tsx'),
-      donnees: p('tests/postgres/sante.test.ts'),
+      donnees: p('tests/postgres/versions-accord-recuperation.test.ts'),
       acces: p('tests/partages/sec-p0a-consentement-alertes.ts'),
       parcours: p('tests/e2e/consentement-intelligence.spec.ts'),
       accessibilite: p('tests/e2e/coaching.spec.ts'),
