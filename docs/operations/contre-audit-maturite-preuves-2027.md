@@ -67,7 +67,7 @@ Les deux tests de coexistence supplémentaires du [commit Codex 44e4b5fb](https:
 
 ## 3. Cinq chantiers d'acceptation priorisés, sans doublon
 
-Il s'agit de conditions de recette, **pas de nouvelles réservations de code**. Consulter le registre #46 pour affectations et bases actualisées. En premier lieu, les équipes existantes fournissent les preuves ; Dot peut contrôler indépendamment les résultats, sans intervenir dans un fichier réservé. Les cinq gates ne nécessitent aucune dépense. Le périmètre V1 doit être explicitement approuvé par le fondateur; les fonctions secondaires non ouvertes restent signalées comme telles.
+Il s'agit de conditions de recette, **pas de nouvelles réservations de code**. Consulter le registre #46 pour affectations et bases actualisées. En premier lieu, les équipes existantes fournissent les preuves ; Dot peut contrôler indépendamment les résultats, sans intervenir dans un fichier réservé. La préparation de ces gates n’autorise aucune dépense ; leur validation en environnement cible peut nécessiter une destination et un support indépendants financés, sous accord écrit du fondateur. Le périmètre V1 doit être explicitement approuvé par le fondateur; les fonctions secondaires non ouvertes restent signalées comme telles.
 
 | Gate | Périmètre et dépendances | Critère d'acceptation vérifiable |
 | --- | --- | --- |
