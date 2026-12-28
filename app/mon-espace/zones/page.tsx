@@ -125,7 +125,9 @@ function ZonesDesSeuils({
 }) {
   const t = textesZones[langue].zones;
   const { seuil1SKm, seuil2SKm } = alluresDesSeuils(seuils);
-  const [a1, a2] = [formaterAllure(seuil1SKm), formaterAllure(seuil2SKm)];
+  // Une allure « 4:48 /km » ne se coupe pas en fin de ligne.
+  const surSaLigne = (allure: number) => formaterAllure(allure).replaceAll(' ', '\u00a0');
+  const [a1, a2] = [surSaLigne(seuil1SKm), surSaLigne(seuil2SKm)];
   const jours = joursEntre(seuils.date, aujourdhui) ?? 0;
   return (
     <>

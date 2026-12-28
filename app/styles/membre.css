@@ -204,6 +204,23 @@
     white-space: nowrap;
   }
 }
+/* Sous 361 px, les noms se touchent presque : l'espace en cours se marque sur son trait, pas autour de son nom. */
+@media (max-width: 360px) {
+  .menu-espace__espaces a[aria-current],
+  .menu-espace__plus button[aria-current] {
+    background: transparent;
+    color: var(--accent-ink);
+  }
+  .menu-espace__espaces a[aria-current] svg,
+  .menu-espace__plus button[aria-current] svg {
+    box-sizing: content-box;
+    margin-block: -3px;
+    padding: 3px 12px;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+    color: var(--sur-accent);
+  }
+}
 /* Sans JavaScript, « Plus » ne s'ouvre pas : ses pages sont en bas de chaque écran (PlusSansScript). */
 @media (scripting: none) {
   .menu-espace__plus {
@@ -356,7 +373,7 @@
   justify-content: center;
 }
 /* Premiers pas : un numéro, puis une coche une fois l'étape faite. Le texte dit la même chose. */
-.etapes {
+.premiers-pas {
   display: grid;
   gap: var(--sp-2);
   margin: 0;
@@ -364,14 +381,14 @@
   list-style: none;
   counter-reset: etape;
 }
-.etapes li {
+.premiers-pas li {
   display: grid;
   grid-template-columns: 26px 1fr;
   gap: var(--sp-3);
   align-items: center;
   counter-increment: etape;
 }
-.etapes li::before {
+.premiers-pas li::before {
   content: counter(etape);
   content: counter(etape) / '';
   display: grid;
@@ -383,7 +400,7 @@
   font-size: 0.8125rem;
   font-weight: 700;
 }
-.etapes .est-faite::before {
+.premiers-pas .est-faite::before {
   content: '✓';
   content: '✓' / '';
   border-color: var(--accent);
