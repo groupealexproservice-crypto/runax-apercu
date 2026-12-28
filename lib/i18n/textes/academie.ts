@@ -22,7 +22,6 @@ interface TextesAcademie {
     /** Marque « {module} ». */
     metaTitre: string;
     kicker: string;
-    titre: string;
     intro: string;
     prive: string;
     relire: string;
@@ -105,7 +104,6 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
     quiz: {
       metaTitre: 'Quiz : {module}',
       kicker: 'Quiz de l’Académie',
-      titre: 'Vos réponses',
       intro: 'Choisissez une réponse par question. La correction et ses explications s’affichent après l’envoi.',
       prive: 'Personne d’autre ne voit vos réponses ni vos résultats : ni un coach, ni l’équipe.',
       relire: 'Relire le module',
@@ -190,7 +188,6 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
     quiz: {
       metaTitre: 'Quiz: {module}',
       kicker: 'Academy quiz',
-      titre: 'Your answers',
       intro: 'Choose one answer per question. The correction and its explanations appear after you submit.',
       prive: 'No one else sees your answers or your results: not a coach, not the team.',
       relire: 'Read the module again',
