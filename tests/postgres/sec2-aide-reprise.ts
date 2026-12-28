@@ -22,6 +22,10 @@ export interface BaseJetable {
   url: string;
 }
 
+export interface CopieRestauree extends BaseJetable {
+  sha256: string;
+}
+
 export function urlVers(nom: string, hote?: string): string {
   const url = new URL(URL_TEST ?? '');
   if (hote) url.hostname = hote;
@@ -54,6 +58,7 @@ export const empreinte = (url: string): Promise<string> =>
 export class Atelier {
   private readonly bases = new Set<string>();
   private dossiers: string[] = [];
+  private sauvegarde = '';
   readonly cle = randomBytes(32);
 
   async dossier(): Promise<string> {
@@ -88,18 +93,49 @@ export class Atelier {
   }
 
   /** Sauvegarde chiffrée, puis restauration dans une base vierge : la copie est en quarantaine. */
-  async copieDe(source: BaseJetable): Promise<BaseJetable & { sha256: string }> {
-    const cle = { id: identifiantCle(this.cle), cle: this.cle };
+  async copieDe(source: BaseJetable): Promise<CopieRestauree> {
     const dossier = await this.dossier();
-    const manifeste = await sauvegarderPostgres({ url: source.url, dossier, cle, raison: 'manuelle' });
-    const cible = await this.baseVierge();
-    await restaurerPostgres({
-      fichier: cheminSauvegarde(dossier, manifeste.nom),
+    const manifeste = await sauvegarderPostgres({
+      url: source.url,
+      dossier,
+      cle: this.cleNommee(),
+      raison: 'manuelle',
+    });
+    this.sauvegarde = cheminSauvegarde(dossier, manifeste.nom);
+    return this.restaurerVers(await this.baseVierge());
+  }
+
+  /** Restaure la dernière sauvegarde dans la base vierge donnée, avec le rôle de son adresse. */
+  async restaurerVers(cible: BaseJetable): Promise<CopieRestauree> {
+    const { manifeste } = await restaurerPostgres({
+      fichier: this.sauvegarde,
       url: cible.url,
       baseConfirmee: cible.nom,
-      cles: [cle],
+      cles: [this.cleNommee()],
     });
     return { ...cible, sha256: manifeste.fichier.sha256 };
+  }
+
+  private cleNommee() {
+    return { id: identifiantCle(this.cle), cle: this.cle };
+  }
+
+  /** Copie de fichiers d'une base, faite par PostgreSQL : un test repart d'un modèle au lieu de tout refaire. */
+  async cloner(modele: BaseJetable): Promise<BaseJetable> {
+    const nom = this.nommer();
+    await administrer(`CREATE DATABASE ${nom} TEMPLATE ${modele.nom}`);
+    return { nom, url: urlVers(nom) };
+  }
+
+  /** Une copie restaurée identique au modèle : les deux marques qu'un clone n'emporte pas sont remises. */
+  async clonerCopie(modele: CopieRestauree): Promise<CopieRestauree> {
+    const clone = await this.cloner(modele);
+    const marque = `integrite:${modele.sha256}`;
+    await administrer(
+      `ALTER DATABASE ${clone.nom} SET runax.reprise_quarantaine TO '${marque}';
+       COMMENT ON DATABASE ${clone.nom} IS 'runax:reprise-quarantaine:${marque}'`,
+    );
+    return { ...clone, sha256: modele.sha256 };
   }
 
   async fermer(): Promise<void> {
