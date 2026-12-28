@@ -32,6 +32,7 @@ import {
   PILES,
   ligneStockee,
   verifierLecture,
+  verifierProvenanceSemaineDomaine,
 } from '../partages/sci03-charge-fixtures';
 
 const ADAPTATEURS = [adapterDepuisIntelligence, adapterDepuisLab, adapterDepuisDomaine] as const;
@@ -149,6 +150,15 @@ describe('SCI-03 : projection réelle du journal et moteur Intelligence', () => 
 });
 
 describe('SCI-03 : trois services réels sur stockage JSON jetable', () => {
+  it('provenance native de la semaine Domaine', async () => {
+    const base = await stockageJsonDeTest();
+    try {
+      await verifierProvenanceSemaineDomaine(base.stockage);
+    } finally {
+      await base.fermer();
+    }
+  });
+
   it.each(CAS)('$id : même périmètre projeté persisté, sans réécriture', async (fixture) => {
     const base = await stockageJsonDeTest();
     const { stockage } = base;

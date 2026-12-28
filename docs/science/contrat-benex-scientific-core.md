@@ -32,6 +32,13 @@ Méthode canonique de charge : `foster-rpe-minutes` (`chargeSeance`, RPE × minu
 
 Filtres canoniques : Strava exclu, doublon compté une fois, sport `course` exigé. Un sport absent n’est pas une course. Les origines `saisie` sont manuelles ; `fichier`, `direct` et `connecteur` sont importées.
 
+La charge native Domaine décrit le journal personnel sur sept jours, du jour suivant la borne basse jusqu’au jour courant
+à Montréal. Elle considère tous les sports et applique le dédoublonnage du journal personnel. Sa provenance couvre les
+séances retenues, y compris celles dont la charge est inconnue, et compte les doublons ignorés dans la fenêtre. Les sorties
+Strava du journal personnel peuvent figurer dans cette provenance. La lecture canonique destinée aux calculs IA continue
+d’exclure ces sorties avant son propre dédoublonnage. Un [cas commun aux deux stockages](../../tests/partages/sci03-charge-fixtures.ts)
+vérifie ces périmètres et leurs métadonnées sur des données fictives.
+
 ## 2. Adaptateurs
 
 | Fonction                       | Rôle                                                            |
