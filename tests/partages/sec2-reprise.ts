@@ -3,9 +3,11 @@
  * personne peut encore lire d'une autre.
  */
 import { afterEach, describe, expect, it } from 'vitest';
+import { terminerAffectationParEquipe } from '@/lib/serveur/coaching';
 import type { Donnees } from '@/lib/serveur/modele';
 import { fermerAcces } from '@/lib/serveur/sauvegarde/fermeture';
-import { donneesCompletes } from './sec2-lectures-tiers';
+import { correspondantsDe, filPour } from '@/lib/serveur/suivi';
+import { donneesCompletes, lecturesDAutrui } from './sec2-lectures-tiers';
 import type { StockageDeTest } from './stockages';
 
 /** Une copie restaurée, et son contenu tel qu'il est gardé, sans aucune règle de lecture. */
@@ -66,6 +68,38 @@ export function suiteContreLectureReprise(copier: FabriqueCopie): void {
 
       await fermerAcces(copie.stockage, { maintenant: LE });
       expect(await copie.brut()).toEqual(apres);
+    }, 60_000);
+
+    it('la copie fermée, personne ne lit plus rien d’une autre personne, sauf le fil d’un suivi que les deux ont eu', async () => {
+      const donnees = donneesCompletes();
+      copie = await copier(donnees);
+      const avant = await lecturesDAutrui(copie.stockage, LE);
+      expect([...avant].filter(([, reponses]) => reponses.length === 0)).toEqual([]);
+
+      await fermerAcces(copie.stockage, { maintenant: LE });
+      const reste = [...(await lecturesDAutrui(copie.stockage, LE))].filter(([, reponses]) => reponses.length > 0);
+      const acceptes = (donnees.affectations ?? []).filter((a) => a.repondueLe !== null && a.statut !== 'refusee');
+      const deux = acceptes.flatMap((a) => [`${a.coachId} › ${a.athleteId}`, `${a.athleteId} › ${a.coachId}`]);
+      const seuls = new Set(acceptes.flatMap((a) => [`${a.coachId} › tous`, `${a.athleteId} › tous`]));
+      expect(Object.fromEntries(reste.map(([nom, reponses]) => [nom, reponses.sort()]))).toEqual({
+        fil: deux.sort(),
+        correspondants: [...seuls].sort(),
+      });
+    }, 120_000);
+
+    it('une proposition que l’équipe arrête sans réponse de l’athlète n’ouvre aucun fil', async () => {
+      const donnees = donneesCompletes();
+      const proposee = (donnees.affectations ?? []).find((a) => a.statut === 'proposee');
+      const equipe = donnees.usagers.find((u) => u.id !== proposee?.athleteId && u.id !== proposee?.coachId);
+      if (!proposee || !equipe) throw new Error('Le jeu fictif n’a plus de proposition en attente.');
+      copie = await copier(donnees);
+      const options = { stockage: copie.stockage, maintenant: LE };
+      await terminerAffectationParEquipe({ usagerId: equipe.id, estAdmin: true }, proposee.id, options);
+      const { athleteId, coachId } = proposee;
+      expect(await filPour(athleteId, coachId, options)).toBeNull();
+      expect(await filPour(coachId, athleteId, options)).toBeNull();
+      expect((await correspondantsDe(athleteId, options)).map((c) => c.id)).not.toContain(coachId);
+      expect((await correspondantsDe(coachId, options)).map((c) => c.id)).not.toContain(athleteId);
     }, 60_000);
   });
 }

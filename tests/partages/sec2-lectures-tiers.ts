@@ -1,7 +1,7 @@
 /**
  * Contre-lecture de SEC-P0-B : tout ce qu'une personne peut lire d'une autre, appelé pour chaque compte du jeu fictif et
- * pour un visiteur. Avant la reprise, chaque lecture doit rendre quelque chose (sinon l'épreuve ne prouve rien) ; après,
- * il ne reste que les fils des suivis déjà finis, comme pour toute fin de suivi.
+ * pour un visiteur. Une lecture qui ne rend rien avant la fermeture ne prouverait rien ensuite : donneesCompletes en
+ * remplit chacune.
  */
 import { avisDe } from '@/lib/serveur/avis';
 import { catalogueClubs, gestionClub, mesClubs, pageClub } from '@/lib/serveur/clubs';
@@ -37,7 +37,7 @@ export function donneesCompletes(graine = 5): Donnees {
     (c) => c.usagerId === athleteId && c.type === 'recuperation' && c.retireLe === null,
   );
   const seance = donnees.sorties.find((s) => s.auteurId === athleteId && s.origine !== 'strava');
-  const partagee = donnees.sorties.find((s) => s.partage === 'membres' && !s.masquee);
+  const partagee = donnees.sorties.find((s) => s.partage === 'membres' && !s.masquee && s.origine !== 'strava');
   if (!accord || !seance || !partagee) throw new Error('Le jeu fictif n’a plus de quoi remplir les lectures.');
   const quand = suivi.repondueLe ?? suivi.proposeeLe;
   const duSuivi = { affectationId: suivi.id };
@@ -55,7 +55,7 @@ export function donneesCompletes(graine = 5): Donnees {
     accordeLe: quand,
     retireLe: null,
   }));
-  for (const challenge of donnees.challenges ?? []) Object.assign(challenge, { fin: '2026-12-31' });
+  for (const c of donnees.challenges ?? []) Object.assign(c, { debut: partagee.date, fin: partagee.date });
   for (const { id } of donnees.challenges ?? []) {
     donnees.challengeParticipants?.push({ challengeId: id, usagerId: partagee.auteurId, rejointLe: quand });
   }
@@ -83,11 +83,17 @@ export async function lecturesDAutrui(stockage: Stockage, maintenant: Date): Pro
   };
   const { comptes, sorties, clubs, challenges, evenements, affectations } = await stockage.lire(async (d) => {
     const usagers = await d.usagers.parIds(await d.usagers.identifiants());
-    const parAuteur = await Promise.all(usagers.map((u) => d.sorties.deAuteur(u.id)));
+    // Une sortie partagée et une privée par personne : les règles ne dépendent pas de leur nombre.
+    const parAuteur = await Promise.all(
+      usagers.map(async (u) => {
+        const siennes = await d.sorties.deAuteur(u.id);
+        return [siennes.find((x) => x.partage !== 'prive'), siennes.find((x) => x.partage === 'prive')];
+      }),
+    );
     const parAthlete = await Promise.all(usagers.map((u) => d.affectations.deAthlete(u.id)));
     return {
       comptes: usagers,
-      sorties: parAuteur.flat(),
+      sorties: parAuteur.flat().filter((x) => x !== undefined),
       clubs: await d.social.clubs(),
       challenges: await d.social.challenges(),
       evenements: await d.social.evenements(),
@@ -128,7 +134,9 @@ export async function lecturesDAutrui(stockage: Stockage, maintenant: Date): Pro
     await noter('événements', lecteur, 'tous', evenementsVisibles(lecteur, options));
     for (const e of evenements)
       await noter('page d’un événement', lecteur, e.id, pageEvenement(lecteur, e.id, options));
-    await noter('notifications', lecteur, 'tous', avisDe(lecteur, options));
+    // Un avis de challenge ouvert à tous ne dit rien d'une personne ; les autres citent un club ou sa sortie.
+    const avis = avisDe(lecteur, options).then((liste) => liste.filter((a) => a.challenge === null));
+    await noter('notifications de club', lecteur, 'tous', avis);
     await noter('programmes reçus', lecteur, 'tous', programmesPubliesPour(lecteur, options));
     await noter('espace partenaire', lecteur, 'tous', espacePartenaire(lecteur, options));
     await noter('athlètes suivis', lecteur, 'tous', athletesDeCoach(lecteur, options));
