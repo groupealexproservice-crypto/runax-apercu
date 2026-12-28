@@ -26,8 +26,8 @@ L'équipe de RUNAX écrit un stage, le relit, le publie, le ferme, puis l'archiv
 - **Fermeture** : demandes closes, complet ou annulé. Un stage annulé ne rouvre pas. Archivé, il quitte le site ; ses demandes
   restent retirables.
 - **Conservation** : 90 jours après la fin, l'annulation ou l'archivage. Durée à faire valider par un juriste.
-- **Reprise après une sauvegarde** : un retrait fait après elle n'y est pas, la demande revient. L'équipe relit la liste avant
-  d'écrire.
+- **Reprise après une sauvegarde** : la copie ne dit pas qui a retiré sa demande depuis. `fermer-acces` les retire donc toutes
+  et ferme les stages aux demandes ; l'équipe les rouvre un à un, chacun refait la sienne.
 
 Code : `lib/domain/stages.ts`, `lib/domain/camps-interet.ts` (qui décide seule d'une demande), `lib/serveur/stages.ts`.
 Preuves : `tests/unit/stages.test.ts`, `tests/partages/stages-serveur.ts` (JSON et PostgreSQL), `tests/e2e/stages.spec.ts`.

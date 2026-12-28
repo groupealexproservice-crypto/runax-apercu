@@ -16,10 +16,13 @@ import { creerSortie, journalDe, journalPourCoach } from '@/lib/serveur/journal'
 import { bilansDe, bilansPourCoach, enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
 import { fermerAcces, retraitsDepuis, type BilanFermeture } from '@/lib/serveur/sauvegarde/fermeture';
 import { reappliquerSuppressions } from '@/lib/serveur/sauvegarde/suppressions';
+import { genererDonneesFictives } from '../../scripts/donnees-fictives';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const MOT = 'Fictif-Solide-2026!';
 const [A, B, C, P] = ['reprise-a', 'reprise-b', 'reprise-coach', 'reprise-propose'] as const;
+
+const FICTIF = genererDonneesFictives(5);
 
 const RIEN: BilanFermeture = {
   comptes: 0,
@@ -36,6 +39,9 @@ const RIEN: BilanFermeture = {
   avisParCourriel: 0,
   invitations: 0,
   accesMarques: 0,
+  partenariats: 0,
+  stages: 0,
+  demandesStage: 0,
   contenusCollectifs: 0,
 };
 
@@ -220,10 +226,16 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
         marque: (await stockage.lire((d) => d.marqueAcces.liste())).length > 0,
         avis: (await stockage.lire((d) => d.preferencesAvis.trouver({ usagerId: A })))?.courriel === true,
         courriels: (await stockage.lire((d) => d.courriels.de(A))).some((c) => c.statut === 'en-attente'),
+        partenariat: (await stockage.lire((d) => d.partenariats.compter({ statut: 'approuve' }))) > 0,
+        stage: (await stockage.lire((d) => d.stages.compter({ statut: 'publie' }))) > 0,
+        demande: (await stockage.lire((d) => d.stageInterets.compter())) > 0,
       });
       const tous = (valeur: boolean) =>
         Object.fromEntries(
-          'connexion session lien adresseDemandee profil sortie coach service club invitation marque avis courriels'
+          (
+            'connexion session lien adresseDemandee profil sortie coach service club invitation marque avis courriels ' +
+            'partenariat stage demande'
+          )
             .split(' ')
             .map((cle) => [cle, valeur]),
         );
@@ -303,6 +315,12 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
             modifieLe: debut,
           });
           await d.marqueAcces.inserer({ marqueId: 'reprise-marque', usagerId: B, ouvertLe: debut, ouvertParId: null });
+          const { marques = [], campagnes = [], partenariats = [], stages = [], stageInterets = [] } = FICTIF;
+          await d.marques.inserer(marques[0]!);
+          await d.campagnes.inserer({ ...campagnes[0]!, creeParId: A });
+          await d.partenariats.inserer(partenariats[0]!);
+          await d.stages.inserer({ ...stages[0]!, creeParId: A, reluParId: A });
+          await d.stageInterets.inserer({ ...stageInterets[0]!, usagerId: A });
         });
         const club = await creerClub(
           A,
