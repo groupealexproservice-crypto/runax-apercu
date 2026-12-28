@@ -34,6 +34,13 @@ import { RAISONS_EXCLUSION, STATUTS_CONTRIBUTION } from '@/lib/domain/contributi
 import { estEmpreinteFichier } from '@/lib/domain/doublons';
 import { NOM_CHAUSSURE_MAX } from '@/lib/domain/equipement';
 import {
+  ETATS_OBJECTIF,
+  NATURES_OBJECTIF,
+  NOTE_OBJECTIF_MAX,
+  PRIORITES_OBJECTIF,
+  TITRE_OBJECTIF_MAX,
+} from '@/lib/domain/objectifs';
+import {
   ACCES_AVANTAGE,
   BRIEF_MAX,
   DETAILS_LOT_MAX,
@@ -52,6 +59,7 @@ import {
   UTILISATIONS_MAX,
   VALEUR_LOT_MAX_CENTS,
 } from '@/lib/domain/partenaires';
+import { TERRAINS_SORTIE } from '@/lib/domain/sorties';
 import { locales } from '@/lib/i18n/locales';
 import { AVIS_MAX, STATUTS_AVIS_LAB } from '@/lib/performance-lab/coaching';
 import { CONTEXTE_MAX, PROTOCOLE_MAX } from '@/lib/performance-lab/essais';
@@ -914,6 +922,44 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
     cle: ['sortieId'],
     references: { sortieId: cascade('sorties'), usagerId: cascade('usagers'), chaussureId: cascade('chaussures') },
     export: { section: 'equipement' },
+  },
+  objectifsCourse: {
+    table: 'objectifs_course',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      nature: liste(NATURES_OBJECTIF),
+      titre: texte,
+      date,
+      fuseau: texte,
+      distanceM: nombreOuNul,
+      priorite: liste(PRIORITES_OBJECTIF),
+      objectifS: entierOuNul,
+      terrain: listeOuNulle(TERRAINS_SORTIE),
+      note: texte,
+      etat: liste(ETATS_OBJECTIF),
+      resultatS: entierOuNul,
+      sortieId: texteOuNul,
+      creeLe: horodatage,
+      modifieLe: horodatage,
+    },
+    cle: ['id'],
+    references: { usagerId: cascade('usagers'), sortieId: nul('sorties') },
+    export: { section: 'objectifs' },
+    longueurs: { titre: TITRE_OBJECTIF_MAX, fuseau: 64, note: NOTE_OBJECTIF_MAX },
+    controles: [
+      { nom: 'objectifs_course_distance_m_check', respecte: (o) => o.distanceM === null || o.distanceM > 0 },
+      { nom: 'objectifs_course_objectif_s_check', respecte: (o) => o.objectifS === null || o.objectifS > 0 },
+      { nom: 'objectifs_course_resultat_s_check', respecte: (o) => o.resultatS === null || o.resultatS > 0 },
+      {
+        nom: 'objectifs_course_sujet_check',
+        respecte: (o) => (o.nature === 'course' ? o.distanceM !== null : o.titre !== ''),
+      },
+      {
+        nom: 'objectifs_course_conclusion_check',
+        respecte: (o) => o.etat === 'couru' || (o.resultatS === null && o.sortieId === null),
+      },
+    ],
   },
 };
 

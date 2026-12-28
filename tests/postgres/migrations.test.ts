@@ -64,6 +64,7 @@ const TABLES = [
   'marque_acces',
   'marques',
   'messages_coach',
+  'objectifs_course',
   'partages_suivi',
   'partenariats',
   'plans_enregistres',

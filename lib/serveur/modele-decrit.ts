@@ -8,6 +8,7 @@ import type { StatutCampagne } from '@/lib/domain/campagnes';
 import type { FournisseurConnecteur, GesteSource, RaisonReception, StatutReception } from '@/lib/domain/connecteurs';
 import type { NatureTirage, RaisonEcart, StatutGagnant, ValidationConcours } from '@/lib/domain/concours';
 import type { RaisonExclusion, StatutContribution } from '@/lib/domain/contributions';
+import type { Objectif } from '@/lib/domain/objectifs';
 import type { AccesAvantage, StatutMarque, StatutPartenariat } from '@/lib/domain/partenaires';
 import type { Locale } from '@/lib/i18n/locales';
 import type { SourceLab } from '@/lib/performance-lab/contrat';
@@ -492,6 +493,13 @@ export interface LabAvisStocke {
   affectationId: string | null;
 }
 
+/** Objectif d'une personne, vu d'elle seule : ses champs sont dans lib/domain/objectifs.ts. */
+export interface ObjectifCourseStocke extends Objectif {
+  usagerId: string;
+  creeLe: string;
+  modifieLe: string;
+}
+
 /** Toutes les tables décrites, dans l'ordre d'import : une table ne désigne que des tables d'avant elle. */
 export interface LignesDecrites {
   campagnes: CampagneStockee;
@@ -531,6 +539,7 @@ export interface LignesDecrites {
   partagesSuivi: PartageSuiviStocke;
   chaussures: ChaussureStockee;
   sortiesChaussures: SortieChaussureStockee;
+  objectifsCourse: ObjectifCourseStocke;
 }
 
 export type NomDecrit = keyof LignesDecrites;
