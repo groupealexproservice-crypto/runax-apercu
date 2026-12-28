@@ -39,6 +39,9 @@ export const EFFET_REPRISE: Record<Exclude<keyof Donnees, 'version' | 'reprise'>
   clubInvitations: 'fermee',
   marqueAcces: 'fermee',
   preferencesAvis: 'fermee',
+  partenariats: 'fermee',
+  stages: 'fermee',
+  stageInterets: 'fermee',
   sorties: 'cachee',
   clubs: 'cachee',
   clubMembres: 'cachee',
@@ -74,7 +77,6 @@ export const EFFET_REPRISE: Record<Exclude<keyof Donnees, 'version' | 'reprise'>
   sortiesEcartees: 'sans-acces',
   avis: 'sans-acces',
   marques: 'sans-acces',
-  partenariats: 'sans-acces',
   lots: 'sans-acces',
   avantages: 'sans-acces',
   codesRemis: 'sans-acces',
@@ -93,9 +95,8 @@ export const EFFET_REPRISE: Record<Exclude<keyof Donnees, 'version' | 'reprise'>
   sortiesChaussures: 'sans-acces',
   revocations: 'sans-acces',
   objectifsCourse: 'sans-acces',
-  stages: 'sans-acces',
   stageJours: 'sans-acces',
-  stageInterets: 'perdue',
+  academieEssais: 'sans-acces',
 };
 
 const ACCORDS_FERMES = ['sante', 'recuperation'] as const;
@@ -159,6 +160,9 @@ export interface BilanFermeture {
   avisParCourriel: number;
   invitations: number;
   accesMarques: number;
+  partenariats: number;
+  stages: number;
+  demandesStage: number;
   contenusCollectifs: number;
 }
 
@@ -178,6 +182,9 @@ const RIEN: Compteurs = {
   avisParCourriel: 0,
   invitations: 0,
   accesMarques: 0,
+  partenariats: 0,
+  stages: 0,
+  demandesStage: 0,
   contenusCollectifs: 0,
 };
 
@@ -248,14 +255,21 @@ async function fermerCompte(
   };
 }
 
-/** Rôles et contenus à plusieurs. Clubs, challenges et événements sont masqués : l'équipe les rouvre un à un. */
-async function fermerCollectif(d: Depots, ecrire: boolean): Promise<Partial<Compteurs>> {
+/**
+ * Rôles et contenus à plusieurs. Clubs, challenges et événements sont masqués, les stages fermés aux demandes et les
+ * partenariats retirés des pages : l'équipe les rouvre un à un. Une demande de stage laisse l'équipe écrire à la personne :
+ * la copie ne dit pas qui l'a retirée depuis, toutes sont suspendues, sans être effacées. Chacun refait la sienne.
+ */
+async function fermerCollectif(d: Depots, instant: string, ecrire: boolean): Promise<Partial<Compteurs>> {
   const coachs = await d.coachs.tous();
   const clubs = (await d.social.clubs()).filter((c) => !c.masque);
   const challenges = (await d.social.challenges()).filter((c) => !c.masque);
   const evenements = (await d.social.evenements()).filter((e) => !e.masque);
   const invitations = await d.clubInvitations.liste();
   const acces = await d.marqueAcces.liste();
+  const partenariats = await d.partenariats.liste({ statut: 'approuve' });
+  const stages = await d.stages.liste({ statut: 'publie' });
+  const demandes = await d.stageInterets.compter({ suspendueLe: null });
   if (ecrire) {
     for (const { usagerId } of coachs) await d.coachs.supprimer(usagerId);
     for (const { id } of clubs) await d.social.masquerClub(id, true);
@@ -263,11 +277,21 @@ async function fermerCollectif(d: Depots, ecrire: boolean): Promise<Partial<Comp
     for (const { id } of evenements) await d.social.masquerEvenement(id, true);
     for (const { id } of invitations) await d.clubInvitations.supprimer({ id });
     for (const { marqueId, usagerId } of acces) await d.marqueAcces.supprimer({ marqueId, usagerId });
+    for (const { id } of partenariats) {
+      await d.partenariats.modifier({ id }, { statut: 'retire', approuveLe: null, modifieLe: instant });
+    }
+    for (const { id } of stages) {
+      await d.stages.modifier({ id }, { statut: 'ferme', motifFermeture: 'closes', fermeLe: instant });
+    }
+    if (demandes > 0) await d.stageInterets.modifier({ suspendueLe: null }, { suspendueLe: instant });
   }
   return {
     coachs: coachs.length,
     invitations: invitations.length,
     accesMarques: acces.length,
+    partenariats: partenariats.length,
+    stages: stages.length,
+    demandesStage: demandes,
     contenusCollectifs: clubs.length + challenges.length + evenements.length,
   };
 }
@@ -289,6 +313,6 @@ export async function fermerAcces(
   };
   for (const id of comptes)
     ajouter(await passer((d) => fermerCompte(d, id, instant, ecrire, options.effacerSante ?? 'aucun')));
-  ajouter(await passer((d) => fermerCollectif(d, ecrire)));
+  ajouter(await passer((d) => fermerCollectif(d, instant, ecrire)));
   return bilan;
 }

@@ -55,6 +55,7 @@ export default async function Page() {
                 periode: periodeDuStage(stage, langue),
                 lisible: stage.phase !== 'archive',
                 aJour: demande.aJour,
+                suspendue: demande.suspendue,
                 faite: remplir(t.mesDemandes.faite, { date: jourDuStage(demande.creeLe, stage, langue) }),
                 contactee:
                   demande.contacteLe &&

@@ -61,6 +61,7 @@ export const POLITIQUE_CHANGEMENTS: readonly {
         'Vos chaussures ajoutées, si vous en décrivez : le nom de chaque paire et la paire portée à chaque sortie, vus de vous seulement.',
         'Indicateurs de l’équipe ajoutés : des nombres d’ensemble qui ne disent jamais de qui il s’agit, et dont rien n’est gardé.',
         'Stages ajoutés : si vous signalez votre intérêt, l’équipe voit votre pseudo, votre adresse courriel, la langue de la page et la date, jusqu’à votre retrait ou 90 jours après le stage.',
+        'Quiz de l’Académie ajoutés : vos réponses et vos résultats sont gardés pour vous seulement, jusqu’à ce que vous les effaciez.',
       ],
       en: [
         `The platform is now called ${MARQUE}. This name changes neither what is kept, nor who sees it, nor your rights.`,
@@ -71,6 +72,7 @@ export const POLITIQUE_CHANGEMENTS: readonly {
         'Your shoes added, if you describe any: the name of each pair and the pair worn for each run, visible only to you.',
         'Team indicators added: overall numbers that never say who they are about, and none of which is kept.',
         'Training camps added: if you signal your interest, the team sees your username, your email address, the language of the page and the date, until you withdraw it or 90 days after the camp.',
+        'Academy quizzes added: your answers and your results are kept for you only, until you erase them.',
       ],
     },
   },

@@ -12,7 +12,7 @@ ligne** : le domaine montre encore l'ancienne boutique. Rien n'est fusionné dan
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Candidat rapproché | Branche `claude/busy-pasteur-tz72ra`, partie de `claude/benex-candidat-unifie` (`bbe674b1`), qui descend de `937bbe30`                            |
 | Ce qu'il réunit    | Identité RUNAX, cinq espaces et palette, objectifs, stages, cinq moteurs expliqués, journal des révocations, fiches de mise en ligne et de retour |
-| Schéma             | Migrations jusqu'à la 0036 (journal des révocations). La suivante : 0037                                                                          |
+| Schéma             | Migrations jusqu'à la 0037 (demandes de stage suspendues). La suivante : 0038                                                                     |
 | Contrôles          | CI `plateforme-ci` : qualité, parcours JSON, PostgreSQL. Un résultat vaut pour un seul SHA et ne s'hérite pas                                     |
 | Registre           | Demande n° 46 : agents, réservations, livraisons                                                                                                  |
 | À ne pas toucher   | `main` (`f0ab6e4`), `gh-pages` (`8b8e227`), `937bbe30`, demandes n° 45 et n° 73, en brouillon                                                     |

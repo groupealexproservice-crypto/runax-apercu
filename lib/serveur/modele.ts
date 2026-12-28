@@ -656,6 +656,8 @@ export function reprendreAncienFichier(brut: Enregistrement): void {
   }
   completerClubs(brut);
   completerAvis(brut);
+  // Demandes de stage écrites avant la migration 0037 : aucune n'était suspendue.
+  remplisseurDe(brut)('stageInterets', () => ({ suspendueLe: null }));
 }
 
 /** Adresse neutre d'un club créé avant la migration 0023, la même que celle qu'elle calcule. */
@@ -974,5 +976,6 @@ export function donneesVides(): Donnees {
     stages: [],
     stageJours: [],
     stageInterets: [],
+    academieEssais: [],
   };
 }

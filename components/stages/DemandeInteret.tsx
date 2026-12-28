@@ -27,8 +27,8 @@ export function DemandeInteret({
   if (phase === 'brouillon' || phase === 'archive') return null;
 
   const suite = encodeURIComponent(`/espaces/camps/${stage.slug}`);
-  // Une demande à confirmer compte déjà : la limite ne la bloque pas.
-  const ferme = phase !== 'ouvert' && !(phase === 'limite' && moi);
+  // Une demande à confirmer compte déjà : la limite ne la bloque pas. Suspendue, elle ne compte plus.
+  const ferme = phase !== 'ouvert' && !(phase === 'limite' && moi && !moi.suspendue);
   const pret = compte?.politiqueAJour === true && compte.adresseConfirmee;
 
   let entree = null;
@@ -69,6 +69,7 @@ export function DemandeInteret({
           moi={
             moi && {
               aJour: moi.aJour,
+              suspendue: moi.suspendue,
               faite: remplir(t.demande.faite, { date: jourDuStage(moi.creeLe, stage, langue) }),
               contactee:
                 moi.contacteLe && remplir(t.demande.contactee, { date: jourDuStage(moi.contacteLe, stage, langue) }),

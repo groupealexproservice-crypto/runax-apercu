@@ -20,7 +20,7 @@ interface TextesStages {
     videSuite: string;
     videLiens: { cours: string; clubs: string; plan: string };
   };
-  mesDemandes: { titre: string; faite: string; relire: string; contactee: string };
+  mesDemandes: { titre: string; faite: string; relire: string; suspendue: string; contactee: string };
   periode: string;
   unJour: string;
   duree: Formes;
@@ -59,6 +59,7 @@ interface TextesStages {
     faite: string;
     contactee: string;
     changee: string;
+    suspendue: string;
     reconfirmer: string;
     retirer: string;
     retirerTexte: string;
@@ -97,6 +98,7 @@ export const textesStages = textesParLangue<TextesStages>({
       titre: 'Vos demandes',
       faite: 'Intérêt signalé le {date}.',
       relire: 'Les dates, le lieu ou le niveau ont changé depuis : relisez le stage.',
+      suspendue: 'Demande suspendue : l’équipe ne la voit plus. Confirmez-la sur la page du stage, ou retirez-la.',
       contactee: 'L’équipe a noté vous avoir écrit le {date}.',
     },
     periode: 'Du {debut} au {fin}',
@@ -154,6 +156,8 @@ export const textesStages = textesParLangue<TextesStages>({
       contactee: 'L’équipe a noté vous avoir écrit le {date}, à l’adresse de votre compte.',
       changee:
         'Les dates, le lieu ou le niveau ont changé depuis votre demande. Relisez le stage, puis confirmez ou retirez votre demande.',
+      suspendue:
+        'Votre demande est suspendue : l’équipe ne la voit plus. Confirmez-la quand les demandes sont ouvertes, ou retirez-la.',
       reconfirmer: 'Confirmer mon intérêt',
       retirer: 'Retirer ma demande',
       retirerTexte: 'Votre demande est effacée tout de suite. L’équipe ne la voit plus.',
@@ -196,6 +200,7 @@ export const textesStages = textesParLangue<TextesStages>({
       titre: 'Your requests',
       faite: 'Interest signalled on {date}.',
       relire: 'The dates, place or level have changed since: read the camp again.',
+      suspendue: 'Request on hold: the team no longer sees it. Confirm it on the camp page, or withdraw it.',
       contactee: 'The team noted that it wrote to you on {date}.',
     },
     periode: 'From {debut} to {fin}',
@@ -253,6 +258,8 @@ export const textesStages = textesParLangue<TextesStages>({
       contactee: 'The team noted that it wrote to you on {date}, at your account’s address.',
       changee:
         'The dates, place or level have changed since your request. Read the camp again, then confirm or withdraw your request.',
+      suspendue:
+        'Your request is on hold: the team no longer sees it. Confirm it when requests are open, or withdraw it.',
       reconfirmer: 'Confirm my interest',
       retirer: 'Withdraw my request',
       retirerTexte: 'Your request is erased right away. The team no longer sees it.',

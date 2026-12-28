@@ -51,6 +51,7 @@
 | T27 | Partnership requests                    | Consent                                                                            | No                            |
 | T28 | Team indicators                         | Legitimate interest (6.1.f)                                                        | No                            |
 | T29 | Requests signalling interest in a camp  | Consent                                                                            | No                            |
+| T30 | Race goals                              | Contract                                                                           | No                            |
 
 ## 3. Records
 
@@ -273,13 +274,13 @@
 
 ### T22 — Runner profile and Academy
 
-| Heading    | Content                                                              |
-| ---------- | -------------------------------------------------------------------- |
-| Purpose    | Suggest Academy modules suited to the person                         |
-| Data       | Discipline, goal, level, volume, availability, history; modules read |
-| Recipients | The person only: the coach does not see the profile                  |
-| Retention  | As long as the account exists                                        |
-| Code       | `lib/domain/onboarding.ts`, `lib/domain/academie.ts`                 |
+| Heading    | Content                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Suggest Academy modules suited to the person, tell them what they have read and correct their quizzes               |
+| Data       | Discipline, goal, level, volume, availability, history; modules read; quiz attempts (answers chosen, result, dates) |
+| Recipients | The person only: neither the coach nor the team has a page showing them                                             |
+| Retention  | As long as the account exists; the person can erase their quiz attempts earlier                                     |
+| Code       | `lib/domain/onboarding.ts`, `lib/domain/academie.ts`, `lib/serveur/academie.ts`                                     |
 
 ### T23 — Group challenges
 
@@ -355,15 +356,26 @@
 
 ### T29 — Requests signalling interest in a camp
 
-| Item       | Content                                                                                                                                                                                            |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose    | Know who is interested in a camp, and be able to write to them about it. Neither a registration, nor a booking, nor a payment                                                                      |
-| People     | Adults who have an account and a confirmed address; a minor does not send a request here                                                                                                           |
-| Data       | Camp, date of the request, language of the page, version of the consent read, version of the camp read, date on which the team noted that it wrote. No free text, no health data, no date of birth |
-| Recipients | The team only: username, email address, language and date. Each reading of the list is recorded in the log. No number is public                                                                    |
-| Limits     | Explicit consent and declaration of majority, boxes unticked at first (Annex B); withdrawal at any time, erased right away                                                                         |
-| Retention  | 90 days after the camp ends, is cancelled or is archived; right away when withdrawn or when the account is deleted                                                                                 |
-| Code       | `lib/domain/stages.ts`, `lib/serveur/stages.ts`; tests: `tests/partages/stages-serveur.ts`; rules: `docs/stages.md`                                                                                |
+| Item       | Content                                                                                                                                                                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Know who is interested in a camp, and be able to write to them about it. Neither a registration, nor a booking, nor a payment                                                                                                                           |
+| People     | Adults who have an account and a confirmed address; a minor does not send a request here                                                                                                                                                                |
+| Data       | Camp, date of the request, language of the page, version of the consent read, version of the camp read, date on which the team noted that it wrote, date it was put on hold after a backup was restored. No free text, no health data, no date of birth |
+| Recipients | The team only: username, email address, language and date. Each reading of the list is recorded in the log. No number is public                                                                                                                         |
+| Limits     | Explicit consent and declaration of majority, boxes unticked at first (Annex B); withdrawal at any time, erased right away                                                                                                                              |
+| Retention  | 90 days after the camp ends, is cancelled or is archived; right away when withdrawn or when the account is deleted                                                                                                                                      |
+| Code       | `lib/domain/stages.ts`, `lib/serveur/stages.ts`; tests: `tests/partages/stages-serveur.ts`; rules: `docs/stages.md`                                                                                                                                     |
+
+### T30 — Race goals
+
+| Item       | Content                                                                                                                                                                                                                          |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Keep the races and personal goals the person prepares, count the days left and find the result again                                                                                                                             |
+| Data       | Type (race or personal goal), optional name and note, date and time zone, distance, terrain, priority, target time, status, time achieved, linked activity from the log; 200 at most per account                                 |
+| Recipients | The person only. A coach who follows the person reads the target race of the performance lab (date, distance, target time and entered time) if the person shares the "goal" category; never the name, the note or any other goal |
+| Limits     | No goal is public or ranked. A time read from a linked activity stays in the log: it is not copied into the target race                                                                                                          |
+| Retention  | As long as the account exists; each goal can be erased at any time, and an erased activity loses its link                                                                                                                        |
+| Code       | `lib/domain/objectifs.ts`, `lib/serveur/objectifs.ts`; tests: `tests/partages/objectifs.ts`                                                                                                                                      |
 
 ## 4. Processing done on the device, with no data received by RUNAX
 

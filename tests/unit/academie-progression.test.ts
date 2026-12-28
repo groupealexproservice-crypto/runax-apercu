@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CATALOGUE_EDUCATIF as C,
+  corrigerEssai,
   progressionEducative as progres,
   sectionEducative,
   type EvenementPedagogique,
   type CatalogueEducatif,
 } from '@/lib/domain/academie-progression';
+import { CATALOGUE_EDUCATIF as C } from '../fixtures/catalogue-educatif';
 const lire = (id: string, section = 'donnee-manquante'): EvenementPedagogique => ({
   id,
   section,
@@ -122,5 +123,16 @@ describe('Academy : progression synthétique versionnée', () => {
     expect(progres(C, [e, quiz('q', ['inconnue'])])).toEqual(r);
     expect(JSON.stringify(r)).not.toMatch(/FIXTURE_PRIVEE|event-a|scoreAthlete/);
     expect(JSON.stringify(C)).toBe(avant);
+  });
+  it('corrige un essai complet de la bonne version, et lui seul', () => {
+    const essai = (reponses: Record<string, string>, version = C.version) =>
+      corrigerEssai(C, { section: 'donnee-manquante', version, reponses });
+    expect(essai({ vide: 'inconnue' })).toEqual({ correctes: 1, total: 1 });
+    expect(essai({ vide: 'zero' })).toEqual({ correctes: 0, total: 1 });
+    // Une question que la section n'a pas ne change rien à la correction.
+    expect(essai({ vide: 'inconnue', autre: 'zero' })).toEqual({ correctes: 1, total: 1 });
+    for (const refuse of [essai({}), essai({ vide: 'autre' }), essai({ vide: 'inconnue' }, 'fixture-0')])
+      expect(refuse).toBeNull();
+    expect(corrigerEssai(C, { section: 'absente', version: C.version, reponses: {} })).toBeNull();
   });
 });

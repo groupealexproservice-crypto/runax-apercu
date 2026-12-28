@@ -47,6 +47,11 @@ respectives. Une écriture terminée pendant la première lecture devient visibl
 réelle pendant la construction des réponses sur JSON et PostgreSQL. Elle vérifie aussi l’isolation des comptes et le
 retrait du consentement.
 
+Le même banc vérifie la sélection explicite d’une activité pour le coach avec un témoin fictif. Pendant la lecture de
+Performance, une modification suivie d’une désélection conserve l’activité du propriétaire. Une suppression volontaire
+la retire. Dans les deux cas, la nouvelle lecture du coach ne rend plus l’activité et le témoin confirme la révocation
+de la sélection. Une charge sans effort noté reste indéterminée et conserve sa provenance.
+
 ## 2. Adaptateurs
 
 | Fonction                       | Rôle                                                            |
