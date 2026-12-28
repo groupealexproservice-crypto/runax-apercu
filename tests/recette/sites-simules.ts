@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import configuration from '@/next.config';
+import { ADRESSES_BOUTIQUE } from '@/lib/domain/adresses-boutique';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import { pagesTraduites } from '@/lib/i18n/pages';
 import { sitePages } from '@/lib/navigation';
@@ -80,7 +81,9 @@ export async function plateforme(defaut?: Defaut): Promise<Repondre> {
     const [langue, nue] = /^\/en(?=\/|$)/.test(chemin)
       ? (['en', chemin.slice(3) || '/'] as const)
       : (['fr', chemin] as const);
-    if (OUVERTES[langue].includes(nue)) return html(page(langue, chemin, nonce));
+    if (ADRESSES_BOUTIQUE[chemin]) return vers(ADRESSES_BOUTIQUE[chemin]);
+    if (OUVERTES[langue].includes(nue) || /^\/compte\/(?:connexion|inscription)$/.test(nue))
+      return html(page(langue, chemin, nonce));
     if (/^\/(?:mon-espace|administration|communaute\/challenges)/.test(nue)) {
       const prive = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow' };
       if (nue.startsWith('/administration'))

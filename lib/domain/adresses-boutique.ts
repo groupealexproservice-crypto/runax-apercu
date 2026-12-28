@@ -5,40 +5,42 @@
  */
 const COACHING = '/abonnement';
 const PRESENTATION = '/athlete-et-coach';
-const INSCRIPTION = '/compte/inscription';
+const APPRENDRE = '/apprendre';
+/** Pour écrire au coach ou connaître l'éditeur : aucune autre page n'en donne le moyen. */
+const CONTACT = '/contact';
 const CLUBS = '/clubs';
-const CONDITIONS = '/legal/conditions';
 /** Route, piste ou trail, puis la distance : c'est là que se choisit une discipline, et que se prépare une course. */
 const PREPARATION = '/entrainement/plans';
-/** Pages personnelles : la connexion, puis la page demandée. */
-const connexionPuis = (page: string) => `/compte/connexion?suite=${encodeURIComponent(page)}`;
 
 export const ADRESSES_BOUTIQUE: Readonly<Record<string, string | null>> = {
   // Pages publiées.
-  '/pages/contact': '/contact',
+  '/pages/contact': CONTACT,
   '/pages/coaching': COACHING,
   '/pages/club': CLUBS,
-  '/pages/formations': '/apprendre',
+  '/pages/formations': APPRENDRE,
   '/pages/disciplines': PREPARATION,
   '/pages/faq': '/faq',
   '/pages/a-propos': PRESENTATION,
-  // La plateforme n'a pas de calendrier de courses : ces cinq pages mènent à la préparation d'un 5 km ou d'un 10 km.
+  // Courses à venir, où l'on s'inscrit chez l'organisateur : ici, on s'y prépare.
   '/pages/courses': PREPARATION,
   '/pages/course-21k-montreal-5': PREPARATION,
   '/pages/course-beneva-montreal-5': PREPARATION,
   '/pages/course-beneva-montreal-10': PREPARATION,
   '/pages/course-beneva-quebec-5': PREPARATION,
-  '/pages/inscription': INSCRIPTION,
+  // « Parle à un coach » : un questionnaire à lui envoyer, pas la création d'un compte.
+  '/pages/inscription': CONTACT,
   '/pages/outils': '/outils',
-  '/pages/journal': connexionPuis('/mon-espace/sorties'),
-  '/pages/mes-formations': connexionPuis('/mon-espace/academie'),
-  '/pages/mentions-legales': CONDITIONS,
+  // « Le journal RUNAX » : des articles de conseils, ouverts à tous.
+  '/pages/journal': APPRENDRE,
+  // Page personnelle : la connexion, puis ses cours.
+  '/pages/mes-formations': `/compte/connexion?suite=${encodeURIComponent('/mon-espace/academie')}`,
+  '/pages/mentions-legales': CONTACT,
   '/pages/confidentialite': '/legal/confidentialite',
-  '/pages/conditions-de-vente': CONDITIONS,
+  '/pages/conditions-de-vente': '/legal/conditions',
 
   // Adresses que la boutique redirigeait déjà.
   '/pages/collection': null,
-  '/pages/nous-rejoindre': INSCRIPTION,
+  '/pages/nous-rejoindre': CONTACT,
   '/pages/tarification': COACHING,
   '/pages/histoire': PRESENTATION,
   '/pages/coachs': PRESENTATION,

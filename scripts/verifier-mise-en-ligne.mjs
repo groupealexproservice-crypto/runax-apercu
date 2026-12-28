@@ -44,6 +44,7 @@ export const POINTS = {
   francais: 'Pages publiques en français',
   anglais: 'Pages publiques en anglais',
   adresses: 'Adresses canoniques et versions liées sur le domaine',
+  anciennes: 'Anciens liens de la boutique : leur page en une redirection, ou 404 ici',
   mixte: 'Aucun contenu demandé en HTTP',
   fichiers: 'Scripts, styles et polices servis',
   membre: 'Espace membre et administration fermés au visiteur',
@@ -272,8 +273,15 @@ const jour = (date) => new Date(date).toISOString().slice(0, 16).replace('T', ' 
 async function lireAttentes() {
   await import('./chargeur-ts.mjs');
   const lire = (chemin) => import(new URL(`../${chemin}`, import.meta.url).href);
-  const [navigation, pages, marque, seo, configuration] = await Promise.all(
-    ['lib/navigation.ts', 'lib/i18n/pages.ts', 'lib/ecosysteme/marque.ts', 'lib/seo.ts', 'next.config.ts'].map(lire),
+  const [navigation, pages, marque, seo, boutique, configuration] = await Promise.all(
+    [
+      'lib/navigation.ts',
+      'lib/i18n/pages.ts',
+      'lib/ecosysteme/marque.ts',
+      'lib/seo.ts',
+      'lib/domain/adresses-boutique.ts',
+      'next.config.ts',
+    ].map(lire),
   );
   // Hors indexation ne veut pas dire fermé : ces deux pages s'ouvrent sans compte ; les autres demandent d'être connecté.
   const reservee = (page) => seo.estHorsIndex(page) && page !== '/contact' && page !== '/outils/import';
@@ -284,6 +292,7 @@ async function lireAttentes() {
     francais: navigation.sitePages.map(({ href }) => href).filter(publique),
     anglais: pages.pagesTraduites('en').filter(publique),
     horsIndex: seo.estHorsIndex,
+    anciennes: boutique.ADRESSES_BOUTIQUE,
     entetes: regles.find(({ source }) => source === '/:path*').headers,
   };
 }
@@ -487,6 +496,25 @@ export async function verifierMiseEnLigne({
       'anglais non publié, comme demandé : /en répond 404',
     );
   }
+
+  // 6. Anciens liens de la boutique, sans suivre les redirections, puis les pages où ils mènent.
+  const anciennes = await lirePages(Object.keys(attendu.anciennes));
+  const arrivees = await lirePages([...new Set(Object.values(attendu.anciennes).filter(Boolean))]);
+  const perdues = arrivees.filter(({ statut }) => statut !== 200);
+  const malMenees = anciennes.filter((reponse) => {
+    const page = attendu.anciennes[reponse.chemin];
+    if (page === null) return reponse.statut !== 404;
+    return !permanente(reponse) || new URL(reponse.entetes.location ?? '', origine).href !== origine + page;
+  });
+  juger(
+    'anciennes',
+    [...malMenees, ...perdues].map(
+      ({ chemin, statut, entetes, erreur }) =>
+        `${chemin} : ${erreur ?? statut}${entetes.location ? ` vers ${entetes.location}` : ''}, ${attendu.anciennes[chemin] ?? (chemin in attendu.anciennes ? 404 : 200)} attendu`,
+    ),
+    `${anciennes.length} adresses : ${anciennes.filter(({ statut }) => statut !== 404).length} vers leur page, les autres en 404`,
+  );
+
   const lues = [racine, ...pages.fr, ...pages.en];
   const partout = (trouver) =>
     lues.flatMap((page) =>
@@ -540,7 +568,7 @@ export async function verifierMiseEnLigne({
     `${lues.length} pages, toutes sur ${origine}`,
   );
 
-  // 6. En-têtes de sécurité : ceux du code, plus la politique de contenu, dont le jeton change à chaque réponse.
+  // 7. En-têtes de sécurité : ceux du code, plus la politique de contenu, dont le jeton change à chaque réponse.
   const seconde = await lire('/');
   const sante = await lire('/api/sante');
   const manifeste = await lire('/manifest.webmanifest');
@@ -578,7 +606,7 @@ export async function verifierMiseEnLigne({
     `${attendu.entetes.length} en-têtes du code sur la racine, la santé et le manifeste ; politique de contenu à jeton unique`,
   );
 
-  // 7. Fichiers de la page d'accueil.
+  // 8. Fichiers de la page d'accueil.
   const TYPES = { script: /javascript/, style: /text\/css/, font: /font|octet-stream/ };
   const fichiers = [
     ...balises(racine.texte, 'script')
@@ -610,7 +638,7 @@ export async function verifierMiseEnLigne({
     `${fichiers.length} fichiers, tous 200 et du bon type`,
   );
 
-  // 8. Ce qui est fermé au visiteur : aucune page ne s'ouvre, aucune réponse n'est gardée ni indexée.
+  // 9. Ce qui est fermé au visiteur : aucune page ne s'ouvre, aucune réponse n'est gardée ni indexée.
   const fermees = [
     '/mon-espace',
     '/mon-espace/sorties',
@@ -642,7 +670,7 @@ export async function verifierMiseEnLigne({
     `${acces.length} pages renvoyées vers la connexion ou absentes ; données : 401 sans session`,
   );
 
-  // 9. Page absente, dans chaque langue.
+  // 10. Page absente, dans chaque langue.
   const hasard = `/page-absente-${randomBytes(6).toString('hex')}`;
   const absentes = await parLots([hasard, ...(langues.includes('en') ? [`/en${hasard}`] : [])], (chemin) =>
     lire(chemin),
@@ -660,7 +688,7 @@ export async function verifierMiseEnLigne({
     `404 dans la plateforme, ${absentes.length} langue(s)`,
   );
 
-  // 10. Indexation : robots.txt, la balise des pages et le plan du site disent la même chose, et celle qui est attendue.
+  // 11. Indexation : robots.txt, la balise des pages et le plan du site disent la même chose, et celle qui est attendue.
   const robots = await lire('/robots.txt');
   const plan = await lire('/sitemap.xml');
   const ouverte = indexation === 'ouverte';
@@ -712,7 +740,7 @@ export async function verifierMiseEnLigne({
       : 'vide, comme attendu tant que l’indexation est fermée',
   );
 
-  // 11. Application installable.
+  // 12. Application installable.
   let contenu;
   try {
     contenu = JSON.parse(manifeste.texte);
@@ -746,7 +774,7 @@ export async function verifierMiseEnLigne({
     `« ${contenu.name} », ${icones.length} icônes à la bonne taille`,
   );
 
-  // 12. Santé.
+  // 13. Santé.
   juger(
     'sante',
     sante.statut === 200 && sante.texte === '{"etat":"ok"}'
