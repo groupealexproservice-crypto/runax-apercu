@@ -167,7 +167,9 @@ retaper le nom (`--base`), désignée par `RUNAX_RESTAURATION_DATABASE_URL`. Dan
    base. Sinon, prendre la copie chiffrée la plus récente (`npm run sauvegarde:lister`), récupérée depuis le stockage
    externe avec son manifeste.
 3. Créer une base vide, avec le rôle de l'application comme propriétaire. La restauration ne reprend ni les
-   propriétaires ni les droits (`--no-owner --no-privileges`) : les objets appartiennent au rôle qui restaure.
+   propriétaires ni les droits (`--no-owner --no-privileges`) : les objets appartiennent au rôle qui restaure. Aucun droit
+   de superutilisateur n'est demandé, mais le schéma `public` doit appartenir au propriétaire de la base (réglage d'origine
+   depuis PostgreSQL 15) : sans cela, la quarantaine ne peut pas s'inscrire et la restauration refuse de commencer.
 4. Lancer `npm run sauvegarde:restaurer -- --fichier … --base …`. L'outil fait ces contrôles avant d'écrire : empreinte
    du fichier, clé, versions, nom de la base, base vide. Puis il déchiffre dans un dossier temporaire et restaure en une
    seule transaction. Il recalcule enfin les empreintes de chaque table et les compare au manifeste. Au moindre écart,
