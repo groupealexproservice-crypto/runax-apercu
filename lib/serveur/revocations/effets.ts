@@ -2,7 +2,7 @@
  * Effet d'une révocation que le témoin a reçue et que la base n'a pas : la personne l'a demandée, elle est appliquée.
  * Rien n'est jamais rouvert. Un compte dont la suppression a échoué est fermé, pas supprimé : la personne la redemandera.
  */
-import { TYPES_CONSENTEMENT_JOURNALISES } from './noter';
+import { objetSeanceLab, TYPES_CONSENTEMENT_JOURNALISES } from './noter';
 import { terminerSuiviDans } from '../coaching';
 import { retirerConsentementDans } from '../consentements';
 import type { Depots } from '../depots/types';
@@ -46,6 +46,9 @@ export async function appliquerOrpheline(
     case 'partage':
       for (const p of await d.partagesSuivi.liste({ usagerId: id, retireLe: null })) {
         if (estObjet(p.id)) await d.partagesSuivi.modifier({ id: p.id }, { retireLe: maintenant.toISOString() });
+      }
+      for (const { sortieId } of await d.labSelection.liste({ usagerId: id })) {
+        if (estObjet(objetSeanceLab(sortieId))) await d.labSelection.supprimer({ usagerId: id, sortieId });
       }
       return;
     case 'sortie':
