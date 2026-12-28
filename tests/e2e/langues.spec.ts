@@ -1095,16 +1095,25 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         ['My saved plans', '/en/mon-espace/plans'],
         ['My coaching', '/en/mon-espace/coaching'],
       ] as const) {
-        const lien = page.getByRole('main').getByRole('link', { name: nom, exact: true });
+        const lien = page.getByTestId('actions-jour').getByRole('link', { name: nom, exact: true });
         await expect(lien).toHaveAttribute('href', adresse);
         await expect(lien).not.toHaveAttribute('hreflang');
       }
       const menu = menuEspace(page);
+      // L'action du jour et le lien du menu ont chacun la même destination anglaise.
+      const suiviCoach = menu.getByRole('link', { name: 'My coaching', exact: true });
+      await expect(suiviCoach).toHaveAttribute('href', '/en/mon-espace/coaching');
+      await expect(suiviCoach).not.toHaveAttribute('hreflang');
       await expect(menu.getByRole('link', { name: 'Today', exact: true })).toHaveAttribute('aria-current', 'page');
-      await expect(menu.getByRole('link', { name: 'Log', exact: true })).toHaveAttribute(
-        'href',
-        '/en/mon-espace/sorties',
-      );
+      for (const [nom, adresse] of [
+        ['Training', '/en/mon-espace/plans'],
+        ['Activities', '/en/mon-espace/sorties'],
+        ['Insights', '/en/mon-espace/performance'],
+      ] as const) {
+        const onglet = menu.getByRole('link', { name: nom, exact: true });
+        await expect(onglet).toHaveAttribute('href', adresse);
+        await expect(onglet).not.toHaveAttribute('hreflang');
+      }
       await expect(menu.getByRole('link', { name: 'New run', exact: true })).not.toHaveAttribute('hreflang');
       await expect(menu.getByRole('link', { name: 'Security', exact: true })).toHaveAttribute(
         'href',
@@ -1132,7 +1141,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page).toHaveTitle('My log · RUNAX');
       await expect(page.getByText('0 runs. Each run stays private until you share it.')).toBeVisible();
       await expect(page.getByText(/^No runs yet\. Add your first run or import the summary/)).toBeVisible();
-      await expect(menuEspace(page).getByRole('link', { name: 'Log', exact: true })).toHaveAttribute(
+      await expect(menuEspace(page).getByRole('link', { name: 'Activities', exact: true })).toHaveAttribute(
         'aria-current',
         'page',
       );
@@ -2329,7 +2338,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await page.goto('/en/mon-espace/coaching');
       await expect(page).toHaveURL(/\/en\/compte\/connexion\?suite=%2Fmon-espace%2Fcoaching$/);
       await inscrireEnAnglais(page, `test-langue-${randomBytes(3).toString('hex')}`);
-      await principal.getByRole('link', { name: 'My coaching', exact: true }).click();
+      await page.getByTestId('actions-jour').getByRole('link', { name: 'My coaching', exact: true }).click();
       await expect(page).toHaveURL(/\/en\/mon-espace\/coaching$/);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
       await expect(page).toHaveTitle('My coaching · RUNAX');
