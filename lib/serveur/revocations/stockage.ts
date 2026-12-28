@@ -58,6 +58,8 @@ export interface ContexteRevocations {
   delaiTemoinMs?: number;
   reposTemoinMs?: number;
   journal?: Pick<Console, 'error' | 'info'>;
+  /** Faux : une base sans journal devant un témoin vide est refusée au lieu d'en ouvrir un. */
+  premiereActivation?: boolean;
 }
 
 export interface StockageJournalise extends Stockage {
@@ -102,6 +104,7 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
   const repos = contexte.reposTemoinMs ?? REPOS_TEMOIN_MS;
   const console_ = contexte.journal ?? console;
   const horloge = contexte.horloge ?? (() => new Date());
+  const activable = contexte.premiereActivation ?? true;
   let enReposJusqua = 0;
   let enFile = 0;
   let file: Promise<void> = Promise.resolve();
@@ -404,6 +407,7 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
       if (orphelines === 'ancienne') return ancienne();
       if (orphelines !== 'calme') return rendre('encore', { appliquees: await adopter(d, orphelines, []) });
       if (derniere !== null) return rendre('calme', { fin: sansRemise(derniere) });
+      if (!activable) return rendre('panne');
       const id = randomUUID();
       const [ouverture] = chainer(null, [
         {
@@ -486,6 +490,15 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
       const locales = await lignes();
       if (defautsDeSuite(cles, locales.map(sansRemise)).length > 0) {
         return 'journal des révocations altéré dans la base.';
+      }
+      if (
+        !activable &&
+        locales.length === 0 &&
+        fin === 0 &&
+        lecture.confirme === 0 &&
+        lecture.illisibles.length === 0
+      ) {
+        return 'ni la base ni le témoin ne portent de journal, et la première activation n’est pas autorisée.';
       }
       if (lecture.illisibles.length > 0) return `témoin illisible à l’entrée ${lecture.illisibles[0]}.`;
       const parNumero = new Map(lecture.entrees.map((e) => [e.numero, e]));

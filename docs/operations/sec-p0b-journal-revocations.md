@@ -89,7 +89,8 @@ témoin gardée hors de l'hébergement se lit de la même façon. Essai de bout 
 7. **La fin du témoin effacée avec sa confirmation** ne se voit que par les ancres du journal du serveur. Le démarrage ne les lit pas ;
    la reprise les compare si on lui donne le journal du serveur.
 8. **Une horloge en avance** retarde le battement suivant d'autant, et rend la preuve incomplète pour cette période.
-9. **Une base sans journal et un témoin vide** ne se distinguent pas d'une première activation.
+9. **Une base sans journal et un témoin vide** sont refusés, sauf si `RUNAX_REVOCATIONS_PREMIERE_ACTIVATION=autorisee`. Cette autorisation
+   est à retirer après le premier démarrage : laissée en place, elle ne protège plus de ce cas.
 10. **« Complet » n'ouvre rien.** Aucun code ne lève une quarantaine. Cette décision reste à prendre.
 
 ## Reste à faire avant toute validation

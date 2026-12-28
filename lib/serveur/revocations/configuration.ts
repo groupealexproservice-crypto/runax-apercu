@@ -6,7 +6,11 @@ export class ErreurConfigurationRevocations extends Error {}
 export interface ConfigurationRevocations {
   cle: Buffer;
   dossier: string;
+  /** Un journal neuf peut être ouvert. Faux par défaut : une base et un témoin vides peuvent être ce qui reste d'un sinistre. */
+  premiereActivation: boolean;
 }
+
+const ACCORD_PREMIERE_ACTIVATION = 'autorisee';
 
 const BASE64_32_OCTETS = /^[A-Za-z0-9+/]{43}=$/;
 
@@ -33,5 +37,11 @@ export function lireConfigurationRevocations(
   if (relatif === '' || (!relatif.startsWith('..') && !path.isAbsolute(relatif))) {
     throw new ErreurConfigurationRevocations('Le témoin ne peut pas être rangé avec les données qu’il doit prouver.');
   }
-  return { cle: Buffer.from(cle, 'base64'), dossier: path.resolve(dossier) };
+  const activation = env.RUNAX_REVOCATIONS_PREMIERE_ACTIVATION?.trim() ?? '';
+  if (activation !== '' && activation !== ACCORD_PREMIERE_ACTIVATION) {
+    throw new ErreurConfigurationRevocations(
+      `RUNAX_REVOCATIONS_PREMIERE_ACTIVATION vaut « ${ACCORD_PREMIERE_ACTIVATION} » ou rien.`,
+    );
+  }
+  return { cle: Buffer.from(cle, 'base64'), dossier: path.resolve(dossier), premiereActivation: activation !== '' };
 }
