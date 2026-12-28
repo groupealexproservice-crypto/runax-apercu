@@ -98,7 +98,7 @@ export async function lireContratDomaineDe(usagerId: string, options?: OptionsSt
     return {
       semaine,
       canonique: adapterDepuisDomaine(seances, aujourdhui),
-      chargeNative: semaine ? envelopperSemaineDomaine(semaine) : null,
+      chargeNative: semaine ? envelopperSemaineDomaine(semaine, seancesDeJournal(sorties)) : null,
     };
   });
 }

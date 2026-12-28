@@ -11,7 +11,17 @@ Rien n'est en ligne ni fusionné dans `main` : tout est sur la branche du candid
 - Stages : l'équipe les écrit et les publie ; une personne signale son intérêt, sans engagement ni paiement.
 - Scénarios scientifiques SCI-03 devenus des tests, sur les deux stockages. Sept écarts trouvés et corrigés dans les moteurs.
 - Une copie de sauvegarde restaurée reste fermée quand on la recopie ou quand on la met à niveau.
-- `www.runax.ca` mène à `runax.ca` en une redirection. Une commande vérifie, point par point, ce que sert une adresse.
+- Palette minérale, graphite et cobalt dans les deux thèmes, contrastes mesurés. Pages d'erreur dans la langue du membre, signal
+  quand une page tarde.
+- Score, estimation de course, adaptation, athlète numérique et hub disent leur source, leur période, leur méthode et leur limite,
+  ou la raison de leur absence.
+- La charge des sept derniers jours nomme les sources et les sports qu'elle a retenus, dans le journal comme sur la page Intelligence.
+- Journal numéroté des révocations, avec un témoin chiffré hors de la base (migration 0036). Construit et testé, pas activé.
+- Un message reçu avant l'autorisation en cours d'un service n'entre plus au journal quand on reconnecte ce service.
+- `www.runax.ca` mène à `runax.ca` en une redirection. Une commande vérifie, point par point, ce que sert une adresse, y compris les
+  anciennes adresses de la boutique.
+- Mise en ligne et retour arrière répétés en local, chronométrés, avec une fiche de retour par élément. En production, le serveur
+  s'arrête si `RUNAX_STOCKAGE` ne vaut pas `postgres`.
 - Contrôle d'accessibilité des parcours quatre fois plus rapide, avec les mêmes règles.
 
 ## 26 décembre 2026 — intelligence et second facteur

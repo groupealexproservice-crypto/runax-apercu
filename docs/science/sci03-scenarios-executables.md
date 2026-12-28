@@ -59,6 +59,8 @@ personne qualifiée en sciences du sport.
 | Le hub comptait dès aujourd'hui une sortie datée de demain ; les autres moteurs non | JSON et PostgreSQL | Data Hub, version 4                       |
 | Deux copies Strava faisaient dire « doublon ignoré » à l'athlète numérique          | JSON et PostgreSQL | Digital Athlete, version 4                |
 | Sans course de 3 km, le score perdait 14 points sans le dire                        | fonction pure      | Performance Score, version 5, même calcul |
+| Une sortie Strava datée de demain comptait déjà parmi les sorties non lues          | trouvé par Dot     | Intelligence 6, Digital Athlete 5         |
+| Des bilans sans mesure valide rendaient la récupération plus sûre d'elle            | trouvé par Dot     | Recovery Index, version 6, mêmes points   |
 | Le texte disait « plus de dix jours », la règle joue à dix                          | fonction pure      | Texte seul                                |
 | Le texte disait « au moins 30 minutes » et « au moins 8 % », la règle demande plus  | fonction pure      | Texte seul                                |
 

@@ -52,3 +52,13 @@ npm test
 ```
 
 Vitest v5.1.2 : 37 cas SCI-03 (12 noyau/adaptateurs + 1 couverture explicite + 12 projection/moteur + 12 stockage/services). Régression complète : 2 225/2 225 tests, 177 fichiers, TypeScript, lint du nouveau fichier et format vérifiés. Aucun contrôle CI/PG/Playwright revendiqué pour ce lot purement additif. Aucune validation clinique, calibration ou garantie de performance. Aucune fusion, activation, dépense ni déploiement. Les futures comparaisons PG ou adaptations de DTO doivent faire l'objet d'une mission distincte.
+
+## Provenance de la charge native sur sept jours
+
+La lecture native Intelligence indique les origines et les sports des séances retenues dans les sept jours, y compris
+celles dont la charge individuelle est inconnue. Les compteurs d’exclusion Strava et de doublons ignorés portent sur
+cette même fenêtre. L’instantané conserve aussi son compteur Strava global, utilisé dans les explications du journal.
+
+Le cas de référence combine une saisie, un import sans RPE, un doublon, une distance invalide et des exclusions Strava
+aux bornes de la fenêtre. Les suites [JSON](../../tests/unit/sci03-charge-references.test.ts) et
+[PostgreSQL](../../tests/postgres/sci03-charge-references.test.ts) vérifient également les métadonnées du contrat natif.

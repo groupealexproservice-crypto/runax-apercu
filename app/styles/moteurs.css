@@ -1,0 +1,18 @@
+/* Moteurs : d'où vient une lecture (components/performance/Explication.tsx) */
+.explication {
+  display: grid;
+  gap: var(--sp-3);
+  max-width: 65ch;
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.explication dt {
+  color: var(--muted);
+}
+.explication dd {
+  margin: 2px 0 0;
+}
+.explication ul {
+  margin: 0;
+}

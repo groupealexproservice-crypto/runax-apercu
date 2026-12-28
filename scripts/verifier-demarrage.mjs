@@ -6,12 +6,14 @@
  * - en production, une adresse publique absente ou en http arrête le serveur (lib/plateforme.ts) ;
  * - en production, une configuration de courriel incomplète ou interdite arrête le serveur (code 1) avant toute
  *   réponse ;
- * - une configuration de production complète démarre et la page d'accueil répond ;
+ * - en production, un stockage oublié arrête le serveur : les comptes iraient dans un fichier local ;
+ * - une configuration de production complète n'est arrêtée que par sa base injoignable ; avec une base migrée, elle démarre
+ *   et la page d'accueil répond ;
  * - hors production, le mode console démarre et l'avertissement « aucun message ne part » s'affiche ;
  * - un stockage inconnu, PostgreSQL sans chaîne de connexion, ou une base qui ne répond pas arrêtent le serveur ;
  * - un âge minimal hors de 13 à 16 ans, ou un pays inconnu, arrête le serveur (conformité, C1) ;
  * - avec RUNAX_VERIF_DATABASE_URL (base locale ou service de la CI) : une base migrée démarre, une base sans
- *   migration arrête le serveur. Sans cette variable, ces deux cas sont sautés, sauf si RUNAX_EXIGER_POSTGRES=1 :
+ *   migration arrête le serveur. Sans cette variable, ces cas sont sautés, sauf si RUNAX_EXIGER_POSTGRES=1 :
  *   l'absence de base est alors une erreur ;
  * - la valeur du mot de passe n'apparaît jamais dans la sortie du serveur.
  *
@@ -64,7 +66,13 @@ const NEUTRES = Object.fromEntries(
 // Tâches planifiées arrêtées (file des courriels, purges) : aucun cas n'écrit dans la base ni n'envoie de message.
 NEUTRES.RUNAX_TACHES_INTERVALLE_S = '0';
 
+// Port 1 : aucun serveur n'y écoute, la connexion est refusée tout de suite.
+const BASE_INJOIGNABLE = {
+  RUNAX_STOCKAGE: 'postgres',
+  RUNAX_DATABASE_URL: `postgresql://runax:${MOT_DE_PASSE_FICTIF}@127.0.0.1:1/runax_test`,
+};
 const PRODUCTION_COMPLETE = {
+  ...BASE_INJOIGNABLE,
   RUNAX_ENVIRONNEMENT: 'production',
   RUNAX_COURRIEL_MODE: 'smtp',
   NEXT_PUBLIC_SITE_URL: 'https://www.runax.example',
@@ -139,7 +147,20 @@ const CAS = [
     },
     attendu: 'refus',
   },
-  { nom: 'production complète (identifiants fictifs)', env: PRODUCTION_COMPLETE, attendu: 'demarrage' },
+  {
+    nom: 'production sans RUNAX_STOCKAGE',
+    env: { ...PRODUCTION_COMPLETE, RUNAX_STOCKAGE: '', RUNAX_DATABASE_URL: '' },
+    attendu: 'refus',
+    refus: REFUS_STOCKAGE,
+    seul: true,
+  },
+  {
+    nom: 'production complète (identifiants fictifs), base injoignable',
+    env: PRODUCTION_COMPLETE,
+    attendu: 'refus',
+    refus: REFUS_BASE,
+    seul: true,
+  },
   {
     nom: 'développement par défaut (mode console)',
     env: {},
@@ -191,17 +212,18 @@ const CAS = [
   },
   {
     nom: 'PostgreSQL injoignable (identifiants fictifs)',
-    env: {
-      RUNAX_STOCKAGE: 'postgres',
-      // Port 1 : aucun serveur n'y écoute, la connexion est refusée tout de suite.
-      RUNAX_DATABASE_URL: `postgresql://runax:${MOT_DE_PASSE_FICTIF}@127.0.0.1:1/runax_test`,
-    },
+    env: BASE_INJOIGNABLE,
     attendu: 'refus',
     refus: REFUS_BASE,
   },
   ...(URL_VERIF === null
     ? []
     : [
+        {
+          nom: 'production complète (identifiants fictifs), base migrée',
+          env: { ...PRODUCTION_COMPLETE, RUNAX_DATABASE_URL: URL_VERIF },
+          attendu: 'demarrage',
+        },
         {
           nom: 'PostgreSQL migré',
           env: { RUNAX_STOCKAGE: 'postgres', RUNAX_DATABASE_URL: URL_VERIF },
@@ -284,6 +306,9 @@ function verdict(cas, { resultat, sortie }) {
       problemes.push(`arrêt avec le code 1 attendu, obtenu : ${JSON.stringify(resultat)}`);
     }
     if (!sortie.includes(refus)) problemes.push(`message « ${refus} » absent`);
+    for (const autre of cas.seul ? REFUS.filter((r) => r !== refus) : []) {
+      if (sortie.includes(autre)) problemes.push(`message « ${autre} » inattendu`);
+    }
   } else {
     const statut = cas.statut ?? 200;
     if (resultat.type !== 'reponse' || resultat.statut !== statut) {

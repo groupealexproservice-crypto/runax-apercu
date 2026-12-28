@@ -27,6 +27,7 @@ import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
+import { textesZones } from '@/lib/i18n/textes/zones';
 import { AtelierLab } from '@/components/performance/AtelierLab';
 import { lireLab, lireMoteursLab } from '@/lib/performance-lab/lecture';
 import { coachingDeAthlete } from '@/lib/serveur/coaching';
@@ -414,6 +415,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
               }))}
             suiviId={actifs[0]?.id ?? null}
           />
+          <p>
+            <Lien href="/mon-espace/zones">{textesZones[langue].lien}</Lien>
+          </p>
         </div>
       </section>
     </>
@@ -631,25 +635,29 @@ function Courbe({ semaines, t, langue }: { semaines: SemaineSuivie[]; t: Textes;
   });
   return (
     <>
-      <svg className="courbe-charge" viewBox={`0 0 ${largeur} ${hauteur}`} role="img" aria-label={t.chargeRpeAria}>
-        {points.map((point, index) => {
-          const precedent = points[index - 1];
-          return point.y !== null && precedent && precedent.y !== null ? (
-            <polyline key={point.fin} points={`${precedent.x},${precedent.y} ${point.x},${point.y}`} />
-          ) : null;
-        })}
-        {points.map((point) =>
-          point.y === null ? null : <circle key={point.fin} cx={point.x} cy={point.y} r="3.5" fill="var(--accent)" />,
-        )}
-        <Axe
-          libelles={points.map((point, index) => ({
-            x: point.x,
-            texte: jourCourt(point.fin, langue),
-            ancre: index === 0 ? undefined : index === points.length - 1 ? 'end' : 'middle',
-          }))}
-          y={hauteur - 8}
-        />
-      </svg>
+      {points.every((point) => point.y === null) ? (
+        <p className="callout">{t.chargeRpeVide}</p>
+      ) : (
+        <svg className="courbe-charge" viewBox={`0 0 ${largeur} ${hauteur}`} role="img" aria-label={t.chargeRpeAria}>
+          {points.map((point, index) => {
+            const precedent = points[index - 1];
+            return point.y !== null && precedent && precedent.y !== null ? (
+              <polyline key={point.fin} points={`${precedent.x},${precedent.y} ${point.x},${point.y}`} />
+            ) : null;
+          })}
+          {points.map((point) =>
+            point.y === null ? null : <circle key={point.fin} cx={point.x} cy={point.y} r="3.5" fill="var(--accent)" />,
+          )}
+          <Axe
+            libelles={points.map((point, index) => ({
+              x: point.x,
+              texte: jourCourt(point.fin, langue),
+              ancre: index === 0 ? undefined : index === points.length - 1 ? 'end' : 'middle',
+            }))}
+            y={hauteur - 8}
+          />
+        </svg>
+      )}
       <DonneesDuGraphique
         t={t}
         lignes={semaines.map((semaine) =>

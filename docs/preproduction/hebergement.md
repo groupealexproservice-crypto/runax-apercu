@@ -41,11 +41,11 @@ La restauration vise une base vierge (`RUNAX_RESTAURATION_DATABASE_URL`), jamais
 npm run preprod:retour -- --commit <empreinte>
 ```
 
-La commande n’exécute aucun déploiement. Elle rappelle l’ordre : arrêter l’application, restaurer la copie d’avant migration si le schéma a changé, redéployer l’ancien commit **sur la préproduction seulement**, vérifier `/api/sante`.
+La commande n’exécute aucun déploiement. Elle rappelle l’ordre : comparer les migrations des deux versions, arrêter l’application, redéployer l’ancien commit **sur la préproduction seulement**, vérifier `/api/sante`.
 
 Le job GitHub `docker-preprod` lance ce rappel à blanc, puis relit `/api/sante`. Aucun hébergeur n’est visé.
 
-Si le schéma n’a pas changé, redéployer l’ancien commit suffit. Une migration ne se défait pas.
+Si le schéma n’a pas changé, redéployer l’ancien commit suffit. Sinon, il n’y a pas de retour : une migration ne se défait pas, l’ancienne version refuse la base, et une copie restaurée reste fermée tant que SEC-P0-B n’est pas levé. Le défaut se corrige par une nouvelle version (`docs/operations/retour-application.md`).
 
 ## Ce qui n’existe pas
 
