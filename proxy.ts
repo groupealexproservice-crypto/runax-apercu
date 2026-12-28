@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { config as configuration } from '@/lib/config';
+import { adresseDepuisBoutique } from '@/lib/domain/adresses-boutique';
 import { normaliserHote } from '@/lib/domain/hotes';
 import { ENTETE_LANGUE } from '@/lib/i18n/locales';
 import { aiguiller } from '@/lib/i18n/pages';
@@ -18,11 +19,14 @@ function corpsActionTropGrand(request: NextRequest): boolean {
   return !/^\d{1,9}$/.test(longueur) || Number(longueur) > LIMITE_ACTION;
 }
 
-/** Chemin d'aujourd'hui d'une page demandée à une ancienne adresse ; sinon, le même. */
-function cheminActuel(chemin: string): string {
+/** Adresse d'aujourd'hui (chemin, et requête s'il en faut une) d'une page demandée à une ancienne adresse ; sinon, la même. */
+function adresseActuelle(chemin: string): string {
   const sansPrefixe = /^\/fr(?:\/|$)/.test(chemin) ? chemin.slice(3) || '/' : chemin;
   // Les clubs avaient leur page sous « Communauté », avec leur identifiant ; app/clubs/[slug] y reconnaît l'ancien lien.
-  return sansPrefixe.replace(/^(\/en)?\/communaute\/clubs(?=(?:\/[^/]+)?$)/, '$1/clubs');
+  return (
+    adresseDepuisBoutique(sansPrefixe) ??
+    sansPrefixe.replace(/^(\/en)?\/communaute\/clubs(?=(?:\/[^/]+)?$)/, '$1/clubs')
+  );
 }
 
 /**
@@ -55,12 +59,13 @@ export function proxy(request: NextRequest) {
     });
   }
 
-  const chemin = cheminActuel(pathname);
+  const arrivee = adresseActuelle(pathname);
   const avecWww = demandeAvecWww(request);
-  if (avecWww || chemin !== pathname) {
+  if (avecWww || arrivee !== pathname) {
     const url = avecWww ? new URL(configuration.siteUrl) : request.nextUrl.clone();
+    const [chemin = '/', requete] = arrivee.split('?');
     url.pathname = chemin;
-    url.search = request.nextUrl.search;
+    url.search = [requete, request.nextUrl.search.slice(1)].filter(Boolean).join('&');
     // Pas de copie dans le navigateur : si le domaine revient à son ancien service, ces renvois ne le suivent pas.
     return NextResponse.redirect(url, { status: 308, headers: { 'Cache-Control': 'no-store' } });
   }
