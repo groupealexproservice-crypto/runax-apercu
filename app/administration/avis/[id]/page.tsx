@@ -144,8 +144,9 @@ export default async function Page({
               </ul>
               <p className="small">
                 Un message en échec ou annulé n’a pas atteint la personne : la procédure prévoit alors un avis public
-                (section 3.4). Les messages traités restent comptés {CONSERVATION.courriels.jours} jours ; le texte de
-                l’avis, {CONSERVATION.avisIncidents.jours} jours après l’envoi.
+                (section 3.4). Annulé par une reprise après sauvegarde, il ne repart pas : préparez un nouvel avis pour
+                les mêmes comptes. Les messages traités restent comptés {CONSERVATION.courriels.jours} jours ; le texte
+                de l’avis, {CONSERVATION.avisIncidents.jours} jours après l’envoi.
               </p>
             </>
           ) : null}

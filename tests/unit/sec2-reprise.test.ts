@@ -27,14 +27,16 @@ suiteContreLectureReprise(async (donnees) => {
 it('une copie d’un ancien format est complétée quand elle est fermée, sans perdre une ligne ; la source ne bouge pas', async () => {
   const dossier = await mkdtemp(path.join(tmpdir(), 'runax-sec2-'));
   try {
-    const { signalements, avis = [], ...reste } = genererDonneesFictives(5);
+    const { signalements, avis = [], stageInterets = [], ...reste } = genererDonneesFictives(5);
     const ancien = { id: 'ancien-1', signaleParId: null, cibleType: 'club', cibleId: 'club-parti', motif: 'autre' };
     const texte = JSON.stringify({
       ...reste,
       signalements,
-      // Avant 0019 : signalements rangés à part. Avant 0025 : avis sans challenge ni semaine.
+      // Avant 0019 : signalements rangés à part. Avant 0025 : avis sans challenge ni semaine. Avant 0037 : demandes de
+      // stage sans date de suspension.
       signalementsSocial: [{ ...ancien, precision: '', creeLe: '2026-01-05T10:00:00.000Z', statut: 'ouvert' }],
       avis: avis.map(({ campagneId: _c, periodeId: _p, ...champs }) => champs),
+      stageInterets: stageInterets.map(({ suspendueLe: _s, ...champs }) => champs),
     });
     const [source, sauvegardes, cible] = ['source', 'sauvegardes', 'cible'].map((nom) => path.join(dossier, nom));
     await mkdir(source!);
@@ -58,8 +60,11 @@ it('une copie d’un ancien format est complétée quand elle est fermée, sans 
     expect(await readFile(fichier, 'utf8')).toBe(restaure);
 
     // À la première écriture, le complément est gardé : des champs en plus, aucune ligne en moins.
-    await fermerAcces(copie, { maintenant: new Date('2026-12-28T15:00:00.000Z') });
+    const suspendueLe = '2026-12-28T15:00:00.000Z';
+    await fermerAcces(copie, { maintenant: new Date(suspendueLe) });
     const ferme = JSON.parse(await readFile(fichier, 'utf8')) as Donnees;
+    expect(stageInterets.length).toBeGreaterThan(0);
+    expect(ferme.stageInterets).toEqual(stageInterets.map((demande) => ({ ...demande, suspendueLe })));
     expect(ferme.avis).toEqual(avis.map((a) => ({ ...a, campagneId: null, periodeId: null })));
     expect(ferme.signalements).toHaveLength(signalements.length + 1);
     expect(ferme.signalements).toContainEqual(expect.objectContaining({ ...ancien, cibleSupprimee: true }));

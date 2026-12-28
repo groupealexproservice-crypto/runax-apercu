@@ -98,6 +98,7 @@ import {
   type TexteStage,
 } from '@/lib/domain/stages';
 import { courrielValide } from '@/lib/domain/comptes';
+import { ESSAIS_QUIZ_MAX } from '@/lib/domain/academie';
 import { ajouterJoursIso } from '@/lib/domain/validation';
 
 /** Ce qu'une ligne peut désigner : un compte, une sortie, un club, un événement, ou une autre table décrite. */
@@ -1079,6 +1080,7 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       accordVersion: texte,
       versionLue: entier,
       contacteLe: horodatageOuNul,
+      suspendueLe: horodatageOuNul,
     },
     cle: ['stageId', 'usagerId'],
     references: { stageId: cascade('stages'), usagerId: cascade('usagers') },
@@ -1087,6 +1089,34 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
     controles: [
       { nom: 'stage_interets_version_lue_check', respecte: (i) => i.versionLue >= 1 },
       { nom: 'stage_interets_contact_check', respecte: (i) => i.contacteLe === null || i.contacteLe >= i.creeLe },
+    ],
+  },
+  academieEssais: {
+    table: 'academie_essais',
+    champs: {
+      usagerId: texte,
+      moduleId: texte,
+      numero: entier,
+      version: texte,
+      reponses: objet,
+      commenceLe: horodatage,
+      corrigeLe: horodatageOuNul,
+      correctes: entierOuNul,
+      total: entierOuNul,
+    },
+    cle: ['usagerId', 'moduleId', 'numero'],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'academieQuiz' },
+    longueurs: { moduleId: 64, version: 20 },
+    controles: [
+      { nom: 'academie_essais_numero_check', respecte: (e) => e.numero >= 1 && e.numero <= ESSAIS_QUIZ_MAX },
+      {
+        nom: 'academie_essais_correction_check',
+        respecte: ({ commenceLe, corrigeLe, correctes, total }) =>
+          corrigeLe === null || correctes === null || total === null
+            ? [corrigeLe, correctes, total].every((valeur) => valeur === null)
+            : corrigeLe >= commenceLe && total >= 1 && correctes >= 0 && correctes <= total,
+      },
     ],
   },
 };

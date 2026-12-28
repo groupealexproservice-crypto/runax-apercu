@@ -137,6 +137,8 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/pilotage',
     // Académie et profil de coureur : textes dans lib/i18n/textes/coureur.ts, modules dans lib/domain/academie.ts.
     '/mon-espace/academie',
+    // Quiz d'un module : textes dans lib/i18n/textes/academie.ts, questions dans lib/serveur/academie-questions.ts.
+    '/mon-espace/academie/[module]',
     '/mon-espace/onboarding',
     // Calendrier : textes dans lib/i18n/textes/calendrier.ts ; titres et lieux montrés tels qu'écrits.
     '/mon-espace/calendrier',
@@ -260,8 +262,8 @@ const EN_FRANCAIS_SEULEMENT: readonly string[] = ['/athlete-et-coach', '/mon-esp
 /**
  * Vrai si aucune page ne répond à l'adresse demandée. Le proxy pose alors le statut 404 avant le rendu, et la page 404
  * est écrite en entier par le serveur : notFound(), appelé pendant le rendu, n'envoie qu'une page vide que le
- * navigateur remplit ensuite avec JavaScript. L'administration et les fichiers (un point dans le dernier segment) ne
- * sont pas jugés ici : leur route répond elle-même.
+ * navigateur remplit ensuite avec JavaScript. L'administration, les interfaces (« /api… », que le proxy ne voit pas) et
+ * les fichiers (un point dans le dernier segment) ne sont pas jugés ici : leur route répond elle-même.
  *
  * Une page neuve doit figurer dans l'une des deux listes, sinon elle répondrait 404 : un test les compare aux routes
  * de app/ et aux pages de contenu.
@@ -269,7 +271,7 @@ const EN_FRANCAIS_SEULEMENT: readonly string[] = ['/athlete-et-coach', '/mon-esp
 export function adresseInconnue(demandee: string, langues: readonly Locale[]): boolean {
   const { langue, page } = langueDuChemin(demandee);
   if (langue !== defaultLocale) return !langues.includes(langue) || !pageTraduite(langue, page);
-  if (/^\/administration(?:\/|$)|\.[^/]*$/.test(page)) return false;
+  if (/^\/(?:administration(?:\/|$)|api)|\.[^/]*$/.test(page)) return false;
   return !EN_FRANCAIS_SEULEMENT.includes(page) && !pageTraduite('en', page);
 }
 

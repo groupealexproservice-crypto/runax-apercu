@@ -471,6 +471,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
       cible: 'tous',
       envoyeLe: null,
       nombre: null,
+      nonRecus: 0,
       perime: false,
       apercu: 'Texte de test.',
     };
@@ -481,12 +482,13 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
       statut: 'envoye',
       envoyeLe: soirDu('2026-07-03'),
       nombre: 2,
+      nonRecus: 1,
     };
     etat.donnees = { avisRecents: [prepare, envoye] };
     const liste = await rendre('fr', () => Liste({ searchParams: Promise.resolve({}) }));
     expect(liste).toContain('Préparé le 1er décembre 2026 à 20 h 30');
     expect(liste).toContain('Préparé le 1er juillet 2026 à 21 h 30');
-    expect(liste).toContain('Envoyé le 3 juillet 2026 à 21 h 30 · 2 messages');
+    expect(liste).toContain('Envoyé le 3 juillet 2026 à 21 h 30 · 2 messages, dont 1 en échec ou annulé');
     expect(liste).toContain('Les heures sont celles de Montréal ; le registre des incidents les note en heure UTC.');
 
     const texte = Object.fromEntries(RUBRIQUES_AVIS.map((r) => [r, 'Texte de test.'])) as TexteAvis;

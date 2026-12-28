@@ -92,25 +92,29 @@ export async function lecturesDAutrui(stockage: Stockage, maintenant: Date): Pro
     if (!vide(await reponse)) reponses.push(`${lecteur ?? 'visiteur'} › ${sujet}`);
     lues.set(nom, reponses);
   };
-  const { comptes, sorties, clubs, challenges, evenements, affectations } = await stockage.lire(async (d) => {
-    const usagers = await d.usagers.parIds(await d.usagers.identifiants());
-    // Une sortie partagée et une privée par personne : les règles ne dépendent pas de leur nombre.
-    const parAuteur = await Promise.all(
-      usagers.map(async (u) => {
-        const siennes = await d.sorties.deAuteur(u.id);
-        return [siennes.find((x) => x.partage !== 'prive'), siennes.find((x) => x.partage === 'prive')];
-      }),
-    );
-    const parAthlete = await Promise.all(usagers.map((u) => d.affectations.deAthlete(u.id)));
-    return {
-      comptes: usagers,
-      sorties: parAuteur.flat().filter((x) => x !== undefined),
-      clubs: await d.social.clubs(),
-      challenges: await d.social.challenges(),
-      evenements: await d.social.evenements(),
-      affectations: parAthlete.flat(),
-    };
-  });
+  const { comptes, sorties, commentees, clubs, challenges, evenements, affectations } = await stockage.lire(
+    async (d) => {
+      const usagers = await d.usagers.parIds(await d.usagers.identifiants());
+      // Une sortie partagée et une privée par personne : les règles ne dépendent pas de leur nombre.
+      const parAuteur = await Promise.all(
+        usagers.map(async (u) => {
+          const siennes = await d.sorties.deAuteur(u.id);
+          return [siennes.find((x) => x.partage !== 'prive'), siennes.find((x) => x.partage === 'prive')];
+        }),
+      );
+      const duJournal = (await Promise.all(usagers.map((u) => d.sorties.deAuteur(u.id)))).flat();
+      const parAthlete = await Promise.all(usagers.map((u) => d.affectations.deAthlete(u.id)));
+      return {
+        comptes: usagers,
+        sorties: parAuteur.flat().filter((x) => x !== undefined),
+        commentees: duJournal.filter((x) => x.commentaires.some((c) => c.auteurId !== x.auteurId)),
+        clubs: await d.social.clubs(),
+        challenges: await d.social.challenges(),
+        evenements: await d.social.evenements(),
+        affectations: parAthlete.flat(),
+      };
+    },
+  );
 
   for (const lecteur of [null, ...comptes.map((u) => u.id)]) {
     const vue = { usagerId: lecteur, estAdmin: false };
@@ -133,6 +137,11 @@ export async function lecturesDAutrui(stockage: Stockage, maintenant: Date): Pro
         s.id,
         sortiePourLecteur({ id: lecteur, estAdmin: false }, s.id, options),
       );
+    }
+    for (const s of commentees) {
+      if (s.auteurId !== lecteur) continue;
+      const recus = sortieCommunautaire(vue, s.id, options).then((lu) => lu?.commentaires.filter((c) => !c.estMoi));
+      await noter('commentaires reçus', lecteur, s.id, recus);
     }
     await noter('mes clubs', lecteur, 'tous', mesClubs(lecteur, options));
     for (const club of clubs)

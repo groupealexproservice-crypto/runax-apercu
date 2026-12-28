@@ -206,11 +206,13 @@ retaper le nom (`--base`), désignée par `RUNAX_RESTAURATION_DATABASE_URL`. Dan
 
 7. Fermer les accès qui ont pu être retirés depuis la sauvegarde : `npm run sauvegarde:fermer-acces -- --base <nom>`, qui
    simule, puis avec `--appliquer`. Mots de passe, sessions, liens, suivis, rôles de coach, partages, connexions, invitations
-   et accès de partenaires sont fermés pour tout le monde ; clubs, challenges et événements sont masqués. **Aucune donnée de
-   santé n'est effacée** par cette commande seule. Avec `--ancienne-base` (`RUNAX_ANCIENNE_DATABASE_URL`, lue seulement), elle
+   et accès de partenaires sont fermés pour tout le monde ; clubs, challenges et événements sont masqués, les stages fermés
+   aux demandes, celles déjà faites suspendues, les partenariats retirés des pages. **Aucune donnée de santé n'est effacée** par cette
+   commande seule. Avec `--ancienne-base` (`RUNAX_ANCIENNE_DATABASE_URL`, lue seulement), elle
    efface celles des personnes dont cette base prouve le retrait ; avec `--effacer-sante`, celles de tout le monde.
    **Les étapes 6 et 7 refusent d'écrire si la copie contient un seul compte réel** : aucun effacement réel n'est autorisé.
-   Options et limites : `docs/operations/sec-p0b-options-reprise.md`.
+   Options et limites : `docs/operations/sec-p0b-options-reprise.md`. Noter le nombre d'avis d'incident arrêtés en cours
+   d'envoi : ils sont à refaire (`docs/procedures/incidents-confidentialite.md`, section 3.4).
 8. **S'arrêter ici.** Garder la copie en quarantaine et l'application hors service. La remise en service attend la validation
    de SEC-P0-B et l'accord écrit du dirigeant.
 9. Consigner l'incident : heure, cause, données perdues (au plus 24 h). Évaluer s'il s'agit d'un incident de

@@ -40,12 +40,15 @@ describe('adresse sans page', () => {
     '/en/inconnue',
   ])('%s est inconnue', (adresse) => expect(adresseInconnue(adresse, DEUX)).toBe(true));
 
-  it('les fichiers et l’administration restent jugés par leur route', () => {
+  it('les fichiers, les interfaces et l’administration restent jugés par leur route', () => {
     for (const adresse of [
       '/sw.js',
       '/icones/absente.png',
       '/challenges/exemple/partage.png',
       '/administration/inconnue',
+      // Hors du proxy : le statut 404 n'y serait jamais posé.
+      '/api/inconnue',
+      '/apiculture',
     ]) {
       expect(adresseInconnue(adresse, DEUX), adresse).toBe(false);
     }

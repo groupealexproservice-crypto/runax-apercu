@@ -257,6 +257,7 @@ export function suiteAvisIncident(fabrique: FabriqueStockage): void {
         cible: 'tous',
         envoyeLe: null,
         nombre: null,
+        nonRecus: 0,
         perime: false,
         apercu: texte('fr', 'circonstances'),
       });

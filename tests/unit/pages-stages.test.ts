@@ -143,7 +143,7 @@ const JOUR = {
   texteEn: 'Fictional welcome.',
 };
 const PAGE: PageStage = { ...CARTE, ...TEXTES, jours: [JOUR], moi: null };
-const DEMANDE: MaDemande = { creeLe: '2027-03-02T15:00:00.000Z', contacteLe: null, aJour: true };
+const DEMANDE: MaDemande = { creeLe: '2027-03-02T15:00:00.000Z', contacteLe: null, aJour: true, suspendue: false };
 const FICHE: FicheStageEquipe = {
   ...CARTE,
   ...TEXTES,
@@ -299,6 +299,30 @@ describe('page d’un stage', () => {
       expect(gestes(html)).toEqual(['signaler', 'retirer']);
       expect(dit(html)).toContain('Confirmer mon intérêt');
     }
+  });
+
+  it('une demande suspendue se confirme tant que le stage est ouvert, et se retire toujours', async () => {
+    etat.compte = COMPTE;
+    const moi = { ...DEMANDE, aJour: false, suspendue: true };
+    const cas: [PhaseStage, string[]][] = [
+      ['ouvert', ['signaler', 'retirer']],
+      // Elle ne compte plus dans la limite : aucun bouton qui échouerait.
+      ['limite', ['retirer']],
+      ['closes', ['retirer']],
+    ];
+    for (const [phase, attendus] of cas) {
+      etat.page = { ...PAGE, phase, moi };
+      const html = await rendreStage();
+      expect(dit(html), phase).toContain('Votre demande est suspendue : l’équipe ne la voit plus.');
+      expect(dit(html), phase).not.toContain('ont changé depuis votre demande');
+      expect(gestes(html), phase).toEqual(attendus);
+    }
+    etat.demandes = [{ stage: CARTE, demande: moi }];
+    expect(dit(await rendre(catalogue.default))).toContain('Demande suspendue : l’équipe ne la voit plus.');
+    etat.langue = 'en';
+    const anglais = await rendre(catalogue.default);
+    verifierAnglais(anglais);
+    expect(dit(anglais)).toContain('Request on hold: the team no longer sees it.');
   });
 
   it.each<[PhaseStage, string]>([
