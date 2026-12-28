@@ -20,7 +20,7 @@ describe('contrôle d’intégrité schema_migrations', () => {
     expect(resultat.erreurs.join(' ')).toMatch(/vide/);
   });
 
-  it('refuse un trou même si MAX vaut encore 0030', () => {
+  it('refuse un trou même si MAX vaut encore 0031', () => {
     const trou = COMPLET.filter((version) => version !== '0027');
     expect(Math.max(...trou.map(Number))).toBe(30);
     const resultat = controlerSchemaMigrations(COMPLET, trou);
@@ -28,11 +28,11 @@ describe('contrôle d’intégrité schema_migrations', () => {
     expect(resultat.erreurs.join(' ')).toMatch(/0027/);
   });
 
-  it('refuse une migration finale absente ou un échec avant 0030', () => {
-    const sans0030 = COMPLET.filter((version) => version !== '0030');
-    const resultat = controlerSchemaMigrations(COMPLET, sans0030);
+  it('refuse une migration finale absente ou un échec avant 0031', () => {
+    const sans0031 = COMPLET.filter((version) => version !== '0031');
+    const resultat = controlerSchemaMigrations(COMPLET, sans0031);
     expect(resultat.ok).toBe(false);
-    expect(resultat.erreurs.join(' ')).toMatch(/0030/);
+    expect(resultat.erreurs.join(' ')).toMatch(/0031/);
   });
 
   it('refuse une version inconnue et un dossier de migrations troué', () => {

@@ -89,6 +89,7 @@ const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
   lab_avis_publication_check: { nom: 'labAvis', champs: { statut: 'publie', publieLe: null } },
   lab_avis_texte_check: { nom: 'labAvis', champs: { texte: '' } },
   chaussures_distance_initiale_m_check: { nom: 'chaussures', champs: { distanceInitialeM: -1 } },
+  revocations_numero_check: { nom: 'revocations', champs: { numero: 0 } },
   coach_echanges_question_check: { nom: 'coachEchanges', champs: { question: '' } },
   coach_echanges_reponse_check: { nom: 'coachEchanges', champs: { reponse: '' } },
 };

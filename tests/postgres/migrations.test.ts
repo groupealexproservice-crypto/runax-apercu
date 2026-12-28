@@ -73,6 +73,7 @@ const TABLES = [
   'programmes',
   'rappels_envoyes',
   'receptions',
+  'revocations',
   'schema_migrations',
   'sessions',
   'signalements',
@@ -115,6 +116,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0028_synthese_charge_nullable.sql',
   '0029_identites_suivi_accord.sql',
   '0030_equipement.sql',
+  '0031_journal_revocations.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

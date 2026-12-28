@@ -30,7 +30,10 @@ import { ErreurConfigurationPlateforme, lireIdentitePlateforme } from '@/lib/pla
 import { ErreurConfigurationCourriel, lireConfigurationCourriel, lireEnvironnement } from './courriel/configuration';
 import { ErreurCleSecondFacteur, lireCleSecondFacteur } from './chiffrement-secret';
 import { ErreurConfigurationStockage, lireConfigurationStockage } from './depots/configuration';
+import { stockageDeInstance, type Stockage } from './depots';
 import { VERSION_SCHEMA } from './depots/postgres';
+import { ErreurConfigurationRevocations, lireConfigurationRevocations } from './revocations/configuration';
+import { estJournalise } from './revocations/stockage';
 import { ErreurBaseEnQuarantaine, etatReprisePostgres, exigerBaseOuverte } from './sauvegarde/quarantaine-postgres';
 import { choixMigrationApercu } from '../../scripts/choix-base-apercu.mjs';
 import { appliquerMigrations } from '../../scripts/moteur-migrations.mjs';
@@ -87,6 +90,13 @@ export function verifierDemarrage(
   } catch (erreur) {
     if (!(erreur instanceof ErreurConfigurationLangues)) throw erreur;
     journal.error(`[démarrage] Langues refusées : ${erreur.message}`);
+    refuse = true;
+  }
+  try {
+    lireConfigurationRevocations(env);
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurConfigurationRevocations)) throw erreur;
+    journal.error(`[démarrage] Journal des révocations refusé : ${erreur.message}`);
     refuse = true;
   }
   const clesPaiement = clesPaiementManquantes(env);
@@ -237,6 +247,28 @@ export async function verifierBaseAuDemarrage(
     journal.error(`[démarrage] Base PostgreSQL refusée : ${raison}`);
     arreter(1);
   }
+}
+
+/**
+ * Journal des révocations configuré : la base et son témoin disent la même chose. Une base plus ancienne que son témoin
+ * (restaurée, clonée ou ramenée en arrière, avec ou sans marque de quarantaine) ne s'ouvre pas.
+ */
+export async function verifierRevocationsAuDemarrage(
+  stockage: () => Stockage = stockageDeInstance,
+  arreter: (code: number) => void = (code) => process.exit(code),
+  journal: Journal = console,
+): Promise<void> {
+  let raison: string | null;
+  try {
+    const instance = stockage();
+    if (!estJournalise(instance)) return;
+    raison = await instance.controler();
+  } catch {
+    raison = 'contrôle impossible.';
+  }
+  if (raison === null) return;
+  journal.error(`[démarrage] Journal des révocations refusé : ${raison}`);
+  arreter(1);
 }
 
 /** La fermeture secondaire ne masque pas le résultat principal et n'expose aucun message de pilote. */

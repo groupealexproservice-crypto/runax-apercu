@@ -1,0 +1,75 @@
+/**
+ * Ce que le témoin prouve sur une copie restaurée. Une réponse « incomplète » laisse tout fermé ; une réponse
+ * « complète » n'ouvre rien : aucun code ne lève une quarantaine.
+ */
+import type { Stockage } from '../depots/types';
+import { defautsDeSuite, pseudonyme, type ClesRevocations, type EntreeRevocation } from './journal';
+import type { Ancre } from './stockage';
+import type { LectureTemoin } from './temoin';
+
+export interface VerdictPreuve {
+  complete: boolean;
+  /** Ce qui empêche de conclure, sans aucun identifiant de compte. */
+  motifs: string[];
+  /** Tout retrait fait jusqu'à cet instant est connu ; après, on ne sait pas. Null : rien n'est prouvé. */
+  prouveJusquA: string | null;
+  /** Entrées postérieures à la copie. Vide si rien n'est prouvé. */
+  depuisLaCopie: EntreeRevocation[];
+}
+
+export async function evaluerPreuve(
+  copie: Stockage,
+  temoin: LectureTemoin,
+  ancres: readonly Ancre[],
+  cles: ClesRevocations,
+  /** Instant où les écritures ont cessé, connu par un autre moyen que le journal. */
+  coupureLe: string,
+): Promise<VerdictPreuve> {
+  const motifs = temoin.illisibles.map((n) => `entrée ${n} : illisible`);
+  motifs.push(...defautsDeSuite(cles, temoin.entrees));
+  if (temoin.entrees.length === 0) motifs.push('témoin vide');
+  const parNumero = new Map(temoin.entrees.map((e) => [e.numero, e]));
+
+  if (ancres.length === 0) motifs.push('aucune ancre : une fin effacée ne se verrait pas');
+  for (const ancre of ancres) {
+    if (parNumero.get(ancre.numero)?.empreinte !== ancre.empreinte)
+      motifs.push(`ancre ${ancre.numero} : non retrouvée`);
+  }
+  const locales = await copie.lire((d) => d.revocations.liste());
+  if (locales.length === 0) motifs.push('copie antérieure à l’ouverture du journal');
+  if (locales.some((l) => parNumero.get(l.numero)?.empreinte !== l.empreinte)) {
+    motifs.push('la copie et le témoin ne viennent pas du même journal');
+  }
+  const intact = motifs.length === 0;
+  // La fin du témoin n'est prouvée que jusqu'à la dernière ancre ; au-delà, des entrées connues, mais peut-être pas toutes.
+  const derniereAncre = [...ancres].sort((a, b) => a.numero - b.numero).at(-1);
+  const prouveJusquA = intact ? (derniereAncre?.le ?? null) : null;
+  if (!Number.isFinite(Date.parse(coupureLe))) motifs.push('instant de coupure invalide');
+  else if (prouveJusquA !== null && Date.parse(prouveJusquA) < Date.parse(coupureLe)) {
+    motifs.push('retraits inconnus entre la dernière ancre et la coupure');
+  }
+  const tete = locales.at(-1)?.numero ?? 0;
+  return {
+    complete: motifs.length === 0,
+    motifs,
+    prouveJusquA,
+    depuisLaCopie: intact ? temoin.entrees.filter((e) => e.numero > tete) : [],
+  };
+}
+
+/** Accords « santé » et « récupération » dont le retrait est prouvé, par compte de la copie (fermerAcces, effacerSante). */
+export async function retraitsProuvesPar(
+  verdict: VerdictPreuve,
+  copie: Stockage,
+  cles: ClesRevocations,
+): Promise<Map<string, Set<'sante' | 'recuperation'>>> {
+  const retraits = new Map<string, Set<'sante' | 'recuperation'>>();
+  for (const id of await copie.lire((d) => d.usagers.identifiants())) {
+    const compte = pseudonyme(cles, 'compte', id);
+    for (const e of verdict.depuisLaCopie) {
+      if (e.compte !== compte || (e.type !== 'sante' && e.type !== 'recuperation')) continue;
+      retraits.set(id, (retraits.get(id) ?? new Set()).add(e.type));
+    }
+  }
+  return retraits;
+}
