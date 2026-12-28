@@ -1,6 +1,6 @@
 # Mise en ligne : liste de contrôle
 
-_Mise à jour : 24 décembre 2026. D'après ce dépôt, rien de cette liste n'est encore fait. Chaque étape qui achète un
+_Mise à jour : 28 décembre 2026. D'après ce dépôt, rien de cette liste n'est encore fait. Chaque étape qui achète un
 service, crée un compte chez un fournisseur, touche au DNS, migre des données réelles, met en production ou fusionne
 dans `main` demande l'accord écrit de RUNAX : elle est marquée **(accord écrit)**._
 
@@ -115,8 +115,19 @@ Ne pas acheter pour l'ouverture : Supabase (non utilisé), Stripe (paiements non
    section 6). Vérifier d'abord, chez chaque hébergeur relié au dépôt, que `main` n'est pas déployée automatiquement :
    la fusion vaudrait mise en production.
 2. Ne déployer qu'un commit de `main` dont la CI est verte, et noter son empreinte : c'est elle qui permet de revenir en
-   arrière. Si la nouvelle version change le schéma, le retour demande aussi la copie d'avant la migration
-   (`docs/sauvegardes.md`, « Revenir à la version précédente »).
+   arrière. **Si la nouvelle version change le schéma, ce retour n'existe plus** : un défaut se corrige par une nouvelle
+   version, sur la même base (`docs/operations/retour-application.md`).
+3. Répéter la mise en ligne et son retour en local, avec les deux versions exactes, avant de toucher à l'hébergeur :
+
+   ```bash
+   RUNAX_REPETITION_DATABASE_URL=postgres://postgres@localhost:5432/postgres \
+     node scripts/repeter-mise-en-ligne.mjs --commit <nouvelle> --precedent <version en service>
+   ```
+
+   La commande construit les deux versions, crée deux bases jetables, migre, démarre, vérifie, sauvegarde, restaure et
+   revient en arrière, puis supprime ces bases. Elle chronomètre chaque étape et finit en échec si l'une rate. Il faut
+   PostgreSQL 16 sur la machine : une adresse distante est refusée. Dernière répétition,
+   le 28 décembre 2026 : 11 étapes sur 11 en 12 s sans changement de schéma, 12 sur 12 en 23 s avec six migrations.
 
 ### 4.1 DNS (accord écrit)
 
@@ -136,7 +147,7 @@ commentaires : `.env.example`.
 | Groupe                     | Variables et valeurs                                                                                                                                                                                                                                                                  |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Environnement et domaine   | `RUNAX_ENVIRONNEMENT=production` ; `NEXT_PUBLIC_SITE_URL=https://www.<domaine>` ; `RUNAX_DOMAINE_PRINCIPAL` seulement si le site n'est ni sur le domaine principal ni sur `www` ; `NEXT_PUBLIC_INDEXABLE=false`                                                                       |
-| Stockage                   | `RUNAX_STOCKAGE=postgres` ; `RUNAX_DATABASE_URL` avec `sslmode=verify-full`                                                                                                                                                                                                           |
+| Stockage                   | `RUNAX_STOCKAGE=postgres`, à relire : oublié, le serveur démarre sur un fichier local ; `RUNAX_DATABASE_URL` avec `sslmode=verify-full`                                                                                                                                               |
 | Courriels                  | `RUNAX_COURRIEL_MODE=smtp` ; `RUNAX_COURRIEL_EXPEDITEUR` sur le sous-domaine d'envoi ; `RUNAX_SMTP_HOTE=email-smtp.ca-central-1.amazonaws.com` ; `RUNAX_SMTP_UTILISATEUR` ; `RUNAX_SMTP_MOT_DE_PASSE` ; `RUNAX_COURRIEL_DOMAINES_AUTORISES` vide                                      |
 | Équipe et contacts         | `RUNAX_ADMIN_EMAILS` ; `PRIVACY_OFFICER_NAME` ; `PRIVACY_OFFICER_EMAIL` ; `CONTACT_EMAIL`                                                                                                                                                                                             |
 | Âge minimal                | `RUNAX_AGE_MINIMUM_PAR_PAYS` et `RUNAX_AGE_MINIMUM_AUTRES` vides (table du dépôt) ou réglés selon l'avis du juriste                                                                                                                                                                   |
@@ -226,9 +237,13 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 2. **Données réelles** : seulement s'il y en a à reprendre, migration après la porte G5, selon
    `docs/migration-donnees.md` (l'outil refuse aujourd'hui toute donnée qui n'est pas fictive).
 3. **Retirer les comptes de test** créés au point 5, depuis Administration › Comptes.
-4. **Ouvrir l'indexation** : `NEXT_PUBLIC_INDEXABLE=true`, puis redémarrer : la valeur est lue au démarrage du serveur
+4. **Prouver la mise en ligne**, dès que le DNS a changé (`docs/operations/bascule-runax-ca.md`) :
+   `node scripts/verifier-mise-en-ligne.mjs https://runax.ca --commit <version servie>`, lancé depuis ce même commit, avec
+   `--langues fr` si l'anglais n'est pas servi. Tant que la commande ne finit pas avec le code 0, ne pas annoncer que le
+   site est en ligne. En cas d'échec : les quatre fiches `docs/operations/retour-*.md`.
+5. **Ouvrir l'indexation** : `NEXT_PUBLIC_INDEXABLE=true`, puis redémarrer : la valeur est lue au démarrage du serveur
    (`lib/config.ts`). Vérifier ensuite `robots.txt`, `sitemap.xml` et la balise `robots` de l'accueil.
-5. **Surveiller** les 48 premières heures : journaux du serveur, file des courriels, alertes des sauvegardes,
+6. **Surveiller** les 48 premières heures : journaux du serveur, file des courriels, alertes des sauvegardes,
    signalements.
 
 ## 7. Après l'ouverture
