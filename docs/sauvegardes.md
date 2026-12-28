@@ -104,8 +104,8 @@ npm run sauvegarde:restaurer -- --fichier <chemin.sauvegarde> --base <nom de la 
 npm run sauvegarde:restaurer -- --fichier <chemin.sauvegarde> --vers-dossier <dossier vide>     # fichier JSON
 npm run sauvegarde:suppressions -- --base <nom> --journal <journaux.log> [--ancienne-base] [--appliquer]   # PostgreSQL
 npm run sauvegarde:suppressions -- --dossier <dossier> --journal <journaux.log> [--appliquer]              # fichier JSON
-npm run sauvegarde:fermer-acces -- --base <nom> [--appliquer]        # PostgreSQL
-npm run sauvegarde:fermer-acces -- --dossier <dossier> [--appliquer]   # fichier JSON
+npm run sauvegarde:fermer-acces -- --base <nom> [--ancienne-base | --effacer-sante] [--appliquer]   # PostgreSQL
+npm run sauvegarde:fermer-acces -- --dossier <dossier> [--effacer-sante] [--appliquer]              # fichier JSON
 RUNAX_EXERCICE_DATABASE_URL=postgresql://…/postgres npm run sauvegarde:exercice -- --sorties 50000
 ```
 
@@ -192,10 +192,11 @@ retaper le nom (`--base`), désignée par `RUNAX_RESTAURATION_DATABASE_URL`. Dan
 
 7. Fermer les accès qui ont pu être retirés depuis la sauvegarde : `npm run sauvegarde:fermer-acces -- --base <nom>`, qui
    simule, puis avec `--appliquer`. Mots de passe, sessions, liens, suivis, rôles de coach, partages, connexions, invitations
-   et accès de partenaires sont fermés pour tout le monde ; clubs, challenges et événements sont masqués. **La fréquence
-   cardiaque, les bilans de récupération et les alertes de santé de tous sont effacés de la copie**, comme lors d'un retrait :
-   rien n'indique qui a retiré son accord depuis. Ils restent dans la sauvegarde chiffrée, jusqu'à sa rotation. Ce prix est
-   à accepter par le dirigeant avant tout usage réel.
+   et accès de partenaires sont fermés pour tout le monde ; clubs, challenges et événements sont masqués. **Aucune donnée de
+   santé n'est effacée** par cette commande seule. Avec `--ancienne-base` (`RUNAX_ANCIENNE_DATABASE_URL`, lue seulement), elle
+   efface celles des personnes dont cette base prouve le retrait ; avec `--effacer-sante`, celles de tout le monde.
+   **Les étapes 6 et 7 refusent d'écrire si la copie contient un seul compte réel** : aucun effacement réel n'est autorisé.
+   Options et limites : `docs/operations/sec-p0b-options-reprise.md`.
 8. **S'arrêter ici.** Garder la copie en quarantaine et l'application hors service. La remise en service attend la validation
    de SEC-P0-B et l'accord écrit du dirigeant.
 9. Consigner l'incident : heure, cause, données perdues (au plus 24 h). Évaluer s'il s'agit d'un incident de

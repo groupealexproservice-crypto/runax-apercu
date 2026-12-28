@@ -53,9 +53,38 @@ Le produit n’a pas de plan de vente. Même publié, un panier à 35 $ serait u
 2. Héberger la plateforme Node sans toucher au DNS.
 3. Vérifier connexion, journal, export et suppression sur l’adresse d’hébergement.
 4. Seulement après décision écrite : faire pointer `runax.ca` vers l’hébergeur, en gardant Shopify pour le paiement.
-5. Retour arrière : rétablir les enregistrements DNS précédents et la sauvegarde. La boutique n’est pas supprimée.
+5. Retour arrière : rétablir les enregistrements DNS précédents, vers la boutique, qui n’est pas supprimée. La base reste en place : aucune copie restaurée ne s’ouvre tant que SEC-P0-B n’est pas validé (`docs/sauvegardes.md`).
 
 Rien de cette liste n’a été exécuté.
+
+## Fiche de bascule, à remplir avant l’accord écrit
+
+Relevé public du 27 décembre 2026, 19 h 46 UTC, en lecture seule (DNS public et en-têtes HTTP). Il ne remplace pas l’export
+complet de la zone, que seul le gestionnaire DNS peut fournir. Une ligne « À fournir » bloque la bascule.
+
+| Élément                                                                                | Valeur relevée                                                                  | Conséquence                                                                             |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Serveurs DNS                                                                           | `aurora.dns-parking.com`, `nebula.dns-parking.com` (Hostinger)                  | C’est là que la zone se modifie                                                         |
+| `runax.ca` A                                                                           | `23.227.38.65` (Shopify), TTL 14 400 s                                          | À changer ; **valeur de retour arrière**                                                |
+| `runax.ca` AAAA                                                                        | Aucune                                                                          | N’en ajouter que si l’hébergeur en donne une                                            |
+| `www` CNAME                                                                            | `shops.myshopify.com`, TTL 14 400 s                                             | À changer ; **valeur de retour arrière**                                                |
+| MX                                                                                     | `mx1.hostinger.com` (5), `mx2.hostinger.com` (10)                               | **Ne pas toucher** : le courriel du domaine en dépend                                   |
+| SPF                                                                                    | `v=spf1 include:_spf.mail.hostinger.com ~all`                                   | Ne pas toucher                                                                          |
+| DKIM                                                                                   | `hostingermail-a`, `-b`, `-c` (`._domainkey`)                                   | Ne pas toucher                                                                          |
+| DMARC                                                                                  | `v=DMARC1; p=none`                                                              | Ne pas toucher ; il observe, il ne protège pas encore                                   |
+| CAA                                                                                    | Aucun                                                                           | Aucune autorité de certification n’est exclue                                           |
+| HSTS                                                                                   | Posé par Shopify, environ 3 mois                                                | Les navigateurs déjà venus exigent HTTPS : le certificat doit être prêt avant l’annonce |
+| Enregistrement du domaine                                                              | Open Provider Inc., du 26 novembre 2026 au 26 novembre 2027, transfert interdit | Renouvellement à surveiller ; aucun transfert n’est nécessaire                          |
+| Personne qui a accès à la zone DNS                                                     | —                                                                               | À fournir                                                                               |
+| Export complet de la zone, daté                                                        | —                                                                               | À fournir                                                                               |
+| Hébergeur : domaine racine, `www`, certificat automatique                              | —                                                                               | Aucun hébergeur choisi                                                                  |
+| Adresses de la boutique à garder ou à rediriger (produits, politiques, liens partagés) | —                                                                               | À relever                                                                               |
+| Boutique joignable par son domaine technique, commandes comprises                      | —                                                                               | À vérifier                                                                              |
+
+Le relevé du 26 décembre ci-dessus donne d’autres adresses (`198.18.…`) : c’est une plage réservée, propre au réseau d’où il a été
+fait. Les valeurs publiques sont celles de ce tableau.
+
+Conditions, ordre des gestes, contrôles et retour arrière : `docs/operations/bascule-runax-ca.md`.
 
 ## Blocage actuel
 
