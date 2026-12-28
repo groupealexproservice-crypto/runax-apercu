@@ -15,11 +15,12 @@ import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
 import { salutation } from '@/lib/domain/comptes';
 import { metresCourus } from '@/lib/domain/comptage';
+import { seancesPlacees } from '@/lib/domain/calendrier-plan';
 import { accordActif, accordEnCours } from '@/lib/domain/consentements';
 import { semainesDe } from '@/lib/domain/fenetres';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
 import { DISCIPLINES, NIVEAUX } from '@/lib/domain/onboarding';
-import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
+import { planDansLaLangue, seancesDuJour } from '@/lib/domain/plans-enregistres';
 import { etapePremierParcours } from '@/lib/domain/premier-parcours';
 import { formaterDureeSommeil, libelleSommeil } from '@/lib/domain/recuperation';
 import { tableauAthlete } from '@/lib/domain/tableau-athlete';
@@ -28,6 +29,7 @@ import { dateDuJour, formaterDateHeure, formaterDateLongue } from '@/lib/domain/
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesCalendrier } from '@/lib/i18n/textes/calendrier';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { lireLab } from '@/lib/performance-lab/lecture';
 import { coachingDeAthlete, estCoach, programmesPubliesPour } from '@/lib/serveur/coaching';
@@ -56,6 +58,7 @@ export default async function Page() {
   const usager = await exigerUsager('/mon-espace');
   const langue = await langueDeLaRequete();
   const t = textesEspace[langue].tableau;
+  const calendrier = textesCalendrier[langue];
   const aujourdhui = dateDuJour(new Date());
 
   const sorties = await journalDe(usager.id);
@@ -83,6 +86,7 @@ export default async function Page() {
     enregistre.plan.seancesStructurees?.some((s) => s.status === 'planned' && s.localDay === aujourdhui),
   );
   const montre = planDuJour ? planDansLaLangue(planDuJour, langue) : null;
+  const placees = seancesDuJour(plans, aujourdhui, langue);
   const metresDuJour = metresCourus(duJour);
   const semaine = semainesDe(sorties, aujourdhui, 1)[0];
   const minutes = Math.round((semaine?.dureeCourseS ?? 0) / 60);
@@ -96,7 +100,10 @@ export default async function Page() {
       return {
         id: enregistre.id,
         titre: montrePlan.titre,
-        seances: enregistre.plan.seancesStructurees ?? [],
+        seances: [
+          ...(enregistre.plan.seancesStructurees ?? []),
+          ...seancesPlacees(enregistre.plan).map(({ date }) => ({ status: 'planned' as const, localDay: date })),
+        ],
       };
     }),
     profil: coureur
@@ -116,6 +123,8 @@ export default async function Page() {
   const enregistrements = { profil: tableau.profil !== null, sortie: sorties.length > 0, plan: plans.length > 0 };
   const premierParcours = etapePremierParcours(enregistrements);
   const profilPrioritaire = premierParcours === 'profil';
+  const journalSansSuite =
+    tableau.profil === null && tableau.course === null && plans.length === 0 && sorties.length === 0;
   const disciplineLibelle =
     DISCIPLINES.find((item) => item.id === tableau.profil?.discipline)?.[langue === 'en' ? 'libelleEn' : 'libelle'] ??
     tableau.profil?.discipline;
@@ -171,11 +180,17 @@ export default async function Page() {
             {premierParcours === 'profil' || premierParcours === 'sortie' ? (
               <div className="pile" data-testid="premier-parcours" data-etape={premierParcours}>
                 <h3 className="carte-titre">{t.premierParcours.titre}</h3>
-                <p className="small">
-                  {enregistrements.profil ? t.premierParcours.profilEnregistre : t.premierParcours.profilAbsent}{' '}
-                  {enregistrements.sortie ? t.premierParcours.sortieEnregistree : t.premierParcours.sortieAbsente}{' '}
-                  {enregistrements.plan ? t.premierParcours.planEnregistre : t.premierParcours.planFacultatif}
-                </p>
+                <ol className="etapes">
+                  <li className={enregistrements.profil ? 'est-faite' : undefined}>
+                    {enregistrements.profil ? t.premierParcours.profilEnregistre : t.premierParcours.profilAbsent}
+                  </li>
+                  <li className={enregistrements.sortie ? 'est-faite' : undefined}>
+                    {enregistrements.sortie ? t.premierParcours.sortieEnregistree : t.premierParcours.sortieAbsente}
+                  </li>
+                  <li className={enregistrements.plan ? 'est-faite' : undefined}>
+                    {enregistrements.plan ? t.premierParcours.planEnregistre : t.premierParcours.planFacultatif}
+                  </li>
+                </ol>
               </div>
             ) : premierParcours === 'plan-facultatif' ? (
               <p className="small" data-testid="premier-parcours" data-etape={premierParcours}>
@@ -202,12 +217,31 @@ export default async function Page() {
                 })}
               </p>
             ) : null}
-            {!premiereDuJour && !planDuJour ? (
+            {placees.map((placee) => (
+              <p key={placee.id}>
+                <strong>
+                  <TexteDuPlan texte={placee.seance.titre} langue={placee.langue} languePage={langue} />
+                </strong>{' '}
+                · {remplir(calendrier.minutes, { n: placee.seance.dureeMin })} ·{' '}
+                <Lien href={`/mon-espace/plans/${placee.id}`}>
+                  <TexteDuPlan texte={placee.titre} langue={placee.langue} languePage={langue} />
+                </Lien>
+              </p>
+            ))}
+            {!premiereDuJour && !planDuJour && placees.length === 0 ? (
               <>
                 <p>
                   <strong>{t.seance.aucune}</strong>
                 </p>
-                <p>{actifs.length > 0 ? t.seance.suivi : plans.length > 0 ? t.seance.planSansDate : t.seance.libre}</p>
+                <p>
+                  {actifs.length > 0
+                    ? t.seance.suivi
+                    : plans.some(({ plan }) => plan.debut)
+                      ? calendrier.jourSansSeance
+                      : plans.length > 0
+                        ? t.seance.planSansDate
+                        : t.seance.libre}
+                </p>
               </>
             ) : null}
             <div className="btn-row" data-testid="actions-jour">
@@ -261,33 +295,41 @@ export default async function Page() {
                 <span style={{ width: `${Math.min(100, Math.round((minutes / vise) * 100))}%` }} />
               </div>
             ) : null}
-            <p className="small">
-              {vise !== null && vise > 0
-                ? remplir(t.volume.avecObjectif, { minutes, vise })
-                : remplir(t.volume.sansObjectif, { minutes })}{' '}
-              {accorder(t.volume.courses, semaine?.courses ?? 0, langue)}{' '}
-              {synthese.suffisant && synthese.charge !== null
-                ? remplir(t.volume.synthese, {
-                    n: synthese.seancesRpe,
-                    charge: formaterEntier(synthese.charge, langue),
-                  })
-                : t.volume.insuffisant}{' '}
-              <Lien href="/mon-espace/pilotage">{t.volume.lien}</Lien>
-            </p>
+            {sorties.length === 0 ? (
+              <p className="small">
+                {vise !== null && vise > 0 ? `${remplir(t.volume.avecObjectif, { minutes, vise })} ` : null}
+                {t.volume.vide}
+              </p>
+            ) : (
+              <p className="small">
+                {vise !== null && vise > 0
+                  ? remplir(t.volume.avecObjectif, { minutes, vise })
+                  : remplir(t.volume.sansObjectif, { minutes })}{' '}
+                {accorder(t.volume.courses, semaine?.courses ?? 0, langue)}{' '}
+                {synthese.suffisant && synthese.charge !== null
+                  ? remplir(t.volume.synthese, {
+                      n: synthese.seancesRpe,
+                      charge: formaterEntier(synthese.charge, langue),
+                    })
+                  : t.volume.insuffisant}{' '}
+                <Lien href="/mon-espace/pilotage">{t.volume.lien}</Lien>
+              </p>
+            )}
           </article>
 
           <article className="seance-jour pile">
             <h2>{t.suivi.titre}</h2>
-            <p>
-              {tableau.profil && disciplineLibelle && niveauLibelle
-                ? remplir(t.suivi.profil, { discipline: disciplineLibelle, niveau: niveauLibelle })
-                : t.suivi.sansProfil}
-            </p>
-            <p>
-              {tableau.profil?.objectif
-                ? remplir(t.suivi.objectif, { objectif: tableau.profil.objectif })
-                : t.suivi.sansObjectif}
-            </p>
+            {journalSansSuite ? <p>{t.suivi.vide}</p> : null}
+            {tableau.profil && disciplineLibelle && niveauLibelle ? (
+              <p>{remplir(t.suivi.profil, { discipline: disciplineLibelle, niveau: niveauLibelle })}</p>
+            ) : null}
+            {tableau.profil ? (
+              <p>
+                {tableau.profil.objectif
+                  ? remplir(t.suivi.objectif, { objectif: tableau.profil.objectif })
+                  : t.suivi.sansObjectif}
+              </p>
+            ) : null}
             {tableau.profil && tableau.profil.volumeHebdoMin > 0 ? (
               <p>{remplir(t.suivi.volumeDeclare, { minutes: tableau.profil.volumeHebdoMin })}</p>
             ) : null}
@@ -302,14 +344,14 @@ export default async function Page() {
                 <Lien href="/mon-espace/onboarding">{t.suivi.lienProfil}</Lien>
               </p>
             ) : null}
-            <p>
-              {tableau.course
-                ? remplir(t.suivi.course, {
-                    date: formaterDateLongue(tableau.course.date, langue),
-                    km: formaterKm(tableau.course.distanceM, langue),
-                  })
-                : t.suivi.sansCourse}
-            </p>
+            {tableau.course ? (
+              <p>
+                {remplir(t.suivi.course, {
+                  date: formaterDateLongue(tableau.course.date, langue),
+                  km: formaterKm(tableau.course.distanceM, langue),
+                })}
+              </p>
+            ) : null}
             {tableau.prochaine ? (
               <p>
                 {remplir(t.suivi.prochaine, {
@@ -318,57 +360,63 @@ export default async function Page() {
                 })}{' '}
                 <Lien href={`/mon-espace/plans/${tableau.prochaine.planId}`}>{t.suivi.prochaineLien}</Lien>
               </p>
-            ) : (
+            ) : plans.length > 0 ? (
               <p>{t.suivi.sansProchaine}</p>
-            )}
-            <p>
-              {remplir(t.suivi.mois, {
-                km: formaterKm(tableau.mois.metres, langue),
-                date: formaterDateLongue(tableau.mois.debut, langue),
-                minutes: Math.round(tableau.mois.dureeS / 60),
-                n: tableau.mois.courses,
-              })}
-            </p>
-            <p>
-              {tableau.progression.precedentMetres === null
-                ? progressionTexte
-                : remplir(progressionTexte, {
-                    km: formaterKm(tableau.progression.metres, langue),
-                    precedent: formaterKm(tableau.progression.precedentMetres, langue),
+            ) : null}
+            {sorties.length > 0 ? (
+              <>
+                <p>
+                  {remplir(t.suivi.mois, {
+                    km: formaterKm(tableau.mois.metres, langue),
+                    date: formaterDateLongue(tableau.mois.debut, langue),
+                    minutes: Math.round(tableau.mois.dureeS / 60),
+                    n: tableau.mois.courses,
                   })}
-            </p>
-            <h3>{t.suivi.records}</h3>
-            {tableau.records.distance || tableau.records.duree || tableau.records.allure ? (
-              <ul>
-                {tableau.records.distance ? (
-                  <li>
-                    {remplir(t.suivi.recordDistance, {
-                      titre: tableau.records.distance.titre,
-                      km: formaterKm(tableau.records.distance.distanceM, langue),
-                    })}
-                  </li>
-                ) : null}
-                {tableau.records.duree ? (
-                  <li>
-                    {remplir(t.suivi.recordDuree, {
-                      titre: tableau.records.duree.titre,
-                      duree: formaterTemps(tableau.records.duree.dureeS),
-                    })}
-                  </li>
-                ) : null}
-                {tableau.records.allure ? (
-                  <li>
-                    {remplir(t.suivi.recordAllure, {
-                      titre: tableau.records.allure.titre,
-                      allure: tableau.records.allure.allure,
-                    })}
-                  </li>
-                ) : null}
-              </ul>
-            ) : (
-              <p>{t.suivi.sansRecord}</p>
+                </p>
+                <p>
+                  {tableau.progression.precedentMetres === null
+                    ? progressionTexte
+                    : remplir(progressionTexte, {
+                        km: formaterKm(tableau.progression.metres, langue),
+                        precedent: formaterKm(tableau.progression.precedentMetres, langue),
+                      })}
+                </p>
+                <h3>{t.suivi.records}</h3>
+                {tableau.records.distance || tableau.records.duree || tableau.records.allure ? (
+                  <ul>
+                    {tableau.records.distance ? (
+                      <li>
+                        {remplir(t.suivi.recordDistance, {
+                          titre: tableau.records.distance.titre,
+                          km: formaterKm(tableau.records.distance.distanceM, langue),
+                        })}
+                      </li>
+                    ) : null}
+                    {tableau.records.duree ? (
+                      <li>
+                        {remplir(t.suivi.recordDuree, {
+                          titre: tableau.records.duree.titre,
+                          duree: formaterTemps(tableau.records.duree.dureeS),
+                        })}
+                      </li>
+                    ) : null}
+                    {tableau.records.allure ? (
+                      <li>
+                        {remplir(t.suivi.recordAllure, {
+                          titre: tableau.records.allure.titre,
+                          allure: tableau.records.allure.allure,
+                        })}
+                      </li>
+                    ) : null}
+                  </ul>
+                ) : (
+                  <p>{t.suivi.sansRecord}</p>
+                )}
+                <p className="small">{t.suivi.reperes}</p>
+              </>
+            ) : journalSansSuite ? null : (
+              <p>{t.suivi.sansSortie}</p>
             )}
-            <p className="small">{t.suivi.reperes}</p>
             <p className="small">
               <Lien href="/mon-espace/performance">{t.suivi.lienPerformance}</Lien>
             </p>

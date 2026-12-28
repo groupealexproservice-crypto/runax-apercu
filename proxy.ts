@@ -3,7 +3,7 @@ import { config as configuration } from '@/lib/config';
 import { adresseDepuisBoutique } from '@/lib/domain/adresses-boutique';
 import { normaliserHote } from '@/lib/domain/hotes';
 import { ENTETE_LANGUE } from '@/lib/i18n/locales';
-import { aiguiller } from '@/lib/i18n/pages';
+import { adresseInconnue, aiguiller } from '@/lib/i18n/pages';
 
 /**
  * Corps d'une action serveur : 1 Mio au plus, la limite de Next.js. Aucun fichier n'est envoyé : un fichier d'activité est
@@ -100,7 +100,10 @@ export function proxy(request: NextRequest) {
 
   let response: NextResponse;
   if (page === null) {
-    response = NextResponse.next({ request: { headers: requestHeaders } });
+    response = NextResponse.next({
+      request: { headers: requestHeaders },
+      status: adresseInconnue(pathname, configuration.langues) ? 404 : 200,
+    });
   } else {
     const url = request.nextUrl.clone();
     url.pathname = page;

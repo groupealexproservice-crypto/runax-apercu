@@ -17,6 +17,8 @@ interface TextesMesPlans {
     titre: string;
     lead: string;
     aucun: string;
+    /** Suite de la phrase précédente, sur une page sans plan. */
+    aucunSuite: string;
     /** Marque « {date} » : date de l'enregistrement. */
     enregistre: string;
     /** Marques « {n} » (plans enregistrés) et « {max} » (limite par compte). */
@@ -69,6 +71,17 @@ interface TextesMesPlans {
     realise: string;
     retour: string;
   };
+  /** Le plan dans le calendrier de la personne ; marques « {date} » : lundi de la première semaine. */
+  place: {
+    liste: string;
+    titre: string;
+    non: string;
+    oui: string;
+    placer: string;
+    deplacer: string;
+    retirer: string;
+    voir: string;
+  };
   modifier: { metaTitre: string; titre: string; lead: string };
 }
 
@@ -80,6 +93,7 @@ export const textesMesPlans = textesParLangue<TextesMesPlans>({
       titre: 'Mes plans enregistrés',
       lead: "Des plans d'exemple que vous avez gardés. Aucun n'est validé par un entraîneur.",
       aucun: 'Aucun plan enregistré pour l’instant.',
+      aucunSuite: 'Créez un plan d’exemple selon vos jours libres et enregistrez-le. Il s’ouvrira d’ici.',
       enregistre: 'Enregistré le {date} · exemple, non validé par un entraîneur',
       compte: { un: '{n} plan sur {max} possibles.', plusieurs: '{n} plans sur {max} possibles.' },
       creer: 'Créer un plan d’exemple',
@@ -123,6 +137,16 @@ export const textesMesPlans = textesParLangue<TextesMesPlans>({
       realise: 'au journal : {duree}, {km} km',
       retour: 'Retour au plan',
     },
+    place: {
+      liste: 'Dans votre calendrier à partir du {date}',
+      titre: 'Dans votre calendrier',
+      non: 'Ce plan n’est pas dans votre calendrier. Affichez-le à partir d’un lundi, puis placez-le : vos autres dates ne changent pas.',
+      oui: 'Les séances de ce plan sont dans votre calendrier à partir du {date}.',
+      placer: 'Placer à partir du {date}',
+      deplacer: 'Déplacer au {date}',
+      retirer: 'Retirer de mon calendrier',
+      voir: 'Voir mon calendrier',
+    },
     modifier: {
       metaTitre: 'Modifier le plan',
       titre: 'Modifier le plan',
@@ -136,6 +160,7 @@ export const textesMesPlans = textesParLangue<TextesMesPlans>({
       titre: 'My saved plans',
       lead: 'Sample plans you have kept. None of them is approved by a coach.',
       aucun: 'No saved plan yet.',
+      aucunSuite: 'Create a sample plan around your free days and save it. It will open from here.',
       enregistre: 'Saved on {date} · sample, not approved by a coach',
       compte: { un: 'Saved plans: {n} of {max}.', plusieurs: 'Saved plans: {n} of {max}.' },
       creer: 'Create a sample plan',
@@ -177,6 +202,16 @@ export const textesMesPlans = textesParLangue<TextesMesPlans>({
       avantSeance: ': ',
       realise: 'in your log: {duree}, {km} km',
       retour: 'Back to the plan',
+    },
+    place: {
+      liste: 'In your calendar from {date}',
+      titre: 'In your calendar',
+      non: 'This plan is not in your calendar. Show it from a Monday, then place it: your other dates do not change.',
+      oui: 'The sessions of this plan are in your calendar from {date}.',
+      placer: 'Place it from {date}',
+      deplacer: 'Move it to {date}',
+      retirer: 'Remove from my calendar',
+      voir: 'See my calendar',
     },
     modifier: {
       metaTitre: 'Edit the plan',

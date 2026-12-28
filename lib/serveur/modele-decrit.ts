@@ -564,6 +564,25 @@ export interface InteretStageStocke {
   versionLue: number;
   /** L'équipe a noté lui avoir écrit. */
   contacteLe: string | null;
+  /** Suspendue par une reprise après sauvegarde : l'équipe ne la lit plus, jusqu'à ce que la personne la refasse. */
+  suspendueLe: string | null;
+}
+
+/** Essai d'un quiz de l'Académie (docs/academie.md). Seule la personne le lit : ni un coach, ni l'équipe. */
+export interface EssaiQuizStocke {
+  usagerId: string;
+  moduleId: string;
+  /** 1 pour le premier essai de ce quiz. */
+  numero: number;
+  /** Version du quiz que la personne avait sous les yeux. */
+  version: string;
+  /** Choix par question ; une question sans réponse n'y est pas. */
+  reponses: Record<string, string>;
+  commenceLe: string;
+  /** Vide tant que l'essai n'est pas envoyé, comme son résultat. */
+  corrigeLe: string | null;
+  correctes: number | null;
+  total: number | null;
 }
 
 /** Toutes les tables décrites, dans l'ordre d'import : une table ne désigne que des tables d'avant elle. */
@@ -610,6 +629,7 @@ export interface LignesDecrites {
   stages: StageStocke;
   stageJours: JourStageStocke;
   stageInterets: InteretStageStocke;
+  academieEssais: EssaiQuizStocke;
 }
 
 export type NomDecrit = keyof LignesDecrites;

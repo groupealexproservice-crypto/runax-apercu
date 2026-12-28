@@ -12,6 +12,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { duration } from '@/lib/domain/activite-fusion';
+import { lundiDePlacement } from '@/lib/domain/calendrier-plan';
 import {
   ECART_ALLURE_MAX,
   decide,
@@ -28,6 +29,7 @@ import {
   type PlanEnregistre,
 } from '@/lib/domain/plans-enregistres';
 import { dateDuJour } from '@/lib/domain/validation';
+import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
 import { lisiblesParCoach, suiviEnCours } from './acces-coach';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
@@ -35,6 +37,13 @@ import type { PlanStocke } from './modele';
 
 /** Séances à répétitions sur un plan, au plus. */
 const LIMITE_SEANCES_STRUCTUREES = 40;
+
+/** Le même plan, sans la date où la personne l'a placé dans son calendrier. */
+function horsCalendrier(plan: PlanGenere): PlanGenere {
+  const copie = { ...plan };
+  delete copie.debut;
+  return copie;
+}
 
 function versPlan(stocke: PlanStocke): PlanEnregistre {
   return { id: stocke.id, creeLe: stocke.creeLe, titre: stocke.titre, plan: stocke.plan };
@@ -109,6 +118,7 @@ export async function modifierPlanDe(
       version: versionDe(cible.plan) + 1,
       seancesStructurees: cible.plan.seancesStructurees ?? [],
       proposition: null,
+      ...(cible.plan.debut ? { debut: cible.plan.debut } : {}),
     };
     await d.plans.modifier(cible.id, { titre, plan });
     return versPlan({ ...cible, titre, plan });
@@ -135,11 +145,36 @@ export async function dupliquerPlanDe(
       usagerId,
       creeLe: maintenant.toISOString(),
       titre: `${source.titre}${MENTION_COPIE.fr}`,
-      plan: { ...structuredClone(source.plan), proposition: null },
+      // Au calendrier, ses séances doubleraient celles de l'original.
+      plan: { ...horsCalendrier(structuredClone(source.plan)), proposition: null },
       affectationId: (await suiviEnCours(d, usagerId))?.id ?? null,
     };
     await d.plans.inserer(copie);
     return versPlan(copie);
+  });
+}
+
+/**
+ * Place un plan de la personne dans son calendrier à partir du lundi de cette date, l'y déplace, ou l'en retire (null).
+ * Ses séances ne changent pas : la version reste la même, et l'écart proposé par un coach attend toujours sa décision.
+ */
+export async function placerPlanDe(
+  usagerId: string,
+  planId: string,
+  date: string | null,
+  options?: OptionsStockage,
+): Promise<PlanEnregistre> {
+  const debut = date === null ? null : lundiDePlacement(date, maintenantDe(options));
+  if (date !== null && debut === null) throw new ErreurMetier(textesMesPlans.fr.calendrier.dateInvalide);
+  return stockageDe(options).transaction(async (d) => {
+    await d.usagers.verrouiller(usagerId);
+    const cible = await d.plans.parIdDe(usagerId, planId);
+    if (!cible) throw ErreurMetier.traduite('plan.notFound');
+    const plan: PlanGenere = { ...cible.plan };
+    if (debut === null) delete plan.debut;
+    else plan.debut = debut;
+    await d.plans.modifier(cible.id, { titre: cible.titre, plan });
+    return versPlan({ ...cible, plan });
   });
 }
 
@@ -328,6 +363,9 @@ export async function plansPourCoach(
     const affectation = await d.affectations.parId(affectationId);
     if (!affectation || affectation.coachId !== coachId || affectation.statut !== 'active') return [];
     const plans = await lisiblesParCoach(d, affectation, 'plans', await d.plans.de(affectation.athleteId));
-    return plans.map(versPlan).sort((a, b) => b.creeLe.localeCompare(a.creeLe));
+    // La date où la personne a placé son plan reste à elle : l'accord de partage ne la nomme pas.
+    return plans
+      .map((plan) => versPlan({ ...plan, plan: horsCalendrier(plan.plan) }))
+      .sort((a, b) => b.creeLe.localeCompare(a.creeLe));
   });
 }

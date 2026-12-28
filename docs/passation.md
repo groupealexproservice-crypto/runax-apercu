@@ -12,7 +12,7 @@ ligne** : le domaine montre encore l'ancienne boutique. Rien n'est fusionné dan
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Candidat rapproché | Branche `claude/busy-pasteur-tz72ra`, partie de `claude/benex-candidat-unifie` (`bbe674b1`), qui descend de `937bbe30`                            |
 | Ce qu'il réunit    | Identité RUNAX, cinq espaces et palette, objectifs, stages, cinq moteurs expliqués, journal des révocations, fiches de mise en ligne et de retour |
-| Schéma             | Migrations jusqu'à la 0036 (journal des révocations). La suivante : 0037                                                                          |
+| Schéma             | Migrations jusqu'à la 0037 (demandes de stage suspendues). La suivante : 0038                                                                     |
 | Contrôles          | CI `plateforme-ci` : qualité, parcours JSON, PostgreSQL. Un résultat vaut pour un seul SHA et ne s'hérite pas                                     |
 | Registre           | Demande n° 46 : agents, réservations, livraisons                                                                                                  |
 | À ne pas toucher   | `main` (`f0ab6e4`), `gh-pages` (`8b8e227`), `937bbe30`, demandes n° 45 et n° 73, en brouillon                                                     |
@@ -23,14 +23,16 @@ ligne** : le domaine montre encore l'ancienne boutique. Rien n'est fusionné dan
 
 ### Ce qui empêche la mise en ligne
 
-1. **SEC-P0-B** : une copie restaurée reste fermée. Le journal qui prouverait les accords retirés depuis est construit et testé,
+1. **SEC-P0-A** : la relecture indépendante des accès d'une personne aux données d'une autre n'est pas close
+   (`docs/operations/sec-p0a-consentement-alertes.md`). NO-GO.
+2. **SEC-P0-B** : une copie restaurée reste fermée. Le journal qui prouverait les accords retirés depuis est construit et testé,
    pas activé : il lui faut un support hors de l'hébergeur et une seconde relecture
    (`docs/operations/sec-p0b-journal-revocations.md`). NO-GO.
-2. **Aucun hébergement ouvert** pour Next.js et PostgreSQL. Coûts et choix : `docs/cout-hebergement.md`. C'est une dépense, donc
+3. **Aucun hébergement ouvert** pour Next.js et PostgreSQL. Coûts et choix : `docs/cout-hebergement.md`. C'est une dépense, donc
    une décision.
-3. **Courriels** : en production, le serveur exige Amazon SES au Canada, depuis un sous-domaine d'envoi. Aucun compte n'est ouvert.
-4. **Relectures** : juriste, personne qualifiée en santé, personne qualifiée en sciences du sport. Aucune n'est faite.
-5. **Décision écrite** du dirigeant, sur le SHA exact à servir.
+4. **Courriels** : en production, le serveur exige Amazon SES au Canada, depuis un sous-domaine d'envoi. Aucun compte n'est ouvert.
+5. **Relectures** : juriste, personne qualifiée en santé, personne qualifiée en sciences du sport. Aucune n'est faite.
+6. **Décision écrite** du dirigeant, sur le SHA exact à servir.
 
 La bascule, geste par geste : `docs/operations/bascule-runax-ca.md`. Les retours, un par élément :
 `docs/operations/retour-{application,dns,boutique,base}.md`. La répétition locale : `scripts/repeter-mise-en-ligne.mjs`.
@@ -42,6 +44,9 @@ La bascule, geste par geste : `docs/operations/bascule-runax-ca.md`. Les retours
 3. Les commandes sont à la section 9. Une série complète passe par la CI : la pousser suffit.
 4. Une nouvelle table demande une ligne dans `EFFET_REPRISE` (`lib/serveur/sauvegarde/fermeture.ts`), l'export du compte, et les
    listes de tables des tests. La migration 0031 a allongé deux contraintes de `evenements_audit` : les garder.
+5. La migration 0034 est réservée et encore vide. L'écrire ou la clore **avant** la première mise en service : une fois appliqué, un
+   fichier ne change plus, et la commande refuse la base. Une base locale migrée le 28 décembre ou avant est à refaire : la 0033
+   et la 0035 y ont un autre contenu.
 
 ---
 

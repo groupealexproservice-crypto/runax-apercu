@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { RepereDuJour } from '@/components/clubs/Sorties';
 import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
@@ -75,6 +76,7 @@ export function ListeObjectifs({
   langue,
   maintenant,
   aVenir = false,
+  complement,
 }: {
   objectifs: readonly Objectif[];
   sorties: Readonly<Record<string, SortieJournal>>;
@@ -83,6 +85,8 @@ export function ListeObjectifs({
   maintenant: Date;
   /** Le premier d'une liste à venir est le prochain : son repère prend l'accent. */
   aVenir?: boolean;
+  /** Ce que la page ajoute sous l'échéance de chaque objectif. */
+  complement?: (objectif: Objectif) => ReactNode;
 }) {
   const t = textesObjectifs[langue];
   return (
@@ -112,6 +116,7 @@ export function ListeObjectifs({
                   formaterDateLongue(objectif.date, langue)
                 )}
               </p>
+              {complement?.(objectif)}
               {faits.length > 0 ? (
                 <dl className="carte-sortie__chiffres">
                   {faits.map((fait) => (

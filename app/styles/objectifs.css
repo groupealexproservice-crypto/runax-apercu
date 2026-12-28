@@ -18,6 +18,14 @@
   gap: var(--sp-2);
 }
 
+/* Ce qui se contredit dans la saison : une carte par conflit */
+.saison__conflits {
+  display: grid;
+  gap: var(--sp-4);
+  padding: 0;
+  list-style: none;
+}
+
 /* Le temps d'un résultat et sa source se lisent ensemble */
 .objectif__temps {
   display: grid;

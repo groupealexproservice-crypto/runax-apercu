@@ -322,6 +322,86 @@
   min-height: 40px;
   font-size: var(--fs-sm);
 }
+/* Un espace encore vide : son trait, ce qui manque, ce qui viendra, puis l'action qui le remplit. */
+.etat-vide {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-7) var(--sp-5);
+  text-align: center;
+  background: var(--graphite-2);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-lg);
+}
+.etat-vide > svg {
+  width: 56px;
+  height: 56px;
+  padding: 14px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.etat-vide p {
+  max-width: 46ch;
+  color: var(--texte-doux);
+  text-wrap: pretty;
+}
+.etat-vide strong {
+  display: block;
+  margin-bottom: var(--sp-1);
+  color: var(--chalk);
+  font-size: 1.125rem;
+}
+.etat-vide .btn-row {
+  justify-content: center;
+}
+/* Premiers pas : un numéro, puis une coche une fois l'étape faite. Le texte dit la même chose. */
+.etapes {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: etape;
+}
+.etapes li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: var(--sp-3);
+  align-items: center;
+  counter-increment: etape;
+}
+.etapes li::before {
+  content: counter(etape);
+  content: counter(etape) / '';
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.etapes .est-faite::before {
+  content: '✓';
+  content: '✓' / '';
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+/* Quatre choix courts sur une ligne de téléphone, jusqu'à 320 px. */
+@media (max-width: 520px) {
+  .espace .choix-court {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: var(--sp-2);
+  }
+  .espace .choix-court .btn {
+    --marge: 10px;
+    --ecart: 5px;
+  }
+}
 .espace .field > :is(span, label),
 .espace .legend {
   color: var(--texte-doux);

@@ -1463,6 +1463,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
     ...partenairesFictifs('campagne-fictive-1', u(0), [u(2), u(3), u(4)]),
     ...performanceLabFictif(u(1), u(2), sorties),
     ...stagesFictifs(u(0), [u(3), u(4)]),
+    academieEssais: essaisFictifs(u(3)),
   };
   // Comme après la migration 0029 : chaque ligne porte son suivi et son accord, ou null.
   rattacherAuxSuivis(donnees);
@@ -1510,7 +1511,7 @@ function stagesFictifs(
     archiveLe: null,
   };
   const jour = { stageId: stage.id, titreFr: 'Journée fictive', titreEn: 'Fictional day', texteEn: 'Fictional text.' };
-  const demande = { stageId: stage.id, creeLe: milieu, accordVersion: ACCORD_INTERET.version };
+  const demande = { stageId: stage.id, creeLe: milieu, accordVersion: ACCORD_INTERET.version, suspendueLe: null };
   return {
     stages: [
       stage,
@@ -1539,8 +1540,37 @@ function stagesFictifs(
     stageInterets: [
       { ...demande, usagerId: lectrice, langue: 'fr', versionLue: 1, contacteLe: null },
       { ...demande, usagerId: contactee, langue: 'en', versionLue: 2, contacteLe: fin },
+      // Suspendue par une reprise après sauvegarde : l'équipe ne la lit plus.
+      {
+        ...demande,
+        ...{ stageId: 'stage-fictif-3', usagerId: lectrice, langue: 'fr', versionLue: 2 },
+        ...{ contacteLe: null, suspendueLe: fin },
+      },
     ],
   };
+}
+
+/** Un essai de quiz corrigé, et un autre laissé en cours. */
+function essaisFictifs(usagerId: string): Required<CollectionsDecrites>['academieEssais'] {
+  const commence = { usagerId, numero: 1, version: '1', commenceLe: '2026-01-24T09:00:00.000Z' };
+  return [
+    {
+      ...commence,
+      moduleId: 'lire-leffort',
+      reponses: { 'calcul-charge': '200', 'effort-facile': 'de-5-a-7', 'sans-effort': 'gardee' },
+      corrigeLe: '2026-01-24T09:05:00.000Z',
+      correctes: 2,
+      total: 3,
+    },
+    {
+      ...commence,
+      moduleId: 'alerte-charge',
+      reponses: { 'hausse-charge': '700' },
+      corrigeLe: null,
+      correctes: null,
+      total: null,
+    },
+  ];
 }
 
 /** Performance Lab fictif : profil, mesure, prévu, course, test, sélection et avis. Aucune personne réelle. */

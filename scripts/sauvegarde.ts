@@ -264,7 +264,11 @@ const LIBELLES_FERMETURE: Record<Exclude<keyof BilanFermeture, 'comptes'>, strin
   avisParCourriel: 'avis par courriel',
   invitations: 'invitations de club',
   accesMarques: 'accès de partenaires',
+  partenariats: 'partenariats affichés',
+  stages: 'stages ouverts aux demandes',
+  demandesStage: 'demandes de stage à refaire',
   contenusCollectifs: 'clubs, challenges et événements visibles',
+  avisIncident: 'avis d’incident arrêtés en cours d’envoi, à refaire',
 };
 
 /** Une commande de reprise simule, sauf demande expresse : elle efface des données pour de bon. */

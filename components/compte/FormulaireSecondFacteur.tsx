@@ -131,7 +131,7 @@ function FormulaireRetrait() {
         maxLength={LONGUEUR_SAISIE_CODE}
       />
       <div className="btn-row">
-        <button type="submit" className="btn" disabled={enCours}>
+        <button type="submit" className="btn btn--ghost" disabled={enCours}>
           {enCours ? t('account.secondFactor.disabling') : t('account.secondFactor.disable')}
         </button>
       </div>
