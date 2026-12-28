@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -119,7 +120,7 @@ describe('passeport de carrière', () => {
     const texte = enPhrases(html);
     for (const attendu of [
       'Meilleures marques 10 km 44:50 4:30 /km · Route Parc a · 2 mai 2027 Journal, fichier de montre',
-      'Pas encore de sortie à cette mesure : 1 km, 5 km, Semi-marathon et Marathon.',
+      'Pas encore de sortie à cette mesure : 1 km, 5 km, semi-marathon et marathon.',
       'But X · But personnel',
       'Marqué atteint par vous',
       'Votre journal commence le 2 mai 2026',
@@ -171,5 +172,23 @@ describe('passeport de carrière', () => {
 describe('brouillon d’essai du passeport', () => {
   it('reste introuvable hors des comptes fictifs de l’environnement d’essai', async () => {
     await expect(rendre('fr', brouillon.default)).rejects.toThrow('404');
+  });
+});
+
+describe('styles du passeport', () => {
+  it('ne touchent rien d’autre : aucune de leurs classes n’existe dans une autre feuille', () => {
+    const classes = (nom: string) =>
+      readFileSync(`app/styles/${nom}`, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .match(/\.[a-z][\w-]*/g) ?? [];
+    const miennes = new Set(classes('carriere.css'));
+    expect(miennes.size).toBeGreaterThan(0);
+    const autres = readdirSync('app/styles').filter((nom) => nom.endsWith('.css') && nom !== 'carriere.css');
+    for (const nom of autres) {
+      expect(
+        classes(nom).filter((classe) => miennes.has(classe)),
+        nom,
+      ).toEqual([]);
+    }
   });
 });

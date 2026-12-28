@@ -8,9 +8,10 @@ import type { ObjectifConclu, SortieDeCarriere } from './carriere';
 
 /** Mots du passeport, les mêmes à l'écran et dans le document : une ligne ne peut pas y dire deux choses. */
 
+/** Distances au milieu d'une phrase : « 5 km, semi-marathon et marathon ». */
 export const enumerer = (distances: readonly DistanceRecord[], langue: Locale): string =>
   new Intl.ListFormat(intlLocale[langue], { type: 'conjunction' }).format(
-    distances.map((distance) => nomDeDistance(distance, langue)),
+    distances.map((distance) => nomDeDistance(distance, langue).toLowerCase()),
   );
 
 /** Allure et terrain d'une marque : « 4:31 /km · route ». */

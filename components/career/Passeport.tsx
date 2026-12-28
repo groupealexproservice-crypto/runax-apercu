@@ -17,11 +17,12 @@ interface Props {
   langue: Locale;
 }
 
-/** La sortie d'où vient un chiffre : son titre, qui l'ouvre, et sa date. */
-function Origine({ sortie, langue }: { sortie: SortieJournal; langue: Locale }) {
+/** La sortie d'où vient un chiffre : son titre, qui l'ouvre, et sa date si la ligne ne la dit pas déjà. */
+function Origine({ sortie, langue, dejaDite }: { sortie: SortieJournal; langue: Locale; dejaDite?: string }) {
   return (
     <>
-      <Lien href={`/mon-espace/sorties/${sortie.id}`}>{sortie.titre}</Lien> · {formaterDateLongue(sortie.date, langue)}
+      <Lien href={`/mon-espace/sorties/${sortie.id}`}>{sortie.titre}</Lien>
+      {sortie.date === dejaDite ? null : ` · ${formaterDateLongue(sortie.date, langue)}`}
     </>
   );
 }
@@ -35,9 +36,9 @@ export function Marques({ passeport: { marques, sansMarque }, langue }: Props) {
       {marques.length === 0 ? (
         <p>{t.marques.aucune}</p>
       ) : (
-        <ul className="marques">
+        <ul className="passeport__marques">
           {marques.map(({ distance, sortie }) => (
-            <li key={distance} className="marque">
+            <li key={distance} className="passeport__marque">
               <h3 className="carte-titre">{nomDeDistance(distance, langue)}</h3>
               <p className="chiffre chiffre--grand">{formaterTemps(sortie.dureeS)}</p>
               <p>{precisions(sortie, langue)}</p>
@@ -69,7 +70,7 @@ export function CoursesTerminees({ passeport: { courses }, langue, maintenant }:
         {course.sortie ? (
           <>
             {' '}
-            · <Origine sortie={course.sortie} langue={langue} />
+            · <Origine sortie={course.sortie} langue={langue} dejaDite={course.objectif.date} />
           </>
         ) : null}
       </p>
@@ -145,7 +146,7 @@ export function Saisons({ passeport: { saisons, depuis }, langue }: Props) {
       <p className="small">
         {t.regle} {depuis ? remplir(t.depuis, { date: formaterDateLongue(depuis, langue) }) : null}
       </p>
-      <ul className="saisons">
+      <ul className="passeport__saisons">
         {saisons.map(({ annee, enCours, courues, coursesTerminees, objectifsAtteints }) => (
           <li key={annee} className="pile">
             <h3 className="carte-titre">

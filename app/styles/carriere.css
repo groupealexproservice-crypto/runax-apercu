@@ -1,21 +1,21 @@
 /* Passeport de carrière : marques et saisons */
-.marques,
-.saisons {
+.passeport__marques,
+.passeport__saisons {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: var(--sp-4);
   padding: 0;
   list-style: none;
 }
-.saisons {
+.passeport__saisons {
   grid-template-columns: 1fr;
 }
-.marque,
-.saisons > li {
+.passeport__marque,
+.passeport__saisons > li {
   padding: var(--sp-4);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
 }
-.marque > * + * {
+.passeport__marque > * + * {
   margin-top: var(--sp-2);
 }
