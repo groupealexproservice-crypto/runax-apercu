@@ -1,5 +1,5 @@
 /**
- * BENEX Race Predictor — estimation chronométrique, version 3.
+ * RUNAX Race Predictor — estimation chronométrique, version 3.
  * Formule de Riegel (1981) : T2 = T1 × (D2 / D1)^1,06.
  * Un test validé est préféré. Un effort trop court ou d’allure invraisemblable est refusé.
  * Un effort ancien élargit la fourchette illustrative, sans prétendre mesurer la forme actuelle.

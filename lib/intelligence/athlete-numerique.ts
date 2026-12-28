@@ -1,5 +1,5 @@
 /**
- * BENEX Digital Athlete — représentation statistique tirée du journal autorisé et du profil Lab.
+ * RUNAX Digital Athlete — représentation statistique tirée du journal autorisé et du profil Lab.
  * Ce n'est pas un double biologique. Strava est exclu. Les doublons ne comptent qu'une fois.
  */
 

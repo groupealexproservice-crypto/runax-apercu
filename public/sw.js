@@ -14,7 +14,7 @@
  */
 'use strict';
 
-const VERSION = '2';
+const VERSION = '3';
 const CACHE = `runax-statique-v${VERSION}`;
 const PREFIXE_CACHES = 'runax-';
 const PAGE_HORS_LIGNE = '/hors-ligne.html';

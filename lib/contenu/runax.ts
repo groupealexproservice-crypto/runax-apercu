@@ -1,8 +1,10 @@
 import { SEUIL_PUBLIC } from '@/lib/domain/campagnes';
 import { config } from '@/lib/config';
+import { POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { lignesConservation } from '@/lib/domain/conservation';
 import { REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
 import { prixMensuel } from '@/lib/domain/taxes';
+import { formaterDateLongue } from '@/lib/domain/validation';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { ContenuPage } from './types';
 
@@ -133,6 +135,8 @@ export const sortieMontreal: ContenuPage = {
 };
 
 const avisModele = 'Modèle à faire valider par un juriste avant publication.';
+/** Date du texte que la personne accepte à l'inscription, et de nouveau quand il change. */
+const versionEnVigueur = `Version du ${formaterDateLongue(POLITIQUE_VERSION)}.`;
 
 export const legal: ContenuPage[] = [
   {
@@ -140,7 +144,7 @@ export const legal: ContenuPage[] = [
     parent: { href: '/plan-du-site', titre: 'Plan du site' },
     kicker: 'Légal',
     titre: 'Politique de confidentialité',
-    lead: 'Quelles données, pourquoi, combien de temps, et quels sont vos droits.',
+    lead: `Quelles données, pourquoi, combien de temps, et quels sont vos droits. ${versionEnVigueur}`,
     etiquette: { variante: 'confirm', texte: avisModele },
     sections: [
       {
@@ -168,6 +172,7 @@ export const legal: ContenuPage[] = [
           `Bilans de récupération : votre fatigue, votre sommeil et une note ne sont gardés qu’avec votre accord exprès « récupération », donné dans Mon espace. Une alerte de santé vient de ces bilans et de vos séances, ou de mots comme « douleur » dans le ressenti ou les notes d’une sortie. Sans cet accord, aucun bilan n’est gardé et aucune alerte de santé n’est calculée. Au retrait de l’accord, les bilans, les alertes de santé et les messages automatiques qui les citent sont effacés.`,
           'Charge d’entraînement : la charge de la semaine, des alertes (charge en hausse, effort élevé plusieurs fois, aucune séance en 7 jours) et des rappels, si vous en demandez, sont calculés automatiquement à partir des séances que vous notez. Ce sont des repères, pas un avis médical ; aucune décision n’est prise sans une personne.',
           'Récap de course : un mois ou une année de course, calculés à partir de votre journal à chaque ouverture, sans en garder de copie. Son image se dessine dans votre navigateur et ne nous est jamais envoyée ; si vous la partagez, elle va à l’application que vous choisissez. Les sorties importées de Strava ne figurent jamais sur cette image.',
+          'Vos chaussures, si vous en décrivez : le nom de chaque paire, les kilomètres déjà courus et la paire portée à chaque sortie. Personne d’autre ne les voit.',
           'Profil de coureur : votre discipline, votre objectif, votre niveau et vos disponibilités servent à vous proposer des modules de l’Académie. Ce profil reste privé : votre coach ne le voit pas.',
           'Clubs, challenges et événements : ce que vous créez (nom, description, dates, lieu et heure), vos adhésions, votre rôle et vos inscriptions. Il faut une adresse courriel confirmée pour en créer, et pour entrer dans un club. Dans un club : vos nouvelles, vos réponses aux sorties (oui, peut-être ou non), les invitations que vous créez, dont seule une empreinte du lien est gardée, et, si un responsable vous en retire, ce retrait et sa date. Qui est vraiment venu à une sortie n’est jamais relevé. Les classements et la régularité d’un club ne comptent que les sorties partagées, jamais les sorties importées de Strava.',
           'Notifications de vos clubs et de vos challenges : leur nature, leur date et ce dont elles parlent, sans aucun texte. Vous choisissez dans Mon espace celles que vous recevez. Un courriel ne les double que si vous le demandez, et ne donne aucun détail.',
@@ -186,7 +191,7 @@ export const legal: ContenuPage[] = [
           'Aucun outil de mesure d’audience ni de publicité n’est installé. Le bandeau de témoins vous permet de refuser les témoins non essentiels. Votre choix est mémorisé dans votre navigateur, avec sa date, pendant six mois ; il vous est ensuite redemandé.',
           `Pour que ${MARQUE} puisse s’installer comme une application et afficher une page quand la connexion manque, votre navigateur garde une copie de cette page hors ligne et des fichiers techniques du site (scripts, styles, polices). Ces fichiers sont les mêmes pour tout le monde et ne contiennent aucun renseignement sur vous : aucune page de votre espace ni de la communauté n’est gardée sur votre appareil. Vous pouvez les effacer en supprimant les données du site dans votre navigateur.`,
           `L’outil Importer une sortie garde aussi dans votre navigateur, à votre demande, votre choix pour les positions GPS et vos zones de confidentialité. Rien de cela n’est envoyé à ${MARQUE} ; vous pouvez l’effacer à tout moment depuis l’outil.`,
-          `Le thème clair ou sombre que vous choisissez est gardé dans votre navigateur (benex-theme). Rien n’est envoyé à ${MARQUE}.`,
+          `Le thème clair ou sombre que vous choisissez est gardé dans votre navigateur (runax-theme). Rien n’est envoyé à ${MARQUE}.`,
         ],
       },
       {
@@ -209,7 +214,7 @@ export const legal: ContenuPage[] = [
         titre: 'Export et suppression',
         paragraphes: [
           'Depuis Mon espace, vous pouvez télécharger vos données dans un fichier JSON, y compris l’historique de vos accords, la fréquence cardiaque gardée, vos bilans de récupération, vos messages, les clubs, challenges et événements que vous avez créés ou rejoints, vos nouvelles, vos invitations, vos réponses et vos notifications, votre participation aux challenges collectifs, les codes de partenaires que vous avez lus, vos accès à une marque, les tirages où votre compte est sorti, vos signalements avec la suite donnée et les décisions de modération qui visent vos contenus ou votre profil, avec le pseudo et la présentation retirés tant qu’ils sont gardés. L’export ne contient ni votre mot de passe ni l’empreinte de vos sessions, ni le nom des personnes qui ont signalé vos contenus.',
-          'Vous pouvez modifier votre profil et vos sorties à tout moment. La suppression de votre compte retire vos sessions, vos sorties, leurs commentaires et bravos, vos bilans, vos alertes, vos messages avec un coach, les challenges et les événements que vous avez créés, vos nouvelles, vos invitations, vos réponses aux sorties et vos notifications, les codes de partenaires que vous avez lus, vos accès à une marque, vos blocages, vos propres signalements, les décisions de modération qui visent vos contenus ou votre profil, l’historique de vos accords, ainsi que les liens et courriels en attente. Un club dont vous êtes responsable passe au membre du plus haut rôle, puis au plus ancien ; sans autre membre, il est supprimé. Les sorties que vous avez proposées à un club lui restent, sans lien avec vous. Dans un challenge collectif, vos kilomètres des semaines encore ouvertes quittent le total ; ceux des semaines closes restent dans une somme qui ne désigne personne. Votre place dans un tirage au sort reste, sans lien avec vous.',
+          'Vous pouvez modifier votre profil et vos sorties à tout moment. La suppression de votre compte retire vos sessions, vos sorties, leurs commentaires et bravos, vos chaussures, vos bilans, vos alertes, vos messages avec un coach, les challenges et les événements que vous avez créés, vos nouvelles, vos invitations, vos réponses aux sorties et vos notifications, les codes de partenaires que vous avez lus, vos accès à une marque, vos blocages, vos propres signalements, les décisions de modération qui visent vos contenus ou votre profil, l’historique de vos accords, ainsi que les liens et courriels en attente. Un club dont vous êtes responsable passe au membre du plus haut rôle, puis au plus ancien ; sans autre membre, il est supprimé. Les sorties que vous avez proposées à un club lui restent, sans lien avec vous. Dans un challenge collectif, vos kilomètres des semaines encore ouvertes quittent le total ; ceux des semaines closes restent dans une somme qui ne désigne personne. Votre place dans un tirage au sort reste, sans lien avec vous.',
         ],
       },
       {
@@ -245,7 +250,7 @@ export const legal: ContenuPage[] = [
     parent: { href: '/plan-du-site', titre: 'Plan du site' },
     kicker: 'Légal',
     titre: "Conditions d'utilisation",
-    lead: "Les règles d'accès au site et à l'abonnement, en attendant leur version définitive.",
+    lead: `Les règles d'accès au site et à l'abonnement, en attendant leur version définitive. ${versionEnVigueur}`,
     etiquette: { variante: 'confirm', texte: avisModele },
     sections: [
       {
@@ -342,7 +347,7 @@ export const legal: ContenuPage[] = [
       {
         titre: 'Logo',
         paragraphes: [
-          `Aucun fichier de logo n'est encore fourni : le nom ${MARQUE} est écrit avec la police des titres, et l'icône de l'application est provisoire.`,
+          `Le logo ${MARQUE} est un fichier fourni. Ses tracés sont utilisés sans modification ; seule sa couleur suit le thème de la page. L'icône de l'application en reprend le symbole.`,
         ],
       },
       {

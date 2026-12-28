@@ -87,7 +87,7 @@ test.describe('Application installable', () => {
     expect(reponse.status()).toBe(200);
     expect(reponse.headers()['content-type']).toContain('application/manifest+json');
     const manifeste = (await reponse.json()) as { name: string; start_url: string; icons: { src: string }[] };
-    expect(manifeste.name).toBe('BENEX ATHLETIC');
+    expect(manifeste.name).toBe('RUNAX');
     expect(manifeste.start_url).toBe('/');
 
     const apple = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
@@ -124,14 +124,14 @@ test.describe('Application installable', () => {
       expect(reponse?.fromServiceWorker()).toBe(true);
       await expect(page.getByRole('heading', { level: 1, name: 'Vous êtes hors ligne' })).toBeVisible();
       await expect(page).toHaveURL(/\/plan-du-site$/);
-      await expect(page).toHaveTitle('Hors ligne · BENEX ATHLETIC');
+      await expect(page).toHaveTitle('Hors ligne · RUNAX');
       await verifierAccessibilite(page);
 
       await contexte.setOffline(false);
       await page.getByRole('link', { name: 'Réessayer' }).click();
       await expect(page).toHaveURL(/\/plan-du-site$/);
       await expect(page.getByRole('heading', { name: 'Vous êtes hors ligne' })).toHaveCount(0);
-      await expect(page).toHaveTitle(/BENEX ATHLETIC/);
+      await expect(page).toHaveTitle(/RUNAX/);
     } finally {
       await contexte.close();
     }

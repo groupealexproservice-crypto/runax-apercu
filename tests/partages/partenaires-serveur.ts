@@ -134,7 +134,7 @@ export function suitePartenairesServeur(fabrique: FabriqueStockage): void {
     it('seule l’équipe crée, signe, approuve ou lit une marque', async () => {
       const { marqueId, partenariatId, campagneId } = await monter();
       const ana = membre('ana');
-      const reserve = 'Accès réservé à l’équipe BENEX ATHLETIC.';
+      const reserve = 'Accès réservé à l’équipe RUNAX.';
       for (const appel of [
         () => marquesPourEquipe(ana, options()),
         () => marquePourEquipe(ana, marqueId, options()),
@@ -475,7 +475,7 @@ export function suitePartenairesServeur(fabrique: FabriqueStockage): void {
       const id = await envoyerDemande(DEMANDE, 'en', options());
       const { demandes } = await marquesPourEquipe(EQUIPE, options());
       expect(demandes).toMatchObject([
-        { id, courriel: 'contact@example.test', langue: 'en', statut: 'nouvelle', accordVersion: '2026-12-24' },
+        { id, courriel: 'contact@example.test', langue: 'en', statut: 'nouvelle', accordVersion: '2026-12-27' },
       ]);
       await traiterDemande(EQUIPE, id, options());
       expect((await marquesPourEquipe(EQUIPE, options())).demandes[0]).toMatchObject({ statut: 'traitee' });

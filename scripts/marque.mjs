@@ -1,41 +1,75 @@
 /**
- * Icônes provisoires du site et fichiers permis dans public/. Partagé par scripts/verif-marque.mjs (contrôle) et
- * scripts/generer-icones.mjs (production des icônes).
+ * Logo officiel RUNAX : ses tracés pour l'interface, les icônes du site et les fichiers permis dans public/. Partagé par
+ * scripts/verif-marque.mjs (contrôle) et scripts/generer-icones.mjs (production).
  *
- * Aucun logo n'est fourni pour le nom actuel : l'icône reprend ses initiales, « BA », et le trait orange de la charte.
- * Le jour où un logo est fourni, seule la fonction `symbole` change ; `npm run icones` refait alors toutes les tailles.
+ * Tout vient d'un seul fichier, docs/archives/runax-logo-officiel.svg, gardé tel qu'il a été reçu : son empreinte est
+ * vérifiée avant chaque production et à chaque contrôle. Aucun tracé n'est redessiné, déplacé ni arrondi. Seule la
+ * couleur suit le support : blanche sur le fond graphite des icônes, celle du texte dans l'interface.
  * Ce module ne lit et n'écrit rien de lui-même : il ne fait que décrire et calculer.
  */
 
-/** Couleurs de la charte (app/styles/base.css) : graphite, blanc et orange. */
+/** Fichier d'origine et son empreinte SHA-256. Un autre logo, validé par le propriétaire, change ces deux lignes. */
+export const LOGO_OFFICIEL = 'docs/archives/runax-logo-officiel.svg';
+export const EMPREINTE_LOGO = 'b039b1132ffd9dc38e2afbf73b2b5ec1c94ebd87a5f2919ccb18132fbe80e884';
+
+/** Module produit pour l'interface (components/ui/Marque.tsx) ; la page hors ligne, statique, reçoit les mêmes tracés. */
+export const MODULE_LOGO = 'lib/ecosysteme/logo-officiel.ts';
+export const PAGE_HORS_LIGNE = 'public/hors-ligne.html';
+
+/** Fond graphite de la charte (app/styles/base.css) ; le symbole y garde le blanc du logo d'origine. */
 export const FOND_ICONES = '#111114';
-const LETTRES = '#ffffff';
-const TRAIT = '#ff6038';
+const BLANC = '#ffffff';
 
-/**
- * Contour des lettres « B » et « A » de Barlow Condensed ExtraBold, la police des titres du site
- * (app/fonts/barlow-condensed-latin-800-normal.woff2, licence SIL OFL), en unités de la police : 700 unités de haut, de
- * x = 35 à x = 971. Les lettres sont tracées, et non écrites : l'icône est la même partout, sans police installée.
- */
-const INITIALES = [
-  'M249 700H47Q42 700 38 696Q35 693 35 688V12Q35 7 38 4Q42 0 47 0H223Q327 0 386 48Q446 97 446 194Q446 290 383 335',
-  'Q378 338 382 341Q458 397 458 505Q458 599 399 650Q340 700 249 700ZM201 147V275Q201 280 206 280H225Q253 280 268 262',
-  'Q283 245 283 212Q283 178 268 160Q253 142 225 142H206Q201 142 201 147ZM292 480Q292 443 277 421Q262 399 237 399H206',
-  'Q201 399 201 404V552Q201 557 206 557H236Q262 557 277 537Q292 517 292 480Z',
-  'M802 689 789 602Q789 597 783 597H675Q669 597 669 602L657 689Q656 700 644 700H502Q489 700 492 687L637 11Q639 0 650 0',
-  'H813Q824 0 826 11L970 687L971 691Q971 700 960 700H815Q803 700 802 689ZM695 469H762Q766 469 766 464L730 236',
-  'Q729 232 727 232Q725 232 724 236L691 464Q691 469 695 469Z',
-].join('');
-
-/** Symbole de 100 unités de large, centré sur l'origine : les initiales, puis un trait orange dessous. */
-export function symbole() {
-  return (
-    `<path fill="${LETTRES}" transform="translate(-50 -47) scale(0.1068) translate(-35 0)" d="${INITIALES}"/>` +
-    `<rect fill="${TRAIT}" x="-50" y="38" width="100" height="9"/>`
-  );
+/** Le contenu du logo, sans son enveloppe : le nom est donné par la page, dans sa langue et une seule fois. */
+export function tracesDuLogo(svg) {
+  const contenu = /^<svg [^>]*viewBox="0 0 560 140"[^>]*><title [^>]*>RUNAX<\/title>(.*)<\/svg>\s*$/s.exec(svg)?.[1];
+  if (!contenu) throw new Error('Logo officiel illisible : enveloppe inattendue.');
+  const couleurs = new Set([...contenu.matchAll(/(?:fill|stroke)="([^"]*)"/g)].map(([, couleur]) => couleur));
+  couleurs.delete('none');
+  if (couleurs.size !== 1 || !couleurs.has(BLANC)) throw new Error('Logo officiel : couleur inattendue.');
+  return contenu.replaceAll(`"${BLANC}"`, '"currentColor"');
 }
 
-/** Icône du site (onglet du navigateur), en SVG : produite, elle aussi, par `npm run icones`. */
+/** Le symbole seul, tel qu'il est dans le logo : le cercle et les barres croisées, centrés sur le point (65, 70). */
+export function symboleDuLogo(svg) {
+  const cercle = /<circle [^>]*\/>/.exec(svg)?.[0];
+  const debut = svg.indexOf('<g transform="translate(15 20)"');
+  if (!cercle || debut === -1) throw new Error('Symbole introuvable dans le logo officiel.');
+  const balises = /<g[\s>]|<\/g>/g;
+  balises.lastIndex = debut;
+  let profondeur = 0;
+  for (let trouvee = balises.exec(svg); trouvee; trouvee = balises.exec(svg)) {
+    profondeur += trouvee[0] === '</g>' ? -1 : 1;
+    if (profondeur === 0) return `${cercle}${svg.slice(debut, trouvee.index + trouvee[0].length)}`;
+  }
+  throw new Error('Symbole mal formé dans le logo officiel.');
+}
+
+/** Rayon du symbole, trait du cercle compris, en unités du logo : 61, plus la moitié de 5. */
+export const RAYON_SYMBOLE = 63.5;
+
+/** Texte du module de l'interface : produit par `npm run icones`, comparé par `npm run verif`. */
+export function moduleDuLogo(svg) {
+  return `/**
+ * Tracés du logo officiel RUNAX pour l'interface. FICHIER PRODUIT par \`npm run icones\` depuis
+ * docs/archives/runax-logo-officiel.svg : ne pas le modifier à la main, \`npm run verif\` le compare au fichier d'origine.
+ * Seule la couleur diffère de l'original : elle suit celle du texte, dans les deux thèmes.
+ */
+export const LOGO = { largeur: 560, hauteur: 140 } as const;
+
+export const TRACES_LOGO =
+  '${tracesDuLogo(svg)}';
+`;
+}
+
+/** Page hors ligne avec les tracés du logo dans sa balise `hors-ligne__logo` ; le reste de la page n'est pas touché. */
+export function pageAvecLogo(page, svg) {
+  const balise = /(<svg class="hors-ligne__logo"[^>]*>).*?(<\/svg>)/s;
+  if (!balise.test(page)) throw new Error(`Emplacement du logo introuvable dans ${PAGE_HORS_LIGNE}.`);
+  return page.replace(balise, (_, ouverture, fermeture) => `${ouverture}${tracesDuLogo(svg)}${fermeture}`);
+}
+
+/** Icône du site (onglet du navigateur), en SVG. Le symbole y va presque au bord : à 16 pixels, chaque trait compte. */
 export const ICONE_SITE = { chemin: 'app/icon.svg', forme: 'arrondie', echelle: 0.98 };
 
 /**
@@ -45,33 +79,32 @@ export const ICONE_SITE = { chemin: 'app/icon.svg', forme: 'arrondie', echelle: 
  *   reste dans la zone sûre (cercle central de 80 % du côté).
  */
 export const ICONES = [
-  { chemin: 'public/icones/icone-192.png', taille: 192, forme: 'arrondie', echelle: 0.98 },
-  { chemin: 'public/icones/icone-512.png', taille: 512, forme: 'arrondie', echelle: 0.98 },
-  { chemin: 'public/icones/icone-maskable-512.png', taille: 512, forme: 'pleine', echelle: 0.78 },
-  { chemin: 'app/apple-icon.png', taille: 180, forme: 'pleine', echelle: 0.88 },
+  { chemin: 'public/icones/icone-192.png', taille: 192, forme: 'arrondie', echelle: 0.88 },
+  { chemin: 'public/icones/icone-512.png', taille: 512, forme: 'arrondie', echelle: 0.88 },
+  { chemin: 'public/icones/icone-maskable-512.png', taille: 512, forme: 'pleine', echelle: 0.76 },
+  { chemin: 'app/apple-icon.png', taille: 180, forme: 'pleine', echelle: 0.82 },
 ];
 
 /**
  * Seuls fichiers permis dans public/ : les icônes, la page hors ligne, le service worker et les deux avis de polices.
- * Aucune photo de RUNAX, de
- * membre ou de tiers ne doit y entrer sans décision écrite.
+ * Aucune photo, de membre ou de tiers, ne doit y entrer sans décision écrite.
  */
 export const FICHIERS_PUBLICS = [
   ...ICONES.filter((icone) => icone.chemin.startsWith('public/')).map((icone) => icone.chemin),
-  'public/hors-ligne.html',
+  PAGE_HORS_LIGNE,
   'public/hors-ligne.css',
   'public/sw.js',
   'public/licences/barlow-condensed-OFL-1.1.txt',
   'public/licences/inter-OFL-1.1.txt',
 ];
 
-/** SVG d'une icône carrée : fond graphite (arrondi ou plein) et symbole centré à l'échelle donnée. */
-export function svgIcone({ forme, echelle }) {
+/** SVG d'une icône carrée de 140 unités : fond graphite (arrondi ou plein) et symbole centré, à l'échelle donnée. */
+export function svgIcone(symbole, { forme, echelle }) {
   const arrondi = forme === 'arrondie' ? ' rx="30"' : '';
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140">` +
     `<rect width="140" height="140"${arrondi} fill="${FOND_ICONES}"/>` +
-    `<g transform="translate(70 70) scale(${echelle})">${symbole()}</g></svg>\n`
+    `<g transform="translate(70 70) scale(${echelle}) translate(-65 -70)">${symbole}</g></svg>\n`
   );
 }
 

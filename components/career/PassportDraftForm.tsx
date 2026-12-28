@@ -65,7 +65,7 @@ export function PassportDraftForm({ locale, referenceDate }: { locale: PassportL
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = locale === 'en' ? 'benex-passport-draft-v1.json' : 'benex-passeport-brouillon-v1.json';
+    link.download = locale === 'en' ? 'runax-passport-draft-v1.json' : 'runax-passeport-brouillon-v1.json';
     document.body.appendChild(link);
     link.click();
     link.remove();
