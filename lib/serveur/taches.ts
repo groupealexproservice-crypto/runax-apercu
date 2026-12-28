@@ -21,6 +21,7 @@ import { actualiserPilotage } from './pilotage';
 import { traiterReceptionsDues } from './receptions';
 import { battreJournal } from './revocations/stockage';
 import { rappelerSorties } from './sorties-club';
+import { purgerInterets } from './stages';
 
 export const INTERVALLE_PAR_DEFAUT_S = 60;
 const INTERVALLE_MAX_S = 3600;
@@ -55,6 +56,7 @@ export interface BilanPurge {
   reponsesClub: number;
   invitations: number;
   demandesPartenariat: number;
+  demandesStage: number;
   tiragesSimules: number;
 }
 
@@ -66,7 +68,8 @@ export interface BilanPurge {
  * comptées par la limitation après une heure (lib/serveur/limitation.ts, FENETRE_MAX_MS), synthèses et rappels du poste de
  * pilotage après 90 jours, alertes après un an, événements de paiement après 90 jours, messages des connecteurs après
  * 30 jours, traités ou non, avis des clubs après 90 jours, réponses à une sortie de club 90 jours après elle,
- * invitations à leur échéance, demandes de partenariat après 12 mois, essais de tirage après 30 jours.
+ * invitations à leur échéance, demandes de partenariat après 12 mois, demandes d'intérêt 90 jours après leur stage, essais
+ * de tirage après 30 jours.
  */
 export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<BilanPurge> {
   const maintenant = options?.maintenant ?? new Date();
@@ -101,6 +104,7 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
     const demandesPartenariat = await d.demandesPartenariat.supprimer({
       recueLe: avant(CONSERVATION.demandesPartenariat.jours),
     });
+    const demandesStage = await purgerInterets(d, maintenant);
     // Un tirage réel ne s'efface pas ici : sa durée se fixe avant d'ouvrir le premier concours (docs/a-confirmer.md).
     const tiragesSimules = await d.tirages.supprimer({
       nature: 'simulation',
@@ -126,6 +130,7 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
       reponsesClub,
       invitations,
       demandesPartenariat,
+      demandesStage,
       tiragesSimules,
     };
   });

@@ -1,0 +1,145 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import {
+  ANNEES_D_AVANCE,
+  CHAMPS_OBJECTIF,
+  lireObjectif,
+  lireTempsDeCourse,
+  NOTE_OBJECTIF_MAX,
+  TITRE_OBJECTIF_MAX,
+  type ErreurSaisie,
+  type ObjectifSaisi,
+} from '@/lib/domain/objectifs';
+import { DISTANCE_MAX_KM } from '@/lib/domain/sorties';
+import type { Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
+import { remplir } from '@/lib/i18n/remplir';
+import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesObjectifs } from '@/lib/i18n/textes/objectifs';
+import { ErreurMetier } from '@/lib/serveur/erreurs';
+import {
+  ajouterObjectif,
+  changerEtat,
+  modifierObjectif,
+  noterResultat,
+  objectifDe,
+  supprimerObjectif,
+  type PassageObjectif,
+} from '@/lib/serveur/objectifs';
+import { exigerUsager } from '@/lib/serveur/vue';
+import { texteDe, valeursDe, type EtatForm } from './formulaire';
+
+const LISTE = '/mon-espace/objectifs';
+
+/** Fait le geste ; renvoie le refus du service, dans la langue de la page, ou null s'il est fait. */
+async function refusDe(geste: () => Promise<void>, langue: Locale): Promise<string | null> {
+  try {
+    await geste();
+  } catch (erreur) {
+    if (erreur instanceof ErreurMetier) return erreur.dans(langue);
+    throw erreur;
+  }
+  revalidatePath(LISTE);
+  return null;
+}
+
+function expliquer(raison: ErreurSaisie, langue: Locale): string {
+  return remplir(textesObjectifs[langue].erreurs[raison], {
+    titreMax: TITRE_OBJECTIF_MAX,
+    annees: ANNEES_D_AVANCE,
+    kmMax: DISTANCE_MAX_KM,
+    noteMax: NOTE_OBJECTIF_MAX,
+  });
+}
+
+/** Ajoute un objectif, ou modifie celui dont l'envoi porte l'identifiant ; ouvre ensuite sa page. */
+export async function enregistrerMonObjectif(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const existant = texteDe(formData, 'id');
+  const usager = await exigerUsager(existant === '' ? `${LISTE}/nouveau` : `${LISTE}/${existant}/modifier`);
+  const valeurs = valeursDe(formData, CHAMPS_OBJECTIF);
+  const lu = lireObjectif(valeurs as ObjectifSaisi, new Date());
+  if ('erreurs' in lu) {
+    const erreurs = Object.fromEntries(
+      Object.entries(lu.erreurs).map(([nom, raison]) => [nom, expliquer(raison, langue)]),
+    );
+    return { message: getT(langue)('forms.fixFields'), erreurs, valeurs };
+  }
+  let id = existant;
+  const refus = await refusDe(async () => {
+    if (existant === '') id = await ajouterObjectif(usager.id, lu.champs);
+    else await modifierObjectif(usager.id, existant, texteDe(formData, 'version'), lu.champs);
+  }, langue);
+  if (refus !== null) return { message: refus, valeurs };
+  redirect(await adresseDansLaLangue(`${LISTE}/${id}`));
+}
+
+/** Note le résultat : un temps écrit, une sortie du journal, les deux ou aucun des deux. */
+export async function noterMonResultat(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = textesObjectifs[langue];
+  const id = texteDe(formData, 'id');
+  const usager = await exigerUsager(`${LISTE}/${id}`);
+  const valeurs = valeursDe(formData, ['temps', 'sortieId']);
+  const fiche = await objectifDe(usager.id, id);
+  if (!fiche) return { message: t.refus.introuvable, valeurs };
+  const resultatS = lireTempsDeCourse(valeurs.temps ?? '', fiche.objectif.distanceM);
+  if (typeof resultatS === 'string') {
+    return { message: getT(langue)('forms.fixFields'), erreurs: { temps: expliquer(resultatS, langue) }, valeurs };
+  }
+  const sortieId = valeurs.sortieId || null;
+  const refus = await refusDe(
+    () => noterResultat(usager.id, id, texteDe(formData, 'version'), { resultatS, sortieId }),
+    langue,
+  );
+  if (refus !== null) return { message: refus, valeurs };
+  revalidatePath(`${LISTE}/${id}`);
+  return { reussi: true, message: t.resultat.enregistre };
+}
+
+/** Depuis la page d'une sortie : elle devient le résultat de la course prévue ce jour-là. */
+export async function relierMaSortie(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const sortieId = texteDe(formData, 'sortieId');
+  const page = `/mon-espace/sorties/${sortieId}`;
+  const usager = await exigerUsager(page);
+  const refus = await refusDe(
+    () =>
+      noterResultat(usager.id, texteDe(formData, 'id'), texteDe(formData, 'version'), { resultatS: null, sortieId }),
+    langue,
+  );
+  if (refus !== null) return { message: refus };
+  revalidatePath(page);
+  return { reussi: true, message: textesObjectifs[langue].sortie.reliee };
+}
+
+async function passer(formData: FormData, passage: PassageObjectif): Promise<EtatForm> {
+  const id = texteDe(formData, 'id');
+  const usager = await exigerUsager(`${LISTE}/${id}`);
+  const refus = await refusDe(() => changerEtat(usager.id, id, passage), await langueDeLaRequete());
+  // Un refus vient d'un changement fait ailleurs : la page rechargée montre l'état réel.
+  revalidatePath(`${LISTE}/${id}`);
+  return refus === null ? { reussi: true } : { message: refus };
+}
+
+export async function abandonnerMonObjectif(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  return passer(formData, 'abandonner');
+}
+
+export async function reprendreMonObjectif(formData: FormData): Promise<void> {
+  await passer(formData, 'reprendre');
+}
+
+export async function retirerMonResultat(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  return passer(formData, 'rouvrir');
+}
+
+export async function supprimerMonObjectif(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const usager = await exigerUsager(LISTE);
+  const langue = await langueDeLaRequete();
+  const refus = await refusDe(() => supprimerObjectif(usager.id, texteDe(formData, 'id')), langue);
+  if (refus !== null) return { message: refus };
+  redirect(await adresseDansLaLangue(LISTE));
+}

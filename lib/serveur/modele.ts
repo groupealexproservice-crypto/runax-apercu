@@ -968,5 +968,9 @@ export function donneesVides(): Donnees {
     chaussures: [],
     sortiesChaussures: [],
     revocations: [],
+    objectifsCourse: [],
+    stages: [],
+    stageJours: [],
+    stageInterets: [],
   };
 }

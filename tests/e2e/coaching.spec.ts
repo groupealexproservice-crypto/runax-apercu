@@ -271,7 +271,7 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await verifierAccessibilite(adminSession.page);
     for (const page of [athleteSession.page, coachSession.page]) {
       await page.reload();
-      await expect(messageAffiche(page, relais)).toHaveText(/^Équipe BENEX ATHLETIC · /);
+      await expect(messageAffiche(page, relais)).toHaveText(/^Équipe RUNAX · /);
       await expect(page.getByText(admin.pseudo)).toHaveCount(0);
     }
     await adminSession.page.goto('/administration/journal');
@@ -286,7 +286,7 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     const signal = 'Le ressenti ou les notes citent une douleur, une blessure, une tendinite ou un épuisement.';
     const autoSante = `${signal} Le coach confirme l’alerte. Le programme n’est pas modifié.`;
     await pageAthlete.goto('/mon-espace');
-    await pageAthlete.getByLabel(/J’accepte que BENEX ATHLETIC garde mes bilans de récupération/).check();
+    await pageAthlete.getByLabel(/J’accepte que RUNAX garde mes bilans de récupération/).check();
     await pageAthlete.getByRole('button', { name: 'Accepter les bilans de récupération' }).click();
     await expect(pageAthlete.getByRole('status').filter({ hasText: 'Accord enregistré.' })).toBeVisible();
     const noterUneDouleur = async (titreSortie: string, km: string) => {
@@ -345,7 +345,7 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await verifierSansAutoSante();
 
     await pageAthlete.goto('/mon-espace');
-    await pageAthlete.getByLabel(/J’accepte que BENEX ATHLETIC garde mes bilans de récupération/).check();
+    await pageAthlete.getByLabel(/J’accepte que RUNAX garde mes bilans de récupération/).check();
     await pageAthlete.getByRole('button', { name: 'Accepter les bilans de récupération' }).click();
     await expect(pageAthlete.getByRole('status').filter({ hasText: 'Accord enregistré.' })).toBeVisible();
     await rejouerDecision(pageCoach, actionDecision);

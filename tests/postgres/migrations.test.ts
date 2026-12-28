@@ -64,6 +64,7 @@ const TABLES = [
   'marque_acces',
   'marques',
   'messages_coach',
+  'objectifs_course',
   'partages_suivi',
   'partenariats',
   'plans_enregistres',
@@ -80,6 +81,9 @@ const TABLES = [
   'sorties',
   'sorties_chaussures',
   'sorties_ecartees',
+  'stage_interets',
+  'stage_jours',
+  'stages',
   'syntheses_hebdo',
   'tirages',
   'usagers',
@@ -116,7 +120,12 @@ const MIGRATIONS_DU_DEPOT = [
   '0028_synthese_charge_nullable.sql',
   '0029_identites_suivi_accord.sql',
   '0030_equipement.sql',
-  '0031_journal_revocations.sql',
+  '0031_stages.sql',
+  '0032_objectifs_course.sql',
+  '0033_academie_quiz.sql',
+  '0034_organisations.sql',
+  '0035_laboratoire.sql',
+  '0036_journal_revocations.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

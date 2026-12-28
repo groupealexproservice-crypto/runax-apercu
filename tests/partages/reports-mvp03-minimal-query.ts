@@ -220,7 +220,7 @@ export function suiteReportsMvp03MinimalQuery(fabrique: FabriqueStockage): void 
       const reponse = await POST(demande());
       expect(reponse.status).toBe(200);
       expect(reponse.headers.get('cache-control')).toBe('private, no-store');
-      expect(reponse.headers.get('content-disposition')).toBe('attachment; filename="benex-charge-volume.json"');
+      expect(reponse.headers.get('content-disposition')).toBe('attachment; filename="runax-charge-volume.json"');
       const r = await reponse.json();
       expect(r).toEqual(attendu);
       expect(r.mesures).toMatchObject([

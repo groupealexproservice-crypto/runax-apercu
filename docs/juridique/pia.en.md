@@ -1,4 +1,4 @@
-# Privacy impact assessment (PIA) — BENEX ATHLETIC
+# Privacy impact assessment (PIA) — RUNAX
 
 **Draft for review by a lawyer. Do not publish as is.**
 
@@ -7,7 +7,7 @@ replace the assessment that the person in charge of the protection of personal i
 
 ## 1. Project assessed
 
-BENEX ATHLETIC training platform: accounts, activity log, plans, coaching, athlete–coach messages, recovery
+RUNAX training platform: accounts, activity log, plans, coaching, athlete–coach messages, recovery
 check-ins, community (feed, clubs, challenges, events), moderation. Hosting, database provider and email sending: not
 chosen yet. No active payment.
 

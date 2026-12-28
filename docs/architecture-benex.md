@@ -1,10 +1,10 @@
-# Architecture BENEX ATHLETIC
+# Architecture RUNAX
 
-Décision du 18 décembre 2026, confirmée le 22 décembre pour le nom et le prix. Elle remplace, pour le nom public et la carte du produit, la décision du 13 décembre qui gardait le nom RUNAX.
+Décision du 18 décembre 2026, confirmée le 22 décembre pour le nom et le prix. Elle remplace, pour le nom public et la carte du produit, la décision du 13 décembre qui gardait le nom RUNAX. Depuis le 27 décembre 2026, le nom public est de nouveau RUNAX, sans « Athletic » ; ce fichier garde son nom, cité par d’autres documents.
 
 ## Produit
 
-BENEX ATHLETIC est un seul produit : un compte, une base, huit espaces.
+RUNAX est un seul produit : un compte, une base, huit espaces.
 
 | Espace       | Page                   | Entrée déjà construite                                 |
 | ------------ | ---------------------- | ------------------------------------------------------ |
@@ -17,7 +17,7 @@ BENEX ATHLETIC est un seul produit : un compte, une base, huit espaces.
 | Stages       | `/espaces/camps`       | moteur de places et de liste d’attente, catalogue vide |
 | Charge       | `/espaces/performance` | sommes du journal                                      |
 
-Le nom public est `lib/ecosysteme/marque.ts`. Les variables d’environnement gardent le préfixe `RUNAX_` : ce sont des identifiants techniques, pas le nom affiché.
+Le nom public est `lib/ecosysteme/marque.ts`. Les variables d’environnement ont le préfixe `RUNAX_` : ce sont des identifiants techniques, et non le nom affiché.
 
 La cible à dix espaces (Science, Health, Nutrition, Market, Events, Enterprise, autour d’un cœur) ne remplace pas ces huit espaces. L’inventaire et les écarts sont dans `docs/feature-inventory.md`. `/mon-espace/performance` lit `lireLab()` et `lireMoteursLab()`, et permet de saisir une séance prévue, une course visée, un test non validé et le partage des séances avec le coach. Une course visée avec un objectif affiche les passages estimés à allure constante. Le coach d’un suivi actif lit cette course sur la page de suivi. Les moteurs nommés et le coach déterministe sont lus par `/mon-espace/intelligence`.
 

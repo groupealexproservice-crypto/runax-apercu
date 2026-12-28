@@ -19,7 +19,7 @@ import {
   type StockageAttaque,
 } from '../partages/revocations-attaque';
 import { insererUsagers, usagerDeTest } from '../partages/stockages';
-import { creerSchemaDeTest, decrireSiPostgres, URL_TEST } from './aide';
+import { creerSchemaDeTest, decrireSiPostgres } from './aide';
 
 const tracer = (texte: string) => {
   if (process.env.ATT_TRACE) process.stderr.write(`[attaque] ${texte}\n`);
@@ -28,7 +28,7 @@ const tracer = (texte: string) => {
 /** Le pool de l'application, avec ses vrais délais, limité au schéma du test. */
 async function fabrique(): Promise<StockageAttaque> {
   const schema = await creerSchemaDeTest();
-  const url = new URL(URL_TEST!);
+  const url = new URL(schema.url);
   url.searchParams.set('options', `-c search_path=${schema.schema}`);
   const stockage = creerStockagePostgres(creerPoolPostgres(url.href, { journal: { error: () => undefined } }));
   return {

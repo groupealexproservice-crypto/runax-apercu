@@ -5,7 +5,7 @@ import {
   versionsDepuisNoms,
 } from '../../scripts/verifier-schema-migrations.mjs';
 
-const COMPLET = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(4, '0'));
+const COMPLET = Array.from({ length: 36 }, (_, i) => String(i + 1).padStart(4, '0'));
 
 describe('contrôle d’intégrité schema_migrations', () => {
   it('accepte l’ensemble exact des versions du dépôt', async () => {
@@ -20,23 +20,23 @@ describe('contrôle d’intégrité schema_migrations', () => {
     expect(resultat.erreurs.join(' ')).toMatch(/vide/);
   });
 
-  it('refuse un trou même si MAX vaut encore 0031', () => {
+  it('refuse un trou même si MAX vaut encore 0036', () => {
     const trou = COMPLET.filter((version) => version !== '0027');
-    expect(Math.max(...trou.map(Number))).toBe(31);
+    expect(Math.max(...trou.map(Number))).toBe(36);
     const resultat = controlerSchemaMigrations(COMPLET, trou);
     expect(resultat.ok).toBe(false);
     expect(resultat.erreurs.join(' ')).toMatch(/0027/);
   });
 
-  it('refuse une migration finale absente ou un échec avant 0031', () => {
-    const sans0031 = COMPLET.filter((version) => version !== '0031');
-    const resultat = controlerSchemaMigrations(COMPLET, sans0031);
+  it('refuse une migration finale absente ou un échec avant 0036', () => {
+    const sansDerniere = COMPLET.filter((version) => version !== '0036');
+    const resultat = controlerSchemaMigrations(COMPLET, sansDerniere);
     expect(resultat.ok).toBe(false);
-    expect(resultat.erreurs.join(' ')).toMatch(/0031/);
+    expect(resultat.erreurs.join(' ')).toMatch(/0036/);
   });
 
   it('refuse une version inconnue et un dossier de migrations troué', () => {
-    expect(controlerSchemaMigrations(COMPLET, [...COMPLET, '0032']).ok).toBe(false);
+    expect(controlerSchemaMigrations(COMPLET, [...COMPLET, '0037']).ok).toBe(false);
     expect(versionsDepuisNoms(['0001_schema_initial.sql', '0003_conformite.sql'])).toEqual(['0001', '0003']);
     expect(controlerSchemaMigrations(['0001', '0003'], ['0001', '0003']).ok).toBe(false);
   });

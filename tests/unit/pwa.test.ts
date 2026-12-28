@@ -4,10 +4,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import manifest from '@/app/manifest';
 import { COULEUR_BARRE, THEME_PAR_DEFAUT } from '@/lib/theme';
 import nextConfig from '@/next.config';
-import { dimensionsPng, FICHIERS_PUBLICS, ICONE_SITE, ICONES, svgIcone } from '../../scripts/marque.mjs';
+import {
+  dimensionsPng,
+  FICHIERS_PUBLICS,
+  ICONE_SITE,
+  ICONES,
+  LOGO_OFFICIEL,
+  RAYON_SYMBOLE,
+  svgIcone,
+  symboleDuLogo,
+} from '../../scripts/marque.mjs';
+import { contraste } from '../contraste';
 
 /**
- * Application installable (A5) : manifeste, icônes provisoires produites par `npm run icones`, page hors ligne
+ * Application installable (A5) : manifeste, icônes tirées du logo officiel par `npm run icones`, page hors ligne
  * statique, interrupteur de secours et en-tête Permissions-Policy : la géolocalisation n'est permise que sur ce site.
  */
 
@@ -22,9 +32,9 @@ function lire(chemin: string): string {
 describe('Manifeste de l’application', () => {
   const m = manifest();
 
-  it('garde le nom BENEX ATHLETIC et des adresses relatives, sans domaine figé', () => {
-    expect(m.name).toBe('BENEX ATHLETIC');
-    expect(m.short_name).toBe('BENEX ATHLETIC');
+  it('garde le nom RUNAX et des adresses relatives, sans domaine figé', () => {
+    expect(m.name).toBe('RUNAX');
+    expect(m.short_name).toBe('RUNAX');
     expect(m.id).toBe('/');
     expect(m.start_url).toBe('/');
     expect(m.scope).toBe('/');
@@ -68,11 +78,11 @@ describe('Manifeste de l’application', () => {
 describe('Icône du site', () => {
   it('est celle que produit `npm run icones`, sans texte à lire ni police à installer, dans la zone sûre du masque', () => {
     const svg = lire(ICONE_SITE.chemin);
-    expect(svg).toBe(svgIcone(ICONE_SITE));
+    expect(svg).toBe(svgIcone(symboleDuLogo(lire(LOGO_OFFICIEL)), ICONE_SITE));
     expect(svg).not.toMatch(/<text|<image|href=|font-family/i);
-    // Le symbole tient dans un carré de 100 unités sur 94 : sa demi-diagonale reste sous 80 % du demi-côté (Android).
+    // Android ne garde que le cercle central, 80 % du côté : le symbole, un cercle lui aussi, y tient en entier.
     const adaptable = ICONES.find((icone) => icone.chemin.includes('maskable'));
-    expect(Math.hypot(50, 47) * (adaptable?.echelle ?? 1)).toBeLessThanOrEqual(70 * 0.8);
+    expect(RAYON_SYMBOLE * (adaptable?.echelle ?? 1)).toBeLessThanOrEqual(70 * 0.8);
   });
 });
 
@@ -85,6 +95,21 @@ describe('Page hors ligne et service worker', () => {
     expect(page).not.toMatch(/<script|<style|\sstyle=|\son[a-z]+=/i);
     const adresses = [...page.matchAll(/\s(?:src|href)="([^"]*)"/g)].map((resultat) => resultat[1]);
     expect(adresses).toEqual(['/hors-ligne.css', '']);
+  });
+
+  it('la page hors ligne a le thème de départ : barre du navigateur, commandes et texte du même côté', () => {
+    const page = lire('public/hors-ligne.html');
+    expect(page).toContain(`<meta name="theme-color" content="${COULEUR_BARRE[THEME_PAR_DEFAUT]}" />`);
+    const style = lire('public/hors-ligne.css');
+    expect(style).toContain(`color-scheme: ${THEME_PAR_DEFAUT === 'clair' ? 'light' : 'dark'};`);
+    // Le texte courant et le texte secondaire se lisent sur le fond (4,5:1), le bouton aussi.
+    const couleur = (regle: string, propriete: string) =>
+      new RegExp(`\\n${regle} \\{[^}]*?\\n  ${propriete}: (#[0-9a-f]{6});`).exec(style)?.[1] ?? 'absente';
+    const fond = couleur('body', 'background');
+    expect(contraste(couleur('body', 'color'), fond)).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(couleur('\\.hors-ligne__autre-langue', 'color'), fond)).toBeGreaterThanOrEqual(4.5);
+    const bouton = '\\.hors-ligne__bouton';
+    expect(contraste(couleur(bouton, 'color'), couleur(bouton, 'background'))).toBeGreaterThanOrEqual(4.5);
   });
 
   it('les fichiers gardés par le service worker sont des fichiers publics permis, et existent', () => {

@@ -228,6 +228,18 @@ export const CONSERVATION = {
     jours: 365,
     application: 'purge-planifiee',
   },
+  demandesStage: {
+    donnees: 'Demandes d’intérêt pour un stage',
+    duree:
+      '90 jours après la fin du stage, son annulation ou son archivage, ou tout de suite si la personne retire sa demande',
+    en: {
+      donnees: 'Requests signalling interest in a training camp',
+      duree:
+        '90 days after the camp ends, is cancelled or is archived, or right away if the person withdraws their request',
+    },
+    jours: 90,
+    application: 'purge-planifiee',
+  },
   tiragesSimules: {
     donnees: 'Essais de tirage au sort faits par l’équipe, sans aucun lot remis',
     duree: '30 jours après l’essai',

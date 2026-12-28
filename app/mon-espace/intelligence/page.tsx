@@ -220,7 +220,7 @@ export default async function Page() {
           </article>
 
           <p>
-            <Lien href="/mon-espace/performance">{textesEspace[langue].menu.performance}</Lien>
+            <Lien href="/mon-espace/performance">{textesEspace[langue].menu.analyse}</Lien>
           </p>
         </div>
       </section>

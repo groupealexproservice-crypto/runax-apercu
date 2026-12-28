@@ -68,6 +68,7 @@ export interface MesureRapport {
 }
 
 export interface RapportChargeVolume {
+  /** Identifiant du format, et non le nom de la plateforme : un rapport déjà téléchargé reste reconnu. */
   schema: 'benex.rapport.charge-volume';
   versionSchema: 1;
   fenetre: FenetreLecture;

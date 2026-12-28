@@ -1,4 +1,4 @@
--- 0031 · Journal numéroté des révocations (SEC-P0-B) : retraits d'accord, fins de suivi, partages repris, comptes
+-- 0036 · Journal numéroté des révocations (SEC-P0-B) : retraits d'accord, fins de suivi, partages repris, comptes
 -- supprimés, et battements qui datent le journal.
 --
 -- - Aucune donnée de santé, aucun nom, aucun courriel : le compte et l'objet sont des empreintes sous clé, que la base

@@ -30,6 +30,9 @@ vi.mock('@/lib/serveur/limitation', () => ({ autoriser: async () => true }));
 vi.mock('@/lib/serveur/equipement', () => ({
   equipementDe: async () => ({ chaussures: [], sansPaire: [], paireDe: {} }),
 }));
+vi.mock('@/lib/serveur/objectifs', () => ({
+  objectifsDeLaSortie: async () => ({ conclus: [], possibles: [] }),
+}));
 vi.mock('@/lib/serveur/journal', () => ({
   journalDe: async () => etat.journal,
   sortieDeJournal: async (_usagerId: string, id: string) => etat.journal.find((s) => s.id === id) ?? null,

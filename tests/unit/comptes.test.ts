@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lireConfigurationAges } from '@/lib/domain/age';
 import {
+  changementsDepuis,
   confirmationSuppressionValide,
   courrielValide,
   POLITIQUE_CHANGEMENTS,
@@ -15,7 +16,7 @@ import {
   validerPseudo,
   versAvecSuite,
 } from '@/lib/domain/comptes';
-import { MARQUE } from '@/lib/ecosysteme/marque';
+import { ANCIENNE_MARQUE, MARQUE } from '@/lib/ecosysteme/marque';
 
 const AGES = lireConfigurationAges({});
 const AUJOURDHUI = '2026-12-13';
@@ -65,7 +66,8 @@ describe('pseudo', () => {
 
   it('refuse tout pseudo qui contient le nom du site, l’actuel comme le précédent', () => {
     for (const pseudo of [
-      MARQUE.replace(' ', '-'),
+      MARQUE,
+      ANCIENNE_MARQUE.replace(' ', '-'),
       'benex',
       'Benex_Athletic',
       'b-e-n-e-x',
@@ -127,8 +129,7 @@ describe('inscription', () => {
       expect(veille.erreurs).toEqual([
         {
           champ: 'naissance',
-          message:
-            'BENEX ATHLETIC est ouvert à partir de 15 ans pour France. Vous ne pouvez pas encore créer de compte.',
+          message: 'RUNAX est ouvert à partir de 15 ans pour France. Vous ne pouvez pas encore créer de compte.',
         },
       ]);
     }
@@ -224,12 +225,32 @@ describe('nouvel accord à la politique', () => {
   it('la version en vigueur est une date, avec au moins un changement décrit, dans chaque langue', () => {
     expect(POLITIQUE_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(Number.isNaN(Date.parse(`${POLITIQUE_VERSION}T00:00:00Z`))).toBe(false);
-    expect(POLITIQUE_CHANGEMENTS.fr.length).toBeGreaterThan(0);
-    // Même liste dans chaque langue : un changement décrit en français l'est aussi en anglais.
-    expect(POLITIQUE_CHANGEMENTS.en).toHaveLength(POLITIQUE_CHANGEMENTS.fr.length);
-    for (const changement of [...POLITIQUE_CHANGEMENTS.fr, ...POLITIQUE_CHANGEMENTS.en]) {
-      expect(changement.trim()).not.toBe('');
+    // De la plus récente à la plus ancienne, et la première est celle en vigueur.
+    const versions = POLITIQUE_CHANGEMENTS.map(({ version }) => version);
+    expect(versions[0]).toBe(POLITIQUE_VERSION);
+    expect(versions).toEqual([...new Set(versions)].sort().reverse());
+    for (const { version, points } of POLITIQUE_CHANGEMENTS) {
+      expect(points.fr.length, version).toBeGreaterThan(0);
+      // Même liste dans chaque langue : un changement décrit en français l'est aussi en anglais.
+      expect(points.en, version).toHaveLength(points.fr.length);
+      for (const changement of [...points.fr, ...points.en]) expect(changement.trim(), version).not.toBe('');
     }
+  });
+
+  it('ne montre que ce qui a changé depuis la version acceptée, et tout quand elle est inconnue', () => {
+    const nombre = (versionAcceptee: string) => changementsDepuis(versionAcceptee, 'fr').length;
+    const [actuelle, precedente] = POLITIQUE_CHANGEMENTS;
+    expect(nombre(POLITIQUE_VERSION)).toBe(0);
+    expect(changementsDepuis(precedente?.version ?? '', 'fr')).toEqual(actuelle?.points.fr);
+    expect(changementsDepuis(precedente?.version ?? '', 'en')).toEqual(actuelle?.points.en);
+    const tout = POLITIQUE_CHANGEMENTS.flatMap(({ points }) => points.fr);
+    for (const inconnue of ['2026-12-12', '2099-01-01', '', 'illisible']) {
+      expect(changementsDepuis(inconnue, 'fr'), inconnue).toEqual(tout);
+    }
+    // Le changement de nom est annoncé, sans dire l'ancien : aucune page ne le montre plus.
+    expect(changementsDepuis('2026-12-24', 'fr')[0]).toContain(`s’appelle maintenant ${MARQUE}`);
+    expect(changementsDepuis('2026-12-24', 'en')[0]).toContain(`is now called ${MARQUE}`);
+    expect(JSON.stringify(POLITIQUE_CHANGEMENTS)).not.toMatch(/benex/i);
   });
 
   it('demande un nouvel accord pour toute autre version que celle en vigueur', () => {

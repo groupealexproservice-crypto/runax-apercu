@@ -478,12 +478,12 @@ describe('messages des comptes', () => {
     };
     const anglais = validerInscription(entree, ages, '2026-12-15', 'en');
     expect(anglais.ok ? [] : anglais.erreurs.map((e) => e.message)).toEqual([
-      `BENEX ATHLETIC is open from age ${quebec?.age} for Canada — Quebec. You cannot create an account yet.`,
+      `RUNAX is open from age ${quebec?.age} for Canada — Quebec. You cannot create an account yet.`,
       'Read the privacy policy, then tick the box to continue.',
     ]);
     const francais = validerInscription(entree, ages, '2026-12-15', 'fr');
     expect(francais.ok ? [] : francais.erreurs.map((e) => e.message)).toEqual([
-      `BENEX ATHLETIC est ouvert à partir de ${quebec?.age} ans pour Canada — Québec. Vous ne pouvez pas encore créer de compte.`,
+      `RUNAX est ouvert à partir de ${quebec?.age} ans pour Canada — Québec. Vous ne pouvez pas encore créer de compte.`,
       'Lisez la politique de confidentialité, puis cochez la case pour continuer.',
     ]);
   });
@@ -1688,6 +1688,10 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/messages/[correspondant]',
       '/mon-espace/moderation',
       '/mon-espace/notifications',
+      '/mon-espace/objectifs',
+      '/mon-espace/objectifs/[id]',
+      '/mon-espace/objectifs/[id]/modifier',
+      '/mon-espace/objectifs/nouveau',
       '/mon-espace/onboarding',
       '/mon-espace/partenaire',
       '/mon-espace/performance',
@@ -1718,12 +1722,10 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       expect(balisesDe(texte), cle).toEqual(balisesDe(francais.get(cle) ?? ''));
       expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
     }
-    // Mots communs aux deux langues : « Performance », « Plan », « Coach », « Clubs », « Notifications », « Distance »,
+    // Mots communs aux deux langues : « Messages », « Clubs », « Notifications », « Intelligence », « Distance »,
     // « Cadence », « Note(s) », et l'initiale du samedi (« samedi », “Saturday”).
     expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte).map(([cle]) => cle)).toEqual([
-      'menu.performance',
-      'menu.plan',
-      'menu.coach',
+      'menu.messages',
       'menu.clubs',
       'menu.notifications',
       'menu.intelligence',
@@ -1833,23 +1835,23 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     expect(liensDe(anglais)).toEqual([
       // Les cinq onglets.
       { href: '/en/mon-espace', hrefLang: null, courant: null, texte: 'Today' },
-      { href: '/en/mon-espace/sorties', hrefLang: null, courant: 'page', texte: 'Log' },
-      { href: '/en/mon-espace/performance', hrefLang: null, courant: null, texte: 'Performance' },
-      { href: '/en/mon-espace/coaching', hrefLang: null, courant: null, texte: 'Plan' },
-      { href: '/en/mon-espace/messages', hrefLang: null, courant: null, texte: 'Coach' },
+      { href: '/en/mon-espace/plans', hrefLang: null, courant: null, texte: 'Training' },
+      { href: '/en/mon-espace/sorties', hrefLang: null, courant: 'page', texte: 'Activities' },
+      { href: '/en/mon-espace/performance', hrefLang: null, courant: null, texte: 'Insights' },
+      { href: '/en/communaute', hrefLang: null, courant: null, texte: 'Community' },
       // Les autres pages, dans le volet.
       { href: '/en/mon-espace/sorties/nouvelle', hrefLang: null, courant: null, texte: 'New run' },
       { href: '/en/mon-espace/sorties/direct', hrefLang: null, courant: null, texte: 'Stopwatch and tracking' },
       { href: '/en/mon-espace/recap', hrefLang: null, courant: null, texte: 'Recaps' },
       { href: '/en/mon-espace/pilotage', hrefLang: null, courant: null, texte: 'Training dashboard' },
       { href: '/en/mon-espace/intelligence', hrefLang: null, courant: null, texte: 'Intelligence' },
-      { href: '/en/mon-espace/plans', hrefLang: null, courant: null, texte: 'Saved plans' },
+      { href: '/en/mon-espace/coaching', hrefLang: null, courant: null, texte: 'My coaching' },
+      { href: '/en/mon-espace/messages', hrefLang: null, courant: null, texte: 'Messages' },
       { href: '/en/mon-espace/calendrier', hrefLang: null, courant: null, texte: 'Calendar' },
       { href: '/en/mon-espace/equipement', hrefLang: null, courant: null, texte: 'Gear' },
       { href: '/en/mon-espace/academie', hrefLang: null, courant: null, texte: 'Academy' },
       { href: '/en/clubs', hrefLang: null, courant: null, texte: 'Clubs' },
       { href: '/en/mon-espace/notifications', hrefLang: null, courant: null, texte: 'Notifications' },
-      { href: '/en/communaute', hrefLang: null, courant: null, texte: 'Community' },
       { href: '/en/mon-espace/profil', hrefLang: null, courant: null, texte: 'My profile' },
       { href: '/en/mon-espace/onboarding', hrefLang: null, courant: null, texte: 'Runner profile' },
       { href: '/en/mon-espace/connexions', hrefLang: null, courant: null, texte: 'Connections' },
@@ -1864,7 +1866,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     expect(anglais).not.toContain('Coach area');
     const coach = liensDe(rendu('en', '/en/mon-espace/coach', createElement(MenuEspace, { coach: true })));
     expect(coach[5]).toEqual({ href: '/en/mon-espace/coach', hrefLang: null, courant: 'page', texte: 'Coach area' });
-    expect(coach.filter((l) => l.courant === 'true').map((l) => l.texte)).toEqual(['Coach']);
+    expect(coach.filter((l) => l.courant === 'true').map((l) => l.texte)).toEqual(['Training']);
     // Les pages Sécurité et Modération se reconnaissent comme page en cours à leur adresse anglaise.
     for (const [chemin, nom] of [
       ['/en/mon-espace/securite', 'Security'],
@@ -1883,12 +1885,16 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     }
     // Une page rangée sous un onglet marque l'onglet comme section en cours, sans se dire la page elle-même.
     for (const [chemin, onglet] of [
-      ['/en/mon-espace/sorties/abc', 'Log'],
-      ['/en/mon-espace/plans/abc/calendrier', 'Plan'],
-      ['/en/mon-espace/coach/athletes/abc', 'Coach'],
-      ['/mon-espace/pilotage', 'Performance'],
-      ['/en/mon-espace/recap/2026-12', 'Performance'],
-      ['/mon-espace/messages/abc', 'Coach'],
+      ['/en/mon-espace/sorties/abc', 'Activities'],
+      ['/en/mon-espace/plans/abc/calendrier', 'Training'],
+      ['/en/mon-espace/coach/athletes/abc', 'Training'],
+      ['/mon-espace/pilotage', 'Insights'],
+      ['/en/mon-espace/recap/2026-12', 'Insights'],
+      ['/mon-espace/messages/abc', 'Training'],
+      ['/en/mon-espace/intelligence', 'Insights'],
+      ['/en/mon-espace/equipement', 'Activities'],
+      ['/en/mon-espace/calendrier', 'Training'],
+      ['/en/clubs/abc', 'Community'],
     ] as const) {
       const marques = liensDe(rendu('en', chemin, createElement(MenuEspace))).filter((l) => l.courant === 'true');
       expect(
@@ -1904,22 +1910,22 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     expect(francais).not.toMatch(/hrefLang/i);
     expect(liensDe(francais).map((l) => [l.href, l.courant, l.texte])).toEqual([
       ['/mon-espace', null, 'Aujourd’hui'],
-      ['/mon-espace/sorties', null, 'Journal'],
-      ['/mon-espace/performance', null, 'Performance'],
-      ['/mon-espace/coaching', null, 'Plan'],
-      ['/mon-espace/messages', null, 'Coach'],
+      ['/mon-espace/plans', null, 'Plan'],
+      ['/mon-espace/sorties', null, 'Activités'],
+      ['/mon-espace/performance', null, 'Analyse'],
+      ['/communaute', null, 'Communauté'],
       ['/mon-espace/sorties/nouvelle', null, 'Nouvelle sortie'],
       ['/mon-espace/sorties/direct', null, 'Chronomètre et suivi'],
       ['/mon-espace/recap', null, 'Récaps'],
       ['/mon-espace/pilotage', null, 'Poste de pilotage'],
       ['/mon-espace/intelligence', null, 'Intelligence'],
-      ['/mon-espace/plans', null, 'Plans enregistrés'],
+      ['/mon-espace/coaching', null, 'Mon coaching'],
+      ['/mon-espace/messages', null, 'Messages'],
       ['/mon-espace/calendrier', null, 'Calendrier'],
       ['/mon-espace/equipement', null, 'Équipement'],
       ['/mon-espace/academie', null, 'Académie'],
       ['/clubs', null, 'Clubs'],
       ['/mon-espace/notifications', null, 'Notifications'],
-      ['/communaute', null, 'Communauté'],
       ['/mon-espace/profil', 'page', 'Mon profil'],
       ['/mon-espace/onboarding', null, 'Profil de coureur'],
       ['/mon-espace/connexions', null, 'Connexions'],
@@ -1928,6 +1934,12 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       ['/mon-espace/securite', null, 'Sécurité'],
       ['/mon-espace/partenaire', null, 'Espace partenaire'],
     ]);
+    // Le passeport de carrière ne s'ouvre pas à tout le monde : son lien n'apparaît qu'aux comptes qui y entrent.
+    const carriere = liensDe(rendu('fr', '/mon-espace/carriere', createElement(MenuEspace, { carriere: true })));
+    expect(carriere.filter((l) => l.courant !== null)).toEqual([
+      { href: '/mon-espace/carriere', hrefLang: null, courant: 'page', texte: 'Carrière' },
+    ]);
+    expect(carriere).toHaveLength(liensDe(francais).length + 1);
     // Sur un petit écran, la liste de bas de page mène aux mêmes pages que le volet.
     const basDePage = liensDe(rendu('fr', '/mon-espace/profil', createElement(AutresPagesEspace)));
     expect(basDePage).toEqual(liensDe(francais).slice(5));
@@ -2339,7 +2351,7 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
       'Un fichier JSON contient votre compte, vos sorties, vos commentaires, vos bravos, vos blocages et l’historique de vos accords. Le mot de passe et les jetons de session n’y figurent jamais.',
     );
     expect(t.santeTexte).toBe(
-      'Les fichiers de montre contiennent souvent la fréquence cardiaque. BENEX ATHLETIC ne la garde qu’avec votre accord exprès, et elle n’est visible que par vous.',
+      'Les fichiers de montre contiennent souvent la fréquence cardiaque. RUNAX ne la garde qu’avec votre accord exprès, et elle n’est visible que par vous.',
     );
     expect([t.historiqueTitre, t.historiqueAucun, t.historiqueLegende]).toEqual([
       'Historique de mes accords',
@@ -2381,7 +2393,7 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
       `>${lu.en.titre}</h3>`,
       `>${lu.en.texte}</p>`,
       '<p><strong>No consent.</strong> The heart rate in your files is not kept.</p>',
-      '>I agree that BENEX ATHLETIC keeps the heart rate of my imported runs, under the conditions above.</label>',
+      '>I agree that RUNAX keeps the heart rate of my imported runs, under the conditions above.</label>',
       '<button type="submit" class="btn btn--primary">Give my consent</button>',
     ]) {
       expect(sans, texte).toContain(texte);
@@ -2431,7 +2443,7 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
       `>${lu.texte}</p>`,
       '<p><strong>Accord donné le 21 décembre 2026 à 08\u00a0h\u00a031 (heure de Montréal).</strong> 2 sorties portent une fréquence cardiaque.</p>',
       '<p class="callout callout--warn">Le texte a changé depuis votre accord. Relisez-le : pour que vos prochains imports gardent la fréquence cardiaque, donnez de nouveau votre accord.</p>',
-      '>J’accepte que BENEX ATHLETIC garde la fréquence cardiaque de mes sorties importées, aux conditions ci-dessus.</label>',
+      '>J’accepte que RUNAX garde la fréquence cardiaque de mes sorties importées, aux conditions ci-dessus.</label>',
       '<button type="submit" class="btn btn--primary">Donner mon accord</button>',
       '<p class="small">Retirer l’accord efface tout de suite la fréquence cardiaque de toutes vos sorties. Les sorties elles-mêmes restent dans votre journal.</p>',
       '<button type="submit" class="btn btn--ghost">Retirer mon accord</button>',
@@ -2637,7 +2649,7 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
       typographier([
         'Mon coaching',
         'Mon coaching',
-        'Le coaching est attribué par l’équipe BENEX ATHLETIC. Vous acceptez ou refusez chaque proposition, et vous pouvez mettre fin au suivi à tout moment.',
+        'Le coaching est attribué par l’équipe RUNAX. Vous acceptez ou refusez chaque proposition, et vous pouvez mettre fin au suivi à tout moment.',
         'Mon coaching',
         'Vous avez aussi le rôle coach : <lien>ouvrir l’espace coach</lien>.',
         'Propositions',
@@ -2901,7 +2913,7 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
     expect(Object.values(page)).toEqual([
       'Modération',
       'Modération',
-      'Les décisions de l’équipe BENEX ATHLETIC sur vos contenus, et la suite donnée à vos signalements.',
+      'Les décisions de l’équipe RUNAX sur vos contenus, et la suite donnée à vos signalements.',
       'Modération',
     ]);
     expect(Object.values(decisions)).toEqual(
@@ -2947,7 +2959,7 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
       typographier([
         'Contester cette décision',
         'Pourquoi contestez-vous cette décision ?',
-        'Une personne de l’équipe BENEX ATHLETIC réexamine le contenu et vous répond sur cette page. Vous ne pouvez contester qu’une fois.',
+        'Une personne de l’équipe RUNAX réexamine le contenu et vous répond sur cette page. Vous ne pouvez contester qu’une fois.',
         'Envoi…',
         'Envoyer la contestation',
       ]),
@@ -2993,7 +3005,7 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
       typographier([
         'Espace coach',
         'Mes athlètes',
-        'Aucun athlète rattaché pour l’instant. L’équipe BENEX ATHLETIC rattache les athlètes à chaque coach.',
+        'Aucun athlète rattaché pour l’instant. L’équipe RUNAX rattache les athlètes à chaque coach.',
         'Ouvrir le suivi',
         'En attente de l’accord de l’athlète : vous pourrez rédiger un programme après son accord.',
       ]),

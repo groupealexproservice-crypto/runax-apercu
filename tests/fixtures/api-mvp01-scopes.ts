@@ -6,7 +6,7 @@ export const CONTRAT = {
   finalite: 'suivi-volume',
   operation: 'read',
 } as const;
-const ACCORD_VERSION = 1; // Version du texte FICTIF, pas celle de BENEX.
+const ACCORD_VERSION = 1; // Version du texte FICTIF, pas celle de RUNAX.
 const DUREE_MAX_MS = 5 * 60_000; // Limite de fixture, pas de politique de production.
 const JOUR_MS = 86_400_000;
 const MAX_VOLUME_M = 7 * 300_000; // Borne technique synthétique, non physiologique.

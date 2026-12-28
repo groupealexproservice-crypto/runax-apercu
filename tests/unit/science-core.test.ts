@@ -39,7 +39,7 @@ const COMPLET: SeanceScientifique[] = [
   { date: '2026-12-22', distanceM: 10_000, dureeS: 3600, rpe: 4, doublonDe: null, sport: 'course', origine: 'fichier' },
 ];
 
-describe('contrat BENEX SCIENTIFIC CORE', () => {
+describe('contrat RUNAX SCIENTIFIC CORE', () => {
   it('distingue journal vide, donnée absente et zéro mesuré', () => {
     const vide = lireChargeFoster([], optionsCanoniques(FENETRE));
     expect(vide).toMatchObject({ valeur: null, etat: 'vide', methode: 'foster-rpe-minutes' });

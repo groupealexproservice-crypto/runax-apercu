@@ -23,6 +23,8 @@
  *   une personne retirée, une publication masquée, des avis lus et non lus.
  * - Partenaires (migration 0024) : une marque à l'accord signé, une autre à l'étude, leurs lots et un code, deux demandes
  *   reçues, un tirage simulé et ses deux suites.
+ * - Stages (migration 0031) : un stage publié et relu, avec son programme et deux demandes d'intérêt ; un brouillon à peine
+ *   commencé ; un stage annulé ; un stage archivé.
  */
 import { createHash } from 'node:crypto';
 import type { ActionAudit, EvenementAudit, RoleActeur, TypeCibleAudit } from '@/lib/domain/audit';
@@ -35,6 +37,7 @@ import { evaluerSorties, statutsDesSemaines } from '@/lib/domain/contributions';
 import { REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
 import { cleAvis, REGLAGES_PAR_DEFAUT, type TypeAvisChallenge, type TypeAvisClub } from '@/lib/domain/avis';
 import { ACCORD_DEMANDE } from '@/lib/domain/partenaires';
+import { ACCORD_INTERET } from '@/lib/domain/stages';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { genererPlan, type Discipline, type Jour, type Niveau } from '@/lib/domain/plan';
 import { titreDuPlan } from '@/lib/domain/plans-enregistres';
@@ -1459,10 +1462,85 @@ export function genererDonneesFictives(graine = 1): Donnees {
     ...connecteursFictifs(u(3), u(4)),
     ...partenairesFictifs('campagne-fictive-1', u(0), [u(2), u(3), u(4)]),
     ...performanceLabFictif(u(1), u(2), sorties),
+    ...stagesFictifs(u(0), [u(3), u(4)]),
   };
   // Comme après la migration 0029 : chaque ligne porte son suivi et son accord, ou null.
   rattacherAuxSuivis(donnees);
   return donnees;
+}
+
+/** Stages fictifs dans leurs quatre états, et ce que deux personnes en ont demandé. */
+function stagesFictifs(
+  equipe: string,
+  [lectrice, contactee]: readonly [string, string],
+): Pick<Required<CollectionsDecrites>, 'stages' | 'stageJours' | 'stageInterets'> {
+  const [debut, milieu, fin] = ['2026-01-20T09:00:00.000Z', '2026-01-24T09:00:00.000Z', '2026-02-13T09:00:00.000Z'];
+  const stage = {
+    id: 'stage-fictif-1',
+    slug: 'stage-fictif',
+    statut: 'publie' as const,
+    titreFr: 'Stage fictif (test)',
+    titreEn: 'Fictional camp (test)',
+    resumeFr: 'Stage fictif pour les tests.',
+    resumeEn: 'Fictional camp for tests.',
+    lieuFr: 'Lieu fictif',
+    lieuEn: 'Fictional place',
+    descriptionFr: TEXTES_FICTIFS[0],
+    descriptionEn: 'Fictional description.',
+    encadrementFr: 'Encadrement fictif.',
+    encadrementEn: 'Fictional coaching staff.',
+    conditionsFr: TEXTES_FICTIFS[3],
+    conditionsEn: 'Fictional conditions.',
+    debut: '2026-05-15',
+    fin: '2026-05-16',
+    fuseau: 'America/Montreal',
+    niveau: 'regulier' as const,
+    places: 12,
+    demandesMax: 30,
+    contact: 'stages@example.test',
+    version: 2,
+    reluLe: milieu,
+    reluParId: equipe,
+    creeParId: equipe,
+    creeLe: debut,
+    modifieLe: milieu,
+    publieLe: milieu,
+    fermeLe: null,
+    motifFermeture: null,
+    archiveLe: null,
+  };
+  const jour = { stageId: stage.id, titreFr: 'Journée fictive', titreEn: 'Fictional day', texteEn: 'Fictional text.' };
+  const demande = { stageId: stage.id, creeLe: milieu, accordVersion: ACCORD_INTERET.version };
+  return {
+    stages: [
+      stage,
+      {
+        ...stage,
+        ...{ id: 'stage-fictif-2', slug: 'brouillon-fictif', statut: 'brouillon', titreFr: 'Brouillon fictif' },
+        ...{ titreEn: '', resumeFr: '', resumeEn: '', lieuFr: '', lieuEn: '', descriptionFr: '', descriptionEn: '' },
+        ...{ encadrementFr: '', encadrementEn: '', conditionsFr: '', conditionsEn: '', contact: '', niveau: 'tous' },
+        ...{ places: null, demandesMax: null, version: 1, reluLe: null, reluParId: null, publieLe: null },
+      },
+      {
+        ...stage,
+        ...{ id: 'stage-fictif-3', slug: 'stage-annule-fictif', titreFr: 'Stage annulé fictif', statut: 'ferme' },
+        ...{ fermeLe: fin, motifFermeture: 'annule' },
+      },
+      {
+        ...stage,
+        ...{ id: 'stage-fictif-4', slug: 'stage-archive-fictif', titreFr: 'Stage archivé fictif', statut: 'archive' },
+        ...{ debut: '2026-02-01', fin: '2026-02-01', archiveLe: fin, creeParId: null },
+      },
+    ],
+    stageJours: [
+      { ...jour, numero: 1, texteFr: TEXTES_FICTIFS[1] },
+      { ...jour, numero: 2, texteFr: TEXTES_FICTIFS[2] },
+    ],
+    stageInterets: [
+      { ...demande, usagerId: lectrice, langue: 'fr', versionLue: 1, contacteLe: null },
+      { ...demande, usagerId: contactee, langue: 'en', versionLue: 2, contacteLe: fin },
+    ],
+  };
 }
 
 /** Performance Lab fictif : profil, mesure, prévu, course, test, sélection et avis. Aucune personne réelle. */
@@ -1552,6 +1630,44 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
         empreinte: 'empreinte-fictive',
         finLot: 1,
         temoinLe: null,
+      },
+    ],
+    objectifsCourse: [
+      {
+        id: 'objectif-fictif-1',
+        usagerId: athleteId,
+        nature: 'course' as const,
+        titre: 'Course fictive du parc',
+        date: sortie.date,
+        fuseau: 'America/Montreal',
+        distanceM: 21_097.5,
+        priorite: 'B' as const,
+        objectifS: 6300,
+        terrain: 'mixte' as const,
+        note: 'Note fictive.',
+        etat: 'couru' as const,
+        resultatS: 6275,
+        sortieId: sortie.id,
+        creeLe: quand,
+        modifieLe: quand,
+      },
+      {
+        id: 'objectif-fictif-2',
+        usagerId: athleteId,
+        nature: 'personnel' as const,
+        titre: 'But fictif',
+        date: '2027-06-01',
+        fuseau: 'Europe/Paris',
+        distanceM: null,
+        priorite: 'C' as const,
+        objectifS: null,
+        terrain: null,
+        note: '',
+        etat: 'prevu' as const,
+        resultatS: null,
+        sortieId: null,
+        creeLe: quand,
+        modifieLe: quand,
       },
     ],
     labSelection: [{ usagerId: athleteId, sortieId: sortie.id }],

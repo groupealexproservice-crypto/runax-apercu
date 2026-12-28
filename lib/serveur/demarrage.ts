@@ -139,6 +139,11 @@ export function verifierDemarrage(
 /** Raison pour laquelle la base ne peut pas servir, ou null si elle est prête. */
 export async function etatBasePostgres(client: pg.ClientBase): Promise<string | null> {
   if ((await etatReprisePostgres(client)) !== null) return 'base restaurée en quarantaine : ouverture interdite.';
+  return ecartSchemaPostgres(client);
+}
+
+/** Écart entre le schéma de la base et celui que le code attend, ou null. */
+export async function ecartSchemaPostgres(client: pg.ClientBase): Promise<string | null> {
   const suivi = await client.query<{ existe: boolean }>(
     "SELECT to_regclass('schema_migrations') IS NOT NULL AS existe",
   );

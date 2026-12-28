@@ -1,5 +1,5 @@
 /**
- * Contrat de lecture BENEX SCIENTIFIC CORE.
+ * Contrat de lecture RUNAX SCIENTIFIC CORE.
  * Une donnée absente n’est jamais un zéro. Un zéro n’est une mesure que dans l’état `complete`.
  * Aucun moteur n’est déclaré terminé par ce contrat.
  */

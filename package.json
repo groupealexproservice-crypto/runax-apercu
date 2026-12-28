@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "BENEX ATHLETIC — the complete running ecosystem. Coaching humain à 35 $ CA par mois, avant taxes.",
+  "description": "RUNAX — the complete running ecosystem. Coaching humain à 35 $ CA par mois, avant taxes.",
   "engines": {
     "node": ">=22.13"
   },

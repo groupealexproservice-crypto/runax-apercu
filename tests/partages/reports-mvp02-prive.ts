@@ -221,7 +221,7 @@ export function suiteReportsMvp02Prive(fabrique: FabriqueStockage) {
       expect(reponse.status).toBe(200);
       expect(reponse.headers.get('cache-control')).toBe('private, no-store');
       expect(reponse.headers.get('content-type')).toContain('application/json');
-      expect(reponse.headers.get('content-disposition')).toBe('attachment; filename="benex-charge-volume.json"');
+      expect(reponse.headers.get('content-disposition')).toBe('attachment; filename="runax-charge-volume.json"');
       expect(reponse.headers.get('x-content-type-options')).toBe('nosniff');
       const json = await reponse.text();
       expect(json).not.toMatch(

@@ -152,8 +152,8 @@ describe('« Modération » : contester une décision dans la langue de la page'
 
   it('la contestation part telle qu’écrite, puis la page confirme l’envoi dans sa langue', async () => {
     for (const [langue, envoyee] of [
-      ['fr', 'Contestation envoyée. L’équipe BENEX ATHLETIC l’examinera et vous répondra sur cette page.'],
-      ['en', 'Appeal sent. The BENEX ATHLETIC team will review it and answer you on this page.'],
+      ['fr', 'Contestation envoyée. L’équipe RUNAX l’examinera et vous répondra sur cette page.'],
+      ['en', 'Appeal sent. The RUNAX team will review it and answer you on this page.'],
     ] as const) {
       etat.langue = langue;
       expect(await contesterUneDecision({}, contestation(TEXTE)), langue).toEqual({ reussi: true, message: envoyee });
