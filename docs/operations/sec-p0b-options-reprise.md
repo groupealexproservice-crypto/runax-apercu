@@ -9,8 +9,9 @@ vérifiable.
 1. **Aujourd'hui, aucune preuve durable et indépendante n'est démontrable.** Si la base est perdue, la copie reste fermée.
 2. **Si l'ancienne base est encore lisible** (retour arrière, migration ratée), elle est la meilleure preuve : aucune donnée
    n'est à effacer au hasard. C'est construit et testé, sur des données fictives.
-3. **Si elle est perdue**, l'option la moins chère est le journal numéroté avec battement (option C). Elle n'est pas construite :
-   il faut d'abord connaître la garde et l'indépendance des journaux chez l'hébergeur choisi.
+3. **Si elle est perdue**, l'option la moins chère est le journal numéroté avec battement (option C). Il est construit et testé depuis
+   le 28 décembre 2026, avec un témoin chiffré hors de la base, et pas activé (`sec-p0b-journal-revocations.md`). Il reste à
+   choisir où garder ce témoin, hors de l'hébergeur.
 
 ## Ce qui est construit
 
@@ -78,5 +79,5 @@ donc pas être ouverte dans cet état, même après la fermeture.
 ## Décisions à prendre, sans urgence
 
 1. Choisir l'hébergeur en exigeant la garde des journaux (35 jours ou plus) et leur export : l'option C en dépend.
-2. Autoriser ou non la construction de C, puis de D comme copie hors de l'hébergeur.
+2. Choisir où garder le témoin de C et sa copie hors de l'hébergeur. Sans ce lieu, C reste éteinte.
 3. Dire si une fenêtre résiduelle connue est acceptable. Sinon, il faut F, donc un budget.

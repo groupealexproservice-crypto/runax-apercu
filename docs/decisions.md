@@ -3618,3 +3618,27 @@ n'est pas gardée par le navigateur (`no-store`).
   plus servir son ancien contenu à cette personne.
 - **L'hôte d'arrivée vient de la configuration**, jamais de la requête.
 - **Contrôle** : `tests/unit/proxy.test.ts`.
+
+## En production, la base ou rien (28 décembre 2026)
+
+Sans `RUNAX_STOCKAGE`, un serveur de production démarrait sur un fichier local et `/api/sante` répondait 200. La mise en ligne
+suivante pouvait effacer ce fichier, et les comptes avec lui. Il s'arrête maintenant et nomme la variable.
+
+- Contrôlé au démarrage seulement : construire la version ne demande aucune base.
+- Hors production, le fichier local reste le choix par défaut.
+
+## Après une migration, l'application ne revient pas en arrière (28 décembre 2026)
+
+Mesuré en répétition locale : à schéma égal, l'ancienne version repart en une seconde. Après une migration, elle refuse la base, et une
+copie restaurée reste fermée. Un défaut se corrige donc par une nouvelle version. **Écarté** : écrire des migrations inverses, qui
+effaceraient ce que les membres ont écrit entre-temps.
+
+## Une lecture qui change porte un autre numéro (28 décembre 2026)
+
+La version d'un moteur monte dès que, pour les mêmes entrées, un nombre, un état, un code ou une confiance rendus changent. Un champ
+ajouté ou une phrase corrigée ne la fait pas monter. Un test lie chaque lecture à sa version publiée.
+
+## Une autorisation ne vaut que pour ce qui arrive après elle (28 décembre 2026)
+
+Reconnecter un service n'ouvre pas les messages reçus sous l'autorisation d'avant : ils sont laissés de côté, au moment de les traiter
+ou de les relancer. En service, retirer l'accès les vide déjà ; la règle sert surtout à une copie restaurée.
