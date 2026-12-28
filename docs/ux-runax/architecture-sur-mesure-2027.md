@@ -68,5 +68,9 @@ Le domaine public présente le produit et donne un accès immédiat au compte/au
 
 ## Définition de fini et mesures
 
+Le [parcours du menu membre](../../tests/e2e/menu-membre.spec.ts) vérifie aussi le lien vers la sécurité du compte
+sans JavaScript. Sur téléphone et ordinateur, il contrôle l’adresse de destination et la langue de la page en
+français canadien et en anglais canadien.
+
 Pour chaque fonctionnalité de la liste approuvée : responsable et périmètre, état (idée / prototype / implémenté / testé / intégrable / autorisé / en service), tests/unités et SHA exact, droits et consentements, JSON/PG, FR/EN, mobile/desktop, clavier/accessibilité, données absentes/zéro, non-régression et export/suppression si pertinents, dépendances, validation qualifiée ou autorisation externe. Compter uniquement une preuve correspondant à la révision. Recalculer les critères à chaque livraison, garder les catégories séparées. Objectif de lancement = tous gates A/B/C requis verts, risques P0 fermés et autorisation du fondateur; objectif complet = toutes les exigences approuvées des 12 domaines et huit moteurs satisfaites ou différées explicitement par le fondateur.
 **AUCUN effacement réel autorisé, aucune fusion, bascule de production, activation commerciale ni dépense.**
