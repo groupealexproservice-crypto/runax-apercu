@@ -206,6 +206,7 @@ long as its author's account exists, to allow an appeal and an answer to an acce
 - Answers to a club’s runs (yes, maybe or no): 90 days after the run.
 - Club invitations (hash of the link only): until they expire, 30 days at most.
 - Partnership requests received through the form (company, name, email address and message): 12 months after they are received, or less if the person asks for them to be deleted.
+- Requests signalling interest in a training camp: 90 days after the camp ends, is cancelled or is archived, or right away if the person withdraws their request.
 - Trial draws made by the team, with no prize given: 30 days after the trial.
 - Cookie choice, in your browser: 6 months, then asked again.
 - Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.

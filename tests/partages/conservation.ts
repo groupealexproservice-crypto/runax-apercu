@@ -280,6 +280,7 @@ export function suiteConservation(fabrique: FabriqueStockage): void {
         reponsesClub: 0,
         invitations: 0,
         demandesPartenariat: 0,
+        demandesStage: 0,
         tiragesSimules: 0,
       });
       expect(ids(await stockage.lire((d) => d.signalements.tous()))).toEqual(['g-ouvert', 'g-limite', 'g-recent']);

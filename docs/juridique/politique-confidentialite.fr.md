@@ -214,6 +214,7 @@ d'accès.
 - Réponses aux sorties d’un club (oui, peut-être ou non) : 90 jours après la sortie.
 - Invitations à un club (empreinte du lien seulement) : jusqu’à leur échéance, 30 jours au plus.
 - Demandes de partenariat reçues par le formulaire (entreprise, nom, adresse courriel et message) : 12 mois après leur réception, ou moins si la personne demande leur suppression.
+- Demandes d’intérêt pour un stage : 90 jours après la fin du stage, son annulation ou son archivage, ou tout de suite si la personne retire sa demande.
 - Essais de tirage au sort faits par l’équipe, sans aucun lot remis : 30 jours après l’essai.
 - Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.
 - Copies de sauvegarde chiffrées : 30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées.

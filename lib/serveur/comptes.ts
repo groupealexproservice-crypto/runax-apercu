@@ -25,6 +25,7 @@ import { quitterClubsAvantSuppression, retirerSocialDe } from './social';
 import { campagnesPourExport } from './campagnes';
 import { coachIaPourExport } from './intelligence';
 import { equipementPourExport } from './equipement';
+import { stagesPourExport } from './stages';
 import { performanceLabPourExport } from './performance-lab';
 import { partenairesPourExport } from './partenaires';
 import { recompter, verrouillerChallengesDe } from './contributions';
@@ -493,6 +494,8 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       equipement: await equipementPourExport(d, usagerId),
       performanceLab: await performanceLabPourExport(d, usagerId),
       coachIa: await coachIaPourExport(d, usagerId),
+      // Stages pour lesquels vous avez signalé votre intérêt.
+      stages: await stagesPourExport(d, usagerId),
       pilotage: {
         syntheses: (await d.synthesesHebdo.deUsager(usagerId)).map((s) => ({
           fin: s.fin,

@@ -966,5 +966,8 @@ export function donneesVides(): Donnees {
     partagesSuivi: [],
     chaussures: [],
     sortiesChaussures: [],
+    stages: [],
+    stageJours: [],
+    stageInterets: [],
   };
 }

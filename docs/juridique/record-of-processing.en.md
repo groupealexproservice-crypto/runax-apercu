@@ -50,6 +50,7 @@
 | T26 | Draws                                   | Legitimate interest (trials); contract (contests)                                  | No                            |
 | T27 | Partnership requests                    | Consent                                                                            | No                            |
 | T28 | Team indicators                         | Legitimate interest (6.1.f)                                                        | No                            |
+| T29 | Requests signalling interest in a camp  | Consent                                                                            | No                            |
 
 ## 3. Records
 
@@ -352,6 +353,18 @@
 | Retention  | None: the calculation is done again each time                                                                                                                                                                                                                                                           |
 | Code       | `lib/domain/indicateurs.ts`, `lib/serveur/indicateurs.ts`                                                                                                                                                                                                                                               |
 
+### T29 — Requests signalling interest in a camp
+
+| Item       | Content                                                                                                                                                                                            |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Know who is interested in a camp, and be able to write to them about it. Neither a registration, nor a booking, nor a payment                                                                      |
+| People     | Adults who have an account and a confirmed address; a minor does not send a request here                                                                                                           |
+| Data       | Camp, date of the request, language of the page, version of the consent read, version of the camp read, date on which the team noted that it wrote. No free text, no health data, no date of birth |
+| Recipients | The team only: username, email address, language and date. Each reading of the list is recorded in the log. No number is public                                                                    |
+| Limits     | Explicit consent and declaration of majority, boxes unticked at first (Annex B); withdrawal at any time, erased right away                                                                         |
+| Retention  | 90 days after the camp ends, is cancelled or is archived; right away when withdrawn or when the account is deleted                                                                                 |
+| Code       | `lib/domain/stages.ts`, `lib/serveur/stages.ts`; tests: `tests/partages/stages-serveur.ts`; rules: `docs/stages.md`                                                                                |
+
 ## 4. Processing done on the device, with no data received by BENEX ATHLETIC
 
 These operations take place in the person's browser. BENEX ATHLETIC receives nothing; they are listed for transparency and for
@@ -415,6 +428,7 @@ No contract is signed and no account has been created to date.
 - Answers to a club’s runs (yes, maybe or no): 90 days after the run.
 - Club invitations (hash of the link only): until they expire, 30 days at most.
 - Partnership requests received through the form (company, name, email address and message): 12 months after they are received, or less if the person asks for them to be deleted.
+- Requests signalling interest in a training camp: 90 days after the camp ends, is cancelled or is archived, or right away if the person withdraws their request.
 - Trial draws made by the team, with no prize given: 30 days after the trial.
 - Cookie choice, in your browser: 6 months, then asked again.
 - Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.
@@ -448,3 +462,11 @@ English text is shown only if English is served; it remains to be reviewed by th
 
 This last text comes from `lib/domain/partenaires.ts`: the person who writes for a brand has no account, and the version they
 read is kept with their request (T27).
+
+**Request signalling interest in a camp** (version 2026-12-27)
+
+> I agree that the RUNAX team sees my username, my account’s email address, the language of this page and the date of my request, and writes to me about this camp, without any advertising. I can withdraw my request at any time; it is erased at the latest 90 days after the camp ends.
+
+> I have reached the age of majority where I live.
+
+This text comes from `lib/domain/stages.ts`; the version read is kept with the request (T29).
