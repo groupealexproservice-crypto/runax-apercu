@@ -6,16 +6,16 @@ Décision du 18 décembre 2026, confirmée le 22 décembre pour le nom et le pri
 
 RUNAX est un seul produit : un compte, une base, huit espaces.
 
-| Espace       | Page                   | Entrée déjà construite                                 |
-| ------------ | ---------------------- | ------------------------------------------------------ |
-| Athlète      | `/espaces/athlete`     | `/mon-espace`                                          |
-| Entraîneurs  | `/espaces/pro`         | `/mon-espace/coach`                                    |
-| Pilotage     | `/espaces/admin`       | `/administration`                                      |
-| Aide au plan | `/espaces/ai`          | `/entrainement/plans`                                  |
-| Académie     | `/espaces/academy`     | `/apprendre`                                           |
-| Communauté   | `/espaces/communaute`  | `/communaute`                                          |
-| Stages       | `/espaces/camps`       | moteur de places et de liste d’attente, catalogue vide |
-| Charge       | `/espaces/performance` | sommes du journal                                      |
+| Espace       | Page                   | Entrée déjà construite                           |
+| ------------ | ---------------------- | ------------------------------------------------ |
+| Athlète      | `/espaces/athlete`     | `/mon-espace`                                    |
+| Entraîneurs  | `/espaces/pro`         | `/mon-espace/coach`                              |
+| Pilotage     | `/espaces/admin`       | `/administration`                                |
+| Aide au plan | `/espaces/ai`          | `/entrainement/plans`                            |
+| Académie     | `/espaces/academy`     | `/apprendre`                                     |
+| Communauté   | `/espaces/communaute`  | `/communaute`                                    |
+| Stages       | `/espaces/camps`       | catalogue et demande d’intérêt, sans réservation |
+| Charge       | `/espaces/performance` | sommes du journal                                |
 
 Le nom public est `lib/ecosysteme/marque.ts`. Les variables d’environnement ont le préfixe `RUNAX_` : ce sont des identifiants techniques, et non le nom affiché.
 

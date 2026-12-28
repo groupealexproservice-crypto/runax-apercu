@@ -13,7 +13,7 @@ export type PhaseEspace = 'v1' | 'v2' | 'v3';
 
 /**
  * apercu : le parcours existe et sert, sans ouverture publique ni paiement.
- * moteur : la règle est écrite, mais rien n'est ouvert (aucun stage publié) : la page le dit.
+ * moteur : la règle est écrite, mais rien n'est ouvert : la page le dit.
  */
 export type EtatEspace = 'apercu' | 'moteur';
 
@@ -109,11 +109,11 @@ export const ESPACES: readonly Espace[] = [
     href: '/espaces/camps',
     entree: '/espaces/camps',
     phase: 'v3',
-    etat: 'moteur',
+    etat: 'apercu',
     titre: { fr: 'Stages', en: 'Training camps' },
     resume: {
-      fr: 'Places limitées et liste d’attente. Aucun stage n’est ouvert, et aucun prix n’est encaissé.',
-      en: 'Limited places and a waitlist. No camp is open, and no camp fee is charged.',
+      fr: 'Stages de course : lieu, dates, programme et encadrement. Vous signalez votre intérêt, sans engagement.',
+      en: 'Running camps: place, dates, programme and coaching staff. You signal your interest, with no commitment.',
     },
   },
   {

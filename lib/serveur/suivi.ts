@@ -94,10 +94,15 @@ interface Suivi {
   active: boolean;
 }
 
+/** Suivi fini après avoir été accepté. Une proposition arrêtée sans réponse porte le même statut, mais n'ouvre rien. */
+function suiviFini(affectation: { statut: string; repondueLe: string | null }): boolean {
+  return affectation.statut === 'terminee' && affectation.repondueLe !== null;
+}
+
 /** Suivi de ce couple, en cours d'abord. Null tant que l'athlète n'a rien accepté : le fil n'existe pas encore. */
 async function suiviDe(d: Depots, athleteId: string, coachId: string): Promise<Suivi | null> {
   const affectations = (await d.affectations.deAthlete(athleteId)).filter((a) => a.coachId === coachId);
-  const retenue = affectations.find((a) => a.statut === 'active') ?? affectations.find((a) => a.statut === 'terminee');
+  const retenue = affectations.find((a) => a.statut === 'active') ?? affectations.find(suiviFini);
   return retenue ? { athleteId, coachId, affectationId: retenue.id, active: retenue.statut === 'active' } : null;
 }
 
@@ -142,7 +147,10 @@ async function filDuSuivi(
 }
 
 /** Une ligne par correspondant : le suivi en cours, sinon le dernier suivi terminé. */
-function filsLisibles<T extends { statut: string }>(affectations: T[], cle: (affectation: T) => string): T[] {
+function filsLisibles<T extends { statut: string; repondueLe: string | null }>(
+  affectations: T[],
+  cle: (affectation: T) => string,
+): T[] {
   const parCle = new Map<string, T[]>();
   for (const affectation of affectations) {
     const id = cle(affectation);
@@ -152,7 +160,7 @@ function filsLisibles<T extends { statut: string }>(affectations: T[], cle: (aff
   }
   const retenues: T[] = [];
   for (const liste of parCle.values()) {
-    const retenue = liste.find((a) => a.statut === 'active') ?? liste.find((a) => a.statut === 'terminee');
+    const retenue = liste.find((a) => a.statut === 'active') ?? liste.find(suiviFini);
     if (retenue) retenues.push(retenue);
   }
   return retenues;

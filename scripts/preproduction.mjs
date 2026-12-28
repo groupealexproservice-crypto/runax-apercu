@@ -27,7 +27,8 @@ function hotePublic() {
   const brut = texte('NEXT_PUBLIC_SITE_URL');
   if (brut === '') return '';
   try {
-    return new URL(brut).hostname.toLowerCase();
+    // Le point final désigne le même hôte (lib/domain/hotes.ts).
+    return new URL(brut).hostname.toLowerCase().replace(/\.+$/, '');
   } catch {
     return '';
   }

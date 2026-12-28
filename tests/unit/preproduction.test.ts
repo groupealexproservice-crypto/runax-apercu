@@ -22,6 +22,21 @@ describe('garde-fous de préproduction', () => {
     expect(refus.join(' ')).toMatch(/runax\.ca/);
   });
 
+  it('reconnaît runax.ca sous toutes ses formes', () => {
+    for (const adresse of [
+      'https://RUNAX.ca',
+      'https://runax.ca.',
+      'https://www.runax.ca.:8443',
+      'http://runax%2Eca',
+    ]) {
+      const refus = refusPreproduction({ RUNAX_PREPRODUCTION: 'true', NEXT_PUBLIC_SITE_URL: adresse });
+      expect(refus, adresse).toEqual(['NEXT_PUBLIC_SITE_URL ne doit pas désigner runax.ca en préproduction.']);
+    }
+    for (const adresse of ['https://essai.runax.ca', 'https://runax.ca.example']) {
+      expect(refusPreproduction({ RUNAX_PREPRODUCTION: 'true', NEXT_PUBLIC_SITE_URL: adresse }), adresse).toEqual([]);
+    }
+  });
+
   it('accepte une préproduction fermée', () => {
     expect(
       refusPreproduction({
