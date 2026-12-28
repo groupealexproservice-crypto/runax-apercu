@@ -16,7 +16,9 @@ import type { RevocationStockee, TypeRevocation } from '../modele-decrit';
 import {
   defautsDeSuite,
   empreinteEntree,
-  empreinteValide,
+  designe,
+  rangDeCle,
+  suiteSignee,
   pseudonyme,
   type ClesRevocations,
   type EntreeRevocation,
@@ -219,7 +221,7 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
     }
     let avant = derniere;
     for (const e of lot) {
-      if (!empreinteValide(cles, e) || e.precedente !== (avant?.empreinte ?? '')) return 'ancienne';
+      if (!suiteSignee(cles, avant, e) || e.precedente !== (avant?.empreinte ?? '')) return 'ancienne';
       avant = e;
     }
     return lot;
@@ -227,8 +229,8 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
 
   const estLaMeme = (e: EntreeRevocation, a: AInscrire) =>
     e.type === a.type &&
-    e.compte === pseudonyme(cles, 'compte', a.compteId, e.id) &&
-    e.objet === pseudonyme(cles, a.type, a.objetId, e.id);
+    designe(cles, 'compte', a.compteId, e.id, e.compte) &&
+    designe(cles, a.type, a.objetId, e.id, e.objet);
 
   /** Le même geste, recommencé après une coupure : ce que le témoin a déjà est exactement ce qui est demandé. */
   const memeLot = (lot: readonly EntreeRevocation[], demandes: readonly AInscrire[]) =>
@@ -421,6 +423,18 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
       ]);
       await d.revocations.inserer({ ...ouverture!, temoinLe: null });
       return rendre('encore', { ouverte: true });
+    }
+    // Une instance restée sur l'ancienne clé a pu écrire ici, sans rien remettre au témoin : même contenu, signature courante.
+    if (
+      premiere &&
+      attente.every((l) => rangDeCle(cles, sansRemise(l)) >= 0) &&
+      attente.some((l) => rangDeCle(cles, sansRemise(l)) > 0) &&
+      (await voir((t) => t.dernier())) < premiere.numero
+    ) {
+      for (const ligne of attente) await d.revocations.supprimer({ id: ligne.id });
+      const suite = chainer(remise && sansRemise(remise), attente.map(sansRemise));
+      for (const e of suite) await d.revocations.inserer({ ...e, temoinLe: null });
+      return rendre('encore');
     }
     let remises = 0;
     for (const ligne of attente) {

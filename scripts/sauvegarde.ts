@@ -353,7 +353,7 @@ async function lirePreuve(env: Env, lues: Map<string, string>): Promise<((copie:
   }
   const configuration = lireConfigurationRevocations({ ...env, RUNAX_REVOCATIONS_DOSSIER: path.resolve(temoin) });
   if (configuration === null) throw new ErreurSauvegarde('RUNAX_REVOCATIONS_CLE est absente.', 'configuration');
-  const cles = deriverCles(configuration.cle);
+  const cles = deriverCles(configuration.cle, configuration.precedentes);
   // Lus avant toute écriture : un chemin faux arrête la commande sans rien fermer à moitié.
   const { ancres, illisibles } = lireAncres(await readFile(path.resolve(journal), 'utf8'));
   const lecture = await creerTemoinDossier(configuration.dossier, cles).toutLire();

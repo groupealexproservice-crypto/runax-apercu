@@ -16,6 +16,7 @@ describe('réglages du journal des révocations', () => {
       cle: Buffer.alloc(32, 3),
       dossier: DOSSIER,
       premiereActivation: false,
+      precedentes: [],
     });
     const autorisee = { RUNAX_REVOCATIONS_PREMIERE_ACTIVATION: 'autorisee' };
     expect(
@@ -38,6 +39,10 @@ describe('réglages du journal des révocations', () => {
         RUNAX_REVOCATIONS_DOSSIER: DOSSIER,
         RUNAX_REVOCATIONS_PREMIERE_ACTIVATION: 'oui',
       },
+    ],
+    [
+      'ancienne clé égale à la clé courante',
+      { RUNAX_REVOCATIONS_CLE: CLE, RUNAX_REVOCATIONS_DOSSIER: DOSSIER, RUNAX_REVOCATIONS_CLES_PRECEDENTES: CLE },
     ],
     ['chemin relatif', { RUNAX_REVOCATIONS_CLE: CLE, RUNAX_REVOCATIONS_DOSSIER: 'temoin' }],
     [

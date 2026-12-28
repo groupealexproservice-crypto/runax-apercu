@@ -5,7 +5,7 @@
 import type { Stockage } from '../depots/types';
 import type { RevocationStockee } from '../modele-decrit';
 import { compteDe } from './effets';
-import { defautsDeSuite, pseudonyme, type ClesRevocations, type EntreeRevocation } from './journal';
+import { defautsDeSuite, designe, type ClesRevocations, type EntreeRevocation } from './journal';
 import type { Ancre } from './stockage';
 import type { LectureTemoin } from './temoin';
 
@@ -80,7 +80,7 @@ export async function retraitsProuvesPar(
   for (const id of await copie.lire((d) => d.usagers.identifiants())) {
     for (const e of verdict.depuisLaCopie) {
       if (e.type !== 'sante' && e.type !== 'recuperation') continue;
-      if (e.compte !== pseudonyme(cles, 'compte', id, e.id)) continue;
+      if (!designe(cles, 'compte', id, e.id, e.compte)) continue;
       retraits.set(id, (retraits.get(id) ?? new Set()).add(e.type));
     }
   }

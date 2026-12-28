@@ -5,6 +5,8 @@ export class ErreurConfigurationRevocations extends Error {}
 
 export interface ConfigurationRevocations {
   cle: Buffer;
+  /** Clés remplacées, de la plus récente à la plus ancienne. */
+  precedentes: Buffer[];
   dossier: string;
   /** Un journal neuf peut être ouvert. Faux par défaut : une base et un témoin vides peuvent être ce qui reste d'un sinistre. */
   premiereActivation: boolean;
@@ -26,6 +28,18 @@ export function lireConfigurationRevocations(
   if (!BASE64_32_OCTETS.test(cle)) {
     throw new ErreurConfigurationRevocations('RUNAX_REVOCATIONS_CLE doit être une clé de 32 octets en base64.');
   }
+  const precedentes = (env.RUNAX_REVOCATIONS_CLES_PRECEDENTES ?? '')
+    .split(',')
+    .map((c) => c.trim())
+    .filter((c) => c !== '');
+  if (
+    !precedentes.every((c) => BASE64_32_OCTETS.test(c)) ||
+    new Set([cle, ...precedentes]).size <= precedentes.length
+  ) {
+    throw new ErreurConfigurationRevocations(
+      'RUNAX_REVOCATIONS_CLES_PRECEDENTES : des clés de 32 octets en base64, séparées par des virgules, sans répétition.',
+    );
+  }
   if (cle === env.RUNAX_SAUVEGARDE_CLE?.trim()) {
     throw new ErreurConfigurationRevocations('RUNAX_REVOCATIONS_CLE doit différer de la clé des sauvegardes.');
   }
@@ -43,5 +57,10 @@ export function lireConfigurationRevocations(
       `RUNAX_REVOCATIONS_PREMIERE_ACTIVATION vaut « ${ACCORD_PREMIERE_ACTIVATION} » ou rien.`,
     );
   }
-  return { cle: Buffer.from(cle, 'base64'), dossier: path.resolve(dossier), premiereActivation: activation !== '' };
+  return {
+    cle: Buffer.from(cle, 'base64'),
+    precedentes: precedentes.map((c) => Buffer.from(c, 'base64')),
+    dossier: path.resolve(dossier),
+    premiereActivation: activation !== '',
+  };
 }
