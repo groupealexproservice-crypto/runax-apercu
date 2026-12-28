@@ -99,7 +99,7 @@ function ecrire(contenu: ContenuImage, polices: Polices, mesurer: Mesurer, echel
     poser(
       contenu.km,
       corpsKm * 0.78,
-      { police: `800 ${corpsKm}px ${polices.titre}`, couleur: COULEURS_IMAGE.tartan },
+      { police: `800 ${corpsKm}px ${polices.titre}`, couleur: COULEURS_IMAGE.chiffre },
       90,
     );
   }

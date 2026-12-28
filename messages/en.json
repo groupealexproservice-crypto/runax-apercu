@@ -268,6 +268,15 @@
     "home": "Back to the home page",
     "sitemap": "Site map"
   },
+  "error": {
+    "kicker": "Error",
+    "title": "This page could not be displayed",
+    "text": "The problem is on our side. Try again in a moment.",
+    "retry": "Try again",
+    "retrying": "Trying again…",
+    "contact": "Write to us",
+    "code": "If it keeps happening, add this code to your message: {code}"
+  },
   "account": {
     "kicker": "Member account",
     "hello": "Hello",

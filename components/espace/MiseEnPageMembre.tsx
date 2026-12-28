@@ -18,7 +18,7 @@ export async function MiseEnPageMembre({ publique = false, children }: { publiqu
     administration: usager !== null && usager.estAdmin,
   };
   return (
-    <div className="espace espace--runax">
+    <div className="espace">
       <div className="espace__menu">
         <div className="wrap">
           <MenuEspace {...reservees} />
