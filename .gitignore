@@ -7,6 +7,7 @@ out/
 .donnees/
 .donnees-e2e/
 .courriels-e2e/
+.mesures/
 test-results/
 playwright-report/
 rapports/lighthouse-tmp/
