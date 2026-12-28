@@ -1,25 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '../../lib/domain/validation';
-import { allerAuClavier, verifierAccessibilite } from './controles';
+import { allerAuClavier } from './controles';
+import { controlerEcran } from './ecrans';
 import { ouvrirMembre } from './membres';
 import { PORT_LANGUES_E2E } from './serveurs';
 
 // Le second serveur publie les deux langues. L'appareil est à Montréal, comme le site.
 const SERVEUR = `http://localhost:${PORT_LANGUES_E2E}`;
 test.use({ baseURL: SERVEUR, timezoneId: 'America/Montreal' });
-
-/** Contrôles de chaque écran neuf : aucun défaut d'accessibilité, aucun débordement sur un écran de 320 px. */
-async function controler(page: Page, nom: string): Promise<void> {
-  await verifierAccessibilite(page);
-  const taille = page.viewportSize();
-  await page.setViewportSize({ width: 320, height: 720 });
-  const deborde = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(deborde, `${nom} déborde à 320 px`).toBeLessThanOrEqual(0);
-  if (taille) await page.setViewportSize(taille);
-  await page.screenshot({ path: test.info().outputPath(`${nom}.png`), fullPage: true });
-}
 
 test('plusieurs objectifs : une course se prépare, se court, se relie au journal, puis tout s’efface', async ({
   browser,
@@ -38,7 +26,7 @@ test('plusieurs objectifs : une course se prépare, se court, se relie au journa
     );
     await page.goto('/mon-espace/objectifs');
     await expect(page.getByText('Aucun objectif pour l’instant.')).toBeVisible();
-    await controler(page, 'liste-vide');
+    await controlerEcran(page, 'liste-vide');
     await allerAuClavier(page, page.getByRole('link', { name: 'Ajouter un objectif' }));
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nouvel objectif');
@@ -54,21 +42,21 @@ test('plusieurs objectifs : une course se prépare, se court, se relie au journa
     await expect(page.getByText('Indiquez une date du calendrier')).toBeVisible();
     await expect(page.getByText('Ce temps est trop court pour cette distance.')).toBeVisible();
     await expect(page.getByLabel('Distance en kilomètres')).toHaveValue('12,5');
-    await controler(page, 'formulaire-refuse');
+    await controlerEcran(page, 'formulaire-refuse');
     await page.getByLabel('Date').fill(ajouterJoursIso(aujourdhui, 30));
     await page.getByLabel('Temps visé').fill('1:05:00');
     await page.getByRole('button', { name: 'Ajouter l’objectif' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Boucle fictive du lac');
     await expect(page.getByText('Dans 30 jours')).toBeVisible();
     await expect(page.getByText('Le résultat se notera ici à partir du')).toBeVisible();
-    await controler(page, 'fiche-a-venir');
+    await controlerEcran(page, 'fiche-a-venir');
 
     // L'accueil compte les jours jusqu'à elle.
     await page.goto('/mon-espace');
     const carte = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Prochaine course' }) });
     await expect(carte.getByRole('link', { name: 'Boucle fictive du lac' })).toBeVisible();
     await expect(carte.getByText('Dans 30 jours')).toBeVisible();
-    await controler(page, 'accueil');
+    await controlerEcran(page, 'accueil');
 
     // Un but personnel, sans distance, atteint avant sa date.
     await page.goto('/mon-espace/objectifs/nouveau');
@@ -99,7 +87,7 @@ test('plusieurs objectifs : une course se prépare, se court, se relie au journa
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dix kilomètres fictifs');
     await expect(page.getByText('Vous aviez prévu Course de 10 km.')).toBeVisible();
-    await controler(page, 'sortie-proposee');
+    await controlerEcran(page, 'sortie-proposee');
     await page.getByRole('button', { name: 'Oui, relier cette sortie' }).click();
     await expect(page.getByText('Cette sortie est le résultat de l’objectif Course de 10 km.')).toBeVisible();
     await page.getByRole('link', { name: 'Course de 10 km' }).click();
@@ -113,7 +101,7 @@ test('plusieurs objectifs : une course se prépare, se court, se relie au journa
     await page.getByRole('button', { name: 'Enregistrer le résultat' }).click();
     await expect(page.getByText('Résultat enregistré.')).toBeVisible();
     await expect(page.getByText('0:30 de plus que le temps visé.')).toBeVisible();
-    await controler(page, 'fiche-terminee');
+    await controlerEcran(page, 'fiche-terminee');
 
     // Une autre personne ne trouve rien à cette adresse.
     const ailleurs = await autre.page.goto(objectif);
@@ -128,7 +116,7 @@ test('plusieurs objectifs : une course se prépare, se court, se relie au journa
     await expect(page.getByText('In 30 days')).toBeVisible();
     await expect(page.getByText(formaterDateLongue(ajouterJoursIso(aujourdhui, 30), 'en'))).toBeVisible();
     await expect(page.getByText('Nobody but you can see your goals.')).toBeVisible();
-    await controler(page, 'liste-anglais');
+    await controlerEcran(page, 'liste-anglais');
 
     // Abandonner, reprendre, modifier, supprimer.
     await page.getByRole('link', { name: 'Boucle fictive du lac' }).click();
@@ -138,7 +126,7 @@ test('plusieurs objectifs : une course se prépare, se court, se relie au journa
     await page.getByRole('link', { name: 'Edit', exact: true }).click();
     await expect(page.getByLabel('Distance in kilometers')).toHaveValue('12.5');
     await page.getByLabel('Name').fill('Made-up lake loop');
-    await controler(page, 'modifier-anglais');
+    await controlerEcran(page, 'modifier-anglais');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Made-up lake loop');
     await page.getByText('Delete this goal').click();

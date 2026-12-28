@@ -30,7 +30,7 @@ import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStock
 import { ErreurMetier } from './erreurs';
 import type { AccordsNotes, AffectationStockee, SortieStockee } from './modele';
 import { exigerAdresseConfirmee } from './securite-compte';
-import { noterRevocation } from './revocations/noter';
+import { noterRevocation, objetSeanceLab } from './revocations/noter';
 
 export type Partage = 'prive' | 'membres';
 
@@ -511,6 +511,10 @@ export async function supprimerTrace(usagerId: string, sortieId: string, options
 export async function retirerSortie(d: Depots, sortie: SortieStockee): Promise<void> {
   // Une copie plus ancienne la montrerait encore aux membres.
   if (sortie.partage !== 'prive') noterRevocation(d, { type: 'sortie', compteId: sortie.auteurId, objetId: sortie.id });
+  // Ni au coach pour qui elle avait été choisie.
+  if ((await d.labSelection.liste({ usagerId: sortie.auteurId, sortieId: sortie.id })).length > 0) {
+    noterRevocation(d, { type: 'partage', compteId: sortie.auteurId, objetId: objetSeanceLab(sortie.id) });
+  }
   await d.sorties.supprimer(sortie.id);
   await d.signalements.marquerCiblesSupprimees({
     sorties: [sortie.id],
