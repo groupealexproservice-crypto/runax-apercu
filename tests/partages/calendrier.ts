@@ -128,6 +128,18 @@ export function suiteCalendrier(fabrique: FabriqueStockage): void {
       );
     });
 
+    it('le même jour, les courses se lisent par priorité, pas dans un ordre de hasard', async () => {
+      const jours = ['2027-01-24', '2027-02-14', '2027-03-07'];
+      for (const date of jours) {
+        for (const priorite of ['C', 'A', 'B'] as const) {
+          await ajouterObjectif('ana', course({ date, priorite, titre: `Course ${priorite}` }), ce);
+        }
+      }
+      expect((await calendrierDe('ana', ce)).map((e) => [e.date, e.type === 'course' && e.priorite])).toEqual(
+        jours.flatMap((date) => ['A', 'B', 'C'].map((priorite) => [date, priorite])),
+      );
+    });
+
     it('un objectif quitte le calendrier quand son jour est passé là où il se court', async () => {
       await ajouterObjectif('ana', course({ date: '2027-01-10', fuseau: 'Pacific/Auckland' }), ce);
       const a = async (instant: string) =>

@@ -53,6 +53,12 @@ export type EntreeCalendrier = { id: string; date: string } & (
 
 const ORDRE = { course: 0, but: 1, evenement: 2, plan: 3, repetitions: 4, seance: 5 } as const;
 
+/** Le même jour, un événement passe par son heure, un objectif par sa priorité. */
+function rang(entree: EntreeCalendrier): string {
+  if (entree.type === 'evenement') return entree.heure ?? '';
+  return entree.type === 'course' || entree.type === 'but' ? entree.priorite : '';
+}
+
 /** Séances à venir des plans : celles d'un plan placé au calendrier, et celles que la personne y a datées. */
 async function seancesDesPlans(d: Depots, usagerId: string, aujourdhui: string, langue: Locale) {
   const entrees: EntreeCalendrier[] = [];
@@ -127,7 +133,7 @@ export async function calendrierDe(
       (a, b) =>
         a.date.localeCompare(b.date) ||
         ORDRE[a.type] - ORDRE[b.type] ||
-        (a.type === 'evenement' && b.type === 'evenement' ? (a.heure ?? '').localeCompare(b.heure ?? '') : 0) ||
+        rang(a).localeCompare(rang(b)) ||
         a.id.localeCompare(b.id),
     );
   });

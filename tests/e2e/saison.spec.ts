@@ -80,7 +80,7 @@ test('saison : un plan placé, des courses autour d’une séance dure, les conf
     await expect(conflit(regleVeille)).not.toContainText('Quai X');
     await expect(conflit(regleMemeJour)).toContainText(formaterDateLongue(lendemain));
     await expect(conflit(regleMemeJour).getByRole('link')).toHaveText(['Parc X', 'Quai X']);
-    await expect(page.getByText(/^La semaine d’avant, du .+ : \d séances prévues, dont \d dures?\.$/)).toHaveCount(3);
+    await expect(page.getByText(/^La semaine d’avant, du .+\s: \d séances prévues, dont \d dures?\.$/)).toHaveCount(3);
     await page.getByText('Ce que cette page compare').click();
     await expect(page.getByText(/^Une séance prévue dans le laboratoire ne dit pas sa nature/)).toBeVisible();
     await controlerEcran(page, 'calendrier-conflits');
