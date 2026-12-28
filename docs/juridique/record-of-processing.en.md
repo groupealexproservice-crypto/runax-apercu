@@ -51,6 +51,7 @@
 | T27 | Partnership requests                    | Consent                                                                            | No                            |
 | T28 | Team indicators                         | Legitimate interest (6.1.f)                                                        | No                            |
 | T29 | Requests signalling interest in a camp  | Consent                                                                            | No                            |
+| T30 | Organisations (space closed, no data)   | Consent                                                                            | No                            |
 | T30 | Race goals                              | Contract                                                                           | No                            |
 | T31 | Performance lab and engines             | Contract                                                                           | No (open point)               |
 
@@ -367,6 +368,19 @@
 | Retention  | 90 days after the camp ends, is cancelled or is archived; right away when withdrawn or when the account is deleted                                                                                                                                      |
 | Code       | `lib/domain/stages.ts`, `lib/serveur/stages.ts`; tests: `tests/partages/stages-serveur.ts`; rules: `docs/stages.md`                                                                                                                                     |
 
+### T30 — Organisations (space closed)
+
+| Item       | Content                                                                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status     | The space is not open: no organisation, no member, no management screen. This processing starts only when it opens, after a legal review                                   |
+| Purpose    | Bring together the people a company, a school or a federation has invited                                                                                                  |
+| People     | People who have an account and a confirmed address, and who accepted an invitation                                                                                         |
+| Data       | Account, role, date of arrival; invitation and its expiry; log of arrivals, departures, roles and invitations. No free text                                                |
+| Recipients | The people who administer or manage the organisation: username, role and date of arrival. The team reads numbers only                                                      |
+| Limits     | The organisation reads neither the log, nor the health data, nor the messages, nor the coaching of a person. An invitation is valid for one account only; anyone can leave |
+| Retention  | Membership: until departure or deletion of the account. Invitation: 14 days at most. Log: 12 months, without a name once the account is deleted                            |
+| Code       | `lib/domain/organisations.ts`, `lib/serveur/organisations.ts`; tests: `tests/partages/organisations-serveur.ts`; rules: `docs/organisations.md`                            |
+
 ### T30 — Race goals
 
 | Item       | Content                                                                                                                                                                                                                          |
@@ -454,6 +468,8 @@ No contract is signed and no account has been created to date.
 - Club invitations (hash of the link only): until they expire, 30 days at most.
 - Partnership requests received through the form (company, name, email address and message): 12 months after they are received, or less if the person asks for them to be deleted.
 - Requests signalling interest in a training camp: 90 days after the camp ends, is cancelled or is archived, or right away if the person withdraws their request.
+- Invitations to an organisation (space not open yet): until they expire, 14 days at most.
+- Log of an organisation, with arrivals, departures, roles and invitations (space not open yet): 12 months; your name leaves it with your account.
 - Trial draws made by the team, with no prize given: 30 days after the trial.
 - Cookie choice, in your browser: 6 months, then asked again.
 - Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.

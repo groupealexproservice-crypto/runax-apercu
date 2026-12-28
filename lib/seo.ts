@@ -39,6 +39,8 @@ export const CHEMINS_HORS_INDEX = [
   '/communaute/evenements',
   // Lien d'invitation : une clé. La page d'un club, elle, se met elle-même hors indexation (app/clubs/[slug]/page.tsx).
   '/clubs/invitation',
+  // Espace pas encore ouvert : la page le dit, sans rien proposer à trouver (docs/organisations.md).
+  '/organisations',
 ] as const;
 
 export function estHorsIndex(chemin: string): boolean {

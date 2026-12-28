@@ -216,6 +216,8 @@ d'accès.
 - Invitations à un club (empreinte du lien seulement) : jusqu’à leur échéance, 30 jours au plus.
 - Demandes de partenariat reçues par le formulaire (entreprise, nom, adresse courriel et message) : 12 mois après leur réception, ou moins si la personne demande leur suppression.
 - Demandes d’intérêt pour un stage : 90 jours après la fin du stage, son annulation ou son archivage, ou tout de suite si la personne retire sa demande.
+- Invitations à une organisation (espace pas encore ouvert) : jusqu’à leur échéance, 14 jours au plus.
+- Journal d’une organisation, avec les arrivées, les départs, les rôles et les invitations (espace pas encore ouvert) : 12 mois ; votre nom en part avec votre compte.
 - Essais de tirage au sort faits par l’équipe, sans aucun lot remis : 30 jours après l’essai.
 - Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.
 - Copies de sauvegarde chiffrées : 30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées.

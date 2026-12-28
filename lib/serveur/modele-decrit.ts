@@ -9,6 +9,7 @@ import type { FournisseurConnecteur, GesteSource, RaisonReception, StatutRecepti
 import type { NatureTirage, RaisonEcart, StatutGagnant, ValidationConcours } from '@/lib/domain/concours';
 import type { RaisonExclusion, StatutContribution } from '@/lib/domain/contributions';
 import type { Objectif } from '@/lib/domain/objectifs';
+import type { GesteOrganisation, RoleOrganisation } from '@/lib/domain/organisations';
 import type { AccesAvantage, StatutMarque, StatutPartenariat } from '@/lib/domain/partenaires';
 import type { Locale } from '@/lib/i18n/locales';
 import type { SourceLab } from '@/lib/performance-lab/contrat';
@@ -585,6 +586,44 @@ export interface EssaiQuizStocke {
   total: number | null;
 }
 
+/** Organisation (docs/organisations.md). Fermée : plus personne ne la lit ni n'y agit, et chacun peut la quitter. */
+export interface OrganisationStockee {
+  id: string;
+  nom: string;
+  creeLe: string;
+  fermeeLe: string | null;
+}
+
+/** Tout ce qu'une organisation connaît d'une personne. */
+export interface MembreOrganisationStocke {
+  organisationId: string;
+  usagerId: string;
+  role: RoleOrganisation;
+  rejointLe: string;
+  /** Suspendue par une reprise après sauvegarde : n'ouvre plus rien, sans être effacée. */
+  suspenduLe: string | null;
+}
+
+/** Au nom d'un compte : aucun lien, donc rien à transmettre. Une seule par personne et par organisation. */
+export interface InvitationOrganisationStockee {
+  organisationId: string;
+  usagerId: string;
+  role: RoleOrganisation;
+  creeLe: string;
+  expireLe: string;
+}
+
+/** Journal d'une organisation. Un compte supprimé y laisse le geste, sans nom. Aucun texte saisi. */
+export interface GesteOrganisationStocke {
+  id: string;
+  organisationId: string;
+  geste: GesteOrganisation;
+  acteurId: string | null;
+  cibleId: string | null;
+  role: RoleOrganisation | null;
+  creeLe: string;
+}
+
 /** Toutes les tables décrites, dans l'ordre d'import : une table ne désigne que des tables d'avant elle. */
 export interface LignesDecrites {
   campagnes: CampagneStockee;
@@ -630,6 +669,10 @@ export interface LignesDecrites {
   stageJours: JourStageStocke;
   stageInterets: InteretStageStocke;
   academieEssais: EssaiQuizStocke;
+  organisations: OrganisationStockee;
+  organisationMembres: MembreOrganisationStocke;
+  organisationInvitations: InvitationOrganisationStockee;
+  organisationGestes: GesteOrganisationStocke;
 }
 
 export type NomDecrit = keyof LignesDecrites;
