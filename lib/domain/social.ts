@@ -27,7 +27,7 @@ export interface RangDistance {
 }
 
 /**
- * Un club, un challenge ou un événement ne reprend pas le nom du site (BENEX, RUNAX) : il passerait pour officiel.
+ * Un club, un challenge ou un événement ne reprend pas le nom du site, ni l'ancien : il passerait pour officiel.
  * Les accents, les espaces et la ponctuation ne suffisent pas à le contourner (« B.E.N.E.X », « Rünax »).
  */
 export function reprendNomDuSite(texte: string): boolean {

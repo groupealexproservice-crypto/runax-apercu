@@ -1,12 +1,17 @@
-import { MARQUE, signatureDe } from '@/lib/ecosysteme/marque';
-import type { Locale } from '@/lib/i18n/locales';
+import { LOGO, TRACES_LOGO } from '@/lib/ecosysteme/logo-officiel';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 
-/** Nom public écrit dans la police des titres : aucun fichier de logo n'est encore fourni (docs/decisions.md). */
-export function Marque({ langue = 'fr', signature = true }: { langue?: Locale; signature?: boolean }) {
+/**
+ * Logo officiel, dans la couleur du texte : lisible en thème sombre comme en thème clair. Un lecteur d'écran y lit le nom
+ * de la plateforme, sauf si `muet` : le lien qui l'entoure le dit déjà, et il ne doit être lu qu'une fois.
+ */
+export function Marque({ muet = false }: { muet?: boolean }) {
   return (
-    <span className="marque">
-      <span className="marque__nom">{MARQUE}</span>
-      {signature ? <span className="marque__sig">{signatureDe(langue)}</span> : null}
-    </span>
+    <svg
+      className="marque"
+      viewBox={`0 0 ${LOGO.largeur} ${LOGO.hauteur}`}
+      {...(muet ? { 'aria-hidden': true } : { role: 'img', 'aria-label': MARQUE })}
+      dangerouslySetInnerHTML={{ __html: TRACES_LOGO }}
+    />
   );
 }

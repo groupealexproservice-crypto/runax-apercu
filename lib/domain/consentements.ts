@@ -16,8 +16,9 @@
  *
  * Chaque texte existe en français et en anglais, sous une même version : la personne accepte le texte dans la langue
  * de la page, et cette langue est enregistrée avec l'accord (preuve de ce qui a été lu, RGPD article 7.1). Un texte déjà
- * présenté ne change plus, dans aucune langue : le corriger demande une nouvelle version, donc un nouvel accord de
- * toutes les personnes concernées. Le texte anglais n'est présenté que si l'anglais est servi (RUNAX_LANGUES) ; il
+ * présenté ne change plus, dans aucune langue : le corriger, ou changer le nom de la plateforme qu'il contient, demande
+ * une nouvelle version, donc un nouvel accord de toutes les personnes concernées ; l'ancien texte va dans
+ * lib/domain/consentements-remplaces.ts. Le texte anglais n'est présenté que si l'anglais est servi (RUNAX_LANGUES) ; il
  * reprend mot pour mot la traduction du registre des traitements (docs/juridique), à relire par le juriste.
  */
 
@@ -41,7 +42,7 @@ export interface TexteConsentement {
 
 export const TEXTES_CONSENTEMENT: Readonly<Record<TypeConsentement, TexteConsentement>> = {
   sante: {
-    version: '2026-12-22',
+    version: '2026-12-27',
     textes: {
       fr: {
         titre: 'Fréquence cardiaque de mes sorties importées',
@@ -54,7 +55,7 @@ export const TEXTES_CONSENTEMENT: Readonly<Record<TypeConsentement, TexteConsent
     },
   },
   'avertissement-coaching': {
-    version: '2026-12-22',
+    version: '2026-12-27',
     textes: {
       fr: {
         titre: 'Avertissement de responsabilité du coaching',
@@ -67,7 +68,7 @@ export const TEXTES_CONSENTEMENT: Readonly<Record<TypeConsentement, TexteConsent
     },
   },
   recuperation: {
-    version: '2026-12-24',
+    version: '2026-12-27',
     textes: {
       fr: {
         titre: 'Bilans de récupération et alertes de santé',

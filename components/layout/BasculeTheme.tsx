@@ -2,9 +2,17 @@
 
 import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { useT } from '@/components/i18n/Langue';
-import { autreTheme, CLE_THEME, COULEUR_BARRE, ID_COULEUR_BARRE, THEME_PAR_DEFAUT, type Theme } from '@/lib/theme';
+import {
+  autreTheme,
+  choixGarde,
+  CLE_THEME,
+  COULEUR_BARRE,
+  ID_COULEUR_BARRE,
+  THEME_PAR_DEFAUT,
+  type Theme,
+} from '@/lib/theme';
 
-const CHANGEMENT = 'benex:theme';
+const CHANGEMENT = 'runax:theme';
 
 function lire(): Theme {
   const pose = document.documentElement.dataset.theme;
@@ -18,8 +26,7 @@ function lireServeur(): Theme {
 /** Choix gardé dans ce navigateur, ou rien. */
 function lireChoix(): Theme | null {
   try {
-    const garde = localStorage.getItem(CLE_THEME);
-    return garde === 'clair' || garde === 'sombre' ? garde : null;
+    return choixGarde(localStorage);
   } catch {
     return null;
   }

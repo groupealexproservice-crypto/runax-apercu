@@ -1,9 +1,12 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { contenus } from '@/lib/contenu';
 import { coursFiches } from '@/lib/contenu/apprendre';
 import { coursFichesEn } from '@/lib/contenu/apprendre-en';
 import { coursJsonLd, serialiserJsonLd, siteEtOrganisationJsonLd } from '@/lib/donnees-structurees';
 import { DESCRIPTION_SITE } from '@/lib/seo';
+import { ICONES } from '../../scripts/marque.mjs';
 
 const SITE = 'https://site.example.test';
 
@@ -31,13 +34,14 @@ describe('Données structurées de l’accueil', () => {
     expect(organisation).toMatchObject({
       '@type': 'Organization',
       '@id': `${SITE}/#organisation`,
-      name: 'BENEX ATHLETIC',
+      name: 'RUNAX',
       url: SITE,
+      logo: `${SITE}/icones/icone-512.png`,
       description: DESCRIPTION_SITE,
     });
     expect(site).toMatchObject({
       '@type': 'WebSite',
-      name: 'BENEX ATHLETIC',
+      name: 'RUNAX',
       url: SITE,
       inLanguage: 'fr-CA',
       publisher: { '@id': `${SITE}/#organisation` },
@@ -69,9 +73,12 @@ describe('Données structurées de l’accueil', () => {
     }
   });
 
-  it('ne décrit aucun logo : le dépôt ne contient pas de version raster du logo', () => {
-    const texte = JSON.stringify(siteEtOrganisationJsonLd(SITE));
-    expect(texte).not.toContain('"logo"');
+  it('le logo annoncé est une image servie par le site : l’icône tirée du logo officiel', () => {
+    const [organisation] = siteEtOrganisationJsonLd(SITE)['@graph'] as [{ logo: string }];
+    const chemin = `public${new URL(organisation.logo).pathname}`;
+    expect(new URL(organisation.logo).origin).toBe(SITE);
+    expect(ICONES.map((icone) => icone.chemin)).toContain(chemin);
+    expect(existsSync(join(process.cwd(), chemin))).toBe(true);
   });
 });
 
@@ -88,7 +95,7 @@ describe('Données structurées des fiches de cours', () => {
         url: `${SITE}${fiche.href}`,
         inLanguage: 'fr-CA',
         isAccessibleForFree: true,
-        provider: { '@type': 'Organization', name: 'BENEX ATHLETIC' },
+        provider: { '@type': 'Organization', name: 'RUNAX' },
       });
       // La page servie porte des espaces insécables ; les données, lues par des programmes, gardent celles du texte.
       const servie = contenus.find((page) => page.href === fiche.href);
@@ -109,7 +116,7 @@ describe('Données structurées des fiches de cours', () => {
         url: `${SITE}/en${fiche.href}`,
         inLanguage: 'en-CA',
         isAccessibleForFree: true,
-        provider: { '@type': 'Organization', name: 'BENEX ATHLETIC', url: SITE },
+        provider: { '@type': 'Organization', name: 'RUNAX', url: SITE },
       });
       sansInterdit(donnees);
       expect(JSON.stringify(donnees)).not.toContain('"offers"');

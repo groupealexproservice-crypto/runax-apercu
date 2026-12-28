@@ -5,9 +5,11 @@
  * Données fictives uniquement (scripts/donnees-fictives.ts).
  */
 import { exporterDepuisPostgres } from '@/lib/serveur/migration/transfert';
+import { calculerEmpreintes } from '@/lib/serveur/migration/empreinte';
+import { retirerConsentement } from '@/lib/serveur/consentements';
 import { spawnSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
-import { chmod, copyFile, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { createHash, randomBytes } from 'node:crypto';
+import { chmod, copyFile, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import pg from 'pg';
@@ -381,6 +383,7 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
           env: {
             PATH: process.env.PATH ?? '',
             RUNAX_RESTAURATION_DATABASE_URL: cible.url,
+            RUNAX_ANCIENNE_DATABASE_URL: source.url,
           } as unknown as NodeJS.ProcessEnv,
           encoding: 'utf8',
         },
@@ -391,11 +394,37 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
     const essai = lancer('--base', cible.nom, '--essai');
     expect(essai).toMatchObject({ code: 0, sortie: expect.stringContaining('Essai, rien n’est écrit') });
     expect(await ouverts(cible.url)).toEqual(avant);
-    const reelle = lancer('--base', cible.nom, '--appliquer');
-    expect(reelle.sortie).toContain(`- accords de santé ou de récupération : ${avant.accords}`);
-    expect(reelle.sortie).toContain(`- suivis et propositions de suivi : ${avant.suivis}`);
-    const encore = lancer('--base', cible.nom).sortie.match(/^- .*$/gm) ?? [];
-    expect(encore).toHaveLength(13);
+    // La source, encore lisible, prouve un retrait fait depuis : seules ces données partent.
+    const poolSource = creerPoolPostgres(source.url, { nomApplication: 'runax-test-reprise' });
+    const empreinteSource = async () =>
+      calculerEmpreintes(await exporterDepuisPostgres(poolSource, source.nom)).globale;
+    const empreinteFichier = async () =>
+      createHash('sha256')
+        .update(await readFile(cheminSauvegarde(dossier, manifeste.nom)))
+        .digest('hex');
+    const { rows } = await poolSource.query<{ id: string }>(
+      `SELECT s.auteur_id AS id FROM sorties s JOIN consentements c ON c.usager_id = s.auteur_id
+        WHERE s.fc_moyenne IS NOT NULL AND c.type_consentement = 'sante' AND c.retire_le IS NULL LIMIT 1`,
+    );
+    const retire = rows[0]!.id;
+    await retirerConsentement(retire, 'sante', { stockage: creerStockagePostgres(poolSource) });
+    const apresRetrait = await ouverts(source.url);
+    const temoins = [await empreinteSource(), await empreinteFichier()];
+    expect(temoins[1]).toBe(manifeste.fichier.sha256);
+    expect(lancer('--base', cible.nom, '--ancienne-base', '--effacer-sante')).toMatchObject({ code: 1 });
+    const ciblee = lancer('--base', cible.nom, '--ancienne-base', '--appliquer');
+    expect(ciblee).toMatchObject({ code: 0, sortie: expect.stringContaining('1 personne(s) ont retiré un accord') });
+    expect(await ouverts(cible.url)).toMatchObject({
+      accords: 0,
+      suivis: 0,
+      bilans: avant.bilans,
+      fc: apresRetrait.fc,
+    });
+    const reelle = lancer('--base', cible.nom, '--effacer-sante', '--appliquer');
+    expect(ciblee.sortie).toContain(`- accords de santé ou de récupération : ${avant.accords}`);
+    expect(ciblee.sortie).toContain(`- suivis et propositions de suivi : ${avant.suivis}`);
+    const encore = lancer('--base', cible.nom, '--effacer-sante').sortie.match(/^- .*$/gm) ?? [];
+    expect(encore).toHaveLength(14);
     for (const ligne of encore) expect(ligne).toMatch(/ : 0$/);
     // La base en service, elle, n'est pas en quarantaine : la commande la refuse, même bien nommée.
     const enService = spawnSync(
@@ -420,7 +449,9 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
     expect(enService.status).toBe(1);
     expect(reelle.code).toBe(0);
     expect(await ouverts(cible.url)).toEqual({ accords: 0, suivis: 0, bilans: 0, fc: 0, sorties: avant.sorties });
-    expect(await ouverts(source.url)).toEqual(avant);
+    // Ni la source ni la sauvegarde chiffrée n'ont changé.
+    expect([await empreinteSource(), await empreinteFichier()]).toEqual(temoins);
+    await poolSource.end();
     for (const { sortie } of [essai, reelle]) expect(sortie).not.toMatch(/example\.test|postgres(ql)?:\/\//);
     const pool = creerPoolPostgres(cible.url, { nomApplication: 'runax-test-reprise' });
     try {

@@ -14,7 +14,8 @@ import { profilPublic, sortieCommunautaire } from '@/lib/serveur/communaute';
 import { empreinteJeton, nouveauJeton } from '@/lib/serveur/sessions';
 import { creerSortie, journalDe, journalPourCoach } from '@/lib/serveur/journal';
 import { bilansDe, bilansPourCoach, enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
-import { fermerAcces, type BilanFermeture } from '@/lib/serveur/sauvegarde/fermeture';
+import { fermerAcces, retraitsDepuis, type BilanFermeture } from '@/lib/serveur/sauvegarde/fermeture';
+import { reappliquerSuppressions } from '@/lib/serveur/sauvegarde/suppressions';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const MOT = 'Fictif-Solide-2026!';
@@ -26,6 +27,7 @@ const RIEN: BilanFermeture = {
   liens: 0,
   courrielsEnAttente: 0,
   accords: 0,
+  donneesSante: 0,
   suivis: 0,
   coachs: 0,
   profilsPublics: 0,
@@ -42,6 +44,7 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
     let base: StockageDeTest;
     let stockage: Stockage;
     const le = (jour: number, heure = 15) => ({ stockage, maintenant: new Date(Date.UTC(2026, 11, jour, heure)) });
+    const avecEffacement = (jour: number) => ({ ...le(jour), effacerSante: 'tous' as const });
     const course = {
       date: '2026-12-21',
       type: 'facile' as const,
@@ -110,11 +113,11 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
       const avant = [await expose(A), await expose(B)];
       expect(avant[0]).toMatchObject({ accords: 2, fc: [150], bilans: 1 });
       expect(avant[0]?.journalCoach).toHaveLength(1);
-      const attendu = { ...RIEN, comptes: 4, motsDePasse: 4, coachs: 1, accords: 4, suivis: 3 };
-      expect(await fermerAcces(stockage, { ...le(26), essai: true })).toEqual(attendu);
+      const attendu = { ...RIEN, comptes: 4, motsDePasse: 4, coachs: 1, accords: 4, donneesSante: 4, suivis: 3 };
+      expect(await fermerAcces(stockage, { ...avecEffacement(26), essai: true })).toEqual(attendu);
       expect([await expose(A), await expose(B)]).toEqual(avant);
 
-      expect(await fermerAcces(stockage, le(26))).toEqual(attendu);
+      expect(await fermerAcces(stockage, avecEffacement(26))).toEqual(attendu);
       expect([await expose(A), await expose(B)]).toEqual([FERME, FERME]);
       const proposition = await stockage.lire((d) => d.affectations.parId(`suivi-${P}`));
       expect(proposition?.statut).toBe('terminee');
@@ -123,8 +126,78 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
       expect((await stockage.lire((d) => d.sorties.deAuteur(B)))[0]?.notes).toBe('Note personnelle.');
       // Relancée, elle ne trouve plus rien et ne change aucune date de retrait.
       const dates = await stockage.lire((d) => d.consentements.de(A));
-      expect(await fermerAcces(stockage, le(27))).toEqual({ ...RIEN, comptes: 4 });
+      expect(await fermerAcces(stockage, avecEffacement(27))).toEqual({ ...RIEN, comptes: 4 });
       expect(await stockage.lire((d) => d.consentements.de(A))).toEqual(dates);
+    });
+
+    /** Ce que la copie garde encore, sans passer par les règles d'accès. */
+    const garde = async (id: string) => ({
+      fc: (await stockage.lire((d) => d.sorties.deAuteur(id))).filter((s) => s.fcMoyenne !== null).length,
+      bilans: (await stockage.lire((d) => d.bilansRecuperation.deAthlete(id))).length,
+    });
+
+    it('sans effacement demandé, tout est fermé mais rien n’est effacé', async () => {
+      expect(await fermerAcces(stockage, le(26))).toMatchObject({ accords: 4, donneesSante: 0, suivis: 3 });
+      for (const id of [A, B]) {
+        expect(await expose(id)).toMatchObject({ accords: 0, coach: null, journalCoach: null, sommeilCoach: [] });
+        expect(await garde(id)).toEqual({ fc: 1, bilans: 1 });
+      }
+      // Décidé plus tard, l'effacement se fait encore.
+      expect(await fermerAcces(stockage, avecEffacement(27))).toEqual({ ...RIEN, comptes: 4, donneesSante: 4 });
+      for (const id of [A, B]) expect(await garde(id)).toEqual({ fc: 0, bilans: 0 });
+    });
+
+    it('l’ancienne base prouve les retraits : seules ces données sont effacées, même si l’accord a été redonné', async () => {
+      const autre = await fabrique();
+      try {
+        const ancienne = autre.stockage;
+        await insererUsagers(ancienne, usagerDeTest(A), usagerDeTest(B), usagerDeTest(C));
+        for (const id of [A, B]) {
+          const accords = await stockage.lire((d) => d.consentements.de(id));
+          await ancienne.transaction(async (d) => {
+            for (const accord of accords) await d.consentements.inserer(accord);
+          });
+        }
+        const la = (jour: number) => ({ ...le(jour), stockage: ancienne });
+        await retirerConsentement(A, 'sante', la(22));
+        await retirerConsentement(B, 'recuperation', la(22));
+        await accorderConsentement(B, 'recuperation', 'fr', la(23));
+        const etat = () => ancienne.lire(async (d) => [await d.consentements.de(A), await d.consentements.de(B)]);
+        const avant = await etat();
+
+        const prouves = await retraitsDepuis(ancienne, stockage);
+        // P manque à l'ancienne base : compte supprimé, traité par la commande des suppressions.
+        expect(prouves).toEqual(
+          new Map([
+            [A, new Set(['sante'])],
+            [B, new Set(['recuperation'])],
+          ]),
+        );
+        expect(await fermerAcces(stockage, { ...le(26), effacerSante: prouves })).toMatchObject({
+          accords: 4,
+          donneesSante: 2,
+        });
+        expect([await garde(A), await garde(B)]).toEqual([
+          { fc: 0, bilans: 1 },
+          { fc: 1, bilans: 0 },
+        ]);
+        expect(await expose(B)).toMatchObject({ accords: 0, coach: null, sommeilCoach: [] });
+        expect(await etat()).toEqual(avant);
+      } finally {
+        await autre.fermer();
+      }
+    });
+
+    it('un seul compte non fictif : rien n’est écrit, ni fermeture, ni effacement, ni suppression', async () => {
+      await insererUsagers(stockage, { ...usagerDeTest('reprise-reel'), courriel: 'personne@example.org' });
+      const avant = [await garde(A), await expose(A)];
+      await expect(fermerAcces(stockage, avecEffacement(26))).rejects.toThrow('ne sont pas fictifs');
+      await expect(fermerAcces(stockage, le(26))).rejects.toThrow('ne sont pas fictifs');
+      const suppression = { evenementId: 'e', compteId: A, supprimeLe: le(22).maintenant.toISOString() };
+      await expect(reappliquerSuppressions(stockage, [suppression])).rejects.toThrow('ne sont pas fictifs');
+      expect([await garde(A), await expose(A)]).toEqual(avant);
+      // Compter reste possible.
+      expect((await fermerAcces(stockage, { ...avecEffacement(26), essai: true })).donneesSante).toBe(4);
     });
 
     describe('tout ce qui a pu être révoqué depuis la sauvegarde', () => {
@@ -251,7 +324,7 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
         expect(await ouvert()).toEqual(tous(true));
         await fermerAcces(stockage, { ...le(26), essai: true });
         expect(await ouvert()).toEqual(tous(true));
-        const bilan = await fermerAcces(stockage, le(26));
+        const bilan = await fermerAcces(stockage, avecEffacement(26));
         expect(Object.values(bilan).every((nombre) => nombre > 0)).toBe(true);
         expect(await ouvert()).toEqual(tous(false));
         // Le contenu reste à son auteur ; relancée, la commande ne trouve plus rien.
@@ -294,12 +367,12 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
       await retirerConsentement(A, 'sante', le(22));
       const retire = () => stockage.lire(async (d) => (await d.consentements.de(A)).find((c) => c.type === 'sante'));
       const avant = await retire();
-      expect((await fermerAcces(stockage, le(26))).accords).toBe(3);
+      expect((await fermerAcces(stockage, avecEffacement(26))).accords).toBe(3);
       expect(await retire()).toEqual(avant);
     });
 
     it('l’accord redonné ensuite ne ramène aucune donnée d’avant', async () => {
-      await fermerAcces(stockage, le(26));
+      await fermerAcces(stockage, avecEffacement(26));
       await accorderConsentement(B, 'sante', 'fr', le(27));
       await accorderConsentement(B, 'recuperation', 'fr', le(27));
       expect(await expose(B)).toEqual({ ...FERME, accords: 2 });

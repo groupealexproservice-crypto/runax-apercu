@@ -2,6 +2,7 @@
  * Textes de la page Intelligence de Mon espace. Même forme dans les deux langues.
  * Le coach déterministe n'est pas un professionnel de la santé.
  */
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesIntelligence {
@@ -62,7 +63,7 @@ interface TextesIntelligence {
 export const textesIntelligence = textesParLangue<TextesIntelligence>({
   fr: {
     metaTitre: 'Intelligence',
-    kicker: 'Moteurs BENEX',
+    kicker: `Moteurs ${MARQUE}`,
     titre: 'Intelligence d’entraînement',
     lead: 'Lectures calculées à partir de votre journal autorisé. Aucune estimation n’est un avis médical.',
     fil: 'Intelligence',
@@ -121,7 +122,7 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
   },
   en: {
     metaTitre: 'Training intelligence',
-    kicker: 'BENEX engines',
+    kicker: `${MARQUE} engines`,
     titre: 'Training intelligence',
     lead: 'Readings calculated from your authorized log. No estimate is medical advice.',
     fil: 'Intelligence',

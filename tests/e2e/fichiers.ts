@@ -18,7 +18,7 @@ export function gpxFictif(jourDecembre = 10, activite?: string): Buffer {
   }).join('\n');
   return Buffer.from(
     `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="BENEX ATHLETIC essai" xmlns="http://www.topografix.com/GPX/1/1"
+<gpx version="1.1" creator="RUNAX essai" xmlns="http://www.topografix.com/GPX/1/1"
   xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
   <trk><name>Trace fictive</name>${activite === undefined ? '' : `<type>${activite}</type>`}<trkseg>
 ${points}

@@ -29,7 +29,7 @@ export async function refuserTemoins(page: Page, bouton = 'Tout refuser'): Promi
  */
 export async function verifierAccessibilite(page: Page): Promise<void> {
   // Après une navigation côté client (action de formulaire), on attend le titre de la page avant l'analyse.
-  await expect(page).toHaveTitle(/BENEX ATHLETIC/);
+  await expect(page).toHaveTitle(/RUNAX/);
   // Depuis le haut de la page. Plus bas, l'en-tête collant recouvre ce qui passe dessous, et axe le croit trop petit.
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   expect(await lireViolations(page, TOUTES_LES_REGLES)).toEqual([]);

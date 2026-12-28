@@ -21,7 +21,7 @@ async function telecharger(page: Page, bouton: string) {
     page.waitForEvent('download', { timeout: 20_000 }),
     action.click({ timeout: 10_000 }),
   ]);
-  expect(fichier.suggestedFilename()).toBe('benex-charge-volume.json');
+  expect(fichier.suggestedFilename()).toBe('runax-charge-volume.json');
   expect(await fichier.failure()).toBeNull();
   const texte = await readFile(await fichier.path(), 'utf8');
   expect(texte).not.toMatch(/PRIVATE_E2E|example\.test|fcMoyenne|fcMax|traceGps|"rpe"|strava/i);
@@ -88,7 +88,7 @@ test('REPORTS-MVP-02 : téléchargements privés volontaires FR/EN, A/B et refus
     const reponse = await a.page.request.post(ROUTE, { data: 'rapport=charge-volume', headers: ENTETES });
     expect(reponse.status()).toBe(200);
     expect(reponse.headers()['cache-control']).toContain('no-store');
-    expect(reponse.headers()['content-disposition']).toBe('attachment; filename="benex-charge-volume.json"');
+    expect(reponse.headers()['content-disposition']).toBe('attachment; filename="runax-charge-volume.json"');
     expect(await reponse.json()).toEqual(partiel);
     const cible = await b.page.request.post(ROUTE + '?usagerId=' + encodeURIComponent(a.pseudo), {
       data: 'rapport=charge-volume',

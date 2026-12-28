@@ -194,12 +194,12 @@ describe('brouillons juridiques', () => {
     };
     const phrases = {
       fr: [
-        "Un challenge collectif est proposé par l'équipe BENEX ATHLETIC.",
+        "Un challenge collectif est proposé par l'équipe RUNAX.",
         "Son règlement, daté et numéroté, est publié sur sa page et s'ajoute à ces conditions ; une nouvelle version ne vaut que pour les sorties à venir.",
         'Participer est gratuit, et chaque personne reste juge de son effort.',
       ],
       en: [
-        'A group challenge is run by the BENEX ATHLETIC team.',
+        'A group challenge is run by the RUNAX team.',
         'Its rules, dated and numbered, are published on its page and add to these terms; a new version applies only to activities still to come.',
         'Taking part is free, and everyone remains the judge of their own effort.',
       ],

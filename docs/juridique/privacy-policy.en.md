@@ -1,32 +1,32 @@
-# BENEX ATHLETIC Privacy Policy — draft
+# RUNAX Privacy Policy — draft
 
 > **Draft for review by a lawyer. Do not publish as is.**
-> Working version of December 24, 2026, written from what the code does (see "Sources in the code" at the end).
-> Passages marked `[TO BE COMPLETED: …]` are for BENEX ATHLETIC to fill in; "Note for the lawyer" flags a choice to be made.
+> Working version of December 24, 2026, name updated on December 27, 2026, written from what the code does (see "Sources in the code" at the end).
+> Passages marked `[TO BE COMPLETED: …]` are for RUNAX to fill in; "Note for the lawyer" flags a choice to be made.
 > The page published on the site (`/legal/confidentialite`, and `/en/legal/confidentialite` once English is published)
 > remains the current short version until this text is adopted. French version: `politique-confidentialite.fr.md`, which
 > prevails.
 
 ## 1. Who is responsible for your data
 
-BENEX ATHLETIC is a running platform: learning, tools, training log, community and coaching.
+RUNAX is a running platform: learning, tools, training log, community and coaching.
 
-- Controller: `[TO BE COMPLETED: legal name of the business that operates BENEX ATHLETIC, legal form, address, Quebec
+- Controller: `[TO BE COMPLETED: legal name of the business that operates RUNAX, legal form, address, Quebec
 enterprise number (NEQ)]`.
 - Person in charge of the protection of personal information: `[TO BE COMPLETED: name and title]`, reachable at
   `[TO BE COMPLETED: email address]`. On the site, these two values come from the `PRIVACY_OFFICER_NAME` and
   `PRIVACY_OFFICER_EMAIL` variables; while they are empty, the page says "to be appointed".
 - General contact address: `[TO BE COMPLETED: CONTACT_EMAIL]`.
 
-> **Note for the lawyer**: if BENEX ATHLETIC targets people in the European Union or the United Kingdom, state whether a
+> **Note for the lawyer**: if RUNAX targets people in the European Union or the United Kingdom, state whether a
 > representative is required (GDPR, Article 27; UK GDPR, Article 27) and name them here.
 
 ## 2. Who this policy applies to
 
-It applies to the BENEX ATHLETIC site and its installable app (the same thing, opened from the home screen of a phone or a
-computer), whether or not you have an account. It does not apply to other businesses' sites that BENEX ATHLETIC links to.
+It applies to the RUNAX site and its installable app (the same thing, opened from the home screen of a phone or a
+computer), whether or not you have an account. It does not apply to other businesses' sites that RUNAX links to.
 
-No BENEX ATHLETIC app is published on the App Store or Google Play.
+No RUNAX app is published on the App Store or Google Play.
 
 ## 3. What we collect, why, and on what basis
 
@@ -72,7 +72,7 @@ We only collect what serves a feature you use. The table says why, and on what l
   brand that supports it; this mention is the same for everyone.
 - No sale, rental or exchange of your data.
 - No advertising profiling, no automatic recommendation of content or people.
-- No automated decision: every content removal is decided by a person on the BENEX ATHLETIC team. Load and recovery
+- No automated decision: every content removal is decided by a person on the RUNAX team. Load and recovery
   alerts are calculated automatically from your sessions and check-ins; they are guides, never a diagnosis, and nothing
   follows from them without a person's decision. A draw puts the people admitted in a random order; a person on the team
   checks each one before anything follows.
@@ -94,7 +94,7 @@ We only collect what serves a feature you use. The table says why, and on what l
 
 GPX, TCX and FIT files you open in the "Import an activity" tool are read **in your browser**. Live
 tracking asks for the location only if you allow it. Neither the file nor any latitude or longitude is sent to
-BENEX ATHLETIC.
+RUNAX.
 
 - Before the first import, you choose whether the file's GPS positions may be used for the calculation (distance, pace
   per kilometre, elevation profile, outline). Nothing is ticked in advance. Without your consent, no position goes into
@@ -107,10 +107,10 @@ BENEX ATHLETIC.
   without the first and last 200 metres and without your privacy zones; only this drawing is sent and kept. A track of
   600 m or less gives no drawing. The shape of the drawing may still let someone who knows the place recognize it: you
   can delete it without deleting the activity. Heart rate is sent only if your "health data" consent is active.
-- The drawing can be read by you, by the coach of an active follow-up, and by the BENEX ATHLETIC team. Each team read
+- The drawing can be read by you, by the coach of an active follow-up, and by the RUNAX team. Each team read
   is written to the decision log, without a coordinate.
 
-Zones only protect what BENEX ATHLETIC displays: a file you share elsewhere keeps all its positions.
+Zones only protect what RUNAX displays: a file you share elsewhere keeps all its positions.
 
 ## 6. Cookies and storage in your browser
 
@@ -119,7 +119,7 @@ Zones only protect what BENEX ATHLETIC displays: a file you share elsewhere keep
 | `runax-session`             | HttpOnly cookie, SameSite=Lax, secure in production | Keep you signed in. Necessary for the account                                                                                                                      | 30 days                                                |
 | `runax-temoins`             | Browser local storage                               | Keep your cookie choice, with its date and the banner version                                                                                                      | 6 months, then asked again                             |
 | `runax-confidentialite-gps` | Browser local storage                               | Keep, at your request, your GPS position choice and your privacy zones                                                                                             | Until you erase them                                   |
-| `benex-theme`               | Browser local storage                               | Keep the light or dark theme you choose. No data is sent                                                                                                           | Until you change theme or erase the site's data        |
+| `runax-theme`               | Browser local storage                               | Keep the light or dark theme you choose. No data is sent                                                                                                           | Until you change theme or erase the site's data        |
 | `runax-statique-v…`         | Browser cache (service worker)                      | Allow installation and show a page when the connection drops. Public files identical for everyone, with no personal data; no page from your space or the community | Until the next site version or erasing the site's data |
 
 No other cookie is set. The cookie banner lets you refuse everything as simply as accepting everything; any future
@@ -131,15 +131,15 @@ non-essential tool will only load after your consent.
 
 ## 7. Who sees your data
 
-| Who                                      | What they see                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Someone without an account               | No member activity, no profile, no comment, no member's username. Of a public club: its name, its description, the title and day of its upcoming runs, and the number of its members from 5                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Signed-in members                        | The activities you share, your comments and kudos, and your profile if it is public. Nothing, either way, if one of you has blocked the other                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Members of the same club                 | Your username, your role, your posts, your “yes” or “maybe” replies (the “no” replies are only counted), and the number of weeks, over the last four, in which you shared a run. The club's administration also sees who was removed from it and who created each invitation                                                                                                                                                                                                                                                                                                                                 |
-| A coach who follows you                  | Your username, programmes, logged sessions (title, date, distance, duration, pace, elevation, effort), your saved plans, your training alerts, the thread messages, and the track drawing if one was kept; your average sleep duration and your health alerts, only with the “recovery” consent. Not your email, heart rate, notes, check-in details, runner profile, activities imported from Strava, latitude or longitude. Nothing from before this follow-up, except the categories you choose, a choice you can withdraw at any time. What they will see is shown to you before you accept the coaching |
-| The BENEX ATHLETIC team (administration) | Reports, shared activities and comments; a private activity only if it is the subject of an open report. Reading a track, and each read or write in an athlete–coach thread, is written to the log; a team message shows as coming from the team                                                                                                                                                                                                                                                                                                                                                             |
-| Nobody but you                           | Your heart rate, your recovery check-in details, your runner profile, your shoes, your email, your consents, your second factor                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Our processors (section 8)               | The data they host or transmit for us, with no right to use it for themselves                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Who                             | What they see                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Someone without an account      | No member activity, no profile, no comment, no member's username. Of a public club: its name, its description, the title and day of its upcoming runs, and the number of its members from 5                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Signed-in members               | The activities you share, your comments and kudos, and your profile if it is public. Nothing, either way, if one of you has blocked the other                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Members of the same club        | Your username, your role, your posts, your “yes” or “maybe” replies (the “no” replies are only counted), and the number of weeks, over the last four, in which you shared a run. The club's administration also sees who was removed from it and who created each invitation                                                                                                                                                                                                                                                                                                                                 |
+| A coach who follows you         | Your username, programmes, logged sessions (title, date, distance, duration, pace, elevation, effort), your saved plans, your training alerts, the thread messages, and the track drawing if one was kept; your average sleep duration and your health alerts, only with the “recovery” consent. Not your email, heart rate, notes, check-in details, runner profile, activities imported from Strava, latitude or longitude. Nothing from before this follow-up, except the categories you choose, a choice you can withdraw at any time. What they will see is shown to you before you accept the coaching |
+| The RUNAX team (administration) | Reports, shared activities and comments; a private activity only if it is the subject of an open report. Reading a track, and each read or write in an athlete–coach thread, is written to the log; a team message shows as coming from the team                                                                                                                                                                                                                                                                                                                                                             |
+| Nobody but you                  | Your heart rate, your recovery check-in details, your runner profile, your shoes, your email, your consents, your second factor                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Our processors (section 8)      | The data they host or transmit for us, with no right to use it for themselves                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 An activity is private by default, and so is your profile. Sharing an activity requires an action on your part, and
 your address must be confirmed to share or comment. Pages where members show themselves are not offered to search engines.
@@ -165,7 +165,7 @@ the time allowed to appeal, so that it can be given back to you. The person who 
 
 ## 8. Processors and hosting location
 
-BENEX ATHLETIC has no provider yet: the service is not online. What is planned:
+RUNAX has no provider yet: the service is not online. What is planned:
 
 | Service             | Planned provider                      | Planned location    |
 | ------------------- | ------------------------------------- | ------------------- |
@@ -174,7 +174,7 @@ BENEX ATHLETIC has no provider yet: the service is not online. What is planned:
 | Sending emails      | Amazon SES, Canada (Central) region   | Montreal (Canada)   |
 | Backup copies       | `[TO BE COMPLETED]`                   | Montreal (Canada)   |
 
-Each provider will be bound by a contract that requires it to protect your data and use it only for BENEX ATHLETIC.
+Each provider will be bound by a contract that requires it to protect your data and use it only for RUNAX.
 
 > **Note for the lawyer**: before any communication of personal information outside Quebec, Law 25 (s. 17) requires a
 > privacy impact assessment; to be done for each provider. For people in the European Union, check the basis for
@@ -222,7 +222,7 @@ long as its author's account exists, to allow an appeal and an answer to an acce
 - your data may remain in the encrypted backup copies until their rotation. If a copy is restored, the deletion of
   your account is applied again before the service resumes.
 
-> **Note for the lawyer**: these durations are proposals. No inactive account is deleted today; BENEX ATHLETIC must decide
+> **Note for the lawyer**: these durations are proposals. No inactive account is deleted today; RUNAX must decide
 > whether to do so, after what delay and with what notice.
 
 ## 10. How we protect your data
@@ -276,7 +276,7 @@ United Kingdom, to the data protection authority of your country.
 
 ## 12. Minimum age
 
-BENEX ATHLETIC is not intended for children. The minimum age to create an account depends on your country or region of
+RUNAX is not intended for children. The minimum age to create an account depends on your country or region of
 residence, from 13 to 16 (14 in Quebec). No parental consent is provided for: a person under the minimum age cannot
 create an account. Details are in the rules for minors (`minors-policy.en.md`).
 

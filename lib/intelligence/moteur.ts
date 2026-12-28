@@ -1,8 +1,8 @@
 /**
- * BENEX Intelligence Engine — agrège les lectures autorisées et explique les décisions.
+ * RUNAX Intelligence Engine — agrège les lectures autorisées et explique les décisions.
  * Le journal reste la source des séances. Strava est exclu avant tout calcul.
  * Les huit moteurs nommés sont assemblés ici, de façon déterministe.
- * Les charges comparables suivent le contrat BENEX SCIENTIFIC CORE.
+ * Les charges comparables suivent le contrat RUNAX SCIENTIFIC CORE.
  */
 
 import { rpeEleve } from '@/lib/domain/charge';

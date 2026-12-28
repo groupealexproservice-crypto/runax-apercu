@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Vérifications de marque et de contenu, exécutées par `npm run verif` (et par `npm run qualite`).
- * 1. L'icône du site (app/icon.svg) est celle que décrit scripts/marque.mjs, sans retouche à la main.
+ * 1. Le logo officiel est le fichier validé, à l'octet près (SHA-256), et tout ce qui en est tiré (tracés de l'interface,
+ *    page hors ligne, icône du site) est ce que produit `npm run icones`, sans retouche à la main.
  * 2. Aucun terme interdit par la consigne éditoriale n'apparaît dans le code publié, ni dans les brouillons juridiques
  *    (docs/juridique, en français et en anglais), qui seront publiés après relecture, ni dans les procédures de
  *    l'équipe (docs/procedures).
@@ -10,10 +11,24 @@
  *    des PNG aux dimensions attendues (produites par `npm run icones`).
  * Le script ne lit que le dépôt ; il ne contacte aucun service.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FICHIERS_PUBLICS, ICONES, ICONE_SITE, dimensionsPng, svgIcone } from './marque.mjs';
+import {
+  dimensionsPng,
+  EMPREINTE_LOGO,
+  FICHIERS_PUBLICS,
+  ICONE_SITE,
+  ICONES,
+  LOGO_OFFICIEL,
+  MODULE_LOGO,
+  moduleDuLogo,
+  PAGE_HORS_LIGNE,
+  pageAvecLogo,
+  svgIcone,
+  symboleDuLogo,
+} from './marque.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -55,11 +70,22 @@ function fichiers(dossier) {
   return liste;
 }
 
-// 1. Icône du site
-if (readFileSync(join(racine, ICONE_SITE.chemin), 'utf8') !== svgIcone(ICONE_SITE)) {
-  erreurs.push(`Icône du site différente de scripts/marque.mjs : ${ICONE_SITE.chemin} (npm run icones).`);
+// 1. Logo officiel et ce qui en est tiré
+const octetsLogo = readFileSync(join(racine, LOGO_OFFICIEL));
+if (createHash('sha256').update(octetsLogo).digest('hex') !== EMPREINTE_LOGO) {
+  erreurs.push(`${LOGO_OFFICIEL} n'est plus le logo validé (empreinte SHA-256 différente).`);
 } else {
-  console.log('Icône du site : conforme.');
+  const logo = octetsLogo.toString('utf8');
+  const pageHorsLigne = readFileSync(join(racine, PAGE_HORS_LIGNE), 'utf8');
+  const attendus = [
+    [MODULE_LOGO, moduleDuLogo(logo)],
+    [PAGE_HORS_LIGNE, pageAvecLogo(pageHorsLigne, logo)],
+    [ICONE_SITE.chemin, svgIcone(symboleDuLogo(logo), ICONE_SITE)],
+  ];
+  const differents = attendus.filter(([chemin, texte]) => readFileSync(join(racine, chemin), 'utf8') !== texte);
+  for (const [chemin] of differents) erreurs.push(`Différent du logo officiel : ${chemin} (npm run icones).`);
+  if (differents.length === 0)
+    console.log('Logo officiel, tracés de l’interface, page hors ligne et icône : conformes.');
 }
 
 // 2. Termes interdits

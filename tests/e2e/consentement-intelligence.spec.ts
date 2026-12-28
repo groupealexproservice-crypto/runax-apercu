@@ -58,7 +58,7 @@ test('intelligence : accord de récupération, retrait, rejeu serveur et isolati
     await expect(page.getByRole('alert').filter({ hasText: 'Cochez la case pour donner votre accord' })).toBeVisible();
     expect((await exportDuCompte(page)).bilansRecuperation).toEqual([]);
 
-    await page.getByLabel(/J’accepte que BENEX ATHLETIC garde mes bilans de récupération/).check();
+    await page.getByLabel(/J’accepte que RUNAX garde mes bilans de récupération/).check();
     await donner.click();
     await expect(page.getByRole('status').filter({ hasText: 'Accord enregistré.' })).toBeVisible();
     await fatigue.selectOption('5');
@@ -115,7 +115,7 @@ test('intelligence : accord de récupération, retrait, rejeu serveur et isolati
     // Un second accord ne doit pas ressusciter la mémoire calculée sous l'ancien accord.
     await page.goto('/mon-espace');
     await expect(donner).toBeVisible();
-    await page.getByLabel(/J’accepte que BENEX ATHLETIC garde mes bilans de récupération/).check();
+    await page.getByLabel(/J’accepte que RUNAX garde mes bilans de récupération/).check();
     await donner.click();
     await expect(page.getByRole('status').filter({ hasText: 'Accord enregistré.' })).toBeVisible();
     await page.goto(INTELLIGENCE);

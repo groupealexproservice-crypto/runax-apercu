@@ -476,7 +476,7 @@ describe('contrôle des sauvegardes et alerte', () => {
     await envoyerAlerte(['La dernière sauvegarde réussie date de 30 h (limite : 26 h).'], 'equipe@example.test', envoi);
     expect(envoi.messages).toHaveLength(1);
     const [message] = envoi.messages;
-    expect(message?.sujet).toBe('BENEX ATHLETIC : alerte de sauvegarde');
+    expect(message?.sujet).toBe('RUNAX : alerte de sauvegarde');
     expect(message?.texte).toContain('30 h');
     expect(message?.texte).not.toContain(dossier);
   });
@@ -666,10 +666,10 @@ describe('commande npm run sauvegarde:* (stockage fichier)', () => {
     const essai = lancer(['fermer-acces', '--dossier', chemin], env);
     expect(essai).toMatchObject({ code: 0, sortie: expect.stringContaining('Essai, rien n’est écrit') });
     expect(await readFile(path.join(chemin, NOM_FICHIER_REPRISE), 'utf8')).toBe(texte);
-    expect(lancer(['fermer-acces', '--dossier', chemin, '--appliquer'], env).code).toBe(0);
-    const encore = lancer(['fermer-acces', '--dossier', chemin], env).sortie.split('\n');
+    expect(lancer(['fermer-acces', '--dossier', chemin, '--effacer-sante', '--appliquer'], env).code).toBe(0);
+    const encore = lancer(['fermer-acces', '--dossier', chemin, '--effacer-sante'], env).sortie.split('\n');
     const nombres = encore.filter((ligne) => ligne.startsWith('- '));
-    expect(nombres).toHaveLength(13);
+    expect(nombres).toHaveLength(14);
     for (const ligne of nombres) expect(ligne).toMatch(/ : 0$/);
 
     // Même après la commande : un serveur ne voit pas ce nom, et refuse le fichier renommé, en lecture comme en écriture.
@@ -735,7 +735,7 @@ describe('commande npm run sauvegarde:* (stockage fichier)', () => {
     }
   }, 30_000);
 
-  it('réapplication : refuse sans source, et un dossier sans données BENEX ATHLETIC, sans rien écrire', async () => {
+  it('réapplication : refuse sans source, et un dossier sans données RUNAX, sans rien écrire', async () => {
     const env = { RUNAX_DATA_DIR: path.join(dossier, 'inutilise') };
     const sansSource = lancer(['suppressions', '--dossier', dossier], env);
     expect(sansSource.code).toBe(1);

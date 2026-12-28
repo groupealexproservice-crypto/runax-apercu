@@ -146,7 +146,7 @@ describe('mise en page', () => {
     for (const texte of [montre.km, montre.pseudo, montre.precision, ...montre.lignes, ...montre.reperes]) {
       expect(ecrit).toContain(texte);
     }
-    expect(ecrit).toContain('BENEX ATHLETIC');
+    expect(ecrit).toContain('RUNAX');
     expect(mise.couloirs.map(({ part }) => Math.round(part * 100))).toEqual([19, 76, 100, 0, 0]);
     expect(page(recap('2026'), TOUT).couloirs).toHaveLength(12);
     expect(page(lu, RIEN).couloirs).toEqual([]);
