@@ -205,7 +205,7 @@ retaper le nom (`--base`), désignée par `RUNAX_RESTAURATION_DATABASE_URL`. Dan
    est signalée : l'examiner à la main avant la remise en service.
 
 7. Fermer les accès qui ont pu être retirés depuis la sauvegarde : `npm run sauvegarde:fermer-acces -- --base <nom>`, qui
-   simule, puis avec `--appliquer`. Mots de passe, sessions, liens, suivis, rôles de coach, partages, connexions, invitations,
+   simule, puis avec `--appliquer`. Mots de passe, sessions, liens, suivis, rôles de coach, partages, connexions, invitations
    et accès de partenaires sont fermés pour tout le monde ; clubs, challenges et événements sont masqués, les stages fermés
    aux demandes, celles déjà faites suspendues, les partenariats retirés des pages. **Aucune donnée de santé n'est effacée** par cette
    commande seule. Avec `--ancienne-base` (`RUNAX_ANCIENNE_DATABASE_URL`, lue seulement), elle

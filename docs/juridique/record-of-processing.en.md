@@ -356,15 +356,15 @@
 
 ### T29 — Requests signalling interest in a camp
 
-| Item       | Content                                                                                                                                                                                            |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose    | Know who is interested in a camp, and be able to write to them about it. Neither a registration, nor a booking, nor a payment                                                                      |
-| People     | Adults who have an account and a confirmed address; a minor does not send a request here                                                                                                           |
-| Data       | Camp, date of the request, language of the page, version of the consent read, version of the camp read, date on which the team noted that it wrote. No free text, no health data, no date of birth |
-| Recipients | The team only: username, email address, language and date. Each reading of the list is recorded in the log. No number is public                                                                    |
-| Limits     | Explicit consent and declaration of majority, boxes unticked at first (Annex B); withdrawal at any time, erased right away                                                                         |
-| Retention  | 90 days after the camp ends, is cancelled or is archived; right away when withdrawn or when the account is deleted                                                                                 |
-| Code       | `lib/domain/stages.ts`, `lib/serveur/stages.ts`; tests: `tests/partages/stages-serveur.ts`; rules: `docs/stages.md`                                                                                |
+| Item       | Content                                                                                                                                                                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Know who is interested in a camp, and be able to write to them about it. Neither a registration, nor a booking, nor a payment                                                                                                                           |
+| People     | Adults who have an account and a confirmed address; a minor does not send a request here                                                                                                                                                                |
+| Data       | Camp, date of the request, language of the page, version of the consent read, version of the camp read, date on which the team noted that it wrote, date it was put on hold after a backup was restored. No free text, no health data, no date of birth |
+| Recipients | The team only: username, email address, language and date. Each reading of the list is recorded in the log. No number is public                                                                                                                         |
+| Limits     | Explicit consent and declaration of majority, boxes unticked at first (Annex B); withdrawal at any time, erased right away                                                                                                                              |
+| Retention  | 90 days after the camp ends, is cancelled or is archived; right away when withdrawn or when the account is deleted                                                                                                                                      |
+| Code       | `lib/domain/stages.ts`, `lib/serveur/stages.ts`; tests: `tests/partages/stages-serveur.ts`; rules: `docs/stages.md`                                                                                                                                     |
 
 ### T30 — Race goals
 

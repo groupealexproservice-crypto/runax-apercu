@@ -356,15 +356,15 @@
 
 ### T29 — Demandes d'intérêt pour un stage
 
-| Rubrique      | Contenu                                                                                                                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Finalité      | Savoir qui un stage intéresse, et pouvoir lui écrire au sujet de ce stage. Ni inscription, ni réservation, ni paiement                                                                                       |
-| Personnes     | Personnes majeures qui ont un compte et une adresse confirmée ; une personne mineure ne fait pas de demande ici                                                                                              |
-| Données       | Stage, date de la demande, langue de la page, version de l'accord lu, version du stage lue, date à laquelle l'équipe a noté avoir écrit. Aucun texte libre, aucune donnée de santé, aucune date de naissance |
-| Destinataires | L'équipe seulement : pseudo, adresse courriel, langue et date. Chaque lecture de la liste est inscrite au journal. Aucun nombre n'est public                                                                 |
-| Limites       | Accord exprès et déclaration de majorité, cases décochées au départ (annexe B) ; retrait à tout moment, effacement immédiat                                                                                  |
-| Durée         | 90 jours après la fin du stage, son annulation ou son archivage ; tout de suite au retrait ou à la suppression du compte                                                                                     |
-| Code          | `lib/domain/stages.ts`, `lib/serveur/stages.ts` ; tests : `tests/partages/stages-serveur.ts` ; règles : `docs/stages.md`                                                                                     |
+| Rubrique      | Contenu                                                                                                                                                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Finalité      | Savoir qui un stage intéresse, et pouvoir lui écrire au sujet de ce stage. Ni inscription, ni réservation, ni paiement                                                                                                                                             |
+| Personnes     | Personnes majeures qui ont un compte et une adresse confirmée ; une personne mineure ne fait pas de demande ici                                                                                                                                                    |
+| Données       | Stage, date de la demande, langue de la page, version de l'accord lu, version du stage lue, date à laquelle l'équipe a noté avoir écrit, date de suspension après la reprise d'une sauvegarde. Aucun texte libre, aucune donnée de santé, aucune date de naissance |
+| Destinataires | L'équipe seulement : pseudo, adresse courriel, langue et date. Chaque lecture de la liste est inscrite au journal. Aucun nombre n'est public                                                                                                                       |
+| Limites       | Accord exprès et déclaration de majorité, cases décochées au départ (annexe B) ; retrait à tout moment, effacement immédiat                                                                                                                                        |
+| Durée         | 90 jours après la fin du stage, son annulation ou son archivage ; tout de suite au retrait ou à la suppression du compte                                                                                                                                           |
+| Code          | `lib/domain/stages.ts`, `lib/serveur/stages.ts` ; tests : `tests/partages/stages-serveur.ts` ; règles : `docs/stages.md`                                                                                                                                           |
 
 ### T30 — Objectifs de course
 
