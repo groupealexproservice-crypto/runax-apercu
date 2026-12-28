@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useLangue } from '@/components/i18n/Langue';
 import {
   NUTRIMENTS,
@@ -9,21 +9,26 @@ import {
   syntheseNutritionDeclaree,
   type DeclarationNutrition,
 } from '@/lib/domain/nutrition-declaree';
+import {
+  ALIMENTS_MAX,
+  ecrireListe,
+  estVide,
+  lireListe,
+  LISTE_OCTETS_MAX,
+  NOM_ALIMENT_MAX,
+  type AlimentSaisi,
+  type NutrimentSaisi,
+  type RefusListe,
+} from '@/lib/domain/nutrition-fichier';
 import { lireNombre } from '@/lib/domain/sorties';
 import { intlLocale } from '@/lib/i18n/locales';
-import { remplir } from '@/lib/i18n/remplir';
+import { accorder, remplir } from '@/lib/i18n/remplir';
+import { textesNutrition } from '@/lib/i18n/textes/nutrition';
 import { textesOutils } from '@/lib/i18n/textes/outils';
 
-type Nutriment = (typeof NUTRIMENTS)[number];
-interface Ligne {
+interface Ligne extends AlimentSaisi {
   id: string;
-  nom: string;
-  quantite: string;
-  unite: 'g' | 'mL';
-  base: string;
-  valeurs: Partial<Record<Nutriment, string>>;
 }
-const ALIMENTS_MAX = 20;
 const nouvelle = (n: number): Ligne => ({
   id: `aliment-${n}`,
   nom: '',
@@ -39,8 +44,8 @@ function lire(brut: string | undefined): number | null | undefined {
 }
 
 /**
- * Addition de valeurs recopiées par la personne (lib/domain/nutrition-declaree.ts). Tout reste dans la page : aucun
- * envoi, aucun stockage, aucun repère ni conseil.
+ * Addition de valeurs recopiées par la personne (lib/domain/nutrition-declaree.ts). Tout reste dans la page : aucun envoi,
+ * aucun repère ni conseil. La seule trace gardée est le fichier que la personne enregistre elle-même sur son appareil.
  */
 export function EtiquettesNutrition() {
   const langue = useLangue();
@@ -49,9 +54,44 @@ export function EtiquettesNutrition() {
   const [lignes, setLignes] = useState<Ligne[]>([nouvelle(1)]);
   const [suivant, setSuivant] = useState(2);
   const [annonce, setAnnonce] = useState('');
+  const [bilan, setBilan] = useState<{ texte: string; refus: boolean } | null>(null);
+  const reprises = useRef(0);
+  const garde = textesNutrition[langue];
 
   const changer = (cible: string, champs: Partial<Ligne>) =>
     setLignes((ls) => ls.map((l) => (l.id === cible ? { ...l, ...champs } : l)));
+
+  const enregistrer = () => {
+    const nombre = lignes.filter((l) => !estVide(l)).length;
+    if (!nombre) return setBilan({ texte: garde.rien, refus: true });
+    const adresse = URL.createObjectURL(new Blob([ecrireListe(lignes, langue)], { type: 'text/csv;charset=utf-8' }));
+    const lien = document.createElement('a');
+    lien.href = adresse;
+    // Date de l'appareil, année d'abord : les fichiers se rangent dans l'ordre.
+    lien.download = remplir(garde.nomFichier, { date: new Intl.DateTimeFormat('fr-CA').format(new Date()) });
+    document.body.append(lien);
+    lien.click();
+    lien.remove();
+    window.setTimeout(() => URL.revokeObjectURL(adresse), 1000);
+    setBilan({ texte: remplir(garde.enregistree, { nombre: accorder(garde.aliment, nombre, langue) }), refus: false });
+  };
+
+  const reprendre = async (fichier: File | undefined) => {
+    if (!fichier) return;
+    const refuser = (raison: RefusListe) => setBilan({ texte: garde.refus[raison], refus: true });
+    if (fichier.size > LISTE_OCTETS_MAX) return refuser('illisible');
+    const lue = lireListe(await fichier.text().catch(() => ''));
+    if (!lue.ok) return refuser(lue.raison);
+    if (lignes.filter((l) => !estVide(l)).length + lue.aliments.length > ALIMENTS_MAX) return refuser('trop');
+    // Rien de ce qui est déjà écrit ne se perd, même pendant la lecture : la liste s'ajoute, les cases vides lui laissent la place.
+    const reprise = ++reprises.current;
+    const nouvelles = lue.aliments.map((a, i) => ({ ...a, id: `reprise-${reprise}-${i + 1}` }));
+    setLignes((ls) => [...ls.filter((l) => !estVide(l)), ...nouvelles]);
+    setBilan({
+      texte: remplir(garde.reprise, { nombre: accorder(garde.aliment, lue.aliments.length, langue) }),
+      refus: false,
+    });
+  };
 
   let invalide = false;
   const declarations: DeclarationNutrition[] = [];
@@ -72,7 +112,7 @@ export function EtiquettesNutrition() {
       etiquette: {
         source: 'etiquette-declaree',
         base: { type: 'portion', unite: l.unite, taille: base },
-        valeurs: valeurs as Partial<Record<Nutriment, number | null>>,
+        valeurs: valeurs as Partial<Record<NutrimentSaisi, number | null>>,
       },
     });
   }
@@ -111,7 +151,7 @@ export function EtiquettesNutrition() {
                   id={`${id}-${l.id}-nom`}
                   className="input"
                   type="text"
-                  maxLength={60}
+                  maxLength={NOM_ALIMENT_MAX}
                   value={l.nom}
                   onChange={(e) => changer(l.id, { nom: e.target.value })}
                   autoComplete="off"
@@ -226,6 +266,46 @@ export function EtiquettesNutrition() {
           </table>
         </div>
       )}
+      <section className="pile" aria-labelledby={`${id}-garder`}>
+        <h2 id={`${id}-garder`} className="h3">
+          {garde.titre}
+        </h2>
+        <p>{garde.explication}</p>
+        <p>
+          <button type="button" className="btn btn--ghost" onClick={enregistrer}>
+            {garde.enregistrer}
+          </button>
+        </p>
+        <div className="zone-import">
+          <label htmlFor={`${id}-fichier`}>
+            <strong>{garde.reprendre}</strong>
+          </label>
+          <input
+            id={`${id}-fichier`}
+            type="file"
+            accept=".csv,text/csv"
+            aria-describedby={`${id}-fichier-aide`}
+            onChange={(e) => {
+              const champ = e.target;
+              // Vidé après lecture : le même fichier peut être repris une seconde fois.
+              void reprendre(champ.files?.[0]).finally(() => {
+                champ.value = '';
+              });
+            }}
+          />
+          <p id={`${id}-fichier-aide`} className="outil__etiquette">
+            {garde.aide}
+          </p>
+        </div>
+        <div role="status">
+          {bilan ? (
+            <p className={bilan.refus ? 'form-status form-status--error' : 'form-status form-status--ok'}>
+              {bilan.texte}
+            </p>
+          ) : null}
+        </div>
+      </section>
+
       <p className="outil__etiquette">{libelleNutritionDeclaree('vide', langue).limite}</p>
       <p className="outil__etiquette">{t.note}</p>
       <p className="outil__etiquette">{t.local}</p>
