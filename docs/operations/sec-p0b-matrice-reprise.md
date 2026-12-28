@@ -50,6 +50,16 @@ pas, donc l'équipe relit la liste avant d'écrire à quelqu'un.
 - **Essai par défaut** : `suppressions` et `fermer-acces` n'écrivent qu'avec `--appliquer`.
 - **Interruption** : chaque compte est fermé dans sa propre transaction ; la commande se relance et finit.
 
+## Ce que la copie garde
+
+- **Lire n'écrit rien.** Une copie JSON d'un ancien format est complétée en mémoire. Le complément s'écrit avec la première
+  commande `--appliquer` : des champs en plus, aucune ligne en moins, ni donnée de santé ni inscription à un challenge.
+- **Fermer ne retire que des accès** : sessions, liens envoyés, rôles de coach, invitations de club et accès de partenaires.
+  Toutes les autres lignes restent, en JSON comme en PostgreSQL. Une seconde fermeture ne change plus rien.
+- **Limite, en PostgreSQL** : mettre à niveau une copie d'avant la migration 0020 applique les retraits qu'elle prévoit (données
+  de santé sans accord, inscriptions au challenge d'un club quitté). La sauvegarde les garde.
+- Preuves : `tests/partages/sec2-reprise.ts` sur les deux stockages, `tests/unit/sec2-reprise.test.ts` pour l'ancien format.
+
 ## Avant et après
 
 | Contrôle                                                        | Avant (`677754d5`)                              | Après                      |
