@@ -12,6 +12,7 @@ import { creerSchemaDeTest, decrireSiPostgres, type SchemaDeTest } from './aide'
 
 const TABLES = [
   'abonnements',
+  'academie_essais',
   'affectations',
   'alertes_suivi',
   'avantages',

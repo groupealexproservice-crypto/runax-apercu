@@ -28,6 +28,7 @@ import { coachIaPourExport } from './intelligence';
 import { equipementPourExport } from './equipement';
 import { objectifsPourExport } from './objectifs';
 import { stagesPourExport } from './stages';
+import { quizPourExport } from './academie';
 import { performanceLabPourExport } from './performance-lab';
 import { partenairesPourExport } from './partenaires';
 import { recompter, verrouillerChallengesDe } from './contributions';
@@ -504,6 +505,8 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       objectifs: await objectifsPourExport(d, usagerId),
       // Stages pour lesquels vous avez signalé votre intérêt.
       stages: await stagesPourExport(d, usagerId),
+      // Quiz de l'Académie : chaque essai, en cours ou corrigé. Les modules lus sont avec le profil de coureur.
+      academieQuiz: await quizPourExport(d, usagerId),
       pilotage: {
         syntheses: (await d.synthesesHebdo.deUsager(usagerId)).map((s) => ({
           fin: s.fin,

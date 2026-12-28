@@ -78,6 +78,7 @@ const TABLES = [
   'stages',
   'stage_jours',
   'stage_interets',
+  'academie_essais',
 ];
 
 /**

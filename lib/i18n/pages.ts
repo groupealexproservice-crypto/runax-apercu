@@ -137,6 +137,8 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/pilotage',
     // Académie et profil de coureur : textes dans lib/i18n/textes/coureur.ts, modules dans lib/domain/academie.ts.
     '/mon-espace/academie',
+    // Quiz d'un module : textes dans lib/i18n/textes/academie.ts, questions dans lib/serveur/academie-questions.ts.
+    '/mon-espace/academie/[module]',
     '/mon-espace/onboarding',
     // Calendrier : textes dans lib/i18n/textes/calendrier.ts ; titres et lieux montrés tels qu'écrits.
     '/mon-espace/calendrier',

@@ -194,6 +194,43 @@ export function moduleDansLaLangue(module: ModuleAcademie, langue: Locale = defa
   return typographierPour(langue, traduit ? { ...module, ...traduit } : module);
 }
 
+/** Suites de modules, dans leur ordre de lecture. Chaque module est dans un seul parcours. */
+export const PARCOURS = [
+  { id: 'charge', modules: ['lire-leffort', 'volume-declare', 'alerte-charge'] },
+  { id: 'seances', modules: ['trois-allures', 'seance-piste', 'seance-trail'] },
+] as const;
+
+export type ParcoursId = (typeof PARCOURS)[number]['id'];
+
+/** Essais gardés par quiz et par personne ; au-delà, elle les efface pour recommencer. */
+export const ESSAIS_QUIZ_MAX = 50;
+
+export interface AvancementParcours {
+  id: ParcoursId;
+  /** Modules proposés au profil, dans l'ordre du parcours. */
+  modules: ModuleAcademie[];
+  lus: number;
+  /** Quiz dont un essai n'a que des bonnes réponses. */
+  sansErreur: number;
+}
+
+/**
+ * Avancement par parcours. Seuls les modules proposés au profil comptent : un parcours sans aucun module proposé n'est pas
+ * rendu, plutôt que montré à zéro.
+ */
+export function avancementParParcours(
+  profil: ProfilAcademie | null,
+  lus: ReadonlySet<string>,
+  sansErreur: ReadonlySet<string>,
+): AvancementParcours[] {
+  const proposes = modulesProposes(profil);
+  return PARCOURS.map((parcours) => {
+    const modules = proposes.filter((module) => (parcours.modules as readonly string[]).includes(module.id));
+    const compter = (faits: ReadonlySet<string>) => modules.filter((module) => faits.has(module.id)).length;
+    return { id: parcours.id, modules, lus: compter(lus), sansErreur: compter(sansErreur) };
+  }).filter((parcours) => parcours.modules.length > 0);
+}
+
 export function idsTermines(brut: string): string[] {
   const connus = new Set(MODULES.map((module) => module.id));
   const vus = new Set<string>();
