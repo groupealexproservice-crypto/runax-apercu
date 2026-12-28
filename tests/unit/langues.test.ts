@@ -1709,6 +1709,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/sorties/[id]/modifier',
       '/mon-espace/sorties/direct',
       '/mon-espace/sorties/nouvelle',
+      '/mon-espace/zones',
     ]);
   });
 
