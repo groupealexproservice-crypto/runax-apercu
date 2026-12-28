@@ -97,7 +97,7 @@ describe('adresses des clubs', () => {
       expect(arrivee(ancienne as string)).toEqual({ statut: 308, vers: `https://essai.example.test${nouvelle}` });
     }
     // Sous la page d'un club, il n'y a jamais eu d'adresse.
-    expect(arrivee('/communaute/clubs/abc/def')).toEqual({ statut: 200, vers: null });
+    expect(arrivee('/communaute/clubs/abc/def')).toEqual({ statut: 404, vers: null });
   });
 
   it('un lien d’invitation n’est ni gardé en cache, ni indexé, ni transmis au site où l’on va ensuite', async () => {

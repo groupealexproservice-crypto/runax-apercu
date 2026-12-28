@@ -253,6 +253,28 @@ export function aiguiller(chemin: string, langues: readonly Locale[]): { langue:
   return { langue, page: pageTraduite(langue, page) ? page : null };
 }
 
+/**
+ * Adresses servies en français seulement, en plus de l'administration : la page du coach, dont le palmarès attend sa
+ * validation, et le téléchargement des données d'un compte.
+ */
+const EN_FRANCAIS_SEULEMENT: readonly string[] = ['/athlete-et-coach', '/mon-espace/export'];
+
+/**
+ * Vrai si aucune page ne répond à l'adresse demandée. Le proxy pose alors le statut 404 avant le rendu, et la page 404
+ * est écrite en entier par le serveur : notFound(), appelé pendant le rendu, n'envoie qu'une page vide que le
+ * navigateur remplit ensuite avec JavaScript. L'administration et les fichiers (un point dans le dernier segment) ne
+ * sont pas jugés ici : leur route répond elle-même.
+ *
+ * Une page neuve doit figurer dans l'une des deux listes, sinon elle répondrait 404 : un test les compare aux routes
+ * de app/ et aux pages de contenu.
+ */
+export function adresseInconnue(demandee: string, langues: readonly Locale[]): boolean {
+  const { langue, page } = langueDuChemin(demandee);
+  if (langue !== defaultLocale) return !langues.includes(langue) || !pageTraduite(langue, page);
+  if (/^\/administration(?:\/|$)|\.[^/]*$/.test(page)) return false;
+  return !EN_FRANCAIS_SEULEMENT.includes(page) && !pageTraduite('en', page);
+}
+
 /** Langue que le serveur donne à une adresse : celle de son préfixe si elle est servie, sinon le français. */
 export function langueServiePour(chemin: string, langues: readonly Locale[]): Locale {
   return aiguiller(chemin, langues).langue;

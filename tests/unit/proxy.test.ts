@@ -221,7 +221,26 @@ describe('langue et réécriture', () => {
     expect(reponse.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
   });
 
+  it('une adresse sans page reçoit le statut 404 avant le rendu, avec sa langue et sa politique de sécurité', () => {
+    etat.config.langues = ['fr', 'en'];
+    for (const [page, langue] of [
+      ['/inconnue', 'fr'],
+      ['/en/inconnue', 'en'],
+      ['/en/athlete-et-coach', 'en'],
+    ] as const) {
+      const reponse = proxy(new NextRequest(`${SITE}${page}`));
+      expect(reponse.status, page).toBe(404);
+      expect(isRewrite(reponse), page).toBe(false);
+      expect(enteteTransmis(reponse, 'x-runax-langue'), page).toBe(langue);
+      expect(reponse.headers.get('Content-Security-Policy'), page).toContain("script-src 'self' 'nonce-");
+    }
+    for (const page of ['/outils', '/en/outils', '/athlete-et-coach', '/clubs/exemple', '/administration/comptes']) {
+      expect(proxy(new NextRequest(`${SITE}${page}`)).status, page).toBe(200);
+    }
+  });
+
   it('refuse le corps d’une action au-delà de 1 Mio, avec ou sans session, sur toutes les pages', () => {
+    etat.config.langues = ['fr', 'en'];
     const envoi = (page: string, longueur: string, entetes: Record<string, string> = {}) =>
       proxy(
         new NextRequest(`${SITE}${page}`, {

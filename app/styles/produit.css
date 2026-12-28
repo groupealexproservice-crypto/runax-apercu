@@ -184,6 +184,7 @@
   max-width: 720px;
   height: auto;
   margin: 12px 0 20px;
+  padding: 6px 4px 10px;
   background: var(--graphite-2);
   border: 1px solid var(--line);
   border-radius: 16px;
