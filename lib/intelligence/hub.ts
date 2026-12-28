@@ -27,6 +27,9 @@ export interface LectureHub {
   doublons: number;
   metres: number | null;
   dureeS: number | null;
+  /** Dates de la plus ancienne et de la plus récente sortie retenues : la fraîcheur du journal. */
+  premiere: string | null;
+  derniere: string | null;
   sources: { saisie: number; fichier: number; autre: number };
   stravaExclues: number;
   facteurs: string[];
@@ -44,10 +47,12 @@ export function lireHub(sorties: readonly SortieHub[], aujourdhui?: string): Lec
   let dureeS = 0;
   let metresIncomplets = false;
   let dureeIncomplete = false;
+  const dates: string[] = [];
   for (const sortie of autorisees) {
     if (sortie.doublonDe !== null) doublons += 1;
     else {
       seancesRetenues += 1;
+      if (sortie.date !== undefined) dates.push(sortie.date);
       if (sortie.distanceM !== undefined && Number.isFinite(sortie.distanceM) && sortie.distanceM > 0) {
         metres += sortie.distanceM;
       } else {
@@ -63,6 +68,7 @@ export function lireHub(sorties: readonly SortieHub[], aujourdhui?: string): Lec
     else if (sortie.origine === 'fichier') sources.fichier += 1;
     else sources.autre += 1;
   }
+  dates.sort();
   const facteurs = [
     'hub-unites',
     ...(stravaExclues > 0 ? ['strava-exclu'] : []),
@@ -78,6 +84,8 @@ export function lireHub(sorties: readonly SortieHub[], aujourdhui?: string): Lec
     doublons,
     metres: metresIncomplets ? null : metres,
     dureeS: dureeIncomplete ? null : dureeS,
+    premiere: dates[0] ?? null,
+    derniere: dates.at(-1) ?? null,
     sources,
     stravaExclues,
     facteurs,
