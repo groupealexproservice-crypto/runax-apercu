@@ -264,6 +264,29 @@ export function suiteStages(fabrique: FabriqueStockage): void {
       expect(await lignes()).toEqual([{ ...avant, versionLue: 2 }]);
     });
 
+    it('suspendue par une reprise, une demande laisse sa place, se refait s’il en reste une, et se retire toujours', async () => {
+      const id = await publie({ demandesMax: '1' });
+      await demander('a', id);
+      const [avant] = await lignes();
+      const suspendueLe = le().maintenant.toISOString();
+      await stockage.transaction((d) => d.stageInterets.modifier({ stageId: id }, { suspendueLe }));
+      expect(await catalogueStages(le())).toMatchObject([{ phase: 'ouvert' }]);
+      expect((await exporterDonnees('a', { stockage })).stages).toMatchObject([{ suspendueLe }]);
+
+      // Une autre personne prend la place : la demande suspendue ne la reprend pas.
+      expect(await demander('b', id)).toBe('enregistree');
+      expect(await refus(demander('a', id))).toBe('complete');
+      expect((await demandesDuStage(EQUIPE, id, le()))?.demandes.map((d) => d.usagerId)).toEqual(['b']);
+      await retirerInteret('b', id, le());
+      expect(await demander('a', id)).toBe('enregistree');
+      expect(await lignes()).toEqual([avant]);
+      expect(await catalogueStages(le())).toMatchObject([{ phase: 'limite' }]);
+
+      await stockage.transaction((d) => d.stageInterets.modifier({ stageId: id }, { suspendueLe }));
+      expect(await retirerInteret('a', id, le())).toBe(true);
+      expect(await lignes()).toEqual([]);
+    });
+
     it('fermer, rouvrir, annuler et archiver changent ce qui se lit et ce qui se demande ; retirer reste possible', async () => {
       const id = await publie();
       await demander('a', id);

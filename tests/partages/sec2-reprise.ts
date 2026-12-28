@@ -19,7 +19,17 @@ import { definirSelectionLab, selectionPourCoach } from '@/lib/serveur/performan
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { recevoirEvenement, relancerReception, traiterReceptionsDues } from '@/lib/serveur/receptions';
 import { fermerAcces } from '@/lib/serveur/sauvegarde/fermeture';
-import { catalogueStages, demandesDuStage, mesDemandes, rouvrirStage, signalerInteret } from '@/lib/serveur/stages';
+import {
+  catalogueStages,
+  demandesDuStage,
+  mesDemandes,
+  noterContact,
+  retirerInteret,
+  rouvrirStage,
+  signalerInteret,
+  stagePourEquipe,
+  stagesPourEquipe,
+} from '@/lib/serveur/stages';
 import { correspondantsDe, filPour } from '@/lib/serveur/suivi';
 import { donneesCompletes, LECTURES_DU_COACH, lecturesDAutrui, vide } from './sec2-lectures-tiers';
 import type { StockageDeTest } from './stockages';
@@ -75,10 +85,16 @@ export function suiteContreLectureReprise(copier: FabriqueCopie): void {
 
       await fermerAcces(copie.stockage, { maintenant: LE });
       const apres = await copie.brut();
-      // Des accès, pas des données : sessions, liens envoyés, rôles de coach, invitations, accès de partenaires, et
-      // demandes de stage, qui laissent l'équipe écrire à quelqu'un.
-      const { sessions, jetons, coachs, clubInvitations, marqueAcces, stageInterets } = nombres(avant);
-      expect(perdues(avant, apres)).toEqual({ sessions, jetons, coachs, clubInvitations, marqueAcces, stageInterets });
+      // Des accès, pas des données : sessions, liens envoyés, rôles de coach, invitations et accès de partenaires.
+      const { sessions, jetons, coachs, clubInvitations, marqueAcces } = nombres(avant);
+      expect(perdues(avant, apres)).toEqual({ sessions, jetons, coachs, clubInvitations, marqueAcces });
+      // Une demande de stage est une déclaration de la personne : suspendue, elle garde tout le reste.
+      const suspendues = (avant.stageInterets ?? []).map((demande) => ({
+        ...demande,
+        suspendueLe: demande.suspendueLe ?? LE.toISOString(),
+      }));
+      expect(suspendues.length).toBeGreaterThan(0);
+      expect(apres.stageInterets).toEqual(suspendues);
       expect(apres.challengeParticipants).toContainEqual(horsClub);
 
       await fermerAcces(copie.stockage, { maintenant: LE });
@@ -123,8 +139,16 @@ export function suiteContreLectureReprise(copier: FabriqueCopie): void {
       const options = { stockage, maintenant: new Date('2026-02-20T15:00:00.000Z') };
       const vu = async () => ({
         stages: (await catalogueStages(options)).map((s) => s.phase),
-        adresses: (await demandesDuStage(equipe, stage.id, options))?.demandes.map((d) => d.courriel).length,
-        mesDemandes: (await mesDemandes(demande.usagerId, options)).length,
+        // L'équipe : adresses lues, puis les deux endroits où elle voit un nombre.
+        equipe: [
+          (await demandesDuStage(equipe, stage.id, options))?.demandes.map((d) => d.courriel).length,
+          (await stagePourEquipe(equipe, stage.id, options))?.demandes,
+          (await stagesPourEquipe(equipe, options)).find((s) => s.id === stage.id)?.demandes,
+        ],
+        // La personne : sa demande est-elle suspendue, à refaire ?
+        aRefaire: (await mesDemandes(demande.usagerId, options)).flatMap((m) =>
+          m.stage.id === stage.id ? [[m.demande.suspendue, !m.demande.aJour]] : [],
+        ),
         partenaires: (await partenairesDuChallenge(partenariat.campagneId, equipe, options)).partenaires.length,
         code: await lireCode(inscrit.usagerId, avantage.id, options).then(
           () => 'lu',
@@ -134,19 +158,32 @@ export function suiteContreLectureReprise(copier: FabriqueCopie): void {
       const lu = { stageId: stage.id, version: stage.version, accordVersion: ACCORD_INTERET.version };
       const signaler = (id: string) => signalerInteret(id, { ...lu, langue: 'fr' }, options);
       const deLui = stageInterets.filter((i) => i.stageId === stage.id).length;
-      expect(await vu()).toEqual({ stages: ['ouvert'], adresses: deLui, mesDemandes: 1, partenaires: 1, code: 'lu' });
+      const relue = demande.versionLue !== stage.version;
+      const ouvert = { stages: ['ouvert'], partenaires: 1, code: 'lu' };
+      expect(await vu()).toEqual({ ...ouvert, equipe: [deLui, deLui, deLui], aRefaire: [[false, relue]] });
 
-      const nombresFermes = { stages: 1, demandesStage: stageInterets.length, partenariats: 1 };
+      const demandesStage = stageInterets.filter((i) => i.suspendueLe === null).length;
+      const nombresFermes = { stages: 1, demandesStage, partenariats: 1 };
       expect(await fermerAcces(stockage, { ...options, essai: true })).toMatchObject(nombresFermes);
       expect(await fermerAcces(stockage, options)).toMatchObject(nombresFermes);
-      expect(await vu()).toEqual({ stages: ['closes'], adresses: 0, mesDemandes: 0, partenaires: 0, code: 'refusé' });
+      const ferme = { stages: ['closes'], partenaires: 0, code: 'refusé', equipe: [0, 0, 0] };
+      expect(await vu()).toEqual({ ...ferme, aRefaire: [[true, true]] });
       await expect(signaler(autre.id)).rejects.toThrow();
+      await expect(noterContact(equipe, stage.id, demande.usagerId, true, options)).rejects.toThrow();
       expect(await fermerAcces(stockage, options)).toMatchObject({ stages: 0, demandesStage: 0, partenariats: 0 });
 
       await rouvrirStage(equipe, stage.id, options);
       await approuverPartenariat(equipe, partenariat.id, options);
+      expect(await vu()).toEqual({ ...ouvert, equipe: [0, 0, 0], aRefaire: [[true, true]] });
+      const lignes = async () => (await stockage.lire((d) => d.stageInterets.liste({ stageId: stage.id }))).length;
+      // Refaite, elle reprend sa ligne ; celle des autres attend encore. Retirée, elle s'efface.
       expect(await signaler(demande.usagerId)).toBe('enregistree');
-      expect(await vu()).toEqual({ stages: ['ouvert'], adresses: 1, mesDemandes: 1, partenaires: 1, code: 'lu' });
+      expect(await vu()).toEqual({ ...ouvert, equipe: [1, 1, 1], aRefaire: [[false, false]] });
+      expect(await signaler(demande.usagerId)).toBe('deja');
+      expect(await lignes()).toBe(deLui);
+      expect(await retirerInteret(demande.usagerId, stage.id, options)).toBe(true);
+      expect(await vu()).toEqual({ ...ouvert, equipe: [0, 0, 0], aRefaire: [] });
+      expect(await lignes()).toBe(deLui - 1);
     }, 60_000);
 
     it('le même coach, accepté de nouveau après la reprise, ne retrouve rien d’avant sans un nouveau choix', async () => {

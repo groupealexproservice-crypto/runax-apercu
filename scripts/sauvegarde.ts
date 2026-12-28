@@ -266,7 +266,7 @@ const LIBELLES_FERMETURE: Record<Exclude<keyof BilanFermeture, 'comptes'>, strin
   accesMarques: 'accès de partenaires',
   partenariats: 'partenariats affichés',
   stages: 'stages ouverts aux demandes',
-  demandesStage: 'demandes pour un stage',
+  demandesStage: 'demandes de stage à refaire',
   contenusCollectifs: 'clubs, challenges et événements visibles',
 };
 

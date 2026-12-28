@@ -228,7 +228,7 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
         courriels: (await stockage.lire((d) => d.courriels.de(A))).some((c) => c.statut === 'en-attente'),
         partenariat: (await stockage.lire((d) => d.partenariats.compter({ statut: 'approuve' }))) > 0,
         stage: (await stockage.lire((d) => d.stages.compter({ statut: 'publie' }))) > 0,
-        demande: (await stockage.lire((d) => d.stageInterets.compter())) > 0,
+        demande: (await stockage.lire((d) => d.stageInterets.compter({ suspendueLe: null }))) > 0,
       });
       const tous = (valeur: boolean) =>
         Object.fromEntries(

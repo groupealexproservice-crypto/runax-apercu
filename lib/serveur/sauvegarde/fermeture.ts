@@ -256,8 +256,8 @@ async function fermerCompte(
 
 /**
  * Rôles et contenus à plusieurs. Clubs, challenges et événements sont masqués, les stages fermés aux demandes et les
- * partenariats retirés des pages : l'équipe les rouvre un à un. Une demande de stage laisse l'équipe écrire à la personne,
- * et la retirer efface sa ligne : la copie ne dit pas qui l'a retirée depuis, toutes le sont.
+ * partenariats retirés des pages : l'équipe les rouvre un à un. Une demande de stage laisse l'équipe écrire à la personne :
+ * la copie ne dit pas qui l'a retirée depuis, toutes sont suspendues, sans être effacées. Chacun refait la sienne.
  */
 async function fermerCollectif(d: Depots, instant: string, ecrire: boolean): Promise<Partial<Compteurs>> {
   const coachs = await d.coachs.tous();
@@ -268,7 +268,7 @@ async function fermerCollectif(d: Depots, instant: string, ecrire: boolean): Pro
   const acces = await d.marqueAcces.liste();
   const partenariats = await d.partenariats.liste({ statut: 'approuve' });
   const stages = await d.stages.liste({ statut: 'publie' });
-  const demandes = await d.stageInterets.liste();
+  const demandes = await d.stageInterets.compter({ suspendueLe: null });
   if (ecrire) {
     for (const { usagerId } of coachs) await d.coachs.supprimer(usagerId);
     for (const { id } of clubs) await d.social.masquerClub(id, true);
@@ -282,9 +282,7 @@ async function fermerCollectif(d: Depots, instant: string, ecrire: boolean): Pro
     for (const { id } of stages) {
       await d.stages.modifier({ id }, { statut: 'ferme', motifFermeture: 'closes', fermeLe: instant });
     }
-    for (const stageId of new Set(demandes.map((demande) => demande.stageId))) {
-      await d.stageInterets.supprimer({ stageId });
-    }
+    if (demandes > 0) await d.stageInterets.modifier({ suspendueLe: null }, { suspendueLe: instant });
   }
   return {
     coachs: coachs.length,
@@ -292,7 +290,7 @@ async function fermerCollectif(d: Depots, instant: string, ecrire: boolean): Pro
     accesMarques: acces.length,
     partenariats: partenariats.length,
     stages: stages.length,
-    demandesStage: demandes.length,
+    demandesStage: demandes,
     contenusCollectifs: clubs.length + challenges.length + evenements.length,
   };
 }

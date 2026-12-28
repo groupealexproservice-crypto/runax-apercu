@@ -24,7 +24,7 @@ tout le monde faute de pouvoir la connaître, ou **perdue**.
 | Accès d'une marque fermé                                    | Fermée : tous le sont                                                                            | L'équipe les rouvre                                                                                                |
 | Partenariat retiré                                          | Fermée : tous sortent des pages, avec leurs codes et leurs lots                                  | L'équipe les approuve de nouveau un à un. Un tirage fait depuis n'est pas dans la copie : à vérifier avant         |
 | Stage annulé, fermé ou archivé                              | Fermée : plus aucun stage ne prend de demande                                                    | L'équipe annule ou archive de nouveau, ou rouvre un à un                                                           |
-| Demande pour un stage retirée                               | Fermée : toutes sont retirées, l'équipe ne lit plus aucune adresse                               | Chacun la refait                                                                                                   |
+| Demande pour un stage retirée                               | Fermée : toutes sont suspendues, aucune n'est effacée ; l'équipe ne lit plus aucune adresse      | Chacun confirme la sienne ou la retire                                                                             |
 | Club quitté, rôle de club retiré, publication supprimée     | Cachée : clubs, challenges et événements sont masqués                                            | L'adhésion revient dans la copie : à vérifier avant de démasquer un club                                           |
 | **Blocage, exclusion d'un club**                            | **Perdue**, mais rien n'est visible tant que tout reste privé et masqué                          | L'effet revient dès que la personne repartage                                                                      |
 | **Décision de modération, signalement**                     | **Perdue**                                                                                       | Le contenu concerné est privé ou masqué ; à revoir avant de démasquer                                              |
@@ -54,9 +54,9 @@ si une nouvelle collection n'y est pas classée.
 
 - **Lire n'écrit rien.** Une copie JSON d'un ancien format est complétée en mémoire. Le complément s'écrit avec la première
   commande `--appliquer` : des champs en plus, aucune ligne en moins, ni donnée de santé ni inscription à un challenge.
-- **Fermer ne retire que des accès** : sessions, liens envoyés, rôles de coach, invitations de club, accès de partenaires et
-  demandes de stage.
-  Toutes les autres lignes restent, en JSON comme en PostgreSQL. Une seconde fermeture ne change plus rien.
+- **Fermer ne retire que des accès** : sessions, liens envoyés, rôles de coach, invitations de club et accès de partenaires.
+  Toutes les autres lignes restent, en JSON comme en PostgreSQL. Une demande de stage est gardée, avec la date où elle est
+  suspendue. Une seconde fermeture ne change plus rien.
 - **Limite, en PostgreSQL** : mettre à niveau une copie d'avant la migration 0020 applique les retraits qu'elle prévoit (données
   de santé sans accord, inscriptions au challenge d'un club quitté). La sauvegarde les garde.
 - Preuves : `tests/partages/sec2-reprise.ts` sur les deux stockages, `tests/unit/sec2-reprise.test.ts` pour l'ancien format.
