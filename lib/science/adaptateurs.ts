@@ -64,10 +64,7 @@ export function envelopperChargeIntelligence(
     etat,
     unite: 'points-foster',
     fenetre,
-    sources: {
-      ...SOURCES_VIDES,
-      stravaExclues: instantane.stravaExclues,
-    },
+    sources: instantane.charge7Sources,
     methode: 'intelligence-chargeFenetre',
     provenance: { pile: 'intelligence', fonction: 'assemblerIntelligence.charge7' },
     connues: instantane.charge7Connues,

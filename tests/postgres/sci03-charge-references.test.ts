@@ -75,6 +75,7 @@ decrireSiPostgres('SCI-03 : trois services réels sur PostgreSQL jetable', () =>
         expect(lecturesEquivalentes(lectures[0]!, lecture)).toBe(true);
       }
       expect(intel.chargeNative).toMatchObject(attendu.attendu);
+      expect(intel.chargeNative.sources).toEqual(intel.canonique.charge7.sources);
       expect(await lireStock()).toEqual(avant);
       expect(await lireTemoinStock()).toEqual(avantTemoin);
       const temoin = await lireContratIntelligenceDe('sci03-temoin', options);
