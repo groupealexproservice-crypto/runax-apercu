@@ -182,6 +182,8 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/espaces/academy',
     '/espaces/communaute',
     '/espaces/camps',
+    // Stages : textes dans lib/i18n/textes/stages.ts ; chaque stage est écrit dans les deux langues par l'équipe.
+    '/espaces/camps/[slug]',
     '/espaces/performance',
   ],
 };
