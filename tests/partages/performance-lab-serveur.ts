@@ -10,7 +10,6 @@ import { creerSortie, supprimerSortie } from '@/lib/serveur/journal';
 import {
   definirSelectionLab,
   enregistrerCourseLab,
-  enregistrerMesureLab,
   enregistrerPrevuLab,
   enregistrerProfilLab,
   enregistrerTestLab,
@@ -19,12 +18,11 @@ import {
   proposerAvisLab,
   publierAvisLab,
   selectionPourCoach,
-  supprimerMesureLab,
-  corrigerMesureLab,
   coursePourCoach,
   testsPourCoach,
   validerTestLab,
 } from '@/lib/serveur/performance-lab';
+import { ajouterSeuilsLab, corrigerSeuilsLab, mesuresLabDe, supprimerMesureLab } from '@/lib/serveur/mesures-lab';
 import { exporterDonnees, supprimerCompte } from '@/lib/serveur/comptes';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
@@ -196,17 +194,7 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
 
   it('refuse une mesure datée dans le futur, pour qu’une correction reste possible', async () => {
     await expect(
-      enregistrerMesureLab(
-        'ana',
-        {
-          type: 'allure',
-          valeur: 240,
-          unite: 's/km',
-          provenance: 'mesuree',
-          mesureLe: '2026-12-30T12:00:00.000Z',
-        },
-        le('2026-12-21'),
-      ),
+      ajouterSeuilsLab('ana', { date: '2026-12-30', seuil1KmH: 12, seuil2KmH: 15 }, le('2026-12-21')),
     ).rejects.toBeInstanceOf(ErreurMetier);
   });
 
@@ -255,12 +243,9 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
       { id, date: '2026-12-21', metres: 10_000, dureeS: 2400 },
     ]);
     await enregistrerProfilLab('ana', { discipline: 'route', objectif: '10 km' }, le('2026-12-20'));
-    const mesure = await enregistrerMesureLab(
-      'ana',
-      { type: 'allure', valeur: 246, unite: 's/km', provenance: 'mesuree', mesureLe: '2026-12-21T12:00:00.000Z' },
-      le('2026-12-21'),
-    );
-    await corrigerMesureLab('ana', mesure.id, 240, le('2026-12-22'));
+    await ajouterSeuilsLab('ana', { date: '2026-12-21', seuil1KmH: 12, seuil2KmH: 15 }, le('2026-12-21'));
+    const mesure = (await mesuresLabDe('ana', le('2026-12-21'))).seuils[0]!;
+    await corrigerSeuilsLab('ana', mesure.id, { date: '2026-12-21', seuil1KmH: 12.5, seuil2KmH: 15 }, le('2026-12-22'));
     await enregistrerCourseLab(
       'ana',
       { date: '2026-12-28', distanceM: 21_097.5, objectifS: 5400, resultatS: null },

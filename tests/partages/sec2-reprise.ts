@@ -32,13 +32,13 @@ export type FabriqueCopie = (donnees: Donnees) => Promise<CopieDeTest>;
 
 const LE = new Date('2026-12-28T15:00:00.000Z');
 
-const nombres = (donnees: Donnees): Record<string, number> =>
+export const nombres = (donnees: Donnees): Record<string, number> =>
   Object.fromEntries(
     Object.entries(donnees).flatMap(([nom, liste]) => (Array.isArray(liste) ? [[nom, liste.length]] : [])),
   );
 
 /** Lignes en moins, par collection. */
-function perdues(avant: Donnees, apres: Donnees): Record<string, number> {
+export function perdues(avant: Donnees, apres: Donnees): Record<string, number> {
   const reste = nombres(apres);
   return Object.fromEntries(
     Object.entries(nombres(avant)).flatMap(([nom, n]) =>

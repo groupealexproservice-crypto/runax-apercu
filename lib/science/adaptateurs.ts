@@ -12,8 +12,9 @@ import {
   METHODE_CHARGE_FOSTER,
   METHODE_VOLUME_COURSE,
   optionsCanoniques,
+  retenirSeances,
 } from './charge';
-import { fenetreGlissante, type FenetreLecture, type LectureScientifique, SOURCES_VIDES } from './contrat';
+import { fenetreGlissante, type FenetreLecture, type LectureScientifique } from './contrat';
 import type { SeanceScientifique } from './seances';
 
 export interface LecturesCanoniques {
@@ -64,10 +65,7 @@ export function envelopperChargeIntelligence(
     etat,
     unite: 'points-foster',
     fenetre,
-    sources: {
-      ...SOURCES_VIDES,
-      stravaExclues: instantane.stravaExclues,
-    },
+    sources: instantane.charge7Sources,
     methode: 'intelligence-chargeFenetre',
     provenance: { pile: 'intelligence', fonction: 'assemblerIntelligence.charge7' },
     connues: instantane.charge7Connues,
@@ -76,20 +74,30 @@ export function envelopperChargeIntelligence(
 }
 
 /** Enveloppe native de la semaine domaine. La charge absente reste `null`, jamais un zéro inventé. */
-export function envelopperSemaineDomaine(semaine: SemaineSuivie): LectureScientifique {
+export function envelopperSemaineDomaine(
+  semaine: SemaineSuivie,
+  journal: readonly SeanceScientifique[],
+): LectureScientifique {
   const fenetre: FenetreLecture = {
     debutExclus: semaine.debutExclus,
     finIncluse: semaine.fin,
     fuseau: 'America/Montreal',
   };
+  const provenance = { pile: 'domaine', fonction: 'semainesDe' } as const;
+  const { sources } = retenirSeances(journal, {
+    fenetre,
+    coursesSeulement: false,
+    exclureStrava: false,
+    provenance,
+  });
   return {
     valeur: semaine.chargeEtat === 'vide' || semaine.chargeEtat === 'indisponible' ? null : semaine.charge,
     etat: semaine.chargeEtat,
     unite: 'points-foster',
     fenetre,
-    sources: SOURCES_VIDES,
+    sources,
     methode: 'domaine-semainesDe-charge',
-    provenance: { pile: 'domaine', fonction: 'semainesDe' },
+    provenance,
     connues: Math.max(0, semaine.seances - semaine.sansRpe),
     inconnues: semaine.sansRpe,
   };

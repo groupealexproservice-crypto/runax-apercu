@@ -25,7 +25,7 @@ export interface OptionsLectureCanonique {
   provenance: ProvenanceLecture;
 }
 
-function sourcesDe(
+export function sourcesDe(
   retenues: readonly SeanceScientifique[],
   stravaExclues: number,
   doublonsIgnores: number,

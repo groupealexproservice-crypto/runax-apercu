@@ -69,3 +69,9 @@ si une nouvelle collection n'y est pas classée.
 
 Preuves : `tests/partages/fermeture-reprise.ts` (deux stockages), `tests/unit/sauvegarde.test.ts`,
 `tests/postgres/sauvegarde.test.ts`, `tests/postgres/sec-p0b-reprise-consentement.test.ts`.
+
+Le [test de conservation PostgreSQL](../../tests/postgres/sec2-reprise-cible.test.ts) part d’une sauvegarde chiffrée
+d’une base fictive contenant une inscription historique sans adhésion au club. Il vérifie que la fermeture des accès
+conserve les inscriptions et les bilans de récupération, ferme les sessions et masque le challenge. L’essai n’écrit rien,
+la relance donne le même état et les accès applicatifs restent bloqués sur la copie. L’empreinte de la base source reste
+identique.
