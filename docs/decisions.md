@@ -3532,6 +3532,18 @@ ne peut plus revenir ouvert.
 - **La quarantaine reste**, en PostgreSQL comme en JSON : aucune commande ne la lève. SEC-P0-B reste ouvert.
 - **Contrôle** : `tests/partages/fermeture-reprise.ts` et `tests/postgres/sauvegarde.test.ts`.
 
+## Journal numéroté des révocations (28 décembre 2026)
+
+Directive du dirigeant : une preuve durable des retraits, hors de la base. Construit, essayé sur des données fictives, **pas activé**.
+Conception, pannes jouées et limites : `docs/operations/sec-p0b-journal-revocations.md`.
+
+- **La preuve part avant la réponse** quand son support répond. S'il ne répond pas, le retrait a lieu et la période est dite non
+  prouvée : le droit de la personne passe avant notre preuve.
+- **Une base plus ancienne que sa preuve ne s'ouvre pas**, et arrête le serveur si elle est ramenée en arrière en marche.
+- **Refait une fois** : une contre-lecture hostile avait trouvé 22 défauts dans la première version.
+- **Une copie JSON en quarantaine** garde aussi les inscriptions hors club, que sa lecture retirait.
+- **Reste au dirigeant** : le support du témoin et de sa copie dehors, la durée de garde. SEC-P0-B reste ouvert.
+
 ## Coach déterministe : se taire devant un mot inconnu (27 décembre 2026)
 
 La liste de mots de santé ne sera jamais complète. Mesuré sur 26 préoccupations écrites sans ses mots (« Mon genou craque

@@ -89,7 +89,12 @@ export function suiteAttaque(fabrique: () => Promise<StockageAttaque>): void {
     dossiers.push(d);
     return d;
   };
-  const journaliser = (dessous: Stockage, remplace: Partial<Temoin> = {}, delaiTemoinMs = 200, reposTemoinMs = 0) => {
+  const journaliser = (
+    dessous: Stockage,
+    remplace: Partial<Temoin> = {},
+    delaiTemoinMs = 10_000,
+    reposTemoinMs = 0,
+  ) => {
     const passe = <T>(action: () => Promise<T>) => (panne ? Promise.reject(new Error('panne')) : action());
     return creerStockageJournalise(dessous, {
       cles: clesAttaque,
@@ -522,19 +527,23 @@ export function suiteAttaque(fabrique: () => Promise<StockageAttaque>): void {
     });
 
     it('DÉFAUT CORRIGÉ (JSON) · témoin muet : le reste de l’application n’attend jamais plus d’un délai', async () => {
-      const bloque = journaliser(base.stockage, {
-        ajouter: () => new Promise(() => undefined),
-        lire: () => new Promise(() => undefined),
-        dernier: () => new Promise(() => undefined),
-      });
+      const bloque = journaliser(
+        base.stockage,
+        {
+          ajouter: () => new Promise(() => undefined),
+          lire: () => new Promise(() => undefined),
+          dernier: () => new Promise(() => undefined),
+        },
+        500,
+      );
       const retrait = retirerConsentement(A, 'sante', options(bloque));
       await attendre(20);
       const debut = performance.now();
       await base.stockage.transaction((d) => d.usagers.modifierMotDePasse(C, 'autre-chose'));
       const attente = performance.now() - debut;
       expect(await retrait).toBe(true);
-      // Un fichier JSON n'a qu'une file d'écriture : l'attente existe, bornée à un seul délai (200 ms ici), pas à plusieurs.
-      expect(attente).toBeLessThan(300);
+      // Un fichier JSON n'a qu'une file d'écriture : l'attente existe, bornée à un seul délai (500 ms ici), pas à plusieurs.
+      expect(attente).toBeLessThan(1000);
     });
   });
 
@@ -553,6 +562,7 @@ export function suiteAttaque(fabrique: () => Promise<StockageAttaque>): void {
         const e = lancerEnfant(ENFANT, env);
         const limite = Date.now() + 20_000;
         while (!e.sortie().includes('retire 1') && Date.now() < limite && e.enfant.exitCode === null) await attendre(2);
+        if (e.erreurs() !== '') e.enfant.kill('SIGKILL');
         expect(e.erreurs()).toBe('');
         // Un tour sur quatre, la mort tombe n'importe quand ; sinon, dès que le témoin a reçu ces entrées.
         if (tour % 4 === 3) await attendre((tour * 5) % 23);

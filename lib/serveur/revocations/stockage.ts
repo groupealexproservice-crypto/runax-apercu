@@ -98,11 +98,15 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
   const horloge = contexte.horloge ?? (() => new Date());
   let enReposJusqua = 0;
 
-  /** Accès au témoin borné dans le temps : la limite vaut pour toutes les opérations de la séance ensemble. */
+  /**
+   * Accès au témoin borné dans le temps : la limite vaut pour toutes les opérations de la séance ensemble. Seul le témoin est
+   * compté : une base lente ne le fait pas passer pour muet.
+   */
   function seance({ insister = false, facteur = 1 } = {}) {
-    const limite = performance.now() + delai * facteur;
+    let restant = delai * facteur;
     return async <T>(operation: (t: Temoin) => Promise<T>): Promise<T> => {
       if (!insister && performance.now() < enReposJusqua) throw new TemoinInjoignable();
+      const debut = performance.now();
       let minuterie: NodeJS.Timeout | undefined;
       const trop = new Promise<never>((_, refuser) => {
         minuterie = setTimeout(
@@ -110,7 +114,7 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
             enReposJusqua = performance.now() + repos;
             refuser(new TemoinInjoignable());
           },
-          Math.max(0, limite - performance.now()),
+          Math.max(0, restant),
         );
       });
       try {
@@ -119,6 +123,7 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
         throw new TemoinInjoignable();
       } finally {
         clearTimeout(minuterie);
+        restant -= performance.now() - debut;
       }
     };
   }
@@ -384,6 +389,8 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
         const { fin } = fait;
         const confirme = await seance({ insister })((t) => t.dernierConfirme()).catch(() => fin.numero);
         if (confirme < fin.numero) await confirmer(fin);
+        // La première ancre part dès l'ouverture, quel que soit l'appelant : le démarrage du serveur en est un.
+        if (ouverte) console_.info(ligneAncre(fin));
       }
       return { ...fait, etat: fait.etat, appliquees, ouverte };
     }
@@ -435,25 +442,22 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
       return resultat;
     },
     async battre({ force = false } = {}) {
-      const { etat, ouverte, fin } = await reprendre();
+      const { etat, ouverte } = await reprendre();
       if (etat === 'ancienne') throw new ErreurBaseAncienne();
       if (etat === 'panne') return false;
-      let ancre = ouverte ? fin : null;
-      if (!ouverte) {
-        const fait = await executer(
-          async (d) => {
-            await verrouiller(d);
-            const derniere = await derniereDe(d);
-            const age = derniere ? horloge().getTime() - Date.parse(derniere.le) : Infinity;
-            return { resultat: null, demandes: force || age >= BATTEMENT_MS ? [anonyme('battement')] : [] };
-          },
-          // Un battement non remis ne daterait rien : il est annulé, le prochain tour recommencera.
-          { exigerTemoin: true },
-        );
-        ancre = fait.entree;
-      }
-      if (ancre) console_.info(ligneAncre(ancre));
-      return ancre !== null;
+      if (ouverte) return true;
+      const fait = await executer(
+        async (d) => {
+          await verrouiller(d);
+          const derniere = await derniereDe(d);
+          const age = derniere ? horloge().getTime() - Date.parse(derniere.le) : Infinity;
+          return { resultat: null, demandes: force || age >= BATTEMENT_MS ? [anonyme('battement')] : [] };
+        },
+        // Un battement non remis ne daterait rien : il est annulé, le prochain tour recommencera.
+        { exigerTemoin: true },
+      );
+      if (fait.entree) console_.info(ligneAncre(fait.entree));
+      return fait.entree !== null;
     },
     resoudre: async () => (await reprendre({ insister: true })).appliquees > 0,
     async reparer() {

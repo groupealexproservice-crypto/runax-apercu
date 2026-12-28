@@ -44,7 +44,8 @@ export function suiteRevocations(fabrique: FabriqueStockage): void {
           return panne === 'muet' ? new Promise(() => undefined) : avec.ajouter(e);
         },
       },
-      delaiTemoinMs: 200,
+      // Court seulement quand le témoin est muet : une machine chargée ne doit pas faire échouer les autres tests.
+      delaiTemoinMs: panne === 'muet' ? 200 : 10_000,
       horloge: () => new Date(heure),
       journal: { info: (l: string) => void lignes.push(l), error: (l: string) => void lignes.push(l) },
     });
@@ -189,6 +190,22 @@ export function suiteRevocations(fabrique: FabriqueStockage): void {
     expect(auMomentDeValider).toBe(2);
   });
 
+  it('la reprise du démarrage ouvre un journal neuf et envoie sa première ancre', async () => {
+    const neuve = await fabrique();
+    const vide = await mkdtemp(path.join(os.tmpdir(), 'runax-temoin-'));
+    autres.push(neuve);
+    lignes = [];
+    try {
+      const ouverte = journaliser(neuve.stockage, creerTemoinDossier(vide, cles));
+      expect(await ouverte.resoudre()).toBe(false);
+      expect(ancres().map((a) => a.numero)).toEqual([1]);
+      expect(await ouverte.battre()).toBe(false);
+      expect(ancres()).toHaveLength(1);
+    } finally {
+      await rm(vide, { recursive: true, force: true });
+    }
+  });
+
   it('vingt retraits simultanés : une suite sans trou ni doublon', async () => {
     const ids = Array.from({ length: 20 }, (_, i) => `rev-n${i}`);
     await insererUsagers(stockage, ...ids.map((id) => usagerDeTest(id)));
@@ -222,8 +239,39 @@ export function suiteRevocations(fabrique: FabriqueStockage): void {
 
     it('témoin qui ne répond plus : le retrait n’attend pas', async () => {
       panne = 'muet';
+      stockage = journaliser(base.stockage);
       expect(await retirerConsentement(A, 'sante', options())).toBe(true);
       expect((await ligne()).at(-1)?.temoinLe).toBeNull();
+    });
+
+    it('base lente, témoin rapide : la preuve part quand même avant la réponse', async () => {
+      const lente = creerStockageJournalise(
+        {
+          ...base.stockage,
+          transaction: (action) =>
+            base.stockage.transaction((d) =>
+              action({
+                ...d,
+                revocations: {
+                  ...d.revocations,
+                  inserer: async (l) => {
+                    await new Promise((fini) => setTimeout(fini, 700));
+                    await d.revocations.inserer(l);
+                  },
+                },
+              }),
+            ),
+        },
+        {
+          cles,
+          temoin,
+          delaiTemoinMs: 500,
+          horloge: () => new Date(heure),
+          journal: { info: () => {}, error: () => {} },
+        },
+      );
+      await retirerConsentement(A, 'sante', { ...options(), stockage: lente });
+      expect((await ligne()).at(-1)).toMatchObject({ type: 'sante', temoinLe: expect.any(String) });
     });
 
     it('le journal ne redonne jamais un accord : le relire deux fois ne change rien', async () => {
