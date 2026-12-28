@@ -150,6 +150,8 @@ migrations présentes avant le changement.
   `--sans-sauvegarde` y est refusé tant qu'une migration est en attente.
 - **Hors production**, elle est faite si `RUNAX_SAUVEGARDE_CLE` et `RUNAX_SAUVEGARDE_DOSSIER` sont réglées, et peut
   être écartée avec `--sans-sauvegarde`.
+- **Une copie restaurée en quarantaine** se migre sans nouvelle sauvegarde : celle dont elle vient reste la référence. Elle
+  reste en quarantaine après les migrations. Une copie incomplète ou altérée est refusée, partout.
 - Chez le fournisseur, prendre aussi un instantané manuel avant une migration importante (en plus de cette sauvegarde).
 
 ## Restauration
@@ -174,7 +176,8 @@ retaper le nom (`--base`), désignée par `RUNAX_RESTAURATION_DATABASE_URL`. Dan
    du fichier, clé, versions, nom de la base, base vide. Puis il déchiffre dans un dossier temporaire et restaure en une
    seule transaction. Il recalcule enfin les empreintes de chaque table et les compare au manifeste. Au moindre écart,
    il s'arrête et laisse la base pour examen.
-5. Si le code déployé est plus récent que la sauvegarde : `npm run db:migrer`, puis `npm run db:migrer -- --verifier`.
+5. Si le code déployé est plus récent que la sauvegarde : `npm run db:migrer`, puis `npm run db:migrer -- --verifier`, avec
+   `RUNAX_DATABASE_URL` réglée sur la copie pour ces deux commandes seulement.
    La restauration ferme aussi tous les partages choisis par des athlètes (table `partages_suivi`) et en donne le nombre :
    ils ont pu être retirés depuis la sauvegarde. Prévenir les personnes suivies qu'elles doivent choisir de nouveau.
 6. Réappliquer les suppressions de comptes faites depuis la date de la sauvegarde : une restauration ne doit pas faire
