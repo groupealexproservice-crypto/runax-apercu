@@ -144,7 +144,7 @@ async function noterEchec(d: Depots, id: string, instant: Date): Promise<StatutR
 /** Ce que le message change. Renvoie la raison pour laquelle il n'a rien changé, ou null. */
 async function appliquer(
   d: Depots,
-  { usagerId, fournisseur, geste, emisLe, contenu }: ReceptionStockee & { usagerId: string },
+  { usagerId, fournisseur, geste, emisLe, recueLe, contenu }: ReceptionStockee & { usagerId: string },
   instant: Date,
 ): Promise<RaisonReception | null> {
   const connexion = await d.connexions.trouver({ usagerId, fournisseur });
@@ -155,6 +155,8 @@ async function appliquer(
     await fermerConnexion(d, connexion, 'source', emisLe, instant);
     return null;
   }
+  // Reçu sous une autorisation retirée depuis : celle d'aujourd'hui ne le remet pas au journal.
+  if (recueLe < connexion.ouverteLe) return 'acces-retire';
   const changement = { usagerId, fournisseur, emisLe, instant };
   if (geste === 'suppression') return appliquerSuppression(d, changement, (contenu as { id: string }).id);
   const activite = lireActiviteRecue(contenu);

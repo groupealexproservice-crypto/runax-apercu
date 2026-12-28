@@ -5,9 +5,12 @@ pas. **Aucun moteur n'est validé scientifiquement.** Un résultat est une estim
 mesure ni un diagnostic. Détail par moteur : [fiches](fiches-huit-moteurs.md) ; état :
 [tableau de maturité](../maturite.md).
 
-Versions (`lib/intelligence/version.ts`) : Intelligence 5, Digital Athlete 4, Race Predictor 3, Performance Score 5,
-Recovery Index 5, Risk Monitor 3, Adaptive Training 4, Data Hub 4. Les valeurs attendues et les tests qui les rejouent
+Versions (`lib/intelligence/version.ts`) : Intelligence 6, Digital Athlete 5, Race Predictor 3, Performance Score 5,
+Recovery Index 6, Risk Monitor 3, Adaptive Training 4, Data Hub 4. Les valeurs attendues et les tests qui les rejouent
 sont dans [SCI-03](sci03-scenarios-executables.md).
+
+Une version monte dès que, pour les mêmes entrées, un nombre, un état, un code ou une confiance rendus changent. Un champ
+ajouté ou une phrase corrigée ne la fait pas monter.
 
 « Publié » : la formule vient d'une publication. « Choix du projet » : le nombre a été choisi pendant le développement,
 sans étude à l'appui ; il est à revoir par une personne qualifiée.
@@ -26,6 +29,8 @@ sans étude à l'appui ; il est à revoir par une personne qualifiée.
 
 Réunit les sept lectures et reprend la proposition d'Adaptive Training. Aucune formule propre. Limite : n'applique rien.
 
+Version 6 : le nombre de sorties Strava non lues s'arrête au jour de la lecture.
+
 ## 2. Digital Athlete — `athlete-numerique.ts`
 
 - Sommes de distance sur 7 et 28 jours, allure médiane sur 28 jours, dernier test validé. Discipline et objectif : profil
@@ -35,6 +40,7 @@ Réunit les sept lectures et reprend la proposition d'Adaptive Training. Aucune 
 - Limite : le niveau ignore l'âge, le sexe, le terrain et le dénivelé. Un coureur de sentier peut être mal classé.
 
 - Version 4 : « doublon ignoré » ne regarde plus que les courses autorisées ; deux copies Strava n'y changent rien.
+- Version 5 : une sortie Strava datée d'après le jour lu n'est plus comptée parmi les exclusions.
 
 ## 3. Race Predictor — `prediction-course.ts`
 
@@ -79,7 +85,18 @@ projet) :
 | Qualité du sommeil de 4 ou 5                               | +4     |
 | Charge en hausse de plus de 30 %                           | −10    |
 
-Le résultat va de 5 à 72, jamais jusqu'à 100. Une seconde lecture, « fatigue déclarée » (`recuperation.ts`), utilise
+Le résultat va de 5 à 72, jamais jusqu'à 100.
+
+Confiance : une catégorie de couverture, pas une probabilité. Elle suit la moins remplie des deux références, fatigue et
+durée du sommeil : insuffisante sous deux mesures valides, moyenne à partir de deux, élevée à partir de cinq si les deux
+charges sont connues. Ces nombres sont un choix du projet. Avec une confiance insuffisante, l'indice reste affiché : il ne
+repose alors que sur le bilan du jour, sans référence personnelle solide. Garder ou retirer ce nombre dès le premier bilan
+est une décision à prendre avec une personne qualifiée. Détail et exemples :
+[couverture des références](recovery-couverture-reference.md).
+
+Version 6 : même calcul des points. Un bilan sans mesure valide ne compte plus dans la confiance ni comme référence.
+
+Une seconde lecture, « fatigue déclarée » (`recuperation.ts`), utilise
 une autre formule sur trois bilans : 100 − (fatigue récente − 1) / 4 × 100 + (moyenne − fatigue récente) × 10. Les deux
 portent des noms distincts ; choisir l'une ou l'autre revient à une personne qualifiée.
 

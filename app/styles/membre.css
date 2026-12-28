@@ -1,34 +1,8 @@
 /* Mise en page des membres (components/espace/MiseEnPageMembre.tsx). Jusqu'à 860 px, les cinq espaces sont une barre au bas
    de l'écran et « Plus » ouvre un volet ; au-delà, le menu entier est la colonne de gauche et suit le défilement. */
-.espace--runax {
-  --accent: #4c77ff;
-  --accent-vif: #6b92ff;
-  --sur-accent: #101828;
-  --accent-ink: #9cb5ff;
-  --accent-soft: rgba(76, 119, 255, 0.16);
-  --accent-line: rgba(156, 181, 255, 0.62);
+.espace {
   --font-display: var(--font-text);
   background: var(--graphite-1);
-}
-html[data-theme='clair'] .espace--runax {
-  --graphite: #ffffff;
-  --graphite-0: #ffffff;
-  --graphite-1: #f3f5f8;
-  --graphite-2: #ffffff;
-  --graphite-3: #eef2f7;
-  --line: #dfe5ed;
-  --line-2: #bdc8d7;
-  --chalk: #111827;
-  --ink: #111827;
-  --muted: #526174;
-  --muted-2: #526174;
-  --accroche: #2146b7;
-  --accent: #2454f5;
-  --accent-vif: #1c45d9;
-  --sur-accent: #ffffff;
-  --accent-ink: #2146b7;
-  --accent-soft: #e9efff;
-  --accent-line: #4c77ff;
 }
 
 /* Un contenu large (tableau, dessin) défile dans sa page au lieu d'élargir l'écran. */
@@ -72,8 +46,8 @@ html[data-theme='clair'] .espace--runax {
 }
 .menu-espace__espaces a[aria-current],
 .menu-espace__plus button[aria-current] {
-  color: #ffffff;
-  background: #2454f5;
+  color: var(--sur-accent);
+  background: var(--accent);
 }
 .menu-espace a:focus-visible,
 .menu-espace button:focus-visible,
@@ -112,7 +86,7 @@ html[data-theme='clair'] .espace--runax {
   overscroll-behavior: contain;
 }
 .volet-plus::backdrop {
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--rideau);
 }
 .volet-plus__contenu {
   padding: 0 var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom));
@@ -174,8 +148,27 @@ html[data-theme='clair'] .espace--runax {
   html:has(.espace) {
     scroll-padding-bottom: calc(148px + env(safe-area-inset-bottom));
   }
+  /* L'assistant se réduit à son dessin : son nom reste lu, et il couvre moins de la page. */
   body:has(.espace) .assistant-fab {
     bottom: calc(84px + env(safe-area-inset-bottom));
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+  }
+  body:has(.espace) .assistant-fab svg {
+    display: block;
+  }
+  body:has(.espace) .assistant-fab__dot {
+    display: none;
+  }
+  body:has(.espace) .assistant-fab__nom {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   body:has(.espace) .assistant-panel {
     bottom: calc(144px + env(safe-area-inset-bottom));
@@ -254,7 +247,7 @@ html[data-theme='clair'] .espace--runax {
     padding-bottom: var(--sp-7);
   }
   .espace__menu {
-    background: #141922;
+    background: var(--nuit);
   }
   .espace__menu .wrap {
     height: 100%;
@@ -269,12 +262,12 @@ html[data-theme='clair'] .espace--runax {
   }
   .menu-espace__espaces,
   .menu-plus {
-    --chalk: #ffffff;
-    --muted: #c4cfdf;
-    --muted-2: #9fadc2;
-    --accent-ink: #9cb5ff;
-    --accent-soft: rgba(156, 181, 255, 0.16);
-    --line: #535e74;
+    --chalk: var(--nuit-texte);
+    --muted: var(--nuit-doux);
+    --muted-2: var(--nuit-muted);
+    --accent-ink: var(--nuit-accent);
+    --accent-soft: var(--nuit-accent-soft);
+    --line: var(--nuit-ligne);
     color: var(--chalk);
   }
   .menu-espace__espaces li + li {
@@ -318,59 +311,76 @@ html[data-theme='clair'] .espace--runax {
   }
 }
 
-/* Écrans des membres : titres plus calmes que ceux des pages publiques, cartes arrondies. */
-.espace--runax .page-hero {
+/* Écrans des membres, lus chaque jour : des titres, des boutons et des étiquettes en minuscules, avec de l'air entre les
+   lignes. Les capitales restent aux pages publiques. */
+.espace :is(h1, h2, h3, h4) {
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  text-transform: none;
+}
+.espace .btn {
+  --marge: 20px;
+  min-height: 46px;
+  font-size: 0.9375rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.espace .btn--sm {
+  --marge: 16px;
+  min-height: 40px;
+  font-size: var(--fs-sm);
+}
+.espace .field > :is(span, label),
+.espace .legend {
+  color: var(--texte-doux);
+  font-size: var(--fs-sm);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.espace .page-hero {
   padding: clamp(20px, 3vw, 36px) 0 clamp(18px, 2vw, 28px);
 }
-.espace--runax .page-hero h1 {
-  font-family: var(--font-text);
+.espace .page-hero h1 {
   font-size: clamp(1.85rem, 2.9vw, 2.65rem);
   letter-spacing: -0.035em;
   line-height: 1.16;
   margin: 12px 0;
-  text-transform: none;
 }
-.espace--runax .page-hero .lead {
+.espace .page-hero .lead {
   font-size: var(--fs-md);
 }
-.espace--runax .seance-jour h2,
-.espace--runax .card h2 {
-  font-family: var(--font-text);
+.espace .seance-jour h2,
+.espace .card h2 {
   font-size: clamp(1.05rem, 1.5vw, 1.3rem);
-  line-height: 1.3;
-  text-transform: none;
 }
-.espace--runax .seance-jour,
-.espace--runax .card {
+.espace .seance-jour,
+.espace .card {
   border-radius: 16px;
 }
-.espace--runax .espace__page .sec {
+.espace .espace__page .sec {
   padding-block: clamp(20px, 3vw, 36px);
 }
-.espace--runax .runax-seance-principale {
+.espace .runax-seance-principale {
   border: 2px solid var(--accent-line);
 }
-.espace--runax .runax-seance-principale h2 {
+.espace .runax-seance-principale h2 {
   color: var(--accent-ink);
 }
 
-/* Tableau de bord : la séance du jour sur toute la largeur, les autres cartes deux par deux. */
+/* Tableau de bord : la séance du jour sur toute la largeur, puis deux colonnes que les cartes remplissent l'une après
+   l'autre, sans vide à côté d'une carte plus haute. L'ordre de lecture reste celui de la page. */
 @media (min-width: 861px) {
   .runax-dashboard {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--sp-4);
-    align-items: start;
+    columns: 2;
+    column-gap: var(--sp-4);
   }
   .espace .runax-dashboard > * {
-    grid-column: 1 / -1;
+    column-span: all;
     min-width: 0;
-    margin-top: 0;
+    margin: 0 0 var(--sp-4);
   }
-  .espace .runax-dashboard > .seance-jour {
-    grid-column: auto;
-  }
-  .espace .runax-dashboard > .runax-seance-principale {
-    grid-column: 1 / -1;
+  .espace .runax-dashboard > .seance-jour:not(.runax-seance-principale) {
+    column-span: none;
+    break-inside: avoid;
   }
 }

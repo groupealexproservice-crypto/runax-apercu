@@ -1,15 +1,14 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { etatBasePostgres, verifierBaseAuDemarrage } from '@/lib/serveur/demarrage';
 import { VERSION_SCHEMA } from '@/lib/serveur/depots/postgres';
-import { creerSchemaDeTest, decrireSiPostgres, URL_TEST, type SchemaDeTest } from './aide';
+import { creerSchemaDeTest, decrireSiPostgres, type SchemaDeTest } from './aide';
 
 /**
- * Chaîne de connexion de la base de test, limitée à un schéma (paramètre options de PostgreSQL). Ajout textuel :
+ * Chaîne de connexion d'une base de test, limitée à son schéma (paramètre options de PostgreSQL). Ajout textuel :
  * une adresse de socket local (postgresql://utilisateur@/base?host=/var/run/postgresql) n'est pas une URL valide
  * pour le constructeur URL, mais pg la lit.
  */
-function urlSurSchema(schema: string): string {
-  const url = URL_TEST ?? '';
+function urlSurSchema({ url, schema }: SchemaDeTest): string {
   return `${url}${url.includes('?') ? '&' : '?'}options=${encodeURIComponent(`-c search_path=${schema}`)}`;
 }
 
@@ -68,7 +67,7 @@ decrireSiPostgres('contrôle de la base au démarrage', () => {
   it('laisse démarrer le serveur sur une base migrée', async () => {
     const arreter = vi.fn();
     const journal = { error: vi.fn(), warn: vi.fn() };
-    const env = { RUNAX_STOCKAGE: 'postgres', RUNAX_DATABASE_URL: urlSurSchema(migree.schema) };
+    const env = { RUNAX_STOCKAGE: 'postgres', RUNAX_DATABASE_URL: urlSurSchema(migree) };
     await verifierBaseAuDemarrage(env, arreter, journal);
     expect(journal.error).not.toHaveBeenCalled();
     expect(arreter).not.toHaveBeenCalled();
@@ -77,7 +76,7 @@ decrireSiPostgres('contrôle de la base au démarrage', () => {
   it('arrête le serveur sur une base sans migration', async () => {
     const arreter = vi.fn();
     const journal = { error: vi.fn(), warn: vi.fn() };
-    const env = { RUNAX_STOCKAGE: 'postgres', RUNAX_DATABASE_URL: urlSurSchema(vide.schema) };
+    const env = { RUNAX_STOCKAGE: 'postgres', RUNAX_DATABASE_URL: urlSurSchema(vide) };
     await verifierBaseAuDemarrage(env, arreter, journal);
     expect(arreter).toHaveBeenCalledWith(1);
     expect(String(journal.error.mock.calls[0]?.[0])).toMatch(/Base PostgreSQL refusée : aucune migration appliquée/);

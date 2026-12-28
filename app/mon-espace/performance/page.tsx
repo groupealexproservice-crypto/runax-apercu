@@ -631,25 +631,29 @@ function Courbe({ semaines, t, langue }: { semaines: SemaineSuivie[]; t: Textes;
   });
   return (
     <>
-      <svg className="courbe-charge" viewBox={`0 0 ${largeur} ${hauteur}`} role="img" aria-label={t.chargeRpeAria}>
-        {points.map((point, index) => {
-          const precedent = points[index - 1];
-          return point.y !== null && precedent && precedent.y !== null ? (
-            <polyline key={point.fin} points={`${precedent.x},${precedent.y} ${point.x},${point.y}`} />
-          ) : null;
-        })}
-        {points.map((point) =>
-          point.y === null ? null : <circle key={point.fin} cx={point.x} cy={point.y} r="3.5" fill="var(--accent)" />,
-        )}
-        <Axe
-          libelles={points.map((point, index) => ({
-            x: point.x,
-            texte: jourCourt(point.fin, langue),
-            ancre: index === 0 ? undefined : index === points.length - 1 ? 'end' : 'middle',
-          }))}
-          y={hauteur - 8}
-        />
-      </svg>
+      {points.every((point) => point.y === null) ? (
+        <p className="callout">{t.chargeRpeVide}</p>
+      ) : (
+        <svg className="courbe-charge" viewBox={`0 0 ${largeur} ${hauteur}`} role="img" aria-label={t.chargeRpeAria}>
+          {points.map((point, index) => {
+            const precedent = points[index - 1];
+            return point.y !== null && precedent && precedent.y !== null ? (
+              <polyline key={point.fin} points={`${precedent.x},${precedent.y} ${point.x},${point.y}`} />
+            ) : null;
+          })}
+          {points.map((point) =>
+            point.y === null ? null : <circle key={point.fin} cx={point.x} cy={point.y} r="3.5" fill="var(--accent)" />,
+          )}
+          <Axe
+            libelles={points.map((point, index) => ({
+              x: point.x,
+              texte: jourCourt(point.fin, langue),
+              ancre: index === 0 ? undefined : index === points.length - 1 ? 'end' : 'middle',
+            }))}
+            y={hauteur - 8}
+          />
+        </svg>
+      )}
       <DonneesDuGraphique
         t={t}
         lignes={semaines.map((semaine) =>

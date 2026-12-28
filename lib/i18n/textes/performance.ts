@@ -82,6 +82,7 @@ interface TextesPerformance {
   kmParFenetreAria: string;
   chargeRpe: string;
   chargeRpeAria: string;
+  chargeRpeVide: string;
   repartitionType: string;
   /** Marques « {type} », « {n} » et « {km} ». */
   ligneType: Formes;
@@ -277,6 +278,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     kmParFenetreAria: 'Histogramme des kilomètres par fenêtre de sept jours. Maximum {max} km.',
     chargeRpe: 'Charge RPE',
     chargeRpeAria: 'Courbe de la charge par fenêtre de sept jours',
+    chargeRpeVide: 'La courbe commence avec la première fenêtre dont toutes les séances ont un effort noté.',
     repartitionType: 'Répartition par type',
     ligneType: { un: '{type} · {n} séance · {km} km', plusieurs: '{type} · {n} séances · {km} km' },
     recordsJournal: 'Records du journal',
@@ -470,6 +472,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     kmParFenetreAria: 'Bar chart of kilometres per seven-day window. Maximum {max} km.',
     chargeRpe: 'RPE load',
     chargeRpeAria: 'Line chart of the load per seven-day window',
+    chargeRpeVide: 'The line starts with the first window in which every session has a noted effort.',
     repartitionType: 'By type',
     ligneType: { un: '{type} · {n} session · {km} km', plusieurs: '{type} · {n} sessions · {km} km' },
     recordsJournal: 'Log records',

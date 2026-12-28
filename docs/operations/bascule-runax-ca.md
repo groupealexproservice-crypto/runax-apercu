@@ -1,8 +1,8 @@
 # Bascule de runax.ca : plan réversible
 
 **Rien n'est exécuté et rien n'est autorisé par ce document.** Chaque geste marqué « accord » demande l'accord écrit du dirigeant.
-Valeurs DNS relevées et inconnues : `docs/mise-en-ligne-runax-ca.md`. Hébergement et certificat :
-`docs/operations/infrastructure-runax-ca.md`, préparé séparément.
+Valeurs DNS relevées et inconnues : `docs/mise-en-ligne-runax-ca.md`. Hébergement, prix, courriels et certificat :
+`docs/operations/infrastructure-runax-ca.md`.
 
 ## Destination
 
@@ -44,10 +44,14 @@ Un seul « Non » : la bascule n'a pas lieu.
 - Connexion, journal, export et suppression, avec un compte fictif.
 - Un courriel reçu à une adresse du domaine et un courriel envoyé depuis cette adresse.
 - La boutique, son panier et les pages de commandes passées s'ouvrent à l'adresse technique.
-- Les anciennes adresses de la boutique mènent quelque part. Les liens de suivi déjà envoyés aux clients sont à vérifier à part.
+- Les anciennes adresses de la boutique mènent à leur page : `node scripts/verifier-mise-en-ligne.mjs` les relit une à une.
 - `NEXT_PUBLIC_INDEXABLE=false` tant que l'ouverture au public n'est pas décidée.
 
 ## Arrêter et revenir en arrière
+
+Une fiche par élément, à suivre séparément : `retour-application.md`, `retour-dns.md`, `retour-boutique.md`, `retour-base.md`.
+**À la première mise en ligne, seul le DNS revient en arrière.** Dès qu'une migration est passée, l'ancienne version de
+l'application ne repart plus : un défaut se corrige par une nouvelle version.
 
 Revenir sans attendre si : le certificat n'est pas valide 30 minutes après le geste 6 ; la connexion échoue ; un courriel n'arrive
 pas ; une page montre les données d'une autre personne ; la boutique ne peut plus encaisser.

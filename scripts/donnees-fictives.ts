@@ -1618,6 +1618,20 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
       },
     ],
     sortiesChaussures: [{ sortieId: sortie.id, usagerId: athleteId, chaussureId: 'chaussure-fictive-1' }],
+    revocations: [
+      {
+        id: 'revocation-fictive-1',
+        numero: 1,
+        type: 'ouverture' as const,
+        compte: 'empreinte-fictive',
+        objet: 'empreinte-fictive',
+        le: quand,
+        precedente: '',
+        empreinte: 'empreinte-fictive',
+        finLot: 1,
+        temoinLe: null,
+      },
+    ],
     objectifsCourse: [
       {
         id: 'objectif-fictif-1',

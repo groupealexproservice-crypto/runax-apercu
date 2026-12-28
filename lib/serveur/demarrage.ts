@@ -30,7 +30,10 @@ import { ErreurConfigurationPlateforme, lireIdentitePlateforme } from '@/lib/pla
 import { ErreurConfigurationCourriel, lireConfigurationCourriel, lireEnvironnement } from './courriel/configuration';
 import { ErreurCleSecondFacteur, lireCleSecondFacteur } from './chiffrement-secret';
 import { ErreurConfigurationStockage, lireConfigurationStockage } from './depots/configuration';
+import { stockageDeInstance, type Stockage } from './depots';
 import { VERSION_SCHEMA } from './depots/postgres';
+import { ErreurConfigurationRevocations, lireConfigurationRevocations } from './revocations/configuration';
+import { estJournalise } from './revocations/stockage';
 import { ErreurBaseEnQuarantaine, etatReprisePostgres, exigerBaseOuverte } from './sauvegarde/quarantaine-postgres';
 import { choixMigrationApercu } from '../../scripts/choix-base-apercu.mjs';
 import { appliquerMigrations } from '../../scripts/moteur-migrations.mjs';
@@ -69,7 +72,11 @@ export function verifierDemarrage(
     refuse = true;
   }
   try {
-    lireConfigurationStockage(env);
+    const { type } = lireConfigurationStockage(env);
+    // Un fichier local disparaît à la mise en ligne suivante, et les comptes avec lui, sans que /api/sante le dise.
+    if (production && type !== 'postgres') {
+      throw new ErreurConfigurationStockage('En production, RUNAX_STOCKAGE doit valoir postgres.');
+    }
   } catch (erreur) {
     if (!(erreur instanceof ErreurConfigurationStockage)) throw erreur;
     journal.error(`[démarrage] Configuration du stockage refusée : ${erreur.message}`);
@@ -87,6 +94,13 @@ export function verifierDemarrage(
   } catch (erreur) {
     if (!(erreur instanceof ErreurConfigurationLangues)) throw erreur;
     journal.error(`[démarrage] Langues refusées : ${erreur.message}`);
+    refuse = true;
+  }
+  try {
+    lireConfigurationRevocations(env);
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurConfigurationRevocations)) throw erreur;
+    journal.error(`[démarrage] Journal des révocations refusé : ${erreur.message}`);
     refuse = true;
   }
   const clesPaiement = clesPaiementManquantes(env);
@@ -242,6 +256,40 @@ export async function verifierBaseAuDemarrage(
     journal.error(`[démarrage] Base PostgreSQL refusée : ${raison}`);
     arreter(1);
   }
+}
+
+/** Contrôles tentés : une autre instance en service peut être au milieu d'un retrait. */
+const CONTROLES_REVOCATIONS = 3;
+
+/**
+ * Journal des révocations configuré : la base et son témoin disent la même chose. Un retrait interrompu est d'abord repris.
+ * Une base plus ancienne que son témoin (restaurée, clonée ou ramenée en arrière, avec ou sans marque de quarantaine) ne
+ * s'ouvre pas. Une base qui porte un journal ne s'ouvre pas non plus sans ses réglages : les retraits faits ensuite
+ * n'auraient aucune preuve, et rien ne le dirait.
+ */
+export async function verifierRevocationsAuDemarrage(
+  stockage: () => Stockage = stockageDeInstance,
+  arreter: (code: number) => void = (code) => process.exit(code),
+  journal: Journal = console,
+): Promise<void> {
+  let raison: string | null = null;
+  try {
+    const instance = stockage();
+    if (!estJournalise(instance)) {
+      if ((await instance.lire((d) => d.revocations.compter())) === 0) return;
+      raison = 'cette base porte un journal, et ses réglages sont absents.';
+    } else {
+      for (let essai = 1; essai <= CONTROLES_REVOCATIONS; essai += 1) {
+        await instance.resoudre();
+        raison = await instance.controler();
+        if (raison === null) return;
+      }
+    }
+  } catch {
+    raison = 'contrôle impossible.';
+  }
+  journal.error(`[démarrage] Journal des révocations refusé : ${raison}`);
+  arreter(1);
 }
 
 /** La fermeture secondaire ne masque pas le résultat principal et n'expose aucun message de pilote. */

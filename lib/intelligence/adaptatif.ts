@@ -7,18 +7,24 @@
 import type { FicheMoteur } from './contrat';
 import { joursAvant } from './dates';
 
+/** Ce que les règles ont lu. Une donnée absente reste `null`, jamais zéro. */
+export interface BaseAdaptation {
+  joursSansSeance: number | null;
+  fatigueDeclaree: number | null;
+  chargeRecente: number | null;
+  chargePrecedente: number | null;
+  seancesManquees: number | null;
+}
+
 export interface PropositionAdaptation {
   version: 4;
   code: 'aucune' | 'alleger' | 'recuperer' | 'reprendre' | 'indisponible';
   texte: string;
   texteEn: string;
+  base: BaseAdaptation;
   appliquee: false;
   reversible: true;
   diagnostic: false;
-}
-
-function proposition(code: PropositionAdaptation['code'], texte: string, texteEn: string): PropositionAdaptation {
-  return { version: 4, code, texte, texteEn, appliquee: false, reversible: true, diagnostic: false };
 }
 
 export function proposerAdaptation(entree: {
@@ -39,6 +45,23 @@ export function proposerAdaptation(entree: {
       : null;
   const fatigue =
     entree.fatigueDeclaree !== null && Number.isFinite(entree.fatigueDeclaree) ? entree.fatigueDeclaree : null;
+  const base: BaseAdaptation = {
+    joursSansSeance: jours,
+    fatigueDeclaree: fatigue,
+    chargeRecente: entree.chargeRecente,
+    chargePrecedente: entree.chargePrecedente,
+    seancesManquees: manquees,
+  };
+  const proposition = (code: PropositionAdaptation['code'], texte: string, texteEn: string): PropositionAdaptation => ({
+    version: 4,
+    code,
+    texte,
+    texteEn,
+    base,
+    appliquee: false,
+    reversible: true,
+    diagnostic: false,
+  });
 
   if (jours !== null && jours >= 10) {
     return proposition(

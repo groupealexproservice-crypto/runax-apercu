@@ -4,8 +4,11 @@
  * (app/styles/base.css) sont redites ici, et un test vérifie qu'elles y sont encore.
  */
 export const COULEURS_IMAGE = {
-  fond: '#0a0a0c',
-  texte: '#f5f4f1',
-  discret: '#a7a5a0',
-  tartan: '#ff6038',
+  fond: '#0b0e14',
+  texte: '#f3f5f8',
+  discret: '#a5b0c2',
+  /** La piste d'un challenge et les barres du récapitulatif. */
+  tartan: '#3a66f5',
+  /** Le chiffre mis en avant : le cobalt qui se lit comme un texte. */
+  chiffre: '#9cb5ff',
 } as const;

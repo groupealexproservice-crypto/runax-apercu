@@ -30,7 +30,7 @@ export function choixGarde(stockage: Pick<Storage, 'getItem' | 'setItem' | 'remo
 }
 
 /** Barre du navigateur et de l'application installée : la couleur du fond de page (--graphite-0). */
-export const COULEUR_BARRE: Record<Theme, string> = { sombre: '#0a0a0c', clair: '#ffffff' };
+export const COULEUR_BARRE: Record<Theme, string> = { sombre: '#0b0e14', clair: '#ffffff' };
 
 /**
  * Balise `theme-color` du choix, placée en tête du document : le navigateur prend la première. Celle du serveur, la

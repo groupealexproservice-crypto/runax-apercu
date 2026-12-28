@@ -74,6 +74,7 @@ const TABLES = [
   'programmes',
   'rappels_envoyes',
   'receptions',
+  'revocations',
   'schema_migrations',
   'sessions',
   'signalements',
@@ -124,6 +125,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0033_academie_quiz.sql',
   '0034_organisations.sql',
   '0035_laboratoire.sql',
+  '0036_journal_revocations.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

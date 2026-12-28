@@ -1,0 +1,328 @@
+import { expect, test, type Browser, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '../../lib/domain/validation';
+import { verifierAccessibilite } from './controles';
+import { ouvrirMembre } from './membres';
+import { PORT_LANGUES_E2E } from './serveurs';
+
+/**
+ * Cinq moteurs lus par une personne sur la page Intelligence, en français puis en anglais : ce que la fiche dit sans
+ * données suffisantes (la raison, jamais un résultat), puis la valeur calculée à la main et sa limite. Les journaux sont
+ * fictifs. Les calculs sont écrits à côté de chaque attente ; docs/science/formules-huit-moteurs.md donne les règles.
+ */
+
+// Le second serveur publie les deux langues.
+const SERVEUR = `http://localhost:${PORT_LANGUES_E2E}`;
+test.use({ baseURL: SERVEUR });
+
+const AUJOURDHUI = dateDuJour(new Date());
+const ilYA = (jours: number) => ajouterJoursIso(AUJOURDHUI, -jours);
+const enFrancais = (jours: number) => formaterDateLongue(ilYA(jours), 'fr');
+const enAnglais = (jours: number) => formaterDateLongue(ilYA(jours), 'en');
+
+interface Course {
+  jours: number;
+  km: string;
+  duree: string;
+  effort?: string;
+  activite?: string;
+}
+
+async function membre(browser: Browser, testInfo: TestInfo, usage: string, parcours: (page: Page) => Promise<void>) {
+  testInfo.setTimeout(150_000);
+  const { contexte, page } = await ouvrirMembre(browser, testInfo, usage, { baseURL: SERVEUR });
+  try {
+    await parcours(page);
+  } finally {
+    await contexte.close();
+  }
+}
+
+/** Saisit une sortie à la main et rend son adresse. */
+async function saisir(page: Page, { jours, km, duree, effort, activite }: Course): Promise<string> {
+  await page.goto('/mon-espace/sorties/nouvelle');
+  await page.getByLabel('Date').fill(ilYA(jours));
+  if (activite) await page.getByLabel('Activité').selectOption({ label: activite });
+  await page.getByLabel('Titre').fill(`Sortie fictive ${km} km`);
+  await page.getByLabel('Distance (km)').fill(km);
+  await page.getByLabel('Durée', { exact: true }).fill(duree);
+  if (effort) await page.getByLabel(/^Effort ressenti/).fill(effort);
+  await page.getByRole('button', { name: 'Enregistrer la sortie' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Sortie fictive ${km} km`);
+  return page.url();
+}
+
+async function fiche(page: Page, langue: 'fr' | 'en', titre: string): Promise<Locator> {
+  await page.goto(langue === 'en' ? '/en/mon-espace/intelligence' : '/mon-espace/intelligence');
+  const carte = page.locator('article').filter({ has: page.getByRole('heading', { name: titre, exact: true }) });
+  await expect(carte).toHaveCount(1);
+  return carte;
+}
+
+/** Ouvre l'explication repliée d'une fiche et rend son contenu. */
+async function expliquer(carte: Locator, titre: string): Promise<Locator> {
+  await carte.locator('summary', { hasText: titre }).click();
+  const explication = carte.locator('details[open]');
+  await expect(explication).toBeVisible();
+  return explication;
+}
+
+test('Performance Score : sans données, la raison ; avec quatre courses, 64 sur 100 et ses composantes', async ({
+  browser,
+}, testInfo) => {
+  await membre(browser, testInfo, 'score', async (page) => {
+    const vide = await fiche(page, 'fr', 'Score de progression');
+    await expect(vide.getByTestId('score-etat')).toHaveText('Score vide : aucune course autorisée sur 28 jours.');
+    await expect(vide).toContainText('Il faut au moins trois courses sur 28 jours');
+    await expect(vide).not.toContainText('/100');
+    await expect(vide).not.toContainText('Composantes');
+    // Page entière sans aucune donnée : toutes les fiches s'abstiennent.
+    await verifierAccessibilite(page);
+    const videEn = await fiche(page, 'en', 'Progress score');
+    await expect(videEn.getByTestId('score-etat')).toHaveText('Empty score: no authorized run over 28 days.');
+    await expect(videEn).not.toContainText('/100');
+
+    await saisir(page, { jours: 2, km: '8', duree: '40:00', effort: '4' });
+    await saisir(page, { jours: 16, km: '8', duree: '40:00', effort: '4' });
+    const court = await fiche(page, 'fr', 'Score de progression');
+    await expect(court.getByTestId('score-etat')).toHaveText(
+      'Score indisponible : journal trop court ou donnée manquante. Aucun score artificiel n’est affiché.',
+    );
+    await expect(court).not.toContainText('/100');
+    await expect(court).not.toContainText('Composantes');
+    const courtEn = await fiche(page, 'en', 'Progress score');
+    await expect(courtEn.getByTestId('score-etat')).toHaveText(
+      'Score unavailable: log too short or missing data. No artificial score is shown.',
+    );
+    await expect(courtEn).not.toContainText('/100');
+
+    await saisir(page, { jours: 9, km: '8', duree: '40:00', effort: '4' });
+    await saisir(page, { jours: 23, km: '8', duree: '40:00', effort: '4' });
+    // Régularité 4/12 ; volume égal, 0,5 ; une course de 3 km, 1 ; aucune de 15 km, 0,4 ; effort noté partout, 1 ;
+    // charge égale, 1. 100 × (0,25 × 4/12 + 0,20 × 0,5 + 0,20 + 0,15 × 0,4 + 0,10 + 0,10) = 64,3.
+    const plein = await fiche(page, 'fr', 'Score de progression');
+    await expect(plein.getByTestId('score-etat')).toHaveText('Score estimé : 64/100. Confiance : moyenne.');
+    await expect(plein).toContainText(
+      'Composantes : régularité 33, progression 50, performance 100, endurance 40, qualité 100, tolérance 100.',
+    );
+    await expect(plein).toContainText('Il ne mesure ni la vitesse, ni la forme, ni la santé.');
+    const pourquoi = await expliquer(plein, 'D’où vient ce score ?');
+    await expect(pourquoi).toContainText(`4 courses, du ${enFrancais(27)} au ${enFrancais(0)}.`);
+    await expect(pourquoi).toContainText('Ces poids sont un choix du produit, pas un résultat d’étude.');
+    await verifierAccessibilite(page);
+
+    const pleinEn = await fiche(page, 'en', 'Progress score');
+    await expect(pleinEn.getByTestId('score-etat')).toHaveText('Estimated score: 64/100. Confidence: moderate.');
+    await expect(pleinEn).toContainText(
+      'Components: regularity 33, progression 50, performance 100, endurance 40, quality 100, tolerance 100.',
+    );
+    await expect(pleinEn).toContainText('It measures neither speed, nor fitness, nor health.');
+    const why = await expliquer(pleinEn, 'Where does this score come from?');
+    await expect(why).toContainText(`4 runs, from ${enAnglais(27)} to ${enAnglais(0)}.`);
+    await expect(why).toContainText('These weights are a product choice, not a research result.');
+    await verifierAccessibilite(page);
+  });
+});
+
+test('Race Predictor : sans cible ni course qui convienne, aucun temps ; puis 50:40 pour 10 km', async ({
+  browser,
+}, testInfo) => {
+  await membre(browser, testInfo, 'course', async (page) => {
+    const sansCible = await fiche(page, 'fr', 'Estimation de course');
+    await expect(sansCible.getByTestId('prediction')).toHaveText(
+      'Estimation indisponible : aucune course visée n’est enregistrée.',
+    );
+    const sansCibleEn = await fiche(page, 'en', 'Race estimate');
+    await expect(sansCibleEn.getByTestId('prediction')).toHaveText('Estimate unavailable: no target race is recorded.');
+    await expect(sansCibleEn.getByRole('link', { name: 'Set a target race' })).toBeVisible();
+
+    await (
+      await fiche(page, 'fr', 'Estimation de course')
+    )
+      .getByRole('link', { name: 'Indiquer une course visée' })
+      .click();
+    await page.getByLabel('Objectif de temps').fill('55:00');
+    await page.getByRole('button', { name: 'Enregistrer la course visée' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Objectif de course enregistré' })).toBeVisible();
+
+    // 1,2 km : sous les 1 500 m que demande la formule.
+    await saisir(page, { jours: 2, km: '1,2', duree: '6:00', effort: '5' });
+    const tropCourt = await fiche(page, 'fr', 'Estimation de course');
+    await expect(tropCourt.getByTestId('prediction')).toHaveText(
+      'Estimation indisponible : aucune course du journal ne convient.',
+    );
+    await expect(tropCourt).toContainText('Il faut une course d’au moins 1 500 m, courue entre 2:30 et 12:00 par km.');
+    const tropCourtEn = await fiche(page, 'en', 'Race estimate');
+    await expect(tropCourtEn.getByTestId('prediction')).toHaveText(
+      'Estimate unavailable: no run in the log qualifies.',
+    );
+    await expect(tropCourtEn).toContainText('It takes a run of at least 1,500 m, at a pace of 2:30 to 12:00 per km.');
+
+    await saisir(page, { jours: 5, km: '8', duree: '40:00', effort: '8' });
+    // 2 400 s × (10 / 8)^1,06 = 3 040 s ; plus ou moins 3 % : 2 949 et 3 131 s.
+    const estimee = await fiche(page, 'fr', 'Estimation de course');
+    await expect(estimee.getByTestId('prediction')).toHaveText(
+      'Estimation pour 10 km : 50:40, fourchette de 49:09 à 52:11. Confiance : élevée.',
+    );
+    await expect(estimee).toContainText(`8 km en 40:00, le ${enFrancais(5)}.`);
+    await expect(estimee).toContainText('Ce n’est pas un chrono promis.');
+    const pourquoi = await expliquer(estimee, 'D’où vient cette estimation ?');
+    await expect(pourquoi).toContainText('Formule de Riegel (1981)');
+    await expect(pourquoi).toContainText('Plus ou moins 3 %. Cette largeur est un choix du produit');
+    await verifierAccessibilite(page);
+
+    const estimeeEn = await fiche(page, 'en', 'Race estimate');
+    await expect(estimeeEn.getByTestId('prediction')).toHaveText(
+      'Estimate for 10 km: 50:40, range 49:09 to 52:11. Confidence: high.',
+    );
+    await expect(estimeeEn).toContainText(`8 km in 40:00, on ${enAnglais(5)}.`);
+    await expect(estimeeEn).toContainText('This is not a promised time.');
+    const why = await expliquer(estimeeEn, 'Where does this estimate come from?');
+    await expect(why).toContainText('Plus or minus 3%. This width is a product choice');
+    await verifierAccessibilite(page);
+  });
+});
+
+test('Adaptive Training : charge inconnue, aucune proposition ; charge en hausse, un allègement seulement proposé', async ({
+  browser,
+}, testInfo) => {
+  await membre(browser, testInfo, 'adapte', async (page) => {
+    const vide = await fiche(page, 'fr', 'Adaptation proposée');
+    await expect(vide.getByTestId('adaptation')).toHaveText(
+      'Adaptation indisponible : le nombre de jours sans séance ou de séances manquées n’est pas connu.',
+    );
+    await expect(vide.getByTestId('adaptation')).toHaveAttribute('data-code', 'indisponible');
+
+    await saisir(page, { jours: 9, km: '8', duree: '40:00', effort: '4' });
+    const sansEffort = await saisir(page, { jours: 2, km: '8,1', duree: '40:00' });
+    const inconnue = await fiche(page, 'fr', 'Adaptation proposée');
+    await expect(inconnue.getByTestId('adaptation')).toHaveText(
+      'Adaptation indisponible : la charge comparable d’une des deux périodes n’est pas connue. Une charge partielle n’est pas traitée comme une charge stable.',
+    );
+    await expect(await expliquer(inconnue, 'Pourquoi cette proposition ?')).toContainText(
+      'inconnue sur les 7 derniers jours, 160 sur les 7 jours d’avant.',
+    );
+    const inconnueEn = await fiche(page, 'en', 'Proposed adaptation');
+    await expect(inconnueEn.getByTestId('adaptation')).toHaveText(
+      'Adaptation unavailable: comparable load for one of the two periods is unknown. A partial load is not treated as a stable load.',
+    );
+    await expect(await expliquer(inconnueEn, 'Why this proposal?')).toContainText(
+      'unknown over the last 7 days, 160 over the 7 days before.',
+    );
+
+    // L'effort oublié est noté : 40 min × 4 = 160 sur chaque période, rien à proposer.
+    await page.goto(`${sansEffort}/modifier`);
+    await page.getByLabel(/^Effort ressenti/).fill('4');
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page).toHaveURL(new RegExp(`^${sansEffort}(\\?.*)?$`));
+    await expect((await fiche(page, 'fr', 'Adaptation proposée')).getByTestId('adaptation')).toHaveText(
+      'Aucune adaptation n’est proposée à partir des données actuelles.',
+    );
+
+    // 60 min × 6 = 360 de plus : 520 contre 160, plus de 30 % de hausse.
+    await saisir(page, { jours: 1, km: '12', duree: '1:00:00', effort: '6' });
+    const alleger = await fiche(page, 'fr', 'Adaptation proposée');
+    await expect(alleger.getByTestId('adaptation')).toHaveText(
+      'La charge récente dépasse de plus de 30 % la période d’avant. Un allègement est proposé, sans hausse automatique.',
+    );
+    await expect(alleger).toContainText('Proposition seulement : rien n’est modifié dans votre plan.');
+    const pourquoi = await expliquer(alleger, 'Pourquoi cette proposition ?');
+    await expect(pourquoi).toContainText('520 sur les 7 derniers jours, 160 sur les 7 jours d’avant.');
+    await expect(pourquoi).toContainText('Non lue : pas de bilan aujourd’hui, ou pas d’accord.');
+    await expect(pourquoi).toContainText('Ces seuils sont un choix du produit.');
+    await verifierAccessibilite(page);
+
+    const allegerEn = await fiche(page, 'en', 'Proposed adaptation');
+    await expect(allegerEn.getByTestId('adaptation')).toHaveText(
+      'Recent load is more than 30% above the previous period. An easier block is proposed, with no automatic increase.',
+    );
+    await expect(allegerEn).toContainText('A proposal only: nothing in your plan is changed.');
+    await expect(await expliquer(allegerEn, 'Why this proposal?')).toContainText(
+      '520 over the last 7 days, 160 over the 7 days before.',
+    );
+    await verifierAccessibilite(page);
+  });
+});
+
+test('Digital Athlete : portrait vide, niveau indéterminé, puis volumes, allure médiane et pratique régulière', async ({
+  browser,
+}, testInfo) => {
+  await membre(browser, testInfo, 'athlete', async (page) => {
+    const vide = await fiche(page, 'fr', 'Athlète numérique');
+    await expect(vide).toContainText('Aucune course autorisée dans le journal : le portrait reste vide.');
+    await expect(vide).toContainText('Pas assez de séances pour décrire un niveau de pratique.');
+    await expect(vide).not.toContainText(/km connus|Allure médiane/);
+    const videEn = await fiche(page, 'en', 'Digital athlete');
+    await expect(videEn).toContainText('No authorized run in the log: the picture stays empty.');
+    await expect(videEn).not.toContainText(/km known|Median pace/);
+
+    await saisir(page, { jours: 2, km: '8', duree: '40:00' });
+    await saisir(page, { jours: 9, km: '10', duree: '55:00' });
+    await expect(await fiche(page, 'fr', 'Athlète numérique')).toContainText(
+      'Pas assez de séances pour décrire un niveau de pratique.',
+    );
+    await saisir(page, { jours: 16, km: '6', duree: '36:00' });
+    // Hors des 28 jours : elle compte dans le total connu, pas dans l'allure ni dans le niveau.
+    await saisir(page, { jours: 40, km: '5', duree: '20:00' });
+    // 8 + 10 + 6 + 5 = 29 km ; 28 jours : 24 km ; allures 5:00, 5:30 et 6:00, médiane 5:30. 24 km et 5:30 : régulier.
+    const plein = await fiche(page, 'fr', 'Athlète numérique');
+    await expect(plein).toContainText('4 séances autorisées, 29 km connus.');
+    await expect(plein).toContainText(
+      'Sur 7 jours : 8 km. Sur 28 jours : 24 km. Allure médiane sur 28 jours : 5:30 /km.',
+    );
+    await expect(plein).toContainText('Pratique régulière selon le volume et l’allure des 28 derniers jours.');
+    await expect(plein).toContainText('Le niveau ne tient compte ni de l’âge, ni du terrain, ni du dénivelé.');
+    await expect(await expliquer(plein, 'Comment ce portrait est-il calculé ?')).toContainText(
+      'Ces bornes sont un choix du produit.',
+    );
+    await verifierAccessibilite(page);
+
+    const pleinEn = await fiche(page, 'en', 'Digital athlete');
+    await expect(pleinEn).toContainText('4 authorized sessions, 29 km known.');
+    await expect(pleinEn).toContainText('Over 7 days: 8 km. Over 28 days: 24 km. Median pace over 28 days: 5:30 /km.');
+    await expect(pleinEn).toContainText('Regular practice based on volume and pace over the last 28 days.');
+    await expect(pleinEn).toContainText('The level ignores age, terrain and elevation.');
+    await expect(await expliquer(pleinEn, 'How is this picture calculated?')).toContainText(
+      'These limits are a product choice.',
+    );
+    await verifierAccessibilite(page);
+  });
+});
+
+test('Data Hub : aucun total sans sortie ; puis trois sorties, un doublon écarté et 11 km', async ({
+  browser,
+}, testInfo) => {
+  await membre(browser, testInfo, 'hub', async (page) => {
+    const vide = await fiche(page, 'fr', 'Hub de données');
+    await expect(vide).toContainText('0 séance lue, toutes activités comprises.');
+    await expect(vide).toContainText('Aucun total : le journal est vide.');
+    await expect(vide).not.toContainText(/Total :|Première sortie/);
+    const videEn = await fiche(page, 'en', 'Data hub');
+    await expect(videEn).toContainText('0 sessions read, all activities included.');
+    await expect(videEn).toContainText('No total: the log is empty.');
+    await expect(videEn).not.toContainText(/Total:|First session/);
+
+    await saisir(page, { jours: 3, km: '8', duree: '40:00' });
+    // Même jour, 30 m et 30 s d'écart : la même sortie saisie deux fois.
+    await saisir(page, { jours: 3, km: '8,03', duree: '40:30' });
+    await saisir(page, { jours: 1, km: '3', duree: '45:00', activite: 'Marche' });
+    // 8 + 3 = 11 km ; 40 + 45 = 85 min.
+    const plein = await fiche(page, 'fr', 'Hub de données');
+    await expect(plein).toContainText('3 séances lues, toutes activités comprises. Doublons écartés des totaux : 1.');
+    await expect(plein).toContainText('Total : 11 km, 1:25:00.');
+    await expect(plein).toContainText(`Première sortie : ${enFrancais(3)}. Dernière sortie : ${enFrancais(1)}.`);
+    await expect(plein).toContainText('Sources : saisie 3, fichier 0, autre 0.');
+    await expect(plein).toContainText('Aucune montre n’est reliée directement');
+    await expect(await expliquer(plein, 'Que lit le hub ?')).toContainText('Les sorties Strava ne sont pas lues.');
+    await verifierAccessibilite(page);
+
+    const pleinEn = await fiche(page, 'en', 'Data hub');
+    await expect(pleinEn).toContainText(
+      '3 sessions read, all activities included. Duplicates left out of the totals: 1.',
+    );
+    await expect(pleinEn).toContainText('Total: 11 km, 1:25:00.');
+    await expect(pleinEn).toContainText(`First session: ${enAnglais(3)}. Latest session: ${enAnglais(1)}.`);
+    await expect(pleinEn).toContainText('No watch is connected directly');
+    await expect(await expliquer(pleinEn, 'What does the hub read?')).toContainText('Strava runs are not read.');
+    await verifierAccessibilite(page);
+  });
+});
