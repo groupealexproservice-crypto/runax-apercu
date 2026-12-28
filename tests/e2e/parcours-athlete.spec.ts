@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { lundiDe } from '../../lib/domain/performance';
 import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '../../lib/domain/validation';
 import { controlerEcran } from './ecrans';
+import { garderUnPlan, noterSortie, viserUneCourse } from './gestes-athlete';
 import { confirmerAdresseMembre, ouvrirMembre } from './membres';
 import { PORT_LANGUES_E2E } from './serveurs';
 
@@ -27,21 +28,6 @@ function gpxDe(depart: Date): Buffer {
   );
 }
 
-async function noterSortie(
-  page: Page,
-  sortie: { titre: string; date: string; km: string; duree: string; effort: string },
-): Promise<string> {
-  await page.goto('/mon-espace/sorties/nouvelle');
-  await page.getByLabel('Date').fill(sortie.date);
-  await page.getByLabel('Titre').fill(sortie.titre);
-  await page.getByLabel('Distance (km)').fill(sortie.km);
-  await page.getByLabel('Durée', { exact: true }).fill(sortie.duree);
-  await page.getByLabel('Effort ressenti, de 1 à 10 (facultatif)').fill(sortie.effort);
-  await page.getByRole('button', { name: 'Enregistrer la sortie' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(sortie.titre);
-  return new URL(page.url()).pathname;
-}
-
 /** Importe la sortie de la montre, sans rien ajouter au formulaire. */
 async function importerDeLaMontre(page: Page, depart: Date): Promise<string> {
   await page.goto('/outils/import');
@@ -52,20 +38,6 @@ async function importerDeLaMontre(page: Page, depart: Date): Promise<string> {
   await expect(page.getByLabel('Date de la sortie')).toHaveValue(dateDuJour(depart));
   await page.getByRole('button', { name: 'Enregistrer dans mon journal' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('montre-fictive');
-  return new URL(page.url()).pathname;
-}
-
-async function viserUneCourse(
-  page: Page,
-  course: { titre: string; distance: string; date: string; temps: string },
-): Promise<string> {
-  await page.goto('/mon-espace/objectifs/nouveau');
-  await page.getByLabel('Distance', { exact: true }).selectOption({ label: course.distance });
-  await page.getByLabel('Nom').fill(course.titre);
-  await page.getByLabel('Date').fill(course.date);
-  await page.getByLabel('Temps visé').fill(course.temps);
-  await page.getByRole('button', { name: 'Ajouter l’objectif' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(course.titre);
   return new URL(page.url()).pathname;
 }
 
@@ -127,19 +99,12 @@ test('de l’inscription au coach : ce que la personne note compte partout, et s
       date: ajouterJoursIso(dateDuJour(new Date()), 30),
     });
     await page.goto('/mon-espace/calendrier');
-    await expect(page.getByText('Course visée · 10 km · objectif 55:00')).toHaveCount(1);
+    await expect(
+      page.getByText('Course · Course fictive du parcours · 10 km · objectif 55:00 · Priorité A'),
+    ).toHaveCount(1);
 
     // 2. Plan : un exemple enregistré, puis deux séances datées, aujourd'hui et demain.
-    await page.goto('/mon-espace/plans');
-    await page.getByRole('link', { name: 'Créer un plan d’exemple' }).click();
-    await page.getByRole('button', { name: 'Continuer', exact: true }).click();
-    await page.getByRole('button', { name: "Générer le plan d'exemple", exact: true }).click();
-    await page.getByRole('button', { name: 'Enregistrer dans Mon espace', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Plan enregistré dans Mon espace.' })).toBeVisible();
-    await page.goto('/mon-espace/plans');
-    await page.getByRole('main').getByRole('article').getByRole('link').first().click();
-    await expect(page.getByRole('heading', { name: 'Séances à répétitions' })).toBeVisible();
-    const plan = new URL(page.url()).pathname;
+    const plan = await garderUnPlan(page);
     const seance = (date: string) =>
       page.getByRole('listitem').filter({ hasText: `${formaterDateLongue(date)} · Prévue` });
     for (const date of [dateDuJour(new Date()), demain]) {

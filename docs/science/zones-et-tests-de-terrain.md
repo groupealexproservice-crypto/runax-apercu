@@ -1,7 +1,13 @@
 # Zones d'entraînement et tests de terrain : méthodes retenues
 
-**État au 28 décembre 2026.** Aucun écran n'applique encore ces méthodes. Ce document fixe ce que le code aura le droit de
-calculer et de dire.
+**État au 28 décembre 2026.** Les trois méthodes sont appliquées sur `/mon-espace/zones` :
+
+- méthode C, seuils de laboratoire : `lib/performance-lab/seuils.ts`, saisie décrite dans
+  [mesures-laboratoire-decision.md](mesures-laboratoire-decision.md) ;
+- méthodes A et B, tests de terrain : `lib/performance-lab/zones-terrain.ts`, essais gardés dans `lab_tests`.
+
+Aucun moteur ne lit ces zones. Un test de 30 minutes **validé par un coach** peut servir à l'estimation de course, comme les autres
+tests ; un essai de vitesse critique, non (voir « Ce que les moteurs en font »).
 
 **Deux preuves différentes, à ne jamais confondre :**
 
@@ -63,8 +69,15 @@ n'a pas été mesuré.
     où l'équilibre reste possible, de l'effort où la fatigue monte sans se stabiliser. DOI non vérifié.
 - **Domaine de validité.** Coureurs entraînés. D′ est trop imprécis pour être montré comme une réserve à dépenser : l'écran ne
   l'affiche qu'en détail, avec son erreur.
-- **Refus.** Moins de trois essais, essais de dates différentes, durée hors de 2 à 15 minutes, distances identiques, vitesse qui ne
-  baisse pas quand la distance augmente, `VC` ou `D′` négatif ou nul : aucune limite, et l'écran dit laquelle de ces raisons.
+  - Écart entre l'essai le plus court et le plus long : 5 minutes environ au moins, repère attribué à Vandewalle et coll. 1997 et à
+    Busso et coll. 2010, lu dans deux travaux qui les citent ([core.ac.uk](https://core.ac.uk/download/145637089.pdf),
+    [uscholar.univie.ac.at](https://uscholar.univie.ac.at/detail/o:719523.pdf)). Originaux non lus.
+- **Refus.** Moins ou plus de trois essais, durée hors de 2 à 15 minutes, distances identiques, vitesse qui ne baisse pas quand la
+  distance augmente, moins de 5 minutes entre le plus court et le plus long, ou plage qui sort de 5 à 24 km/h : aucune limite, et
+  l'écran dit laquelle de ces raisons. Les bornes de vitesse sont celles de l'estimation de course, pas une norme.
+- **`VC` et `D′` sont alors toujours positifs**, sans contrôle à part. Avec v = D ÷ t et des poids proportionnels à t, D′ a le signe de
+  −cov(v, t) : il est positif dès que la vitesse baisse quand la durée monte. La pente l'est aussi, puisque distance et durée montent
+  ensemble. Un test tire 4 000 séries au hasard pour le vérifier.
 
 ## C. Seuils mesurés en laboratoire
 
@@ -124,6 +137,20 @@ déjà en vigueur. Aucune source n'a encore été vérifiée pour cette liste.
 - Un test est un effort maximal. Il n'est jamais nécessaire pour s'entraîner : pour courir facilement, pouvoir parler reste le repère le
   plus simple (Persinger R et coll. 2004, PMID 15354048).
 
+## Ce que les moteurs en font
+
+- **Les zones** : rien. Ni score, ni estimation, ni plan ne les lit.
+- **Le test de 30 minutes** : une fois validé par le coach d'un suivi, il entre dans l'estimation de course comme tout test d'au moins
+  1 500 m. C'est un effort maximal, couru reposé.
+- **Un essai de vitesse critique** : jamais dans l'estimation de course, même validé. Deux essais sur trois sont courus sur la fatigue
+  du précédent, alors que la formule de Riegel compare des efforts reposés. Aucune version de moteur ne monte : ce protocole
+  n'existait pas, aucune entrée déjà possible ne donne un autre résultat.
+
+## Lire « une personne sur trois sort de cette plage »
+
+L'écran affiche plus ou moins **une** erreur type. Si les écarts suivent une loi normale, 68 % des personnes tombent dans la plage et
+32 % en dehors. C'est une propriété de la loi normale, pas un résultat mesuré par ces études.
+
 ## Exemples calculés hors du code
 
 Ils serviront de valeurs attendues aux tests. Calcul refait à part, en fractions exactes, le 28 décembre 2026.
@@ -137,6 +164,9 @@ Ils serviront de valeurs attendues aux tests. Calcul refait à part, en fraction
 - Pente : VC = 4,20315 m/s, soit 237,92 s/km (3:58). Ordonnée : D′ = 177,94 m.
 - Écarts des essais à la droite : + 0,70, − 1,40 et + 0,70 m. Erreur type de la pente : 0,00425 m/s, plus petite que 0,14 : la largeur
   affichée reste ± 0,14 m/s, soit de 230,25 à 246,11 s/km (3:50 à 4:06).
+
+**Essais plus dispersés, 1 200 m en 240 s, 2 400 m en 560 s, 3 000 m en 780 s.** VC = 3,36347 m/s, soit 297,31 s/km (4:57). Erreur type
+de la pente : 0,28189 m/s, plus grande que 0,14 : c'est elle qui donne la largeur, de 274,32 à 324,51 s/km (4:34 à 5:25).
 
 ## Écarté, et pourquoi
 
@@ -153,4 +183,5 @@ Ils serviront de valeurs attendues aux tests. Calcul refait à part, en fraction
 
 1. Faire relire ce document par une personne qualifiée, avec les textes intégraux.
 2. Vérifier les points marqués « non vérifié », puis la liste « quand s'abstenir ».
-3. Écrire le code, puis ses tests avec les exemples ci-dessus : ce sera un **test technique**, pas une validation scientifique.
+3. Le code et ses tests existent et reprennent les exemples ci-dessus. C'est un **test technique réussi**, pas une validation
+   scientifique.

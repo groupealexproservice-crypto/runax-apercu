@@ -14,6 +14,7 @@ import {
   dupliquerPlanDe,
   enregistrerPlanPour,
   modifierPlanDe,
+  placerPlanDe,
   planDe,
   proposerAllure,
   supprimerPlanDe,
@@ -103,6 +104,25 @@ export async function dupliquerMonPlan(formData: FormData): Promise<void> {
     if (!(erreur instanceof ErreurMetier)) throw erreur;
   }
   revalidatePath('/mon-espace/plans');
+  redirect(await adresseDansLaLangue(destination));
+}
+
+/**
+ * Place un plan de la personne connectée dans son calendrier, l'y déplace, ou l'en retire (sans date), puis revient au
+ * calendrier de ce plan, qui dit où il en est. Refusé (plan introuvable, date qui n'existe pas), la liste s'ouvre.
+ */
+export async function placerMonPlan(formData: FormData): Promise<void> {
+  const usager = await usagerCourant();
+  if (!usager) redirect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/plans'));
+
+  let destination = '/mon-espace/plans';
+  try {
+    const { id } = await placerPlanDe(usager.id, texteDe(formData, 'planId'), texteDe(formData, 'debut') || null);
+    destination = `/mon-espace/plans/${id}/calendrier`;
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurMetier)) throw erreur;
+  }
+  revalidatePath('/mon-espace', 'layout');
   redirect(await adresseDansLaLangue(destination));
 }
 

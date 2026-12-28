@@ -15,11 +15,12 @@ import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
 import { salutation } from '@/lib/domain/comptes';
 import { metresCourus } from '@/lib/domain/comptage';
+import { seancesPlacees } from '@/lib/domain/calendrier-plan';
 import { accordActif, accordEnCours } from '@/lib/domain/consentements';
 import { semainesDe } from '@/lib/domain/fenetres';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
 import { DISCIPLINES, NIVEAUX } from '@/lib/domain/onboarding';
-import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
+import { planDansLaLangue, seancesDuJour } from '@/lib/domain/plans-enregistres';
 import { etapePremierParcours } from '@/lib/domain/premier-parcours';
 import { formaterDureeSommeil, libelleSommeil } from '@/lib/domain/recuperation';
 import { tableauAthlete } from '@/lib/domain/tableau-athlete';
@@ -28,6 +29,7 @@ import { dateDuJour, formaterDateHeure, formaterDateLongue } from '@/lib/domain/
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesCalendrier } from '@/lib/i18n/textes/calendrier';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { lireLab } from '@/lib/performance-lab/lecture';
 import { coachingDeAthlete, estCoach, programmesPubliesPour } from '@/lib/serveur/coaching';
@@ -56,6 +58,7 @@ export default async function Page() {
   const usager = await exigerUsager('/mon-espace');
   const langue = await langueDeLaRequete();
   const t = textesEspace[langue].tableau;
+  const calendrier = textesCalendrier[langue];
   const aujourdhui = dateDuJour(new Date());
 
   const sorties = await journalDe(usager.id);
@@ -83,6 +86,7 @@ export default async function Page() {
     enregistre.plan.seancesStructurees?.some((s) => s.status === 'planned' && s.localDay === aujourdhui),
   );
   const montre = planDuJour ? planDansLaLangue(planDuJour, langue) : null;
+  const placees = seancesDuJour(plans, aujourdhui, langue);
   const metresDuJour = metresCourus(duJour);
   const semaine = semainesDe(sorties, aujourdhui, 1)[0];
   const minutes = Math.round((semaine?.dureeCourseS ?? 0) / 60);
@@ -96,7 +100,10 @@ export default async function Page() {
       return {
         id: enregistre.id,
         titre: montrePlan.titre,
-        seances: enregistre.plan.seancesStructurees ?? [],
+        seances: [
+          ...(enregistre.plan.seancesStructurees ?? []),
+          ...seancesPlacees(enregistre.plan).map(({ date }) => ({ status: 'planned' as const, localDay: date })),
+        ],
       };
     }),
     profil: coureur
@@ -116,6 +123,9 @@ export default async function Page() {
   const enregistrements = { profil: tableau.profil !== null, sortie: sorties.length > 0, plan: plans.length > 0 };
   const premierParcours = etapePremierParcours(enregistrements);
   const profilPrioritaire = premierParcours === 'profil';
+  // Ni plan, ni coach, ni sortie : les premiers pas disent déjà quoi faire, et l'action reste sur le premier écran.
+  const premiersPasSeuls =
+    plans.length === 0 && actifs.length === 0 && (premierParcours === 'profil' || premierParcours === 'sortie');
   const journalSansSuite =
     tableau.profil === null && tableau.course === null && plans.length === 0 && sorties.length === 0;
   const disciplineLibelle =
@@ -210,13 +220,31 @@ export default async function Page() {
                 })}
               </p>
             ) : null}
-            {/* Les premiers pas disent déjà quoi faire : l'action reste sur le premier écran. */}
-            {!premiereDuJour && !planDuJour && premierParcours !== 'profil' && premierParcours !== 'sortie' ? (
+            {placees.map((placee) => (
+              <p key={placee.id}>
+                <strong>
+                  <TexteDuPlan texte={placee.seance.titre} langue={placee.langue} languePage={langue} />
+                </strong>{' '}
+                · {remplir(calendrier.minutes, { n: placee.seance.dureeMin })} ·{' '}
+                <Lien href={`/mon-espace/plans/${placee.id}`}>
+                  <TexteDuPlan texte={placee.titre} langue={placee.langue} languePage={langue} />
+                </Lien>
+              </p>
+            ))}
+            {!premiereDuJour && !planDuJour && placees.length === 0 && !premiersPasSeuls ? (
               <>
                 <p>
                   <strong>{t.seance.aucune}</strong>
                 </p>
-                <p>{actifs.length > 0 ? t.seance.suivi : plans.length > 0 ? t.seance.planSansDate : t.seance.libre}</p>
+                <p>
+                  {actifs.length > 0
+                    ? t.seance.suivi
+                    : plans.some(({ plan }) => plan.debut)
+                      ? calendrier.jourSansSeance
+                      : plans.length > 0
+                        ? t.seance.planSansDate
+                        : t.seance.libre}
+                </p>
               </>
             ) : null}
             <div className="btn-row" data-testid="actions-jour">

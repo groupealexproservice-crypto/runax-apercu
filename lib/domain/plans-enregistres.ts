@@ -10,6 +10,7 @@
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
+import { seancesPlacees } from './calendrier-plan';
 import {
   OBJECTIFS,
   genererPlan,
@@ -72,7 +73,7 @@ function canonique(valeur: unknown): string {
 }
 
 /** Ce que la personne ou son coach ajoutent après l'enregistrement : le générateur ne l'écrit pas. */
-const AJOUTS_AU_PLAN = ['version', 'seancesStructurees', 'proposition'] as const;
+const AJOUTS_AU_PLAN = ['version', 'seancesStructurees', 'proposition', 'debut'] as const;
 
 function sansAjouts(plan: PlanGenere): PlanGenere {
   const genere = { ...plan };
@@ -85,8 +86,8 @@ function sansAjouts(plan: PlanGenere): PlanGenere {
  * un instantané. Dans une autre langue, il est régénéré à partir de ses paramètres, seulement si le générateur
  * d'aujourd'hui redonne exactement cet instantané en français et si le titre est celui de ces paramètres (suivi des
  * mentions « (copie) ») : la traduction montre alors le même plan, séance pour séance. La version, les séances à
- * répétitions et la proposition d'allure ne viennent pas du générateur : elles sont ignorées par la comparaison et
- * gardées. Sinon (le générateur a changé depuis l'enregistrement), l'instantané est montré tel quel, en français.
+ * répétitions, la proposition d'allure et la date de début ne viennent pas du générateur : elles sont ignorées par la
+ * comparaison et gardées. Sinon (le générateur a changé depuis l'enregistrement), l'instantané est montré tel quel, en français.
  */
 export function planDansLaLangue(enregistre: PlanEnregistre, langue: Locale): PlanMontre {
   const telQuel: PlanMontre = { titre: enregistre.titre, plan: enregistre.plan, langue: defaultLocale };
@@ -108,6 +109,15 @@ export function planDansLaLangue(enregistre: PlanEnregistre, langue: Locale): Pl
     // Paramètres que le générateur d'aujourd'hui refuse : l'instantané reste le seul plan.
     return telQuel;
   }
+}
+
+/** Séances du jour des plans placés au calendrier, dans la langue de la page quand le plan peut s'y écrire. */
+export function seancesDuJour(plans: readonly PlanEnregistre[], aujourdhui: string, langue: Locale) {
+  return plans.flatMap((enregistre) => {
+    const { titre, plan, langue: ecriteEn } = planDansLaLangue(enregistre, langue);
+    const seance = seancesPlacees(plan).find(({ date }) => date === aujourdhui);
+    return seance ? [{ id: enregistre.id, titre, langue: ecriteEn, seance }] : [];
+  });
 }
 
 /** Champs bruts d'un formulaire, avant vérification. */

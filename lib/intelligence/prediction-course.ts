@@ -7,6 +7,7 @@
  */
 
 import { predireRiegel } from '@/lib/domain/riegel';
+import { PROTOCOLE_VITESSE_CRITIQUE } from '@/lib/performance-lab/essais';
 import { joursEntre } from './dates';
 import { expliquerFacteurs, type FacteurExplique } from './facteurs';
 import { estOrigineStrava } from './filtres';
@@ -108,6 +109,8 @@ export function choisirEffortPrediction(
     .filter(
       (t) =>
         t.valideHumain &&
+        // Trois essais à fond le même jour : deux sont courus sur la fatigue du précédent, Riegel suppose un effort reposé.
+        t.protocole !== PROTOCOLE_VITESSE_CRITIQUE &&
         t.date <= aujourdhui &&
         effortPredictionValide({ distanceM: t.distanceM, dureeS: t.dureeS, date: t.date }, aujourdhui),
     )

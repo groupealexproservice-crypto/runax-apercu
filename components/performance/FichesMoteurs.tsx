@@ -10,6 +10,7 @@ import { ajouterJoursIso, formaterDateLongue } from '@/lib/domain/validation';
 import type { Locale } from '@/lib/i18n/locales';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { textesIntelligence } from '@/lib/i18n/textes/intelligence';
+import { libelleProtocole } from '@/lib/i18n/textes/performance';
 import type { InstantaneIntelligence } from '@/lib/intelligence/moteur';
 import { libelleConfiance, libelleScoreEtat } from '@/lib/science';
 import { Explication } from './Explication';
@@ -224,7 +225,10 @@ export function FicheAthlete({ lu, langue }: Fiche) {
       </p>
       <p className="small">
         {test
-          ? remplir(t.athleteTest, { protocole: test.protocole, date: formaterDateLongue(test.date, langue) })
+          ? remplir(t.athleteTest, {
+              protocole: libelleProtocole(test.protocole, langue),
+              date: formaterDateLongue(test.date, langue),
+            })
           : t.athleteSansTest}
       </p>
       <p className="small">{t.athleteLimite}</p>

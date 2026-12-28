@@ -19,6 +19,7 @@ import {
   OBJECTIFS_MAX,
   peutEtreLeResultat,
   peutSeConclure,
+  rangerObjectifs,
   repriseDuLaboratoire,
   type ChampsObjectif,
   type EtatObjectif,
@@ -121,6 +122,11 @@ async function lireObjectifs(d: Depots, usagerId: string, maintenant: Date) {
     course,
     laboratoireId: id,
   };
+}
+
+/** Objectifs prévus dont le jour n'est pas passé, dans le fuseau de chacun : pour le calendrier. */
+export async function objectifsAVenir(d: Depots, usagerId: string, maintenant: Date): Promise<Objectif[]> {
+  return rangerObjectifs((await lireObjectifs(d, usagerId, maintenant)).stockes, maintenant).aVenir;
 }
 
 /** Le coach du suivi en cours voit-il la course visée ? Null sans suivi. */

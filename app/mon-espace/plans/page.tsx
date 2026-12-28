@@ -5,7 +5,7 @@ import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { ApercuObjectifPrive } from '@/components/race/ApercuObjectifPrive';
 import { LIMITE_PLANS_PAR_COMPTE, planDansLaLangue } from '@/lib/domain/plans-enregistres';
-import { premierDuMois } from '@/lib/domain/validation';
+import { formaterDateLongue, premierDuMois } from '@/lib/domain/validation';
 import { intlLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
@@ -34,6 +34,9 @@ export default async function Page() {
   const t = textesMesPlans[langue];
   const plans = await plansDe(usager.id);
 
+  const compte = (
+    <p className="small">{remplir(accorder(t.liste.compte, plans.length, langue), { max: LIMITE_PLANS_PAR_COMPTE })}</p>
+  );
   const actions = (
     <>
       <Lien className="btn btn--primary" href="/entrainement/plans">
@@ -60,9 +63,12 @@ export default async function Page() {
       <section className="sec">
         <div className="wrap pile">
           {plans.length === 0 ? (
-            <EtatVide espace="entrainement" texte={t.liste.aucun} suite={t.liste.aucunSuite}>
-              {actions}
-            </EtatVide>
+            <>
+              <EtatVide espace="entrainement" texte={t.liste.aucun} suite={t.liste.aucunSuite}>
+                {actions}
+              </EtatVide>
+              {compte}
+            </>
           ) : (
             <>
               <ul className="liste-sorties">
@@ -79,14 +85,17 @@ export default async function Page() {
                         <p className="small">
                           {remplir(t.liste.enregistre, { date: jourDe(enregistre.creeLe, langue) })}
                         </p>
+                        {enregistre.plan.debut ? (
+                          <p className="small">
+                            {remplir(t.place.liste, { date: formaterDateLongue(enregistre.plan.debut, langue) })}
+                          </p>
+                        ) : null}
                       </article>
                     </li>
                   );
                 })}
               </ul>
-              <p className="small">
-                {remplir(accorder(t.liste.compte, plans.length, langue), { max: LIMITE_PLANS_PAR_COMPTE })}
-              </p>
+              {compte}
               <div className="btn-row">{actions}</div>
             </>
           )}

@@ -91,6 +91,8 @@ export interface PlanGenere {
     statut: 'proposee';
     creeLe: string;
   } | null;
+  /** Lundi de la première semaine (AAAA-MM-JJ), quand la personne a placé ce plan dans son calendrier. */
+  debut?: string;
 }
 
 /** Bornes des paramètres. La durée de départ est la durée visée pour la première semaine, en minutes. */

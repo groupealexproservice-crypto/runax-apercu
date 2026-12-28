@@ -22,7 +22,9 @@ test('deux seuils recopiés d’un rapport donnent trois zones datées, se corri
     await page.goto('/mon-espace/performance');
     await page.getByRole('link', { name: 'Zones et mesures du laboratoire' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Zones d’entraînement');
-    await expect(zones).toContainText('Aucune zone : il faut les deux vitesses de seuil d’un test en laboratoire.');
+    await expect(zones).toContainText(
+      'Aucune zone : il faut un test de terrain, ou les deux vitesses de seuil d’un test en laboratoire.',
+    );
     await expect(zones).not.toContainText('/km');
     await expect(page.getByText('ce sont des données de santé')).toBeVisible();
     await verifierAccessibilite(page);
@@ -83,7 +85,9 @@ test('deux seuils recopiés d’un rapport donnent trois zones datées, se corri
     await page.getByRole('button', { name: 'Delete permanently' }).click();
     await expect(page.getByText('Measurement deleted.')).toBeVisible();
     await expect(page.getByText('No threshold saved.')).toBeVisible();
-    await expect(zonesEn).toContainText('No zones: both threshold speeds from a laboratory test are needed.');
+    await expect(zonesEn).toContainText(
+      'No zones: a field test, or both threshold speeds from a laboratory test, is needed.',
+    );
   } finally {
     await contexte.close();
   }
