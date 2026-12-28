@@ -139,7 +139,7 @@ export default async function Page() {
         crumbs={[{ href: '/', label: getT(langue)('nav.home') }, { label: textesEspace[langue].fil.espace }]}
       />
       <section className="sec">
-        <div className="wrap pile">
+        <div className="wrap pile runax-dashboard">
           {profil && profil.courrielVerifieLe === null ? (
             <p className="callout callout--warn" role="note">
               <strong>{t.confirmerFort}</strong> {t.confirmerSuite}{' '}
@@ -165,7 +165,7 @@ export default async function Page() {
           <NotificationsNonLues usagerId={usager.id} langue={langue} />
           <BandeauSemaine aujourdhui={aujourdhui} datesCourues={sorties.map((s) => s.date)} langue={langue} />
 
-          <article className="seance-jour pile">
+          <article className="seance-jour pile runax-seance-principale">
             <h2>{t.seance.titre}</h2>
             {premierParcours === 'profil' || premierParcours === 'sortie' ? (
               <div className="pile" data-testid="premier-parcours" data-etape={premierParcours}>

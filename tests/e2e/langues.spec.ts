@@ -31,8 +31,16 @@ import { PORT_LANGUES_E2E } from './serveurs';
  */
 
 const SERVEUR_ANGLAIS = `http://localhost:${PORT_LANGUES_E2E}`;
-/** Bordure d'un champ à corriger (app/styles/components.css). */
-const BORDURE_ERREUR = 'rgb(255, 138, 106)';
+/** Bordure d'un champ à corriger (app/styles/components.css), dans le thème affiché. */
+function bordureErreur(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const temoin = document.body.appendChild(document.createElement('i'));
+    temoin.style.color = 'var(--erreur)';
+    const { color } = getComputedStyle(temoin);
+    temoin.remove();
+    return color;
+  });
+}
 
 /** Titre de l'accueil dans chaque langue. */
 const SIGNATURE = {
@@ -1000,12 +1008,12 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await envoyer.click();
       await expect(principal.getByRole('alert').filter({ hasText: 'Correct the fields shown.' })).toBeVisible();
       await expect(raison).toHaveAttribute('aria-invalid', 'true');
-      await expect(raison).toHaveCSS('border-top-color', BORDURE_ERREUR);
+      await expect(raison).toHaveCSS('border-top-color', await bordureErreur(page));
       await expect(raison).toHaveAccessibleDescription('Choose the reason for the report.');
       await raison.selectOption({ label: 'Other reason' });
       await envoyer.click();
       await expect(precisions).toHaveAttribute('aria-invalid', 'true');
-      await expect(precisions).toHaveCSS('border-top-color', BORDURE_ERREUR);
+      await expect(precisions).toHaveCSS('border-top-color', await bordureErreur(page));
       await expect(precisions).toHaveAccessibleDescription('Explain the reason for the report, in a few words.');
       await expect(raison).not.toHaveAttribute('aria-invalid');
       // La raison choisie reste : le second envoi ne part pas sous une autre.

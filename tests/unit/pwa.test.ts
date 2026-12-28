@@ -14,6 +14,7 @@ import {
   svgIcone,
   symboleDuLogo,
 } from '../../scripts/marque.mjs';
+import { contraste } from '../contraste';
 
 /**
  * Application installable (A5) : manifeste, icônes tirées du logo officiel par `npm run icones`, page hors ligne
@@ -94,6 +95,21 @@ describe('Page hors ligne et service worker', () => {
     expect(page).not.toMatch(/<script|<style|\sstyle=|\son[a-z]+=/i);
     const adresses = [...page.matchAll(/\s(?:src|href)="([^"]*)"/g)].map((resultat) => resultat[1]);
     expect(adresses).toEqual(['/hors-ligne.css', '']);
+  });
+
+  it('la page hors ligne a le thème de départ : barre du navigateur, commandes et texte du même côté', () => {
+    const page = lire('public/hors-ligne.html');
+    expect(page).toContain(`<meta name="theme-color" content="${COULEUR_BARRE[THEME_PAR_DEFAUT]}" />`);
+    const style = lire('public/hors-ligne.css');
+    expect(style).toContain(`color-scheme: ${THEME_PAR_DEFAUT === 'clair' ? 'light' : 'dark'};`);
+    // Le texte courant et le texte secondaire se lisent sur le fond (4,5:1), le bouton aussi.
+    const couleur = (regle: string, propriete: string) =>
+      new RegExp(`\\n${regle} \\{[^}]*?\\n  ${propriete}: (#[0-9a-f]{6});`).exec(style)?.[1] ?? 'absente';
+    const fond = couleur('body', 'background');
+    expect(contraste(couleur('body', 'color'), fond)).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(couleur('\\.hors-ligne__autre-langue', 'color'), fond)).toBeGreaterThanOrEqual(4.5);
+    const bouton = '\\.hors-ligne__bouton';
+    expect(contraste(couleur(bouton, 'color'), couleur(bouton, 'background'))).toBeGreaterThanOrEqual(4.5);
   });
 
   it('les fichiers gardés par le service worker sont des fichiers publics permis, et existent', () => {

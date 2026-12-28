@@ -1,0 +1,128 @@
+/* Direction RUNAX Performance Lab ; présentation seulement, sans toucher aux lectures ni aux gardes serveur. */
+.espace--runax {
+  --accent: #4c77ff;
+  --accent-vif: #6b92ff;
+  --sur-accent: #101828;
+  --accent-ink: #9cb5ff;
+  --accent-soft: rgba(76, 119, 255, 0.16);
+  --accent-line: rgba(156, 181, 255, 0.62);
+  --font-display: var(--font-text);
+  background: var(--graphite-1);
+}
+html[data-theme='clair'] .espace--runax {
+  --graphite: #ffffff;
+  --graphite-0: #ffffff;
+  --graphite-1: #f3f5f8;
+  --graphite-2: #ffffff;
+  --graphite-3: #eef2f7;
+  --line: #dfe5ed;
+  --line-2: #bdc8d7;
+  --chalk: #111827;
+  --ink: #111827;
+  --muted: #526174;
+  --muted-2: #526174;
+  --accroche: #2146b7;
+  --accent: #2454f5;
+  --accent-vif: #1c45d9;
+  --sur-accent: #ffffff;
+  --accent-ink: #2146b7;
+  --accent-soft: #e9efff;
+  --accent-line: #4c77ff;
+}
+.espace--runax .page-hero {
+  padding: clamp(20px, 3vw, 36px) 0 clamp(18px, 2vw, 28px);
+}
+.espace--runax .page-hero h1 {
+  font-family: var(--font-text);
+  font-size: clamp(1.85rem, 2.9vw, 2.65rem);
+  letter-spacing: -0.035em;
+  line-height: 1.16;
+  margin: 12px 0;
+  text-transform: none;
+}
+.espace--runax .page-hero .lead {
+  font-size: var(--fs-md);
+}
+.espace--runax .seance-jour h2,
+.espace--runax .card h2 {
+  font-family: var(--font-text);
+  font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+  line-height: 1.3;
+  text-transform: none;
+}
+.espace--runax .seance-jour,
+.espace--runax .card {
+  border-radius: 16px;
+}
+.espace--runax .menu-espace a[aria-current] {
+  color: #ffffff;
+  background: #2454f5;
+}
+.espace--runax .menu-espace a[aria-current]:hover {
+  color: #ffffff;
+}
+.espace--runax .menu-espace a:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+.espace--runax .espace__page .sec {
+  padding-block: clamp(20px, 3vw, 36px);
+}
+.espace--runax .runax-seance-principale {
+  border: 2px solid var(--accent-line);
+}
+.espace--runax .runax-seance-principale h2 {
+  color: var(--accent-ink);
+}
+.espace--runax .menu-espace a {
+  text-decoration: none;
+}
+@media (min-width: 861px) {
+  .espace--runax {
+    grid-template-columns: 234px minmax(0, 1fr);
+  }
+  .espace--runax .espace__menu {
+    background: #141922;
+    color: #ffffff;
+    --chalk: #ffffff;
+    --muted: #c4cfdf;
+    --accent-ink: #9cb5ff;
+    --line: #535e74;
+  }
+  .espace--runax .menu-espace a {
+    border-radius: 11px;
+  }
+  .espace--runax .runax-dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .espace--runax .runax-dashboard > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin-top: 0;
+  }
+  .espace--runax .runax-dashboard > .seance-jour {
+    grid-column: auto;
+  }
+  .espace--runax .runax-dashboard > .runax-seance-principale {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 860px) {
+  .espace--runax .menu-espace > ul {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding-inline: 4px;
+  }
+  .espace--runax .menu-espace a {
+    font-size: 0.72rem;
+    white-space: normal;
+    text-align: center;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+    min-height: 54px;
+  }
+}
