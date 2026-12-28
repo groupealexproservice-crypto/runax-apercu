@@ -30,6 +30,7 @@ interface TextesIntelligence {
   predictionSansCible: string;
   predictionLienCible: string;
   predictionSansEffort: string;
+  predictionManque: string;
   predictionEffort: string;
   predictionValeur: string;
   predictionSourceTest: string;
@@ -86,6 +87,7 @@ interface TextesIntelligence {
     charge: string;
     prevues: string;
     fatigue: string;
+    raisons: string;
   };
   sourceJournal: string;
   periodeCourses: Formes;
@@ -133,8 +135,8 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     predictionTitre: 'Estimation de course',
     predictionSansCible: 'Estimation indisponible : aucune course visée n’est enregistrée.',
     predictionLienCible: 'Indiquer une course visée',
-    predictionSansEffort:
-      'Estimation indisponible : aucune course du journal ne convient. Il en faut une d’au moins 1 500 m, à une allure de 2:30 à 12:00 par km.',
+    predictionSansEffort: 'Estimation indisponible : aucune course du journal ne convient.',
+    predictionManque: 'Il faut une course d’au moins 1 500 m, courue entre 2:30 et 12:00 par km.',
     predictionEffort: '{distance} km en {temps}, le {date}.',
     predictionValeur:
       'Estimation pour {distance} km : {estime}, fourchette de {bas} à {haut}. Confiance : {confiance}.',
@@ -206,6 +208,7 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
       charge: 'Charge',
       prevues: 'Séances prévues sans course',
       fatigue: 'Fatigue du jour',
+      raisons: 'Ce qui a compté',
     },
     sourceJournal: 'Votre journal : saisies, fichiers et suivi en direct. Les sorties Strava ne sont pas lues.',
     periodeCourses: {
@@ -262,8 +265,8 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     predictionTitre: 'Race estimate',
     predictionSansCible: 'Estimate unavailable: no target race is recorded.',
     predictionLienCible: 'Set a target race',
-    predictionSansEffort:
-      'Estimate unavailable: no run in the log qualifies. It takes one of at least 1,500 m, at a pace of 2:30 to 12:00 per km.',
+    predictionSansEffort: 'Estimate unavailable: no run in the log qualifies.',
+    predictionManque: 'It takes a run of at least 1,500 m, at a pace of 2:30 to 12:00 per km.',
     predictionEffort: '{distance} km in {temps}, on {date}.',
     predictionValeur: 'Estimate for {distance} km: {estime}, range {bas} to {haut}. Confidence: {confiance}.',
     predictionSourceTest: 'Source: latest test validated by a person.',
@@ -334,6 +337,7 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
       charge: 'Load',
       prevues: 'Planned sessions without a run',
       fatigue: 'Fatigue today',
+      raisons: 'What counted',
     },
     sourceJournal: 'Your log: manual entries, files and live tracking. Strava runs are not read.',
     periodeCourses: {

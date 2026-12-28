@@ -595,7 +595,7 @@ describe('branches restantes des moteurs', () => {
     const hub = lireHub([{ origine: 'saisie', doublonDe: null }]);
     expect(hub.metres).toBeNull();
     expect(hub.dureeS).toBeNull();
-    expect(versionsDepuisIndex.intelligence).toBe(5);
+    expect(versionsDepuisIndex.intelligence).toBe(6);
     expect(assemblerDepuisIndex).toBe(assemblerIntelligence);
   });
 
@@ -742,7 +742,7 @@ describe('revue : données manquantes, bilans futurs et monotonie', () => {
       chargePrecedente: null,
     });
     expect(indice.valeur).toBeNull();
-    expect(indice.version).toBe(5);
+    expect(indice.version).toBe(6);
     expect(indice.facteurs).toEqual(['bilan-sans-mesure']);
   });
 

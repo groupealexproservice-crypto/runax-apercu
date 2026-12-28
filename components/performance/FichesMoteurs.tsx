@@ -71,8 +71,8 @@ export function FicheScore({ lu, langue }: Fiche) {
               tolerance: surCent(poids.tolerance),
             }),
           },
+          { nom: t.noms.raisons, valeur: score.explications.map((raison) => raison[langue]) },
         ]}
-        raisons={score.explications.map((raison) => raison[langue])}
       />
     </article>
   );
@@ -83,11 +83,13 @@ export function FichePrediction({ lu, langue }: Fiche) {
   const { prediction } = lu;
   const { estimeS, basS, hautS, distanceCibleM, effort, marge } = prediction;
   const estimee = estimeS !== null && basS !== null && hautS !== null && distanceCibleM !== null;
+  // La formule elle-même est déjà dite par la méthode.
+  const raisons = prediction.explications.filter((raison) => raison.code !== 'prediction-riegel');
   return (
     <article className="seance-jour pile">
       <h2>{t.predictionTitre}</h2>
       {estimee ? (
-        <p>
+        <p data-testid="prediction">
           {remplir(t.predictionValeur, {
             distance: formaterKm(distanceCibleM, langue),
             estime: formaterTemps(estimeS),
@@ -97,15 +99,17 @@ export function FichePrediction({ lu, langue }: Fiche) {
           })}
         </p>
       ) : (
-        <p>{distanceCibleM === null ? t.predictionSansCible : t.predictionSansEffort}</p>
+        <p data-testid="prediction">{distanceCibleM === null ? t.predictionSansCible : t.predictionSansEffort}</p>
       )}
-      {distanceCibleM === null ? (
+      {estimee ? null : distanceCibleM === null ? (
         <p>
           <Lien className="link" href="/mon-espace/performance">
             {t.predictionLienCible}
           </Lien>
         </p>
-      ) : null}
+      ) : (
+        <p className="small">{t.predictionManque}</p>
+      )}
       {estimee && effort !== null ? (
         <p className="small">
           {lu.sourcePrediction === 'test-valide' ? t.predictionSourceTest : t.predictionSourceJournal}{' '}
@@ -126,12 +130,10 @@ export function FichePrediction({ lu, langue }: Fiche) {
             ? []
             : [{ nom: t.noms.incertitude, valeur: remplir(t.predictionMarge, { marge: surCent(marge) }) }]),
           { nom: t.noms.hypotheses, valeur: langue === 'en' ? prediction.hypothesesEn : prediction.hypotheses },
+          ...(estimee && raisons.length > 0
+            ? [{ nom: t.noms.raisons, valeur: raisons.map((raison) => raison[langue]) }]
+            : []),
         ]}
-        raisons={
-          estimee
-            ? prediction.explications.filter((r) => r.code !== 'prediction-riegel').map((raison) => raison[langue])
-            : []
-        }
       />
     </article>
   );

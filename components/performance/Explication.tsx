@@ -4,36 +4,31 @@
  */
 export interface FaitExplique {
   nom: string;
-  valeur: string;
+  valeur: string | readonly string[];
 }
 
-export function Explication({
-  titre,
-  faits,
-  raisons = [],
-}: {
-  titre: string;
-  faits: readonly FaitExplique[];
-  raisons?: readonly string[];
-}) {
+export function Explication({ titre, faits }: { titre: string; faits: readonly FaitExplique[] }) {
   return (
     <details className="signalement">
       <summary>{titre}</summary>
       <dl className="explication">
-        {faits.map((fait) => (
-          <div key={fait.nom}>
-            <dt>{fait.nom}</dt>
-            <dd>{fait.valeur}</dd>
+        {faits.map(({ nom, valeur }) => (
+          <div key={nom}>
+            <dt>{nom}</dt>
+            <dd>
+              {typeof valeur === 'string' ? (
+                valeur
+              ) : (
+                <ul>
+                  {valeur.map((ligne) => (
+                    <li key={ligne}>{ligne}</li>
+                  ))}
+                </ul>
+              )}
+            </dd>
           </div>
         ))}
       </dl>
-      {raisons.length === 0 ? null : (
-        <ul>
-          {raisons.map((raison) => (
-            <li key={raison}>{raison}</li>
-          ))}
-        </ul>
-      )}
     </details>
   );
 }
