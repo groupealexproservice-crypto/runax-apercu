@@ -217,7 +217,7 @@ export function parserFit(octets: Uint8Array): ResultatFit {
     if (entete & 0x80) {
       // En-tête compressé : type local sur les bits 5-6, décalage d'horodatage sur les bits 0-4.
       const def = definitions.get((entete >> 5) & 0x03);
-      if (!def) break;
+      if (!def) throw new RangeError('Message FIT sans définition locale.');
       const { valeurs, fin: suite } = lireChamps(vue, pos, def, fin);
       const decalage = entete & 0x1f;
       if (dernierTs !== undefined) {
@@ -258,7 +258,7 @@ export function parserFit(octets: Uint8Array): ResultatFit {
       pos = p;
     } else {
       const def = definitions.get(local);
-      if (!def) break;
+      if (!def) throw new RangeError('Message FIT sans définition locale.');
       const { valeurs, fin: suite } = lireChamps(vue, pos, def, fin);
       traiter(def, valeurs);
       pos = suite;

@@ -51,7 +51,8 @@
 | T27 | Partnership requests                    | Consent                                                                            | No                            |
 | T28 | Team indicators                         | Legitimate interest (6.1.f)                                                        | No                            |
 | T29 | Requests signalling interest in a camp  | Consent                                                                            | No                            |
-| T30 | Performance lab and engines             | Contract                                                                           | No (open point)               |
+| T30 | Race goals                              | Contract                                                                           | No                            |
+| T31 | Performance lab and engines             | Contract                                                                           | No (open point)               |
 
 ## 3. Records
 
@@ -366,7 +367,18 @@
 | Retention  | 90 days after the camp ends, is cancelled or is archived; right away when withdrawn or when the account is deleted                                                                                 |
 | Code       | `lib/domain/stages.ts`, `lib/serveur/stages.ts`; tests: `tests/partages/stages-serveur.ts`; rules: `docs/stages.md`                                                                                |
 
-### T30 — Performance lab and engines
+### T30 — Race goals
+
+| Item       | Content                                                                                                                                                                                                                          |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Keep the races and personal goals the person prepares, count the days left and find the result again                                                                                                                             |
+| Data       | Type (race or personal goal), optional name and note, date and time zone, distance, terrain, priority, target time, status, time achieved, linked activity from the log; 200 at most per account                                 |
+| Recipients | The person only. A coach who follows the person reads the target race of the performance lab (date, distance, target time and entered time) if the person shares the "goal" category; never the name, the note or any other goal |
+| Limits     | No goal is public or ranked. A time read from a linked activity stays in the log: it is not copied into the target race                                                                                                          |
+| Retention  | As long as the account exists; each goal can be erased at any time, and an erased activity loses its link                                                                                                                        |
+| Code       | `lib/domain/objectifs.ts`, `lib/serveur/objectifs.ts`; tests: `tests/partages/objectifs.ts`                                                                                                                                      |
+
+### T31 — Performance lab and engines
 
 | Item               | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -14,13 +14,25 @@ const rendre = (langue: Locale, actif: boolean) =>
     createElement(FournisseurLangue, { langue, langues: locales }, createElement(Assistant, { actif })),
   );
 
+/** Le bouton qui l'ouvre : le nom que lit un lecteur d'écran, et le texte qui s'y voit (caché sur téléphone à un membre). */
+function boutonDe(langue: Locale, actif: boolean): { nom: string; texte: string } {
+  const [, attributs = '', contenu = ''] = /<button\b([^>]*)>(.*?)<\/button>/s.exec(rendre(langue, actif)) ?? [];
+  return {
+    nom: /aria-label="([^"]*)"/.exec(attributs)?.[1] ?? '',
+    texte: contenu
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  };
+}
+
 describe('assistant du site', () => {
   it('se nomme « Assistant » dans les deux langues, et se dit automatique une fois activé', () => {
     for (const langue of locales) {
       const mention = { fr: 'automatique', en: 'automated' }[langue];
-      expect(rendre(langue, false)).toMatch(/>\s*Assistant<\/button>/);
+      expect(boutonDe(langue, false)).toEqual({ nom: 'Assistant', texte: 'Assistant' });
       expect(rendre(langue, false)).not.toContain(mention);
-      expect(rendre(langue, true)).toContain(`Assistant<small>${mention}</small></button>`);
+      expect(boutonDe(langue, true)).toEqual({ nom: `Assistant ${mention}`, texte: `Assistant ${mention}` });
     }
   });
 

@@ -188,6 +188,8 @@ export async function copierTemoin(de: string, vers: string, cles: ClesRevocatio
       return { octets, texte: null };
     }
   };
+  // Les confirmations d'abord : une entrée confirmée après ce point peut manquer à la copie, jamais l'inverse.
+  const confirmees = await numerosDe(de, NOM_CONFIRMATION);
   const source = await numerosDe(de);
   for (const numero of source) {
     const { octets, texte } = await lireDans(de, numero);
@@ -195,7 +197,7 @@ export async function copierTemoin(de: string, vers: string, cles: ClesRevocatio
     else if (await poserFichier(vers, nomDEntree(numero), octets)) bilan.copies += 1;
     else if ((await lireDans(vers, numero)).texte !== texte) bilan.desaccords.push(numero);
   }
-  for (const numero of await numerosDe(de, NOM_CONFIRMATION)) {
+  for (const numero of confirmees) {
     const nom = nomDeConfirmation(numero);
     await poserFichier(vers, nom, await readFile(path.join(de, nom)));
   }

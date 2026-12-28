@@ -6,7 +6,7 @@ l'application se comporte comme avant. Options comparées : `sec-p0b-options-rep
 ## Ce qu'il fait
 
 1. **Un numéro par révocation**, dans la transaction même du retrait : accord « santé » ou « récupération », fin de suivi, partage repris
-   au coach, sortie remise en privé ou supprimée alors qu'elle était partagée, compte supprimé.
+   au coach ou séance décochée au laboratoire, sortie remise en privé ou supprimée alors qu'elle était partagée, compte supprimé.
 2. **Une preuve hors de la base avant la réponse.** L'entrée est écrite, chiffrée et forcée sur le disque du témoin, puis la base
    valide, puis la personne lit « c'est retiré ».
 3. **Une confirmation après la validation**, dans un second fichier. Une entrée en trop sans confirmation est un retrait interrompu : il est
@@ -36,7 +36,10 @@ entrée du geste que la base raconte déjà (accord retiré, suppression inscrit
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Témoin en panne, lent ou muet                                  | Le retrait a lieu : on ne refuse jamais un retrait. La preuve attend en base ; aucun battement tant qu'elle attend. Attente : 2 secondes au plus, puis le témoin est laissé 30 secondes |
 | Coupure entre le témoin et la base                             | La personne a vu une erreur. Le retrait est appliqué au tour suivant, au démarrage, ou par `resoudre`                                                                                   |
-| Coupure pendant un geste qui révoque plusieurs choses          | Tout le lot est repris                                                                                                                                                                  |
+| Coupure pendant un geste qui révoque plusieurs choses          | Tout le lot est repris s'il est parti. Coupé entre deux écritures : le début est repris, la suite n'est connue de personne ; la personne a vu une erreur et redemande                   |
+| Disque du témoin démonté, puis revenu                          | Un dossier vide n'est pas pris pour le témoin : les preuves attendent, puis partent au retour du disque                                                                                 |
+| Seconde instance qui démarre pendant des retraits              | Un retrait en cours chez l'autre n'est pas pris pour un retard                                                                                                                          |
+| Témoin lent, retraits simultanés                               | Un seul retrait à la fois garde une connexion à la base : les pages répondent. Au-delà de 10 secondes de file, le retrait a lieu et sa preuve attend                                    |
 | Deux coupures de suite, ou coupure puis panne du témoin        | Les deux retraits tiennent ; ce qui attendait prend les numéros suivants                                                                                                                |
 | Coupure pendant une suppression de compte                      | Compte fermé, accords retirés, rien effacé ; la personne refait sa demande                                                                                                              |
 | Processus tué (SIGKILL), 12 fois, et trois processus à la fois | Aucun retrait confirmé perdu                                                                                                                                                            |
@@ -51,13 +54,18 @@ entrée du geste que la base raconte déjà (accord retiré, suppression inscrit
 Ces cas sont joués sur JSON et sur PostgreSQL : `tests/partages/revocations.ts` et `tests/partages/revocations-attaque.ts`. Le second
 vient d'une contre-lecture hostile de la première version : 22 de ses 27 tests communs y échouaient. Le protocole a été refait.
 
+Une seconde contre-lecture, sur le protocole refait, a trouvé 12 défauts de plus (`tests/partages/revocations-relecture.ts`) : 11 sont
+corrigés, le douzième est la coupure entre deux écritures décrite plus haut. Un explorateur coupe après chaque appel au témoin et à la
+base, une fois puis deux, et fait agir une seconde instance à chaque point : aucun retrait perdu, aucune base saine refusée. La suite en
+joue un échantillon ; tous les couples de pannes ont été joués une fois sur JSON (`REL_PART=i/12`).
+
 ## Écrire avant de confirmer : la réponse
 
 **Oui, c'est faisable, et c'est fait**, tant que le témoin répond. Exiger le témoin dans tous les cas bloquerait un retrait pendant une
 panne : la personne perdrait son droit pour protéger notre preuve. Le retrait passe donc, et la période devient « non prouvée ».
 La seule fenêtre restante demande deux pannes : témoin injoignable, puis perte de la base avant son retour.
 
-Le retrait attend le témoin 2 secondes au plus en tout. Les révocations se suivent une à une. Sur PostgreSQL, le reste de
+Le retrait attend le témoin 2 secondes au plus en tout, reprise d'un autre retrait comprise. Les révocations se suivent une à une. Sur PostgreSQL, le reste de
 l'application n'attend pas ; sur le fichier JSON, qui n'a qu'une file d'écriture, il peut attendre ce même délai.
 
 ## Ce qu'il ne garantit pas
@@ -80,7 +88,6 @@ l'application n'attend pas ; sur le fichier JSON, qui n'a qu'une file d'écritur
 ## Reste à faire avant toute validation
 
 - Brancher le verdict sur `fermer-acces` (attend les correctifs en cours sur `scripts/sauvegarde.ts`).
-- Seconde contre-lecture indépendante : la première portait sur la version d'avant.
 - Choisir le support du témoin et celui de la copie hors hébergement ; mesurer la garde réelle des journaux du serveur.
 - Fixer la durée de conservation du journal, et l'inscrire au registre des traitements avant l'activation.
 - Écrire et répéter le changement de clé.

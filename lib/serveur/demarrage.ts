@@ -281,7 +281,8 @@ export async function verifierRevocationsAuDemarrage(
     } else {
       for (let essai = 1; essai <= CONTROLES_REVOCATIONS; essai += 1) {
         await instance.resoudre();
-        raison = await instance.controler();
+        // Une autre instance peut écrire sans arrêt : au dernier essai, son retrait en cours n'est plus un désaccord.
+        raison = await instance.controler({ enCoursAccepte: essai === CONTROLES_REVOCATIONS });
         if (raison === null) return;
       }
     }

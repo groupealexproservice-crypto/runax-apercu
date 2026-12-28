@@ -51,7 +51,8 @@
 | T27 | Demandes de partenariat                        | Consentement                                                                                   | Non                         |
 | T28 | Indicateurs de l'équipe                        | Intérêt légitime (6.1.f)                                                                       | Non                         |
 | T29 | Demandes d'intérêt pour un stage               | Consentement                                                                                   | Non                         |
-| T30 | Laboratoire de performance et moteurs          | Contrat                                                                                        | Non (point ouvert)          |
+| T30 | Objectifs de course                            | Contrat                                                                                        | Non                         |
+| T31 | Laboratoire de performance et moteurs          | Contrat                                                                                        | Non (point ouvert)          |
 
 ## 3. Fiches
 
@@ -366,7 +367,18 @@
 | Durée         | 90 jours après la fin du stage, son annulation ou son archivage ; tout de suite au retrait ou à la suppression du compte                                                                                     |
 | Code          | `lib/domain/stages.ts`, `lib/serveur/stages.ts` ; tests : `tests/partages/stages-serveur.ts` ; règles : `docs/stages.md`                                                                                     |
 
-### T30 — Laboratoire de performance et moteurs
+### T30 — Objectifs de course
+
+| Rubrique      | Contenu                                                                                                                                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Garder les courses et les buts personnels que la personne prépare, compter les jours qui restent et retrouver le résultat                                                                                                                   |
+| Données       | Nature (course ou but personnel), nom et note facultatifs, date et fuseau horaire, distance, terrain, priorité, temps visé, état, temps obtenu, sortie du journal reliée ; 200 au plus par compte                                           |
+| Destinataires | La personne seulement. Un coach qui suit la personne lit la course visée du laboratoire de performance (date, distance, temps visé et temps saisi) si elle partage la catégorie « objectif » ; jamais le nom, la note, ni un autre objectif |
+| Limites       | Aucun objectif n'est public ni classé. Un temps lu sur une sortie reliée reste dans le journal : il n'est pas recopié dans la course visée                                                                                                  |
+| Durée         | Tant que le compte existe ; chaque objectif s'efface à tout moment, et une sortie effacée perd son lien                                                                                                                                     |
+| Code          | `lib/domain/objectifs.ts`, `lib/serveur/objectifs.ts` ; tests : `tests/partages/objectifs.ts`                                                                                                                                               |
+
+### T31 — Laboratoire de performance et moteurs
 
 | Rubrique             | Contenu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
