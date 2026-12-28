@@ -88,8 +88,10 @@ export interface MaDemande {
   creeLe: string;
   /** Jour où l'équipe a noté lui avoir écrit. */
   contacteLe: string | null;
-  /** Faux si les dates, le lieu ou le niveau ont changé depuis. */
+  /** Faux si elle est à refaire : les dates, le lieu ou le niveau ont changé depuis, ou elle est suspendue. */
   aJour: boolean;
+  /** Suspendue par une reprise après sauvegarde : l'équipe ne la lit ni ne la compte. */
+  suspendue: boolean;
 }
 
 export type PageStage = CarteStage &
@@ -101,13 +103,20 @@ function carteDe(stage: StageStocke, demandes: number, maintenant: Date): CarteS
   return { ...choisir(stage, CARTE), phase: phaseStage(stage, demandes, maintenant) };
 }
 
-function demandeDe(interet: InteretStageStocke, stage: StageStocke): MaDemande {
-  return { creeLe: interet.creeLe, contacteLe: interet.contacteLe, aJour: interet.versionLue === stage.version };
+function demandeDe({ creeLe, contacteLe, versionLue, suspendueLe }: InteretStageStocke, stage: StageStocke): MaDemande {
+  const suspendue = suspendueLe !== null;
+  return { creeLe, contacteLe, aJour: !suspendue && versionLue === stage.version, suspendue };
 }
+
+/** Les demandes qui comptent, pour l'équipe comme pour la limite du stage : une demande suspendue n'en est pas. */
+const EN_COURS = { suspendueLe: null } as const;
 
 /** Nombre de demandes par stage. */
 async function demandesPar(d: Depots, stages: readonly StageStocke[]): Promise<Map<string, number>> {
-  const groupes = await d.stageInterets.grouper('stageId', 'versionLue', { stageId: stages.map((s) => s.id) });
+  const groupes = await d.stageInterets.grouper('stageId', 'versionLue', {
+    ...EN_COURS,
+    stageId: stages.map((s) => s.id),
+  });
   return new Map(groupes.map((groupe) => [groupe.cle, groupe.lignes]));
 }
 
@@ -155,7 +164,7 @@ export async function stagePour(slug: string, vue: Vue, options?: OptionsStockag
     if (!stage || !(estPublic(stage) || vue.estAdmin)) return null;
     const mien =
       vue.usagerId === null ? null : await d.stageInterets.trouver({ stageId: stage.id, usagerId: vue.usagerId });
-    const demandes = await d.stageInterets.compter({ stageId: stage.id });
+    const demandes = await d.stageInterets.compter({ ...EN_COURS, stageId: stage.id });
     return {
       ...carteDe(stage, demandes, maintenant),
       ...choisir(stage, DETAILS),
@@ -167,7 +176,8 @@ export async function stagePour(slug: string, vue: Vue, options?: OptionsStockag
 
 /**
  * Signale l'intérêt d'une personne pour la version du stage qu'elle a lue. Un second envoi ne crée rien ; si le stage a
- * changé depuis, il confirme la demande. Le stage est verrouillé : deux personnes ne prennent pas la dernière demande.
+ * changé depuis ou si la demande est suspendue, il la confirme. Le stage est verrouillé : deux personnes ne prennent pas la
+ * dernière demande.
  */
 export async function signalerInteret(
   usagerId: string,
@@ -183,10 +193,11 @@ export async function signalerInteret(
     if (!stage || !estPublic(stage)) throw new ErreurStage('introuvable');
     const cle = { stageId: stage.id, usagerId };
     const avant = await d.stageInterets.trouver(cle);
-    if (avant?.versionLue === stage.version) return 'deja';
+    if (avant && demandeDe(avant, stage).aJour) return 'deja';
     if (lu.version !== stage.version) throw new ErreurStage('change');
-    // Une demande à confirmer compte déjà : elle ne se heurte pas à la limite.
-    const autres = (await d.stageInterets.compter({ stageId: stage.id })) - (avant ? 1 : 0);
+    // Une demande à confirmer compte déjà : elle ne se heurte pas à la limite. Suspendue, elle ne compte plus.
+    const comptee = avant !== null && avant.suspendueLe === null;
+    const autres = (await d.stageInterets.compter({ ...EN_COURS, stageId: stage.id })) - (comptee ? 1 : 0);
     const decision = modifierInteret(
       campDe(stage, autres),
       initialiserInteret(stage.id),
@@ -204,6 +215,7 @@ export async function signalerInteret(
       accordVersion: lu.accordVersion,
       versionLue: stage.version,
       contacteLe: avant?.contacteLe ?? null,
+      suspendueLe: null,
     });
     return 'enregistree';
   });
@@ -280,7 +292,7 @@ export async function stagePourEquipe(
     const stage = await d.stages.trouver({ id });
     if (!stage) return null;
     const jours = await programmeDe(d, id);
-    const demandes = await d.stageInterets.compter({ stageId: id });
+    const demandes = await d.stageInterets.compter({ ...EN_COURS, stageId: id });
     return {
       ...stage,
       phase: phaseStage(stage, demandes, maintenant),
@@ -512,8 +524,8 @@ export async function supprimerBrouillonStage(vue: Vue, id: string, options?: Op
   });
 }
 
-/** Ce que l'équipe lit d'une personne : de quoi lui écrire, rien d'autre de son compte. */
-export interface DemandeEquipe extends MaDemande {
+/** Ce que l'équipe lit d'une personne : de quoi lui écrire, rien d'autre de son compte. Jamais une demande suspendue. */
+export interface DemandeEquipe extends Omit<MaDemande, 'suspendue'> {
   usagerId: string;
   pseudo: string;
   courriel: string;
@@ -530,14 +542,15 @@ export async function demandesDuStage(
   return stockageDe(options).transaction(async (d) => {
     const stage = await d.stages.trouver({ id });
     if (!stage || stage.statut === 'brouillon') return null;
-    const interets = await d.stageInterets.liste({ stageId: id });
+    const interets = await d.stageInterets.liste({ ...EN_COURS, stageId: id });
     const comptes = new Map((await d.usagers.parIds(interets.map((i) => i.usagerId))).map((u) => [u.id, u]));
     await tracer(d, 'stage.lire-demandes', acteurId, id, maintenant);
     const demandes = interets.flatMap((interet) => {
       const compte = comptes.get(interet.usagerId);
       if (!compte) return [];
       const { id: usagerId, pseudo, courriel } = compte;
-      return [{ usagerId, pseudo, courriel, langue: interet.langue, ...demandeDe(interet, stage) }];
+      const { creeLe, contacteLe, aJour } = demandeDe(interet, stage);
+      return [{ usagerId, pseudo, courriel, langue: interet.langue, creeLe, contacteLe, aJour }];
     });
     return { titreFr: stage.titreFr, demandes };
   });
@@ -554,16 +567,16 @@ export async function noterContact(
   exigerEquipe(vue);
   const contacteLe = contactee ? maintenantDe(options).toISOString() : null;
   const notee = await stockageDe(options).transaction((d) =>
-    d.stageInterets.modifier({ stageId, usagerId }, { contacteLe }),
+    d.stageInterets.modifier({ ...EN_COURS, stageId, usagerId }, { contacteLe }),
   );
-  if (notee === 0) throw new ErreurMetier('Cette demande n’existe plus : la personne l’a retirée.');
+  if (notee === 0) throw new ErreurMetier('Cette demande n’existe plus, ou elle est suspendue. Rechargez la page.');
 }
 
 /** Pour l'export du compte. */
 export async function stagesPourExport(d: Depots, usagerId: string): Promise<Record<string, unknown>[]> {
   const interets = await d.stageInterets.liste({ usagerId });
   const stages = new Map((await d.stages.liste({ id: interets.map((i) => i.stageId) })).map((s) => [s.id, s]));
-  return interets.map(({ stageId, creeLe, langue, accordVersion, contacteLe }) => {
+  return interets.map(({ stageId, creeLe, langue, accordVersion, contacteLe, suspendueLe }) => {
     const stage = stages.get(stageId);
     return {
       stage: stage?.titreFr ?? null,
@@ -573,6 +586,7 @@ export async function stagesPourExport(d: Depots, usagerId: string): Promise<Rec
       langue,
       accordVersion,
       contacteParLEquipeLe: contacteLe,
+      suspendueLe,
     };
   });
 }

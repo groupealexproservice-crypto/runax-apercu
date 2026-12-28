@@ -1510,7 +1510,7 @@ function stagesFictifs(
     archiveLe: null,
   };
   const jour = { stageId: stage.id, titreFr: 'Journée fictive', titreEn: 'Fictional day', texteEn: 'Fictional text.' };
-  const demande = { stageId: stage.id, creeLe: milieu, accordVersion: ACCORD_INTERET.version };
+  const demande = { stageId: stage.id, creeLe: milieu, accordVersion: ACCORD_INTERET.version, suspendueLe: null };
   return {
     stages: [
       stage,
@@ -1539,6 +1539,12 @@ function stagesFictifs(
     stageInterets: [
       { ...demande, usagerId: lectrice, langue: 'fr', versionLue: 1, contacteLe: null },
       { ...demande, usagerId: contactee, langue: 'en', versionLue: 2, contacteLe: fin },
+      // Suspendue par une reprise après sauvegarde : l'équipe ne la lit plus.
+      {
+        ...demande,
+        ...{ stageId: 'stage-fictif-3', usagerId: lectrice, langue: 'fr', versionLue: 2 },
+        ...{ contacteLe: null, suspendueLe: fin },
+      },
     ],
   };
 }

@@ -14,6 +14,7 @@ export interface DemandeLue {
   faite: string;
   contactee: string | null;
   aJour: boolean;
+  suspendue: boolean;
 }
 
 /**
@@ -43,7 +44,7 @@ export function MonInteret({
       {moi?.contactee ? <p>{moi.contactee}</p> : null}
       {moi && !moi.aJour ? (
         <p className="callout callout--warn" role="note">
-          {t.changee}
+          {moi.suspendue ? t.suspendue : t.changee}
         </p>
       ) : null}
       {ouvert && !moi?.aJour ? (
@@ -118,7 +119,7 @@ export function MesDemandes({
               <p>
                 {demande.periode}. {demande.faite} {demande.contactee}
               </p>
-              {demande.aJour ? null : <p>{t.mesDemandes.relire}</p>}
+              {demande.aJour ? null : <p>{demande.suspendue ? t.mesDemandes.suspendue : t.mesDemandes.relire}</p>}
               <VoletDeGeste
                 envoyer={envoyer}
                 enCours={enCours}
