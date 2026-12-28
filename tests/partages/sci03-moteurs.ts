@@ -358,6 +358,42 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
     expect(plusTard.athlete).toMatchObject({ seancesJournal: 14, dernierTestValide: { date: '2026-12-28' } });
   });
 
+  it('V05 : les exclusions Strava futures n’altèrent pas un instantané historique', async () => {
+    await remplir('ana', JOURNAL);
+    await viser('ana', 10_000);
+    const avant = await lireIntelligenceDe('ana', le());
+    const demainAvant = await lireIntelligenceDe('ana', le(-1));
+    await creerSortie('ana', sortie([-1, 30_000, 7200, 10]), 'strava', le());
+    expect(await lireIntelligenceDe('ana', le())).toEqual(avant);
+
+    const demain = await lireIntelligenceDe('ana', le(-1));
+    expect(demain.stravaExclues).toBe(1);
+    expect(demain.athlete.stravaExclues).toBe(1);
+    expect(demain.hub.stravaExclues).toBe(1);
+    expect(demain.athlete.facteurs).toContain('strava-exclu');
+    expect(demain.hub.facteurs).toContain('strava-exclu');
+    for (const champ of [
+      'score',
+      'prediction',
+      'signaux',
+      'adaptation',
+      'recuperation',
+      'charge7',
+      'charge28',
+      'metres7',
+      'seances7',
+    ] as const) {
+      expect(demain[champ]).toEqual(demainAvant[champ]);
+    }
+    expect(demain.hub).toMatchObject({
+      seances: demainAvant.hub.seances,
+      seancesRetenues: demainAvant.hub.seancesRetenues,
+      metres: demainAvant.hub.metres,
+      dureeS: demainAvant.hub.dureeS,
+      sources: demainAvant.hub.sources,
+    });
+  });
+
   it.each([
     // Meilleur équivalent 10 km du journal : 5 km en 1 440 s, il y a 17 jours.
     { cible: 5_000, estimeS: 1440, basS: 1397, hautS: 1483, confiance: 'elevee' },

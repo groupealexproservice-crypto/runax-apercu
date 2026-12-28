@@ -111,6 +111,15 @@
 .espace-marque .table--dates th[scope='row'] {
   white-space: normal;
 }
+/* Les sommes masquées sont des textes complets et non des chiffres ; préserver leur lecture sans les couper. */
+.espace-marque .facts :is(dt, dd) {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  .espace-marque .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* Ce qu'on lui demande d'écrire prend sa propre ligne */
 .liste-gestion > li > .utilisations {
   flex-basis: 100%;
