@@ -13,15 +13,20 @@ const ANGLAIS = `http://localhost:${PORT_LANGUES_E2E}/en`;
 const QUIZ = '/mon-espace/academie/lire-leffort';
 
 const statut = (page: Page, texte: string | RegExp) => page.getByRole('status').filter({ hasText: texte });
-/** Tout ce que le site envoie au navigateur, scripts compris, avec des espaces ordinaires. */
+/**
+ * Tout ce que le site envoie au navigateur, scripts compris, avec des espaces ordinaires. Une requête coupée par un changement de
+ * page ne finit jamais : lire sa réponse attendrait jusqu'à la limite du test, seules les requêtes terminées sont donc lues.
+ */
 function ecouter(page: Page, origine: string): () => Promise<string> {
   const recus: Promise<string>[] = [];
-  page.on('response', (reponse) => {
-    if (
-      reponse.url().startsWith(origine) &&
-      ['document', 'script', 'fetch', 'xhr'].includes(reponse.request().resourceType())
-    )
-      recus.push(reponse.text().catch(() => ''));
+  page.on('requestfinished', (requete) => {
+    if (requete.url().startsWith(origine) && ['document', 'script', 'fetch', 'xhr'].includes(requete.resourceType()))
+      recus.push(
+        requete
+          .response()
+          .then((reponse) => reponse?.text() ?? '')
+          .catch(() => ''),
+      );
   });
   return async () => (await Promise.all(recus)).join('\n').replace(/[\u00a0\u202f]/g, ' ');
 }
