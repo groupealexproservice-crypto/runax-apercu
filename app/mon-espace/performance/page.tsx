@@ -19,7 +19,7 @@ import {
 } from '@/lib/domain/fenetres';
 import { libelleType } from '@/lib/domain/sorties';
 import { formaterTemps } from '@/lib/domain/temps';
-import { ajouterJoursIso, dateDuJour, formaterDateLongue, premierDuMois } from '@/lib/domain/validation';
+import { ajouterJoursIso, formaterDateLongue, premierDuMois } from '@/lib/domain/validation';
 import { recordsDuJournal, recordsParDistance } from '@/lib/domain/records';
 import { intlLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
@@ -28,10 +28,8 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
 import { AtelierLab } from '@/components/performance/AtelierLab';
-import { lireLab, lireMoteursLab } from '@/lib/performance-lab/lecture';
 import { coachingDeAthlete } from '@/lib/serveur/coaching';
-import { journalDe } from '@/lib/serveur/journal';
-import { atelierLabDe } from '@/lib/serveur/performance-lab';
+import { lireVuePerformanceDe } from '@/lib/serveur/performance-lab';
 import { profilCoureurDe } from '@/lib/serveur/suivi';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -58,13 +56,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const { periode: periodeBrute } = await searchParams;
   const periode =
     periodeBrute === 'jour' || periodeBrute === 'mois' || periodeBrute === 'annee' ? periodeBrute : 'semaine';
-  const sorties = await journalDe(usager.id);
-  const lab = await lireLab();
-  const moteurs = await lireMoteursLab();
-  const atelier = await atelierLabDe(usager.id);
+  const { sorties, lab, moteurs, atelier, aujourdhui } = await lireVuePerformanceDe(usager.id);
   const { actifs } = await coachingDeAthlete(usager.id);
   const profil = await profilCoureurDe(usager.id);
-  const aujourdhui = dateDuJour(new Date());
   const semaines = semainesDe(sorties, aujourdhui);
   const bandes = repartitionIntensite(sorties, aujourdhui);
   const tendance = tendanceCharge(semaines);

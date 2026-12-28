@@ -16,6 +16,7 @@ import { joursEntre as joursCivilsEntre } from '@/lib/intelligence/dates';
 import { seancesAutorisees } from '@/lib/intelligence/filtres';
 import { planApplicable, validerTexteAvis } from '@/lib/performance-lab/coaching';
 import type { LabV1 } from '@/lib/performance-lab/contrat';
+import { adapterPerformanceLab, type LabAdapte } from '@/lib/science';
 import { validerResultatTest } from '@/lib/performance-lab/essais';
 import { passagesObjectif } from '@/lib/performance-lab/race';
 import { dateDuJour, estDateIso } from '@/lib/domain/validation';
@@ -23,7 +24,7 @@ import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './d
 import { ErreurMetier } from './erreurs';
 import { profilPourMoteurs } from './profil-moteurs';
 import { versJournal, versJournalPourIa } from './journal';
-import type { AffectationStockee } from './modele';
+import type { AffectationStockee, SortieStockee } from './modele';
 import type {
   LabAvisStocke,
   LabCourseStockee,
@@ -65,83 +66,110 @@ function joursEntre(debut: string, fin: string): number {
   return Math.round((b - a) / 86_400_000) + 1;
 }
 
-/** Lectures P1 pour un athlète déjà identifié. Aucune donnée de santé n'entre ici. */
-export async function lireMoteursDe(usagerId: string, options?: OptionsStockage): Promise<MoteursLab> {
+/** Partage une même lecture du compte, des sorties et du jour civil entre les projections. */
+async function lireJournalLabDe<T>(
+  usagerId: string,
+  options: OptionsStockage | undefined,
+  lire: (d: Depots, sorties: SortieStockee[], aujourdhui: string) => Promise<T>,
+): Promise<T> {
   const aujourdhui = dateDuJour(maintenantDe(options));
   return stockageDe(options).lire(async (d) => {
     const usager = await d.usagers.parId(usagerId);
     if (!usager) throw new ErreurMetier(REFUS);
-    const sorties = versJournalPourIa(await d.sorties.deAuteur(usagerId));
-    const autorisees = sorties.filter((s) => usageIaAutorise(s.origine) && s.date <= aujourdhui);
-    const retenues = seancesAutorisees(
-      autorisees.filter((s) => s.sport === 'course'),
-      aujourdhui,
-    );
-    const course = await d.labCourses.trouver({ usagerId });
-    const profil = await profilPourMoteurs(d, usagerId);
-    const tests = await d.labTests.liste({ usagerId });
-    const choix = choisirEffortPrediction(
-      retenues.map((s) => ({
-        distanceM: s.distanceM,
-        dureeS: s.dureeS,
-        date: s.date,
-        origine: s.origine,
-        doublonDe: s.doublonDe,
-        sport: s.sport,
-        deniveleM: s.deniveleM,
-      })),
-      tests.map((t) => ({
-        protocole: t.protocole,
-        date: t.date,
-        distanceM: t.distanceM,
-        dureeS: t.dureeS,
-        valideHumain: t.valideHumain,
-      })),
-      aujourdhui,
-    );
-    const effort = choix
-      ? {
-          distanceM: choix.effort.distanceM,
-          dureeS: choix.effort.dureeS,
-          date: choix.effort.date,
-          deniveleM: choix.effort.deniveleM,
-        }
-      : null;
-    const veille = ajouterJoursIso(aujourdhui, -7);
-    const quinzaine = ajouterJoursIso(aujourdhui, -14);
-    const recentes = retenues.filter((s) => s.date > veille && s.date <= aujourdhui);
-    const precedentes = retenues.filter((s) => s.date > quinzaine && s.date <= veille);
-    const dates = retenues.map((s) => s.date).sort();
-    // L'interruption de la prédiction suit exactement le filtre Intelligence et n'est pas l'âge de l'effort choisi.
-    // Elle vaut zéro pour une course autorisée le jour même, contrairement au compteur inclusif joursJournal.
-    const derniereDate = dates.at(-1);
-    const joursSansSeance = derniereDate === undefined ? null : joursCivilsEntre(derniereDate, aujourdhui);
-    return assemblerMoteurs({
-      aujourdhui,
-      effort,
-      sourcePrediction: choix?.source,
-      joursSansSeance,
-      distanceCibleM: course?.distanceM ?? null,
-      chargeRecente: chargeFenetre(recentes),
-      chargePrecedente: chargeFenetre(precedentes),
-      seancesRpeEleve: recentes.filter((s) => rpeEleve(s.rpe)).length,
-      fatigueDeclaree: null,
-      joursJournal: dates[0] ? joursEntre(dates[0], aujourdhui) : 0,
-      ...profil,
-      sorties: autorisees.map((s) => ({
-        distanceM: s.distanceM,
-        origine: s.origine,
-        doublonDe: s.doublonDe,
-        sport: s.sport,
-      })),
-      tests: tests.map((t) => ({
-        protocole: t.protocole,
-        date: t.date,
-        distanceM: t.distanceM,
-        dureeS: t.dureeS,
-        valideHumain: t.valideHumain,
-      })),
-    });
+    return lire(d, await d.sorties.deAuteur(usagerId), aujourdhui);
+  });
+}
+
+/** Lectures P1 pour un athlète déjà identifié. Aucune donnée de santé n'entre ici. */
+export function lireMoteursDe(usagerId: string, options?: OptionsStockage): Promise<MoteursLab> {
+  return lireJournalLabDe(usagerId, options, (d, sorties, aujourdhui) =>
+    lireMoteursDans(d, usagerId, versJournalPourIa(sorties), aujourdhui),
+  );
+}
+
+export function lireMoteursEtContratDe(usagerId: string, options?: OptionsStockage): Promise<LabAdapte> {
+  return lireJournalLabDe(usagerId, options, async (d, sorties, aujourdhui) => {
+    const journal = versJournalPourIa(sorties);
+    const moteurs = await lireMoteursDans(d, usagerId, journal, aujourdhui);
+    return adapterPerformanceLab(moteurs, journal, aujourdhui);
+  });
+}
+
+async function lireMoteursDans(
+  d: Depots,
+  usagerId: string,
+  sorties: ReturnType<typeof versJournalPourIa>,
+  aujourdhui: string,
+): Promise<MoteursLab> {
+  const autorisees = sorties.filter((s) => usageIaAutorise(s.origine) && s.date <= aujourdhui);
+  const retenues = seancesAutorisees(
+    autorisees.filter((s) => s.sport === 'course'),
+    aujourdhui,
+  );
+  const course = await d.labCourses.trouver({ usagerId });
+  const profil = await profilPourMoteurs(d, usagerId);
+  const tests = await d.labTests.liste({ usagerId });
+  const choix = choisirEffortPrediction(
+    retenues.map((s) => ({
+      distanceM: s.distanceM,
+      dureeS: s.dureeS,
+      date: s.date,
+      origine: s.origine,
+      doublonDe: s.doublonDe,
+      sport: s.sport,
+      deniveleM: s.deniveleM,
+    })),
+    tests.map((t) => ({
+      protocole: t.protocole,
+      date: t.date,
+      distanceM: t.distanceM,
+      dureeS: t.dureeS,
+      valideHumain: t.valideHumain,
+    })),
+    aujourdhui,
+  );
+  const effort = choix
+    ? {
+        distanceM: choix.effort.distanceM,
+        dureeS: choix.effort.dureeS,
+        date: choix.effort.date,
+        deniveleM: choix.effort.deniveleM,
+      }
+    : null;
+  const veille = ajouterJoursIso(aujourdhui, -7);
+  const quinzaine = ajouterJoursIso(aujourdhui, -14);
+  const recentes = retenues.filter((s) => s.date > veille && s.date <= aujourdhui);
+  const precedentes = retenues.filter((s) => s.date > quinzaine && s.date <= veille);
+  const dates = retenues.map((s) => s.date).sort();
+  // L'interruption de la prédiction suit exactement le filtre Intelligence et n'est pas l'âge de l'effort choisi.
+  // Elle vaut zéro pour une course autorisée le jour même, contrairement au compteur inclusif joursJournal.
+  const derniereDate = dates.at(-1);
+  const joursSansSeance = derniereDate === undefined ? null : joursCivilsEntre(derniereDate, aujourdhui);
+  return assemblerMoteurs({
+    aujourdhui,
+    effort,
+    sourcePrediction: choix?.source,
+    joursSansSeance,
+    distanceCibleM: course?.distanceM ?? null,
+    chargeRecente: chargeFenetre(recentes),
+    chargePrecedente: chargeFenetre(precedentes),
+    seancesRpeEleve: recentes.filter((s) => rpeEleve(s.rpe)).length,
+    fatigueDeclaree: null,
+    joursJournal: dates[0] ? joursEntre(dates[0], aujourdhui) : 0,
+    ...profil,
+    sorties: autorisees.map((s) => ({
+      distanceM: s.distanceM,
+      origine: s.origine,
+      doublonDe: s.doublonDe,
+      sport: s.sport,
+    })),
+    tests: tests.map((t) => ({
+      protocole: t.protocole,
+      date: t.date,
+      distanceM: t.distanceM,
+      dureeS: t.dureeS,
+      valideHumain: t.valideHumain,
+    })),
   });
 }
 
@@ -157,19 +185,23 @@ export async function atelierLabDe(usagerId: string, options?: OptionsStockage):
   return stockageDe(options).lire(async (d) => {
     const usager = await d.usagers.parId(usagerId);
     if (!usager) throw new ErreurMetier(REFUS);
-    const prevus = [...(await d.labPrevus.liste({ usagerId }))].sort(
-      (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id),
-    );
-    const tests = [...(await d.labTests.liste({ usagerId }))].sort(
-      (a, b) => b.date.localeCompare(a.date) || b.saisiLe.localeCompare(a.saisiLe) || a.id.localeCompare(b.id),
-    );
-    return {
-      prevus,
-      course: await d.labCourses.trouver({ usagerId }),
-      tests,
-      selection: (await d.labSelection.liste({ usagerId })).map((ligne) => ligne.sortieId),
-    };
+    return atelierDans(d, usagerId);
   });
+}
+
+async function atelierDans(d: Depots, usagerId: string): Promise<AtelierLab> {
+  const prevus = [...(await d.labPrevus.liste({ usagerId }))].sort(
+    (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id),
+  );
+  const tests = [...(await d.labTests.liste({ usagerId }))].sort(
+    (a, b) => b.date.localeCompare(a.date) || b.saisiLe.localeCompare(a.saisiLe) || a.id.localeCompare(b.id),
+  );
+  return {
+    prevus,
+    course: await d.labCourses.trouver({ usagerId }),
+    tests,
+    selection: (await d.labSelection.liste({ usagerId })).map((ligne) => ligne.sortieId),
+  };
 }
 
 /** Avis du coach pour un suivi actif, brouillons compris. Un autre compte ne lit rien. */
@@ -190,22 +222,38 @@ export async function avisLabPourCoach(
 }
 
 /** Contrat v1 pour un athlète déjà identifié. Les tests passent le stockage et la date. */
-export async function lireLabDe(usagerId: string, options?: OptionsStockage): Promise<LabV1> {
-  const aujourdhui = dateDuJour(maintenantDe(options));
-  return stockageDe(options).lire(async (d) => {
-    const usager = await d.usagers.parId(usagerId);
-    if (!usager) throw new ErreurMetier(REFUS);
-    const sorties = versJournal(await d.sorties.deAuteur(usagerId));
-    const prevus = await d.labPrevus.liste({ usagerId });
-    const course = await d.labCourses.trouver({ usagerId });
-    const avis = await avisPublieDe(d, usagerId);
-    return assemblerLab({
-      aujourdhui,
-      sorties: sortiesLab(sorties),
-      prevus: prevus.map((p) => ({ date: p.date, dureeS: p.dureeS, distanceM: p.distanceM })),
-      course: course ? { date: course.date, distanceM: course.distanceM, objectifS: course.objectifS } : null,
-      avis: avis ? { texte: avis.texte, date: avis.date, statut: avis.statut } : null,
-    });
+export function lireLabDe(usagerId: string, options?: OptionsStockage): Promise<LabV1> {
+  return lireJournalLabDe(usagerId, options, (d, sorties, aujourdhui) =>
+    lireLabDans(d, usagerId, versJournal(sorties), aujourdhui),
+  );
+}
+
+async function lireLabDans(
+  d: Depots,
+  usagerId: string,
+  sorties: ReturnType<typeof versJournal>,
+  aujourdhui: string,
+): Promise<LabV1> {
+  const prevus = await d.labPrevus.liste({ usagerId });
+  const course = await d.labCourses.trouver({ usagerId });
+  const avis = await avisPublieDe(d, usagerId);
+  return assemblerLab({
+    aujourdhui,
+    sorties: sortiesLab(sorties),
+    prevus: prevus.map((p) => ({ date: p.date, dureeS: p.dureeS, distanceM: p.distanceM })),
+    course: course ? { date: course.date, distanceM: course.distanceM, objectifS: course.objectifS } : null,
+    avis: avis ? { texte: avis.texte, date: avis.date, statut: avis.statut } : null,
+  });
+}
+
+/** Les cartes de performance et le laboratoire présentent le même état du journal. */
+export function lireVuePerformanceDe(usagerId: string, options?: OptionsStockage) {
+  return lireJournalLabDe(usagerId, options, async (d, brutes, aujourdhui) => {
+    const sorties = versJournal(brutes);
+    const lab = await lireLabDans(d, usagerId, sorties, aujourdhui);
+    const moteurs = await lireMoteursDans(d, usagerId, versJournalPourIa(brutes), aujourdhui);
+    const atelier = await atelierDans(d, usagerId);
+    return { aujourdhui, sorties, lab, moteurs, atelier };
   });
 }
 
