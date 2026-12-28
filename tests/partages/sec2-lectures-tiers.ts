@@ -62,8 +62,19 @@ export function donneesCompletes(graine = 5): Donnees {
   return donnees;
 }
 
+/** Ce qu'un coach lit d'un athlète, à partir de leurs deux identifiants. */
+export const LECTURES_DU_COACH = {
+  'journal lu par le coach': journalPourCoach,
+  'sommeil lu par le coach': bilansPourCoach,
+  'alertes lues par le coach': postePourCoach,
+  'avis du laboratoire': avisLabPourCoach,
+  'course visée': coursePourCoach,
+  'tests du laboratoire': testsPourCoach,
+  'séances choisies': selectionPourCoach,
+};
+
 /** Vrai si une lecture ne rend rien : null, liste vide, page sans élément. */
-function vide(valeur: unknown): boolean {
+export function vide(valeur: unknown): boolean {
   if (valeur === null || valeur === undefined) return true;
   if (Array.isArray(valeur)) return valeur.length === 0;
   if (valeur instanceof Map) return [...valeur.values()].every(vide);
@@ -147,16 +158,7 @@ export async function lecturesDAutrui(stockage: Stockage, maintenant: Date): Pro
   for (const { id, coachId, athleteId } of affectations) {
     await noter('espace du coach', coachId, id, espaceCoachPour(coachId, id, options));
     await noter('plans lus par le coach', coachId, id, plansPourCoach(coachId, id, options));
-    const lecturesDuCoach = {
-      'journal lu par le coach': journalPourCoach,
-      'sommeil lu par le coach': bilansPourCoach,
-      'alertes lues par le coach': postePourCoach,
-      'avis du laboratoire': avisLabPourCoach,
-      'course visée': coursePourCoach,
-      'tests du laboratoire': testsPourCoach,
-      'séances choisies': selectionPourCoach,
-    };
-    for (const [nom, lire] of Object.entries(lecturesDuCoach)) {
+    for (const [nom, lire] of Object.entries(LECTURES_DU_COACH)) {
       await noter(nom, coachId, athleteId, lire(coachId, athleteId, options));
     }
   }

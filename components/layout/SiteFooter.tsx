@@ -55,7 +55,7 @@ export function SiteFooter({ langue }: { langue: Locale }) {
   // Année en cours à Montréal : à l'heure UTC du serveur, elle changerait dès 19 h le 31 décembre.
   const annee = dateDuJour(new Date()).slice(0, 4);
   return (
-    <footer className="ftr">
+    <footer className="ftr sur-graphite">
       <div className="wrap">
         <div className="ftr__top">
           <div className="ftr__brand">

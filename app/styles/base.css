@@ -1,37 +1,40 @@
 /* Jetons et base. Une seule source de vérité pour couleurs, typographies, espacements et durées. */
 /*
- * Deux thèmes, mêmes jetons. Le sombre est celui de la maquette validée : ses valeurs sont dans :root. Le clair les
+ * Palette minérale, graphite et cobalt. Deux thèmes, mêmes jetons : les valeurs du sombre sont dans :root, le clair les
  * remplace avec <html data-theme="clair">. Le thème de départ se règle à un seul endroit : lib/theme.ts. Une feuille de
- * style n'écrit pas de couleur en dur : elle prend un jeton, pour que les deux thèmes suivent.
+ * style n'écrit pas de couleur en dur : elle prend un jeton, pour que les deux thèmes suivent
+ * (tests/unit/palette.test.ts, qui mesure aussi les contrastes).
  */
 :root {
   color-scheme: dark;
   /* Fonds */
-  --graphite: #111114;
-  --graphite-0: #0a0a0c;
-  --graphite-1: #131316;
-  --graphite-2: #17171b;
-  --graphite-3: #1f1f24;
-  --pied: #070708;
+  --graphite: #11151d;
+  --graphite-0: #0b0e14;
+  --graphite-1: #131822;
+  --graphite-2: #181e2a;
+  --graphite-3: #212938;
   /* Rouge, vert et bleu du fond de page, pour les voiles : rgb(var(--voile) / 0.9) */
-  --voile: 10 10 12;
-  --line: #2a2a30;
-  --line-2: #3a3a42;
+  --voile: 11 14 20;
+  --line: #283042;
+  --line-2: #3d4860;
+  /* Contour d'un champ : il se distingue du fond de 3 contre 1 au moins (WCAG 2.2, 1.4.11). */
+  --champ: #6b7891;
+  /* Rouge, vert et bleu des trames posées sur un fond : rgb(var(--trame) / 0.04) */
+  --trame: 255 255 255;
   /* Textes */
-  --chalk: #f5f4f1;
-  --ink: #f5f4f1;
-  --texte-doux: #d6d4cf;
-  --muted: #a7a5a0;
-  /* Gris secondaire éclairci par rapport à la maquette (#77756f) pour tenir 4,5:1 sur le fond. */
-  --muted-2: #8e8c86;
-  --accroche: #e7e5e0;
+  --chalk: #f3f5f8;
+  --ink: #f3f5f8;
+  --texte-doux: #d3dae6;
+  --muted: #a5b0c2;
+  --muted-2: #98a4b8;
+  --accroche: #c9d6ff;
   /* Accent : la couleur pleine et le texte posé dessus ; `ink`, l'accent lisible comme texte sur le fond. */
-  --accent: #ff6038;
-  --accent-vif: #ff7552;
-  --sur-accent: #111114;
-  --accent-ink: #ff6038;
-  --accent-soft: rgba(255, 96, 56, 0.14);
-  --accent-line: rgba(255, 96, 56, 0.5);
+  --accent: #3a66f5;
+  --accent-vif: #2f58dc;
+  --sur-accent: #ffffff;
+  --accent-ink: #9cb5ff;
+  --accent-soft: rgba(92, 130, 255, 0.16);
+  --accent-line: rgba(156, 181, 255, 0.55);
   /* Lignes blanches des couloirs, sur la piste d'un challenge */
   --ligne-piste: rgba(255, 255, 255, 0.5);
   /* États */
@@ -43,13 +46,30 @@
   --ok-soft: rgba(127, 209, 155, 0.1);
   --ok-line: rgba(127, 209, 155, 0.4);
   --erreur: #ff8a6a;
+  --erreur-soft: rgba(255, 138, 106, 0.12);
+  --erreur-line: rgba(255, 138, 106, 0.5);
   /* Inversé : bouton clair sur fond sombre, et l'inverse */
-  --inverse: #f5f4f1;
-  --inverse-text: #111114;
+  --inverse: #f3f5f8;
+  --inverse-text: #11151d;
   /* Bande claire (.sec--light) et ce qu'elle contient */
-  --bande: #f5f4f1;
-  --bande-texte: #111114;
-  --ink-muted: #4d4b46;
+  --bande: #eef1f6;
+  --bande-texte: #111827;
+  --ink-muted: #4a5568;
+  --bande-carte: #ffffff;
+  --bande-ligne: #dfe5ed;
+  --bande-accent: #2146b7;
+  --bande-accent-soft: #e2e9ff;
+  --bande-accent-line: rgba(33, 70, 183, 0.4);
+  --bande-warn: #6b4b00;
+  --bande-warn-line: rgba(107, 75, 0, 0.35);
+  /* Surfaces graphite dans les deux thèmes : colonne des membres et pied de page (.sur-graphite) */
+  --nuit: #080a0f;
+  --nuit-texte: #ffffff;
+  --nuit-doux: #c4cfdf;
+  --nuit-muted: #9fadc2;
+  --nuit-ligne: #2b3446;
+  --nuit-accent: #9cb5ff;
+  --nuit-accent-soft: rgba(156, 181, 255, 0.16);
   /* Blocs de séance et étiquettes d'effort */
   --vert-fond: #064e3b;
   --vert-texte: #d1fae5;
@@ -91,6 +111,8 @@
   --r-lg: 20px;
   --r-pill: 999px;
   --shadow-lg: 0 30px 70px rgba(0, 0, 0, 0.45);
+  /* Ce qui recouvre la page derrière un menu ou un volet ouvert */
+  --rideau: rgba(8, 10, 15, 0.6);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --t-fast: 150ms;
   --t-med: 260ms;
@@ -98,40 +120,52 @@
   --header-h: 84px;
 }
 
+/* Avant 2024, un ::backdrop n'hérite d'aucun jeton. */
+::backdrop {
+  --rideau: rgba(8, 10, 15, 0.6);
+}
+
 html[data-theme='clair'] {
   color-scheme: light;
   --graphite: #ffffff;
   --graphite-0: #ffffff;
-  --graphite-1: #f6f7f9;
+  --graphite-1: #f3f5f8;
   --graphite-2: #ffffff;
-  --graphite-3: #f6f7f9;
-  --pied: #f6f7f9;
+  --graphite-3: #eef2f7;
   --voile: 255 255 255;
-  --line: #e5e7eb;
-  --line-2: #cbd0d8;
-  --chalk: #0b0d10;
-  --ink: #0b0d10;
-  --texte-doux: #0b0d10;
-  --muted: #525866;
-  --muted-2: #525866;
-  /* Les petits textes orange et verts sont assombris pour tenir 4,5:1 sur le blanc. */
-  --accroche: #9a3412;
-  --accent-ink: #9a3412;
-  --accent-soft: rgba(255, 96, 56, 0.12);
-  --accent-line: rgba(194, 65, 12, 0.55);
+  --line: #dfe5ed;
+  --line-2: #bdc8d7;
+  --champ: #7b899f;
+  --trame: 17 24 39;
+  --chalk: #111827;
+  --ink: #111827;
+  --texte-doux: #1f2937;
+  --muted: #526174;
+  --muted-2: #526174;
+  --accroche: #2146b7;
+  --accent: #2454f5;
+  --accent-vif: #1c45d9;
+  --accent-ink: #2146b7;
+  --accent-soft: #e9efff;
+  --accent-line: #4c77ff;
   --ligne-piste: rgba(255, 255, 255, 0.85);
-  --warn: #92400e;
+  --warn: #854009;
   --warn-soft: rgba(180, 83, 9, 0.08);
   --warn-line: rgba(180, 83, 9, 0.35);
-  --ok: #047857;
+  --ok: #03684b;
   --ok-soft: rgba(4, 120, 87, 0.08);
   --ok-line: rgba(4, 120, 87, 0.35);
-  --erreur: #9a3412;
-  --inverse: #0b0d10;
+  --erreur: #a32d10;
+  --erreur-soft: rgba(194, 65, 12, 0.08);
+  --erreur-line: rgba(194, 65, 12, 0.45);
+  --inverse: #111827;
   --inverse-text: #ffffff;
-  --bande: #f6f7f9;
-  --bande-texte: #0b0d10;
-  --ink-muted: #525866;
+  --bande: #f3f5f8;
+  --bande-texte: #111827;
+  --ink-muted: #4a5568;
+  --nuit: #141922;
+  --nuit-ligne: #333d50;
+  --shadow-lg: 0 24px 60px rgba(17, 24, 39, 0.18);
   --vert-fond: #ecfdf5;
   --vert-texte: #065f46;
   --orange-fond: #fff7ed;
@@ -231,9 +265,23 @@ ol {
   margin: 0;
 }
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--accent-ink);
   outline-offset: 3px;
   border-radius: 4px;
+}
+/* Surface graphite : le même contenu, avec les couleurs qui s'y lisent, quel que soit le thème. */
+.sur-graphite {
+  --chalk: var(--nuit-texte);
+  --ink: var(--nuit-texte);
+  --texte-doux: var(--nuit-doux);
+  --muted: var(--nuit-doux);
+  --muted-2: var(--nuit-muted);
+  --line: var(--nuit-ligne);
+  --line-2: var(--nuit-ligne);
+  --accent-ink: var(--nuit-accent);
+  --accent-soft: var(--nuit-accent-soft);
+  background: var(--nuit);
+  color: var(--nuit-texte);
 }
 ::selection {
   background: var(--accent);

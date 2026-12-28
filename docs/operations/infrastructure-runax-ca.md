@@ -79,7 +79,7 @@ Essayé sur la version construite `b99683a`, en configuration de production, san
 
 Ce refus protège les membres : il ne se contourne pas. Changer de fournisseur d'envoi, c'est revoir la décision D3.
 
-**À vérifier à la main** : `RUNAX_STOCKAGE=postgres`. S'il est oublié, le serveur de production démarre quand même, `/api/sante` répond 200, et les comptes vont dans un fichier local que la mise en ligne suivante peut effacer. Constaté le 28 décembre 2026, signalé au responsable de ce contrôle.
+`RUNAX_STOCKAGE` oublié arrête aussi le serveur, depuis le 28 décembre 2026 : en production, les comptes ne vont jamais dans un fichier local, que la mise en ligne suivante pourrait effacer.
 
 ## Ce qu'il manque pour prouver un hébergement durable sans dépense
 
