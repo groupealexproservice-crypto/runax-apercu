@@ -9,7 +9,7 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
 import { textesStrategie } from '@/lib/i18n/textes/strategie';
-import { lireStrategie } from '@/lib/performance-lab/strategie';
+import { adresseStrategie, lireStrategie } from '@/lib/performance-lab/strategie';
 import { courseViseeDe } from '@/lib/serveur/performance-lab';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -23,11 +23,11 @@ interface Props {
 }
 
 export default async function Page({ searchParams }: Props) {
-  const usager = await exigerUsager('/mon-espace/performance/strategie');
-  const langue = await langueDeLaRequete();
-  const t = textesStrategie[langue];
   const saisie: Record<string, string | undefined> = {};
   for (const [nom, valeur] of Object.entries(await searchParams)) saisie[nom] = [valeur].flat()[0];
+  const usager = await exigerUsager(adresseStrategie(saisie));
+  const langue = await langueDeLaRequete();
+  const t = textesStrategie[langue];
   const lecture = saisie.distance === undefined ? null : lireStrategie(saisie);
   const erreurs = lecture && 'erreurs' in lecture ? lecture.erreurs : {};
 

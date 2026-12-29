@@ -53,10 +53,12 @@ export async function remplirInscription(
   page: Page,
   pseudo: string,
   courriel = `${pseudo}@example.test`,
+  /** À donner seulement si le parcours se reconnecte ensuite. */
+  motDePasse = randomBytes(18).toString('base64url'),
 ): Promise<void> {
   await page.getByLabel('Pseudo public').fill(pseudo);
   await page.getByLabel('Courriel').fill(courriel);
-  await page.getByLabel('Mot de passe').fill(randomBytes(18).toString('base64url'));
+  await page.getByLabel('Mot de passe').fill(motDePasse);
   await page.getByLabel('Pays ou région de résidence').selectOption('CA-QC');
   await page.getByLabel('Date de naissance').fill('1990-05-20');
   await page.getByLabel(/politique de confidentialité/).check();

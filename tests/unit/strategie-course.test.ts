@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { renvoiPagePrivee, suiteSure } from '@/lib/domain/comptes';
 import { formaterTemps } from '@/lib/domain/temps';
 import {
+  adresseStrategie,
   lireStrategie,
   repartirTemps,
   TERRAINS_STRATEGIE,
@@ -155,5 +157,52 @@ describe('saisie de la stratégie', () => {
     expect(lireStrategie({ distance: '10' })).toEqual({
       erreurs: { temps: 'temps', terrain: 'terrain', fin1: 'unTroncon', monteeArrivee: 'montee' },
     });
+  });
+});
+
+describe('lien gardé de la stratégie', () => {
+  const PAGE = '/mon-espace/performance/strategie';
+  /** Ce que la page lit de son adresse : chaque champ, une fois. */
+  const relire = (adresse: string) => Object.fromEntries(new URL(adresse, 'https://exemple.test').searchParams);
+  /** Ce que la connexion garde de la page demandée, puis rouvre. */
+  const apresConnexion = (adresse: string) =>
+    suiteSure(new URL(renvoiPagePrivee(null, adresse)!, 'https://exemple.test').searchParams.get('suite') ?? '');
+
+  it('garde les champs remplis, dans l’ordre de la page, et laisse les lignes vides et les noms inconnus', () => {
+    expect(adresseStrategie({})).toBe(PAGE);
+    expect(
+      adresseStrategie({
+        monteeArrivee: '0',
+        fin1: ' 4 ',
+        montee1: '20',
+        fin2: '',
+        montee2: ' ',
+        temps: '50:00',
+        terrain: 'route',
+        distance: '10',
+        suite: 'https://exemple.test/',
+      }),
+    ).toBe(`${PAGE}?distance=10&temps=50%3A00&terrain=route&fin1=4&montee1=20&monteeArrivee=0`);
+  });
+
+  it.each([
+    ['complète', { distance: '42,195', temps: '3:30:00', terrain: 'route', fin1: '20,5', montee1: '1 000' }],
+    ['sans montée', { distance: '10', temps: '50:00', terrain: 'route', fin1: '4', montee1: '' }],
+    ['sans distance', { distance: '', temps: '50:00', terrain: 'route', fin1: '4', montee1: '20' }],
+    ['illisible', { distance: '10&temps=1', temps: '#', terrain: '%2f%2f', fin1: '4', montee1: '20' }],
+  ])('redonne la même lecture après la connexion, défauts compris : saisie %s', (_, champs) => {
+    const retour = relire(apresConnexion(adresseStrategie(champs)));
+    expect(retour.distance).toBeDefined();
+    expect(lireStrategie(retour)).toEqual(lireStrategie(champs));
+  });
+
+  it('un parcours complet, écrit le plus long possible, revient entier après la connexion', () => {
+    const champs: Record<string, string> = { distance: '299,999', temps: '23:59:59', terrain: 'montagne' };
+    for (const n of [1, 2, 3, 4, 5]) Object.assign(champs, { [`fin${n}`]: `${n}00,125`, [`montee${n}`]: '10000' });
+    champs.monteeArrivee = '10000';
+    const adresse = adresseStrategie(champs);
+    expect(adresse.length).toBeGreaterThan(200);
+    expect(apresConnexion(adresse)).toBe(adresse);
+    expect(relire(apresConnexion(adresse))).toEqual(champs);
   });
 });

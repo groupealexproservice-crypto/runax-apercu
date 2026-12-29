@@ -98,6 +98,30 @@ export interface StrategieLue {
 type Champs = Readonly<Record<string, string | undefined>>;
 type Erreurs = Record<string, RefusStrategie>;
 
+const PAGE = '/mon-espace/performance/strategie';
+/** Champs du formulaire, dans l'ordre de la page. */
+const CHAMPS = [
+  'distance',
+  'temps',
+  'terrain',
+  ...LIGNES_STRATEGIE.flatMap((n) => [`fin${n}`, `montee${n}`]),
+  MONTEE_ARRIVEE,
+];
+
+/**
+ * Adresse de la page avec sa saisie : la connexion la rouvre quand la session est finie. Une ligne vide n'y est pas. La
+ * distance y reste, même vide : c'est elle qui demande un calcul.
+ */
+export function adresseStrategie(champs: Champs): string {
+  const requete = new URLSearchParams();
+  for (const nom of CHAMPS) {
+    const valeur = champs[nom]?.trim();
+    if (valeur || (nom === 'distance' && valeur === '')) requete.set(nom, valeur);
+  }
+  const saisie = requete.toString();
+  return saisie ? `${PAGE}?${saisie}` : PAGE;
+}
+
 /** Mètres montés, entiers. Null si la saisie est vide ou illisible : une montée absente n'est pas une montée nulle. */
 function lireMontee(saisie = ''): number | null {
   const chiffres = saisie.replace(/\s/g, '');

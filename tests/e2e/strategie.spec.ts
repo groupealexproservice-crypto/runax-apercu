@@ -1,7 +1,8 @@
+import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '../../lib/domain/validation';
-import { defautsAuClavier, verifierAccessibilite } from './controles';
-import { ouvrirMembre } from './membres';
+import { defautsAuClavier, refuserTemoins, verifierAccessibilite } from './controles';
+import { ouvrirMembre, pseudoDeTest, remplirInscription } from './membres';
 import { PORT_LANGUES_E2E } from './serveurs';
 
 // Le second serveur publie les deux langues.
@@ -85,6 +86,37 @@ test('un temps visé se répartit selon les montées, et une saisie incomplète 
     await page.goto('/en/mon-espace/performance/strategie');
     await expect(page.getByLabel('End of section 1 (km)')).toHaveValue('');
     await expect(paces).toHaveCount(0);
+
+    // 6. Session finie : l'inscription ramène au lien gardé, avec la saisie et les allures.
+    await contexte.clearCookies();
+    await page.goto(`/mon-espace/performance/strategie${search}`);
+    await expect(page).toHaveURL(/\/compte\/connexion\?suite=/);
+    await refuserTemoins(page);
+    await page.getByRole('main').getByRole('link', { name: 'Créer mon compte' }).click();
+    const [autre, motDePasse] = [pseudoDeTest('strat-lien'), randomBytes(18).toString('base64url')];
+    await remplirInscription(page, autre, `${autre}@example.test`, motDePasse);
+    await expect(ligne(2)).toHaveText(/Km 4 à 6\s*\+100\sm\s*6:23 à 6:42\s*31:45 à 32:09/);
+
+    // 7. La connexion y ramène aussi, même pour un parcours de six tronçons.
+    const complet = new URLSearchParams({
+      distance: '42,195',
+      temps: '3:30:00',
+      terrain: 'route',
+      monteeArrivee: '120',
+    });
+    for (const n of [1, 2, 3, 4, 5]) {
+      complet.set(`fin${n}`, `${n * 6},5`);
+      complet.set(`montee${n}`, '110');
+    }
+    await contexte.clearCookies();
+    await page.goto(`/mon-espace/performance/strategie?${complet}`);
+    await refuserTemoins(page);
+    await page.getByLabel('Courriel').fill(`${autre}@example.test`);
+    await page.getByLabel('Mot de passe').fill(motDePasse);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(allures).toContainText('42,195 km en 3:30:00, 670 m de montée. Route.');
+    await expect(page.getByLabel('Fin du tronçon 5 (km)')).toHaveValue('30,5');
+    await expect(allures.getByRole('row')).toHaveCount(7);
   } finally {
     await contexte.close();
   }
