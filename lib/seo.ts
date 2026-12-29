@@ -1,4 +1,5 @@
-import { MARQUE } from '@/lib/ecosysteme/marque';
+import { TAILLE_APERCU } from '@/lib/ecosysteme/couleurs-image';
+import { MARQUE, signatureDe } from '@/lib/ecosysteme/marque';
 import { intlLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 
@@ -18,7 +19,13 @@ export const DESCRIPTION_SITE = descriptionSite('fr');
  * champs : Next.js remplace l'objet entier de la disposition, sans le compléter.
  */
 export function apercuDePartage(langue: Locale) {
-  return { siteName: MARQUE, locale: intlLocale[langue].replace('-', '_'), type: 'website' as const };
+  return {
+    siteName: MARQUE,
+    locale: intlLocale[langue].replace('-', '_'),
+    type: 'website' as const,
+    // Une page sans image à elle montre celle du site, au logo officiel (app/partage.png/route.tsx).
+    images: [{ url: `/partage.png?langue=${langue}`, ...TAILLE_APERCU, alt: `${MARQUE}. ${signatureDe(langue)}` }],
+  };
 }
 
 /**

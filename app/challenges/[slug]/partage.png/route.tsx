@@ -1,7 +1,8 @@
-import { ImageDuChallenge, TAILLE_APERCU } from '@/components/campagnes/ImageDuChallenge';
+import { ImageDuChallenge } from '@/components/campagnes/ImageDuChallenge';
 import { periodeEnClair } from '@/components/campagnes/libelles';
 import { config } from '@/lib/config';
 import { textesDuChallenge } from '@/lib/domain/campagnes';
+import { TAILLE_APERCU } from '@/lib/ecosysteme/couleurs-image';
 import { campagneParAdresse } from '@/lib/serveur/campagnes';
 import { imagePng } from '@/lib/serveur/image-partage';
 

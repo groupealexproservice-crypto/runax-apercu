@@ -12,3 +12,6 @@ export const COULEURS_IMAGE = {
   /** Le chiffre mis en avant : le cobalt qui se lit comme un texte. */
   chiffre: '#9cb5ff',
 } as const;
+
+/** Taille lue par les messageries et les réseaux pour un grand aperçu. */
+export const TAILLE_APERCU = { width: 1200, height: 630 } as const;

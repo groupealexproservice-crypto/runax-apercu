@@ -1,9 +1,6 @@
-import { MARQUE } from '@/lib/ecosysteme/marque';
+import { LogoDImage } from '@/components/partage/ImageDuSite';
 import { COULEURS_IMAGE } from '@/lib/ecosysteme/couleurs-image';
 import { texteAffichable } from '@/lib/serveur/image-partage';
-
-/** Taille lue par les messageries et les réseaux pour un grand aperçu. */
-export const TAILLE_APERCU = { width: 1200, height: 630 } as const;
 
 /** Le titre remplit la largeur : plus il est long, plus il est petit. */
 function corpsDuTitre(titre: string): number {
@@ -32,8 +29,8 @@ export function ImageDuChallenge({ titre, accroche, periode }: { titre: string; 
       }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', padding: '52px 64px 0' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 34 }}>
-          <div>{MARQUE}</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 34 }}>
+          <LogoDImage largeur={220} />
           <div style={{ color: COULEURS_IMAGE.discret, fontWeight: 600 }}>{texteAffichable(periode)}</div>
         </div>
         <div style={{ marginTop: 40, fontSize: corpsDuTitre(nom), lineHeight: 0.98, textTransform: 'uppercase' }}>

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { periodeEnClair } from '@/components/campagnes/libelles';
-import { TAILLE_APERCU } from '@/components/campagnes/ImageDuChallenge';
+import { TAILLE_APERCU } from '@/lib/ecosysteme/couleurs-image';
 import { MaParticipation } from '@/components/campagnes/MaParticipation';
 import { Rejoindre } from '@/components/campagnes/Rejoindre';
 import { SemainesDuChallenge } from '@/components/campagnes/SemainesDuChallenge';
