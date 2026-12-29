@@ -93,7 +93,7 @@ async function lireMoteursDans(
   const course = await d.labCourses.trouver({ usagerId });
   const profil = await profilPourMoteurs(d, usagerId);
   const tests = await d.labTests.liste({ usagerId });
-  const choix = choisirEffortPrediction(
+  const { choix, conflit } = selectionEffortPrediction(
     retenues.map((s) => ({
       distanceM: s.distanceM,
       dureeS: s.dureeS,
