@@ -460,6 +460,11 @@ export default async function Page() {
               {remplir(t.bilan.resumeSommeil, { texte: libelleSommeil(bilans, aujourdhui, langue) })}
             </p>
             <p className="small">{t.bilan.reperes}</p>
+            {accordRecuperation ? (
+              <p className="small">
+                <Lien href="/mon-espace/recuperation">{t.bilan.lienRecuperation}</Lien>
+              </p>
+            ) : null}
           </article>
 
           <div className="grid grid--3">

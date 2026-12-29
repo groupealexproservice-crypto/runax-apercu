@@ -3,7 +3,7 @@
  * sans bilan reste vide, rien n'est comblé, et sans accord rien ne s'affiche. Vraie page, vrais services et stockage
  * réel ; données fictives.
  */
-import { createElement } from 'react';
+import { createElement, type ReactNode } from 'react';
 import { renderToReadableStream } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
@@ -40,19 +40,22 @@ vi.mock('@/lib/serveur/depots', async (original) => {
 });
 
 const { FournisseurLangue } = await import('@/components/i18n/Langue');
+const { default: PageAccueil } = await import('@/app/mon-espace/page');
 const { default: Page } = await import('@/app/mon-espace/recuperation/page');
 const { accorderConsentement, retirerConsentement } = await import('@/lib/serveur/consentements');
 const { enregistrerBilanDuJour } = await import('@/lib/serveur/recuperation');
 const { lireTendance } = await import('@/lib/serveur/tendance-recuperation');
 
-async function ouvrir(acteur: string, jours?: string | string[], langue: Locale = 'fr'): Promise<string> {
+async function rendre(acteur: string, langue: Locale, page: () => Promise<ReactNode>): Promise<string> {
   etat.acteur = acteur;
   etat.langue = langue;
-  const page = await Page({ searchParams: Promise.resolve(jours === undefined ? {} : { jours }) });
-  const contenu = createElement(FournisseurLangue, { langue, langues: ['fr', 'en'] }, page);
+  const contenu = createElement(FournisseurLangue, { langue, langues: ['fr', 'en'] }, await page());
   const html = await new Response(await renderToReadableStream(contenu)).text();
   return html.replaceAll('<!-- -->', '').replace(/[\u00a0\u202f]/g, ' ');
 }
+
+const ouvrir = (acteur: string, jours?: string | string[], langue: Locale = 'fr') =>
+  rendre(acteur, langue, () => Page({ searchParams: Promise.resolve(jours === undefined ? {} : { jours }) }));
 
 /** Lignes d'un tableau, d'après l'identifiant de sa légende : le texte de chaque case. */
 function lignes(html: string, legende: 'jours-legende' | 'moyennes-legende'): string[][] {
@@ -269,6 +272,17 @@ export function suiteTendanceRecuperation(fabrique: FabriqueStockage): void {
       expect(lecture?.tendance.remplis).toBe(1);
       expect(lire).toHaveBeenCalledTimes(1);
       lire.mockRestore();
+    });
+
+    it('l’accueil mène à cette page dès l’accord donné, et plus du tout une fois l’accord retiré', async () => {
+      const menent = async (langue: Locale = 'fr') =>
+        liens(await rendre(A, langue, () => PageAccueil())).filter((href) => href.includes('/recuperation'));
+      expect(await menent()).toEqual([]);
+      await accorder(A);
+      expect(await menent()).toEqual(['/mon-espace/recuperation']);
+      expect(await menent('en')).toEqual(['/en/mon-espace/recuperation']);
+      await retirerConsentement(A, 'recuperation', le(0));
+      expect(await menent()).toEqual([]);
     });
 
     it('en anglais, la page dit la même chose sans un mot de français', async () => {
