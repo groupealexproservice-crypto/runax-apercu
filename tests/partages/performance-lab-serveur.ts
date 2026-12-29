@@ -19,6 +19,7 @@ import {
   publierAvisLab,
   selectionPourCoach,
   coursePourCoach,
+  courseViseeDe,
   testsPourCoach,
   validerTestLab,
 } from '@/lib/serveur/performance-lab';
@@ -232,6 +233,8 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
     const course = await coursePourCoach('coach', 'ana', le('2026-12-21'));
     expect(course).toMatchObject({ usagerId: 'ana', distanceM: 10_000, objectifS: 3000 });
     expect(course?.passages).toMatchObject({ nature: 'estimation' });
+    expect(await courseViseeDe('ana', le('2026-12-21'))).toEqual(course);
+    expect(await courseViseeDe('coach', le('2026-12-21'))).toBeNull();
     expect(await coursePourCoach('tiers', 'ana', le('2026-12-21'))).toBeNull();
     expect(await coursePourCoach('ana', 'ana', le('2026-12-21'))).toBeNull();
   });
