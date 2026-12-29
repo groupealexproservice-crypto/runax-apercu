@@ -171,6 +171,7 @@
       "partial": "partial data, {n} out of 7 days",
       "average": "{duration} per night on average, over {n} nights entered in 7 days"
     },
+    "storageOutcomeUnknown": "The service is temporarily unavailable. We cannot confirm that your changes were saved. Your entries remain here; check your recovery check-in when the service is back before trying again.",
     "consentRequired": "First give your consent for recovery check-ins: without it, no check-in is kept."
   },
   "plan": {

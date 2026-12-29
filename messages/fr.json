@@ -171,6 +171,7 @@
       "partial": "données partielles, {n} sur 7 jours",
       "average": "{duration} par nuit en moyenne, sur {n} nuits saisies en 7 jours"
     },
+    "storageOutcomeUnknown": "Le service est temporairement indisponible. Nous ne pouvons pas confirmer l’enregistrement. Vos saisies restent ici ; vérifiez votre bilan de récupération lorsque le service revient avant de réessayer.",
     "consentRequired": "Donnez d’abord votre accord pour les bilans de récupération : sans lui, aucun bilan n’est gardé."
   },
   "plan": {
