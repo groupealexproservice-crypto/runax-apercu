@@ -81,9 +81,9 @@ export function Chronometre() {
       </div>
 
       {lignes.length > 0 ? (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="chronometre-legende">
           <table className="table">
-            <caption>{t.chronometre.legende}</caption>
+            <caption id="chronometre-legende">{t.chronometre.legende}</caption>
             <thead>
               <tr>
                 <th scope="col">{t.chronometre.colonnes.tour}</th>

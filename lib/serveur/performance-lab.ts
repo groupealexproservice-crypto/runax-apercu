@@ -7,12 +7,9 @@ import { duSuivi, instantDuSuivi, lisiblesParCoach, suiviActifDe, suiviEnCours }
 import { randomUUID } from 'node:crypto';
 import { assemblerLab, type SortieLab } from '@/lib/performance-lab/assemblage';
 import { assemblerMoteurs, type MoteursLab } from '@/lib/performance-lab/moteurs';
-import { rpeEleve } from '@/lib/domain/charge';
 import { usageIaAutorise } from '@/lib/domain/sorties';
-import { ajouterJoursIso } from '@/lib/domain/validation';
-import { chargeFenetre } from '@/lib/intelligence/charge-interne';
+import { mesurerRisque } from '@/lib/intelligence/mesures-risque';
 import { choisirEffortPrediction } from '@/lib/intelligence/prediction-course';
-import { joursEntre as joursCivilsEntre } from '@/lib/intelligence/dates';
 import { seancesAutorisees } from '@/lib/intelligence/filtres';
 import { planApplicable, validerTexteAvis } from '@/lib/performance-lab/coaching';
 import type { LabV1 } from '@/lib/performance-lab/contrat';
@@ -51,13 +48,6 @@ async function avisPublieDe(d: Depots, athleteId: string): Promise<LabAvisStocke
       (a, b) => b.date.localeCompare(a.date) || b.creeLe.localeCompare(a.creeLe) || a.id.localeCompare(b.id),
     )[0] ?? null
   );
-}
-
-function joursEntre(debut: string, fin: string): number {
-  const a = Date.parse(`${debut}T00:00:00.000Z`);
-  const b = Date.parse(`${fin}T00:00:00.000Z`);
-  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return 0;
-  return Math.round((b - a) / 86_400_000) + 1;
 }
 
 /** Partage une même lecture du compte, des sorties et du jour civil entre les projections. */
@@ -130,26 +120,14 @@ async function lireMoteursDans(
         deniveleM: choix.effort.deniveleM,
       }
     : null;
-  const veille = ajouterJoursIso(aujourdhui, -7);
-  const quinzaine = ajouterJoursIso(aujourdhui, -14);
-  const recentes = retenues.filter((s) => s.date > veille && s.date <= aujourdhui);
-  const precedentes = retenues.filter((s) => s.date > quinzaine && s.date <= veille);
-  const dates = retenues.map((s) => s.date).sort();
-  // L'interruption de la prédiction suit exactement le filtre Intelligence et n'est pas l'âge de l'effort choisi.
-  // Elle vaut zéro pour une course autorisée le jour même, contrairement au compteur inclusif joursJournal.
-  const derniereDate = dates.at(-1);
-  const joursSansSeance = derniereDate === undefined ? null : joursCivilsEntre(derniereDate, aujourdhui);
   return assemblerMoteurs({
     aujourdhui,
     effort,
     sourcePrediction: choix?.source,
-    joursSansSeance,
     distanceCibleM: course?.distanceM ?? null,
-    chargeRecente: chargeFenetre(recentes),
-    chargePrecedente: chargeFenetre(precedentes),
-    seancesRpeEleve: recentes.filter((s) => rpeEleve(s.rpe)).length,
+    // Les mêmes mesures qu'Intelligence, sauf la fatigue déclarée : une donnée de santé ne sort pas de son usage accepté.
+    ...mesurerRisque(retenues, aujourdhui),
     fatigueDeclaree: null,
-    joursJournal: dates[0] ? joursEntre(dates[0], aujourdhui) : 0,
     ...profil,
     sorties: autorisees.map((s) => ({
       distanceM: s.distanceM,
@@ -181,6 +159,11 @@ export async function atelierLabDe(usagerId: string, options?: OptionsStockage):
     if (!usager) throw new ErreurMetier(REFUS);
     return atelierDans(d, usagerId);
   });
+}
+
+/** Course visée telle que la personne l'a écrite. Son coach passe par `coursePourCoach`. */
+export async function courseViseeDe(usagerId: string, options?: OptionsStockage): Promise<LabCourseStockee | null> {
+  return stockageDe(options).lire((d) => d.labCourses.trouver({ usagerId }));
 }
 
 async function atelierDans(d: Depots, usagerId: string): Promise<AtelierLab> {

@@ -1,21 +1,21 @@
 # Passation de la plateforme
 
-_Mise à jour : 28 décembre 2026. Cette première partie dit où en est RUNAX et comment reprendre. La suite, écrite le
+_Mise à jour : 29 décembre 2026. Cette première partie dit où en est RUNAX et comment reprendre. La suite, écrite le
 24 décembre, reste pour l'historique : là où les deux se contredisent, c'est cette partie qui vaut._
 
-## État au 28 décembre 2026
+## État au 29 décembre 2026
 
 Le nom public est **RUNAX** et le domaine officiel, `https://runax.ca` (`docs/operations/marque-runax-01.md`). **Rien n'est en
 ligne** : le domaine montre encore l'ancienne boutique. Rien n'est fusionné dans `main`.
 
-| Élément            | Valeur                                                                                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Candidat rapproché | Branche `claude/busy-pasteur-tz72ra`, partie de `claude/benex-candidat-unifie` (`bbe674b1`), qui descend de `937bbe30`                            |
-| Ce qu'il réunit    | Identité RUNAX, cinq espaces et palette, objectifs, stages, cinq moteurs expliqués, journal des révocations, fiches de mise en ligne et de retour |
-| Schéma             | Migrations jusqu'à la 0037 (demandes de stage suspendues). La suivante : 0038                                                                     |
-| Contrôles          | CI `plateforme-ci` : qualité, parcours JSON, PostgreSQL. Un résultat vaut pour un seul SHA et ne s'hérite pas                                     |
-| Registre           | Demande n° 46 : agents, réservations, livraisons                                                                                                  |
-| À ne pas toucher   | `main` (`f0ab6e4`), `gh-pages` (`8b8e227`), `937bbe30`, demandes n° 45 et n° 73, en brouillon                                                     |
+| Élément            | Valeur                                                                                                                                                                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Candidat rapproché | Branche `claude/busy-pasteur-tz72ra`, partie de `claude/benex-candidat-unifie` (`bbe674b1`), qui descend de `937bbe30`                                                                                                     |
+| Ce qu'il réunit    | Identité RUNAX, cinq espaces et palette, objectifs, saison, stages, quiz, passeport, zones et stratégie de course, moteurs expliqués, journal des révocations, organisations fermées, fiches de mise en ligne et de retour |
+| Schéma             | Migrations jusqu'à la 0037 (demandes de stage suspendues). La suivante : 0038                                                                                                                                              |
+| Contrôles          | CI `plateforme-ci` : qualité, parcours JSON, PostgreSQL. Un résultat vaut pour un seul SHA et ne s'hérite pas                                                                                                              |
+| Registre           | Demande n° 46 : agents, réservations, livraisons                                                                                                                                                                           |
+| À ne pas toucher   | `main` (`f0ab6e4`), `gh-pages` (`8b8e227`), `937bbe30`, demandes n° 45 et n° 73, en brouillon                                                                                                                              |
 
 **Où lire quoi** : les douze domaines et les huit moteurs dans `docs/feature-inventory.md` ; leurs critères comptés dans
 `docs/maturite.md` ; les choix dans `docs/decisions.md` ; l'architecture des cinq espaces dans
@@ -23,14 +23,17 @@ ligne** : le domaine montre encore l'ancienne boutique. Rien n'est fusionné dan
 
 ### Ce qui empêche la mise en ligne
 
-1. **SEC-P0-A** : la relecture indépendante des accès d'une personne aux données d'une autre n'est pas close
-   (`docs/operations/sec-p0a-consentement-alertes.md`). NO-GO.
+1. **SEC-P0-A** : chaque lecture du serveur est classée, et jouée par des comptes de membres, de coachs et de l'équipe, sur les
+   deux stockages. Une lecture neuve et non classée fait échouer les tests. **Reste à prouver** : les pages entières et les
+   réponses HTTP, les courriels et les images, les nombres courants, une lecture faite pendant qu'un accès se retire
+   (`docs/securite/acces-autrui.md`). NO-GO jusque-là.
 2. **SEC-P0-B** : une copie restaurée reste fermée. Le journal qui prouverait les accords retirés depuis est construit et testé,
-   pas activé : il lui faut un support hors de l'hébergeur et une seconde relecture
-   (`docs/operations/sec-p0b-journal-revocations.md`). NO-GO.
+   pas activé : il lui faut un support hors de l'hébergeur et une durée de garde validée
+   (`docs/operations/sec-p0b-journal-revocations.md`, `docs/operations/sec-p0b-support-et-conservation.md`). NO-GO.
 3. **Aucun hébergement ouvert** pour Next.js et PostgreSQL. Coûts et choix : `docs/cout-hebergement.md`. C'est une dépense, donc
    une décision.
 4. **Courriels** : en production, le serveur exige Amazon SES au Canada, depuis un sous-domaine d'envoi. Aucun compte n'est ouvert.
+   Il exige aussi `CONTACT_EMAIL`, `PRIVACY_OFFICER_NAME` et `PRIVACY_OFFICER_EMAIL` : sans eux, il refuse de démarrer.
 5. **Relectures** : juriste, personne qualifiée en santé, personne qualifiée en sciences du sport. Aucune n'est faite.
 6. **Décision écrite** du dirigeant, sur le SHA exact à servir.
 

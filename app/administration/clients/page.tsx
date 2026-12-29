@@ -73,9 +73,9 @@ export default async function Page() {
           {clients.length === 0 ? (
             <p className="callout">Aucun compte enregistré.</p>
           ) : (
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="clients-legende">
               <table className="table">
-                <caption>Clients du coaching, paiements fermés</caption>
+                <caption id="clients-legende">Clients du coaching, paiements fermés</caption>
                 <thead>
                   <tr>
                     <th scope="col">Pseudo</th>

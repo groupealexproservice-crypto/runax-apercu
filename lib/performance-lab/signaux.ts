@@ -1,75 +1,35 @@
 /**
- * Signaux inhabituels, prudents. Aucun diagnostic de blessure ni de maladie.
- * Un signal absent n'est pas une assurance.
+ * Signaux du laboratoire : ceux du Risk Monitor (lib/intelligence/risque.ts), sans seconde règle.
+ * Aucun diagnostic de blessure ni de maladie. Un signal absent n'est pas une assurance.
  */
 
-export type CodeSignal = 'charge-hausse' | 'rpe-eleve' | 'fatigue-declaree' | 'historique-court' | 'allure-ralentie';
+import {
+  signauxPrudents as signauxDuMoniteur,
+  type EntreeSignaux as MesuresDuMoniteur,
+  type SignalPrudent,
+} from '@/lib/intelligence/risque';
 
-export interface SignalPrudent {
-  code: CodeSignal;
-  texte: string;
-  diagnostic: false;
-}
+export type { CodeSignal, SignalPrudent } from '@/lib/intelligence/risque';
 
-export interface EntreeSignaux {
-  chargeRecente: number | null;
-  chargePrecedente: number | null;
-  seancesRpeEleve: number;
-  fatigueDeclaree: number | null;
+/** Un journal dont la durée est inconnue compte comme court. Une mesure non fournie reste inconnue. */
+export interface EntreeSignaux extends Omit<
+  MesuresDuMoniteur,
+  'joursJournal' | 'acwr' | 'joursSansSeance' | 'monotonie'
+> {
   joursJournal: number | null;
-  allureRalentie?: boolean | null;
-}
-
-const HAUSSE = 1.3;
-
-function chargeConnue(valeur: number | null): valeur is number {
-  return valeur !== null && Number.isFinite(valeur) && valeur >= 0;
+  acwr?: number | null;
+  joursSansSeance?: number | null;
+  monotonie?: number | null;
 }
 
 export function signauxPrudents(entree: EntreeSignaux): SignalPrudent[] {
-  const signaux: SignalPrudent[] = [];
-  if (entree.joursJournal === null || entree.joursJournal < 28) {
-    signaux.push({
-      code: 'historique-court',
-      texte: 'Moins de 28 jours de journal. Les comparaisons de charge restent incomplètes.',
-      diagnostic: false,
-    });
-  }
-  if (
-    chargeConnue(entree.chargeRecente) &&
-    chargeConnue(entree.chargePrecedente) &&
-    entree.chargePrecedente > 0 &&
-    entree.chargeRecente > entree.chargePrecedente * HAUSSE
-  ) {
-    signaux.push({
-      code: 'charge-hausse',
-      texte: 'La charge des 7 derniers jours dépasse de plus de 30 % celle des 7 jours d’avant.',
-      diagnostic: false,
-    });
-  }
-  if (entree.seancesRpeEleve >= 2) {
-    signaux.push({
-      code: 'rpe-eleve',
-      texte: 'Au moins deux séances récentes ont un effort ressenti élevé.',
-      diagnostic: false,
-    });
-  }
-  if (entree.fatigueDeclaree !== null && entree.fatigueDeclaree >= 4) {
-    signaux.push({
-      code: 'fatigue-declaree',
-      texte: 'Une fatigue forte a été déclarée. Ce n’est pas un avis médical.',
-      diagnostic: false,
-    });
-  }
-  if (entree.allureRalentie === true) {
-    signaux.push({
-      code: 'allure-ralentie',
-      texte:
-        'L’allure médiane des 7 derniers jours est plus lente de plus de 8 % que celle des 21 jours d’avant. Ce n’est pas un avis médical.',
-      diagnostic: false,
-    });
-  }
-  return signaux;
+  return signauxDuMoniteur({
+    ...entree,
+    joursJournal: entree.joursJournal ?? 0,
+    acwr: entree.acwr ?? null,
+    joursSansSeance: entree.joursSansSeance ?? null,
+    monotonie: entree.monotonie ?? null,
+  });
 }
 
 function mediane(valeurs: readonly number[]): number | null {

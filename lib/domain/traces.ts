@@ -304,14 +304,38 @@ export function totauxTcx(xml: string): { distanceM: number | null; dureeS: numb
   };
 }
 
+/**
+ * Un tour n'est pas une pause : la montre en ouvre un à chaque kilomètre, sans cesser de mesurer. Le tour continue donc
+ * la course s'il reprend au rythme du fichier, c'est-à-dire sans attendre plus que le plus long intervalle entre deux
+ * points d'une même piste. Sans heure, ou après une attente plus longue, la rupture reste.
+ */
+function relierLesTours(points: PointTrace[], tours: readonly number[]): void {
+  let rythme = 0;
+  for (const [i, point] of points.entries()) {
+    const avant = points[i - 1]?.t;
+    if (!point.debutSegment && avant !== undefined && point.t !== undefined) rythme = Math.max(rythme, point.t - avant);
+  }
+  for (const i of tours) {
+    const avant = points[i - 1]?.t;
+    const point = points[i];
+    if (!point || avant === undefined || point.t === undefined) continue;
+    const attente = point.t - avant;
+    if (attente >= 0 && attente <= rythme) delete point.debutSegment;
+  }
+}
+
 /** Points d'un fichier TCX (Garmin Training Center), avec altitude et fréquence cardiaque. */
 export function parserTcx(xml: string): PointTrace[] {
   const doc = lireXml(xml);
   const points: PointTrace[] = [];
+  /** Premiers points des tours qui suivent un tour de la même activité. */
+  const tours: number[] = [];
   for (const tcx of enfants(doc, 'TrainingCenterDatabase')) {
     for (const acts of enfants(tcx, 'Activities')) {
       for (const act of enfants(acts, 'Activity')) {
+        const debutActivite = points.length;
         for (const lap of enfants(act, 'Lap')) {
+          const debutTour = points.length;
           for (const track of enfants(lap, 'Track')) {
             let premierDuTrack = true;
             for (const tp of enfants(track, 'Trackpoint')) {
@@ -325,6 +349,7 @@ export function parserTcx(xml: string): PointTrace[] {
               const t = horodatage(brut);
               if (brut && t === undefined) throw new ErreurTrace('horodatage');
               const fcNoeud = enfants(tp, 'HeartRateBpm')[0];
+              if (points.length === debutTour && debutTour > debutActivite) tours.push(debutTour);
               points.push({
                 lat,
                 lon,
@@ -341,5 +366,6 @@ export function parserTcx(xml: string): PointTrace[] {
       }
     }
   }
+  relierLesTours(points, tours);
   return nettoyerTrace(points);
 }

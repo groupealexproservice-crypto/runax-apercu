@@ -57,9 +57,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
         <div className="wrap--narrow prose sections-contenu">
           <section aria-labelledby="prix-titre">
             <h2 id="prix-titre">{t.prix.titre}</h2>
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="prix-legende">
               <table className="table prix-tableau">
-                <caption>{t.prix.legende}</caption>
+                <caption id="prix-legende">{t.prix.legende}</caption>
                 <thead>
                   <tr>
                     <th scope="col">{t.prix.element}</th>

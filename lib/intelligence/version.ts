@@ -8,7 +8,7 @@ export const VERSIONS_MOTEURS = {
   recuperation: 6,
   adaptatif: 4,
   athlete: 5,
-  course: 3,
+  course: 4,
   risque: 3,
   hub: 4,
   coach: 1,

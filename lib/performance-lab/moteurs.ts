@@ -14,6 +14,8 @@ export interface MoteursLab {
   methodes: readonly MethodeScientifique[];
   prediction: PredictionCourse;
   signaux: SignalPrudent[];
+  /** `null` : pas assez de courses pour comparer l’allure. */
+  allureComparable: boolean | null;
   athlete: AthleteNumerique;
   hub: LectureHub;
 }
@@ -29,6 +31,9 @@ export function assemblerMoteurs(entree: {
   seancesRpeEleve: number;
   fatigueDeclaree: number | null;
   joursJournal: number | null;
+  acwr?: number | null;
+  monotonie?: number | null;
+  allureRalentie?: boolean | null;
   discipline: string | null;
   objectif: string | null;
   versionProfil: number | null;
@@ -48,7 +53,12 @@ export function assemblerMoteurs(entree: {
       seancesRpeEleve: entree.seancesRpeEleve,
       fatigueDeclaree: entree.fatigueDeclaree,
       joursJournal: entree.joursJournal,
+      acwr: entree.acwr,
+      joursSansSeance: entree.joursSansSeance,
+      monotonie: entree.monotonie,
+      allureRalentie: entree.allureRalentie,
     }),
+    allureComparable: entree.allureRalentie ?? null,
     athlete: assemblerAthleteNumerique({
       discipline: entree.discipline,
       objectif: entree.objectif,

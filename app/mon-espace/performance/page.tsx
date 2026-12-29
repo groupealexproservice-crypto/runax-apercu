@@ -27,9 +27,11 @@ import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
+import { textesStrategie } from '@/lib/i18n/textes/strategie';
 import { textesZones } from '@/lib/i18n/textes/zones';
 import { EtatVide } from '@/components/espace/EtatVide';
 import { AtelierLab } from '@/components/performance/AtelierLab';
+import { LecturesLab } from '@/components/performance/LecturesLab';
 import { coachingDeAthlete } from '@/lib/serveur/coaching';
 import { lireVuePerformanceDe } from '@/lib/serveur/performance-lab';
 import { profilCoureurDe } from '@/lib/serveur/suivi';
@@ -377,27 +379,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
             </ul>
           )}
           <p>{lab.avisCoach ? remplir(t.labAvis, { texte: lab.avisCoach.texte }) : t.labAucunAvis}</p>
-          <p>
-            {moteurs.prediction.estimeS === null ||
-            moteurs.prediction.basS === null ||
-            moteurs.prediction.hautS === null
-              ? t.labPredictionAbsente
-              : remplir(t.labPrediction, {
-                  temps: formaterTemps(moteurs.prediction.estimeS),
-                  bas: formaterTemps(moteurs.prediction.basS),
-                  haut: formaterTemps(moteurs.prediction.hautS),
-                })}
-          </p>
-          <h3>{t.labSignaux}</h3>
-          {moteurs.signaux.length === 0 ? (
-            <p>{t.labAucunSignal}</p>
-          ) : (
-            <ul>
-              {moteurs.signaux.map((signal) => (
-                <li key={signal.code}>{t.labSignal[signal.code]}</li>
-              ))}
-            </ul>
-          )}
+          <LecturesLab moteurs={moteurs} langue={langue} />
           <h3>{t.labMethodes}</h3>
           <ul>
             {moteurs.methodes.map((methode) => (
@@ -422,6 +404,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           />
           <p>
             <Lien href="/mon-espace/zones">{textesZones[langue].lien}</Lien>
+          </p>
+          <p>
+            <Lien href="/mon-espace/performance/strategie">{textesStrategie[langue].lien}</Lien>
           </p>
         </div>
       </section>

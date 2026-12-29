@@ -9,6 +9,7 @@ import {
   syntheseNutritionDeclaree,
   type DeclarationNutrition,
 } from '@/lib/domain/nutrition-declaree';
+import { fuseauDeLAppareil, jourDans } from '@/lib/domain/fuseaux';
 import {
   ALIMENTS_MAX,
   ecrireListe,
@@ -68,7 +69,7 @@ export function EtiquettesNutrition() {
     const lien = document.createElement('a');
     lien.href = adresse;
     // Date de l'appareil, année d'abord : les fichiers se rangent dans l'ordre.
-    lien.download = remplir(garde.nomFichier, { date: new Intl.DateTimeFormat('fr-CA').format(new Date()) });
+    lien.download = remplir(garde.nomFichier, { date: jourDans(new Date(), fuseauDeLAppareil()) });
     document.body.append(lien);
     lien.click();
     lien.remove();
@@ -235,9 +236,9 @@ export function EtiquettesNutrition() {
           {libelleNutritionDeclaree('abstention', langue).etat}
         </p>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="etiquettes-legende">
           <table className="table">
-            <caption>{t.legende}</caption>
+            <caption id="etiquettes-legende">{t.legende}</caption>
             <thead>
               <tr>
                 <th scope="col">{t.colonnes.nutriment}</th>

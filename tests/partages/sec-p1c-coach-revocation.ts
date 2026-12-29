@@ -321,7 +321,9 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
       beforeEach(async () => {
         await stockage.transaction(async (d) => {
           const modele = (await d.sorties.deAuteur(A))[0]!;
-          await d.sorties.inserer({ ...modele, id: 'p1c-ancienne', titre: ANCIENNE, affectationId: null, notes: '' });
+          // Une autre distance : une copie exacte serait la même sortie, que la page ne nomme qu'une fois.
+          const autre = { ...modele, id: 'p1c-ancienne', titre: ANCIENNE, distanceM: 8000 };
+          await d.sorties.inserer({ ...autre, affectationId: null, notes: '' });
           await d.labTests.inserer({
             id: 'p1c-test-ancien',
             usagerId: A,
