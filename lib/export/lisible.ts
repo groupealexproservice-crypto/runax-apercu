@@ -43,6 +43,25 @@ type Presentation = {
 
 function rendreValeur(valeur: unknown, presentation: Presentation, cle = ''): string {
   const t = textesExportLisible[presentation.langue];
+  if (cle === 'traceGps' && valeur !== null) {
+    const trace = lireTraceStockee(valeur);
+    if (
+      !trace ||
+      !valeur ||
+      Object.getPrototypeOf(valeur) !== Object.prototype ||
+      Object.keys(valeur).some((nom) => !Object.hasOwn(trace, nom))
+    ) {
+      throw new ExportLisibleIncompatible('Dessin de trace incompatible.');
+    }
+    valeur = trace;
+  }
+  if (cle === 'causeFin') {
+    if (valeur === null) return `<em data-etat="nul">${t.causeFinInconnue}</em>`;
+    if (valeur === 'renouvellement' || valeur === 'retrait') {
+      return `<span class="valeur">${t[valeur]}</span>`;
+    }
+    throw new ExportLisibleIncompatible('Cause de fin d’accord incompatible.');
+  }
   if (valeur === null) {
     const frequence = cle === 'fcMoyenne' || cle === 'fcMax';
     const texte = !frequence ? t.inconnu : presentation.sante ? t.sansMesure : t.sansAccordSante;
@@ -53,9 +72,6 @@ function rendreValeur(valeur: unknown, presentation: Presentation, cle = ''): st
     return valeur === ''
       ? `<em data-etat="vide">${t.vide}</em>`
       : `<span class="valeur">${echapper(String(valeur))}</span>`;
-  }
-  if (cle === 'traceGps' && lireTraceStockee(valeur) === null) {
-    throw new ExportLisibleIncompatible('Dessin de trace incompatible.');
   }
   if (Array.isArray(valeur)) {
     if (valeur.length === 0) {

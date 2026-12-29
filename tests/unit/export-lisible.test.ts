@@ -13,4 +13,4 @@ suiteExportLisible(async (donnees) => {
     stockage: creerStockageJson(creerMagasin(dossier)),
     fermer: () => rm(dossier, { recursive: true, force: true }),
   };
-});
+}, 'json');

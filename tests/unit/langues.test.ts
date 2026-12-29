@@ -95,7 +95,15 @@ import {
 } from '@/lib/i18n/locales';
 import { getT, type MessageKey } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
-import { aiguiller, alternatesDe, cibleDuLien, langueServiePour, pageTraduite, pagesTraduites } from '@/lib/i18n/pages';
+import {
+  adresseInconnue,
+  aiguiller,
+  alternatesDe,
+  cibleDuLien,
+  langueServiePour,
+  pageTraduite,
+  pagesTraduites,
+} from '@/lib/i18n/pages';
 import { titreDeEspace } from '@/lib/ecosysteme/espaces';
 import { phrasesDeLaSignature, positionnementDe, signatureDe } from '@/lib/ecosysteme/marque';
 import { typographier, typographierPour } from '@/lib/i18n/typographie';
@@ -1669,11 +1677,16 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     const liste = new Set(pagesTraduites('en'));
     const couvertes = routes.filter((route) => pageTraduite('en', route));
     for (const route of couvertes) expect(liste.has(route), route).toBe(true);
-    // L'export des données est une route de téléchargement, la même dans les deux langues : c'est la seule page de Mon
-    // espace hors de la liste depuis #141.
+    // Les deux téléchargements du compte ont une seule adresse chacun, sans préfixe de langue.
     expect(routes.filter((route) => /^\/mon-espace(\/|$)/.test(route) && !couvertes.includes(route)).sort()).toEqual([
       '/mon-espace/export',
+      '/mon-espace/export/lisible',
     ]);
+    for (const route of ['/mon-espace/export', '/mon-espace/export/lisible']) {
+      expect(adresseInconnue(route, ['fr', 'en'])).toBe(false);
+      expect(adresseInconnue(`/en${route}`, ['fr', 'en'])).toBe(true);
+      expect(aiguiller(`/en${route}`, ['fr', 'en']).page).toBeNull();
+    }
     expect(couvertes.filter((route) => route.startsWith('/mon-espace')).sort()).toEqual([
       '/mon-espace',
       '/mon-espace/academie',

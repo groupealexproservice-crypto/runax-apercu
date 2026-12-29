@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/mon-espace/export/lisible/route';
+import type { TraceStockee } from '@/lib/domain/trace-stockee';
 import { ExportLisibleIncompatible, rendreExportLisible } from '@/lib/export/lisible';
 import { champsExportLisible } from '@/lib/i18n/textes/export-lisible';
 import { exporterDonnees } from '@/lib/serveur/comptes';
@@ -18,6 +19,8 @@ const session = vi.hoisted(() => ({
   usager: null as { id: string } | null,
   stockage: null as Stockage | null,
   nouvelleCle: false,
+  tracePrimitive: false,
+  causesFin: false,
 }));
 
 vi.mock('@/lib/serveur/vue', () => ({ usagerConnecte: async () => session.usager }));
@@ -30,7 +33,24 @@ vi.mock('@/lib/serveur/comptes', async (original) => {
         stockage: session.stockage!,
         maintenant: new Date('2026-12-29T12:00:00Z'),
       });
-      return session.nouvelleCle ? { ...rapport, champInconnu: 'marqueur-confidentiel' } : rapport;
+      if (session.nouvelleCle) return { ...rapport, champInconnu: 'marqueur-confidentiel' };
+      if (session.tracePrimitive) {
+        const sorties = rapport.sorties as Record<string, unknown>[];
+        return { ...rapport, sorties: [{ ...sorties[0], traceGps: TRACE_PRIMITIVE }, ...sorties.slice(1)] };
+      }
+      if (session.causesFin) {
+        // La base L-06 précède le contrat qui expose la cause de fin.
+        const [accord] = rapport.consentements as Record<string, unknown>[];
+        return {
+          ...rapport,
+          consentements: ['renouvellement', 'retrait', null].map((causeFin) => ({
+            ...accord,
+            retireLe: '2026-12-28T12:00:00Z',
+            causeFin,
+          })),
+        };
+      }
+      return rapport;
     },
   };
 });
@@ -39,6 +59,18 @@ const exporte = (langue: 'fr' | 'en', parametres = '') =>
   GET(new Request(`http://localhost/mon-espace/export/lisible?lang=${langue}${parametres}`));
 const MARQUEUR = 'Note fictive <balise> & guillemets "privés"';
 const SECRET = 'secret-de-fixture-a-ne-pas-exporter';
+const TRACE_PRIMITIVE = 'trace-fictive-hors-format';
+const TRACE_CANONIQUE = {
+  v: 1,
+  w: 1000,
+  h: 600,
+  pts: [
+    [80, 60],
+    [120, 96],
+    [180, 170],
+  ],
+  coupes: [2],
+} satisfies TraceStockee;
 
 function verifierLibelles(valeur: unknown, manquants: Set<string>): void {
   if (Array.isArray(valeur)) {
@@ -56,12 +88,14 @@ function verifierLibelles(valeur: unknown, manquants: Set<string>): void {
 
 export function suiteExportLisible(
   preparer: (donnees: Donnees) => Promise<{ stockage: Stockage; fermer: () => Promise<void> }>,
+  stockage: 'json' | 'postgres',
 ): void {
   const donnees = genererDonneesFictives(5);
   const [equipe, , coach, proprietaire, autre] = donnees.usagers;
   if (!equipe || !coach || !proprietaire || !autre) throw new Error('Fixture de comptes incomplète.');
   const sortie = donnees.sorties.find((s) => s.auteurId === proprietaire.id && s.fcMoyenne === null);
   if (!sortie) throw new Error('Aucune sortie fictive sans fréquence.');
+  const sortieId = sortie.id;
   sortie.notes = MARQUEUR;
   proprietaire.secondFacteurSecret = SECRET;
   proprietaire.secondFacteurCodes = SECRET;
@@ -75,6 +109,8 @@ export function suiteExportLisible(
       session.stockage = service.stockage;
       session.usager = proprietaire;
       session.nouvelleCle = false;
+      session.tracePrimitive = false;
+      session.causesFin = false;
       fermer = service.fermer;
     });
 
@@ -196,6 +232,66 @@ export function suiteExportLisible(
       const corps = await reponse.text();
       expect(corps).not.toMatch(/champInconnu|marqueur-confidentiel|Note fictive/);
     });
+
+    it('affiche les trois causes de fin du contrat stable dans les deux langues', async () => {
+      session.causesFin = true;
+      for (const [langue, renouvellement, retrait, inconnue] of [
+        ['fr', 'Renouvellement (renouvellement)', 'Retrait explicite (retrait)', 'Cause inconnue'],
+        ['en', 'Renewal (renouvellement)', 'Explicit withdrawal (retrait)', 'Unknown cause'],
+      ] as const) {
+        const reponse = await exporte(langue);
+        expect(reponse.status, langue).toBe(200);
+        const html = await reponse.text();
+        for (const valeur of [renouvellement, retrait, inconnue]) expect(html).toContain(valeur);
+      }
+    });
+
+    it.each([
+      ['primitive', TRACE_PRIMITIVE],
+      ['propriété supplémentaire', { ...TRACE_CANONIQUE, note: 'champ-fictif-de-trace' }],
+      [
+        'points malformés',
+        {
+          ...TRACE_CANONIQUE,
+          pts: [
+            [80, 60],
+            [-1, 96],
+            [180, 170],
+          ],
+        },
+      ],
+    ])('refuse une trace %s en FR et EN sans produire de copie partielle', async (description, trace) => {
+      const mettreEnBase = () =>
+        session.stockage!.transaction((d) => d.sorties.definirTrace(sortieId, trace as unknown as TraceStockee));
+      if (description === 'primitive' && stockage === 'postgres') {
+        await expect(mettreEnBase()).rejects.toMatchObject({ constraint: 'sorties_trace_gps_json_check' });
+        // PostgreSQL refuse la primitive au stockage ; vérifier aussi le dernier garde sur la projection.
+        session.tracePrimitive = true;
+      } else {
+        await mettreEnBase();
+      }
+      for (const langue of ['fr', 'en'] as const) {
+        const reponse = await exporte(langue);
+        expect(reponse.status, langue).toBe(503);
+        expect(reponse.headers.get('content-disposition')).toBeNull();
+        expect(reponse.headers.get('cache-control')).toBe('private, no-store');
+        expect(await reponse.text()).not.toMatch(/trace-fictive-hors-format|champ-fictif-de-trace|Note fictive/);
+      }
+    });
+
+    it('rend les points et coupures d’un dessin valide, sans altérer la projection JSON', async () => {
+      await session.stockage!.transaction((d) => d.sorties.definirTrace(sortieId, TRACE_CANONIQUE));
+      for (const langue of ['fr', 'en'] as const) {
+        const reponse = await exporte(langue);
+        expect(reponse.status, langue).toBe(200);
+        const html = await reponse.text();
+        expect(html).toContain('data-cle="pts"');
+        expect(html).toContain('data-cle="coupes"');
+        expect(html).toContain('<span class="valeur">180</span>');
+      }
+      const json = await exporterDonnees(proprietaire.id);
+      expect(json.sorties).toEqual(expect.arrayContaining([expect.objectContaining({ traceGps: TRACE_CANONIQUE })]));
+    });
   });
 }
 
@@ -205,6 +301,9 @@ export function suiteStructureExportLisible(): void {
       { pilotage: { latitude: 45.5 } },
       { compte: JSON.parse('{"__proto__":"fictif"}') as object },
       { sorties: [{ traceGps: { pts: [[45.5, -73.5]] } }] },
+      { sorties: [{ traceGps: 42 }] },
+      { sorties: [{ traceGps: true }] },
+      { consentements: [{ causeFin: 'hors-contrat' }] },
     ]) {
       expect(() => rendreExportLisible(donnees, 'fr')).toThrow(ExportLisibleIncompatible);
       expect(() => rendreExportLisible(donnees, 'en')).toThrow(ExportLisibleIncompatible);

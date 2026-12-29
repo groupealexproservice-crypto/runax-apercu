@@ -27,6 +27,7 @@ test('télécharge en FR et EN la copie privée fidèle au JSON', async ({ brows
     const source = (await (await page.request.get('/mon-espace/export')).json()) as Record<string, unknown>;
     expect(source.sorties).toMatchObject([{ titre: TITRE, distanceM: 5000, fcMoyenne: null, fcMax: null }]);
     const document = await contexte.newPage();
+    expect((await page.request.get(`/en${EXPORT}?lang=en`, { maxRedirects: 0 })).status()).toBe(404);
 
     for (const format of [
       { langue: 'fr', prefixe: '', lien: 'Télécharger la copie lisible (HTML)', fichier: 'runax-mes-donnees.html' },
@@ -45,6 +46,10 @@ test('télécharge en FR et EN la copie privée fidèle au JSON', async ({ brows
       await expect(document.locator('html')).toHaveAttribute('lang', `${format.langue}-CA`);
       await expect(document.locator('script, iframe, form, img, link[rel=stylesheet]')).toHaveCount(0);
       await expect(document.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+      await expect(document.locator('meta[http-equiv=Content-Security-Policy]')).toHaveAttribute(
+        'content',
+        /default-src 'none'/,
+      );
 
       // Chaque clé et chaque valeur est contrôlée à son emplacement dans le document, dans les deux langues.
       const verifications = await document.evaluate((attendues) => {
@@ -77,7 +82,10 @@ test('télécharge en FR et EN la copie privée fidèle au JSON', async ({ brows
             }
             if (noeud.children.length !== champs.length) echecs.push(chemin);
             champs.forEach(([cle, entree], index) => {
-              const groupe = noeud.children[index];
+              // Le dessin a un ordre canonique de clés que JSONB ne garantit pas.
+              const groupe = chemin.endsWith('.traceGps')
+                ? [...noeud.children].find((enfant) => enfant.getAttribute('data-cle') === cle)
+                : noeud.children[index];
               if (groupe?.getAttribute('data-cle') !== cle || !groupe.querySelector('dt')?.textContent) {
                 echecs.push(`${chemin}.${cle}`);
               }
@@ -86,7 +94,8 @@ test('télécharge en FR et EN la copie privée fidèle au JSON', async ({ brows
             return;
           }
           const lu = noeud.textContent ?? '';
-          if (typeof valeur === 'boolean' ? !lu.endsWith(`(${valeur})`) : lu !== String(valeur)) echecs.push(chemin);
+          const codeLibelle = typeof valeur === 'boolean' || chemin.endsWith('.causeFin');
+          if (codeLibelle ? !lu.endsWith(`(${valeur})`) : lu !== String(valeur)) echecs.push(chemin);
         }
         const sections = [...window.document.querySelectorAll('main > section')];
         const cles = Object.keys(attendues);
@@ -111,8 +120,14 @@ test('télécharge en FR et EN la copie privée fidèle au JSON', async ({ brows
         expect(await document.evaluate(() => window.document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       }
       const service = await page.request.get(adresse);
+      expect(service.status()).toBe(200);
       expect(service.headers()['cache-control']).toBe('private, no-store');
       expect(service.headers()['x-robots-tag']).toContain('noindex');
+      expect(service.headers()['content-language']).toBe(`${format.langue}-CA`);
+      expect(service.headers()['content-disposition']).toBe(`attachment; filename="${format.fichier}"`);
+      expect(service.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+      expect(service.headers()['x-content-type-options']).toBe('nosniff');
+      expect((await page.request.get(`${adresse}&lang=${format.langue}`)).status()).toBe(400);
     }
 
     const autre = await ouvrirMembre(browser, testInfo, 'lisible-b', { baseURL: BASE });

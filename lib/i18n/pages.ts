@@ -264,10 +264,14 @@ export function aiguiller(chemin: string, langues: readonly Locale[]): { langue:
 }
 
 /**
- * Adresses servies en français seulement, en plus de l'administration : la page du coach, dont le palmarès attend sa
- * validation, et le téléchargement des données d'un compte.
+ * Adresses servies sans préfixe de langue, en plus de l'administration : la page du coach, dont le palmarès attend sa
+ * validation, et les copies des données du compte. La copie lisible choisit sa langue avec le paramètre `lang`.
  */
-const EN_FRANCAIS_SEULEMENT: readonly string[] = ['/athlete-et-coach', '/mon-espace/export'];
+const EN_FRANCAIS_SEULEMENT: readonly string[] = [
+  '/athlete-et-coach',
+  '/mon-espace/export',
+  '/mon-espace/export/lisible',
+];
 
 /**
  * Vrai si aucune page ne répond à l'adresse demandée. Le proxy pose alors le statut 404 avant le rendu, et la page 404

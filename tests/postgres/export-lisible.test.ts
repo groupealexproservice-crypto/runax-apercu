@@ -14,5 +14,5 @@ decrireSiPostgres('PostgreSQL', () => {
       throw erreur;
     }
     return { stockage: creerStockagePostgres(base.pool), fermer: () => base.fermer() };
-  });
+  }, 'postgres');
 });
