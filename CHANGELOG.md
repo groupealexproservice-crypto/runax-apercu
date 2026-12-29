@@ -20,6 +20,8 @@
 - Coach : la liste lue avant d'accepter un suivi nomme aussi les tests, la course visée et les séances cochées au laboratoire. Sans rien à lire, sa page ne dit plus qu'il n'y a rien.
 - Import : un fichier trop gros retire aussitôt le résumé précédent. Un kilomètre qui traverse une interruption n'a plus de temps de passage.
 - Moteurs : cinq d'entre eux sont comparés à une seconde écriture de leur règle. Ce n'est pas une validation scientifique.
+- Reprise après une sauvegarde : les commentaires sont suspendus, jamais effacés, parce qu'une copie ne dit pas lesquels avaient été supprimés. Personne d'autre ne les lit ; chacun remet ou efface les siens.
+- Petits écrans : un mot plus long que la ligne se coupe partout au lieu de sortir de l'écran.
 
 ## 28 décembre 2026 — RUNAX : identité, cinq espaces, objectifs, stages
 
