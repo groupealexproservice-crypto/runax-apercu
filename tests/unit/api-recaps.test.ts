@@ -3,6 +3,7 @@ import { rmSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { dateDuJour } from '@/lib/domain/validation';
 import { insererUsagers, usagerDeTest } from '../partages/stockages';
+import { ecartsAvec, exempleDe } from './exemples-api';
 
 // Avant tout import : la configuration ne se lit qu'une fois.
 const { dossier, etat } = await vi.hoisted(async () => {
@@ -59,6 +60,10 @@ describe('GET /api/recaps/:periode', () => {
     });
     for (const prive of ['secret', 'rpe', 'ana']) expect(JSON.stringify(ana.corps)).not.toContain(prive);
     expect((await lire('bo', MOIS)).corps).toMatchObject({ recap: { totaux: { sorties: 0, metres: 0 } } });
+  });
+
+  it('l’exemple de docs/api.md porte les champs d’une vraie réponse', async () => {
+    expect(ecartsAvec(exempleDe('GET /api/recaps/[periode]'), (await lire('ana', MOIS)).corps)).toEqual([]);
   });
 
   it('une période inconnue ou à venir est introuvable', async () => {

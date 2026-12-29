@@ -10,6 +10,7 @@ import type { AccesClub } from '@/lib/domain/clubs';
 import { ajouterJoursIso, dateDuJour } from '@/lib/domain/validation';
 import nextConfig from '@/next.config';
 import { insererUsagers, usagerDeTest } from '../partages/stockages';
+import { ecartsAvec, exempleDe } from './exemples-api';
 
 // Avant tout import : la configuration ne se lit qu'une fois.
 const { dossier } = await vi.hoisted(async () => {
@@ -65,6 +66,7 @@ describe('API : les sorties d’un club public', () => {
       ],
     });
     for (const secret of ['SECRET', '09:15', '10:15', 'test-ana', 'ana@']) expect(texte).not.toContain(secret);
+    expect(ecartsAvec(exempleDe('GET /api/clubs/[slug]/evenements'), JSON.parse(texte))).toEqual([]);
   });
 
   it('un club fermé répond comme un club qui n’existe pas', async () => {

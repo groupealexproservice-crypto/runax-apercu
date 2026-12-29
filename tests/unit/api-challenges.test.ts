@@ -9,6 +9,7 @@ import { REGLES_PAR_DEFAUT, SEUIL_PUBLIC } from '@/lib/domain/campagnes';
 import { ajouterJoursIso, dateDuJour } from '@/lib/domain/validation';
 import { SAISIE } from '../partages/campagnes-serveur';
 import { insererUsagers, usagerDeTest } from '../partages/stockages';
+import { ecartsAvec, exempleDe } from './exemples-api';
 
 // Avant tout import : la configuration ne se lit qu'une fois.
 const { dossier, etat } = await vi.hoisted(async () => {
@@ -152,6 +153,21 @@ describe('ce que tout le monde lit', () => {
     expect(anonyme).not.toMatch(/membre-|secret|secrète|"id"|"moi"|"statut"/);
     etat.usager = { id: 'membre-1', estAdmin: false };
     expect(await lire()).toBe(anonyme);
+  });
+});
+
+describe('docs/api.md', () => {
+  it('chaque exemple porte les champs d’une vraie réponse', async () => {
+    etat.usager = { id: 'membre-1', estAdmin: false };
+    for (const [adresse, reponse] of [
+      ['GET /api/challenges', await liste.GET(demande(''))],
+      ['GET /api/challenges/[slug]', await fiche.GET(demande('/ouvert'), params('ouvert'))],
+      ['GET /api/challenges/[slug]/progression', await progression.GET(demande('/ouvert'), params('ouvert'))],
+      ['GET /api/challenges/[slug]/moi', await moi.GET(demande('/ouvert/moi'), params('ouvert'))],
+    ] as const) {
+      expect(reponse.status, adresse).toBe(200);
+      expect(ecartsAvec(exempleDe(adresse), await reponse.json()), adresse).toEqual([]);
+    }
   });
 });
 
