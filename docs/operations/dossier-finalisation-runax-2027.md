@@ -6,6 +6,8 @@ _Date du relevé : 29 décembre 2026, 07 h 52 UTC (02 h 52 à Montréal). Agent 
 
 > **Actualisation : 29 décembre 2026, 13 h 37 UTC (08 h 37 à Montréal).** Le dernier SHA stable 4/4 est `764545d7`. Le rapprochement `1781248d` reste figé mais non certifié (3/4) faute de conclusion complète de PostgreSQL. Voir l'appendice 9. L'autorisation de répartition CI reste en attente ; SEC-P0-A/B et NO-GO production inchangés.
 
+> **Actualisation : 29 décembre 2026, 18 h 35 UTC (13 h 35 à Montréal).** L'export lisible L-06 est démontré sur scénarios ciblés ; son rapprochement `0baa89d7` reste figé et non certifié (3/4, deux annulations PostgreSQL). La référence stable reste `764545d7`. Voir l'appendice 10. Décision CI à 0 $ et NO-GO inchangés.
+
 ## 1. Verdict
 
 **NO-GO production. SEC-P0-A et SEC-P0-B restent ouverts.** Le candidat exact est stabilisé et ses quatre contrôles CI sont réussis. Ce dossier est préparatoire à une décision humaine, pas une autorisation de mise en ligne. Il sépare la démonstration technique sur comptes fictifs de la validation opérationnelle, scientifique, juridique et commerciale.
@@ -261,3 +263,42 @@ Le [plan existant](ci-partage-parcours-postgres.md) et son diff ont été relus 
 Les blobs de `docs/maturite.md` sont identiques sur a00bad89, 764545d7 et 1781248d ; la mesure documentaire reste 150/209 critères non pondérés (94/129 domaines + 56/80 moteurs), 0/12 en service, 0/8 moteur scientifiquement validé. Ne pas augmenter sans preuve explicite de nouveaux critères. Le nombre de tests supplémentaires ne mesure pas la complétude globale.
 
 **Dernière référence stable : 764545d7 (4/4). Rapprochement 1781248d figé, non certifié (3/4). SEC-P0-A/B ouverts, NO-GO production.** Préserver les SHA et les PR gelées. Ne pas relancer aveuglément des contrôles, modifier un timeout/une assertion pour obtenir du vert, ni décider un lancement sur une preuve incomplète. Autorisation CI explicite avant le partage, puis validation exacte et preuves des risques de sécurité sur support indépendant, pages/HTTP, domaine/hébergement, revue juridique et scientifique. Aucune fusion, production, dépense, paiement, activation commerciale, traitement de données réelles ou changement DNS.
+
+
+## 10. Appendice — Export lisible L-06, 29 décembre 2026
+
+### Lot indépendant et contre-audit
+
+Le lot de Codex `84cd323df6e13e17e04e9b6447303b992f598845`, publié sur `claude/runax-l06-export-lisible`, dispose de [3/3 contrôles déclenchés réussis](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52567174383) : 4 363 unitaires/312 fichiers, 1 213 PostgreSQL/97 fichiers, 592 parcours JSON et 608 PostgreSQL (30 et 14 exclusions techniques, zéro échec). Restauration : 80 tables/50 367 lignes conformes. Le workflow Compose n'a pas été déclenché par cette branche ; aucune preuve Docker d'un autre SHA ne peut être attribuée à celui-ci. Statut : lot indépendant vérifié, pas candidat 4/4.
+
+Le [contre-audit indépendant Dot nº 8194200961](https://github.com/groupealexproservice-crypto/runax-apercu/issues/46#issuecomment-8194200961) constate la correction des défauts antérieurs :
+
+- Registre des routes : adresse privée commune `/mon-espace/export/lisible` connue, route préfixée `/en/` volontairement 404 ; le scanner des routes inconnues est préservé.
+- Historique des consentements : 24/24 rendus FR/EN depuis les exports réels de 12 comptes synthétiques de 764545d7 (six accords portant `causeFin`). Retrait et renouvellement distincts, null explicite, code conservé, valeur hors contrat refusée.
+- Traces GPS : 22/22 épreuves directes FR/EN, complétées par 6/6 rendus à partir de trois copies JSON fictives jetables via l'exporteur réel. Traces valides canonisées ; toute primitive ou propriété supplémentaire non autorisée, point invalide et cause invalide font refuser le document entier plutôt que produire un HTML partiel. Les données historiques JSON malformées ne sont pas corrigées par cet export ; aucun effacement ni fuite réelle démontrés. PostgreSQL vérifié en CI, pas localement. Primitive interdite par la contrainte PostgreSQL et simulée seulement dans la projection pour la dernière garde ; surplus et points invalides vérifiés via le dépôt.
+
+**52/52 contre-épreuves ciblées locales** (24 + 22 + 6, Node 24), auxquelles s'ajoutent les vérifications de routage. Il s'agit de preuves synthétiques et non d'un inventaire exhaustif de toutes les projections possibles, d'une démonstration d'attaque intercompte en production ou d'une validation réglementaire. Le téléchargement FR/EN, les en-têtes de protection, le refus d'autrui et les requêtes dupliquées sont couverts sur les deux stockages dans la CI indépendante ; identité issue uniquement de la session. Le contrat d'export JSON existant n'est pas modifié.
+
+### Rapprochement indépendant L-06
+
+SHA [0baa89d78889928c67325dd7c105ab406d66ef69](https://github.com/groupealexproservice-crypto/runax-apercu/commit/0baa89d78889928c67325dd7c105ab406d66ef69), branche `feature/dot-runax-l06-candidat-2027`, parents 764545d7 et 84cd323d. Le rapprochement antérieur 1781248d n'est pas dans l'ascendance. Delta strict de 12 fichiers, +1 091/-7 : dix blobs identiques au lot L-06, deux compositions préservent les contributions antérieures (historique de confidentialité et inventaire des routes/langues). Aucun changement de migration, de workflow ni d'exporteur JSON ; arbre local/distant identique. Tests ciblés locaux 124/124 sur sept fichiers, TypeScript global, lint/format ciblés, contrôle du diff réussis. Exécution navigateur, PostgreSQL, Docker et build locaux non réalisés ; résultats distants ci-dessous. [Preuves de combinaison et modalités locales](https://github.com/groupealexproservice-crypto/runax-apercu/issues/46#issuecomment-8194308274).
+
+| Contrôle                           | Résultat sur 0baa89d7                                               |
+| ---------------------------------- | ------------------------------------------------------------------- |
+| Qualité                            | 4 491/4 491 unitaires, succès                                       |
+| JSON navigateur                    | 594 réussis, 30 exclusions, succès                                 |
+| PostgreSQL intégration (tentative 2) | 1 217/1 217 sur 99 fichiers, dont 12/12 export lisible              |
+| PostgreSQL navigateur (tentative 2)  | 593 réussis, 14 exclusions, **17 sans verdict**, annulation à 25 min |
+| Compose                            | Succès                                                              |
+
+[CI qualité/parcours 52577171713](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52577171713), [Compose 52577171756](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52577171756), [PostgreSQL tentative 2](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52577171713/job/162701026789). Restauration 80 tables/50 368 lignes identiques, en 1,29 s ; deux répétitions de migration en 3,3 s avec cinq empreintes identiques et second import refusé. Les nouveaux parcours export Chromium et mobile FR/EN sont réussis à nouveau (8,8 s et 5,9 s). 
+
+Première tentative PostgreSQL : 565 réussis, 7 exclusions et 52 sans verdict, installation système 5 min 12. Unique relance ciblée au même SHA : installation système ~6 s, mais parcours observés sur environ 18 minutes, puis annulation à la limite de 25 minutes ; 593 réussis, 14 exclusions, 17 sans verdict sur 624, sans échec/retry explicite. Ces séries sont distinctes ; leurs résultats partiels ne s'additionnent pas. L'écart de durée ne démontre pas à lui seul une cause code ou infrastructure précise. Pas de seconde relance. [Rapport final nº 8195782648](https://github.com/groupealexproservice-crypto/runax-apercu/issues/46#issuecomment-8195782648).
+
+**Verdict : 3/4 sur 0baa89d7, SHA figé, non certifié.** Les preuves ciblées de L-06 restent acquises ; les 17 parcours sans verdict ne peuvent être déclarés réussis ou ignorés. Le stable 764545d7 (4/4) et le rapprochement 1781248d (3/4, non certifié) sont inchangés. La partition exhaustive à 628 cas documentée dans l'appendice 9 concerne 1781248d ; pour 0baa89d7, il faut recalculer la collection exacte des 624 cas, les exclusions et la couverture, sans modifier les tests, dès autorisation de la répartition CI. Gratuité des runners standard publics documentée, facturation privée non vérifiée : décision explicite et garantie de coût nul encore nécessaires. Ni workflow ni timeout modifié.
+
+### Décision inchangée
+
+Le même blob `docs/maturite.md` (344931cc3235d35ef9d18eae3c4f09917f5125c6) est constaté aux quatre SHA 764545d7, 1781248d, 84cd323d et 0baa89d7. Aucun nouveau pourcentage de réalisation : 150/209 critères documentaires (94/129 domaines, 56/80 moteurs), 0/12 domaines en service, 0/8 moteur validé scientifiquement. Ces mesures ne sont pas des preuves de valeur, de conformité ou d'intégralité du périmètre approuvé.
+
+**SEC-P0-A/B restent ouverts, NO-GO production.** La preuve d'export est un élément ciblé de confidentialité ; elle ne remplace ni l'audit exhaustif des accès, ni la preuve durable indépendante de révocation sur la destination autorisée, ni les vérifications juridiques et scientifiques. Ne pas traiter la correction comme une autorisation de fusion, d'activation commerciale, de modification DNS, de retrait de noindex, de traitement de données réelles ou de dépense. Conserver PR gelées, branche stable et deux rapprochements non certifiés intacts ; attendre décision humaine pour le workflow, puis valider les quatre contrôles sur le SHA exact.
