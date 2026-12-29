@@ -355,7 +355,7 @@
       "know": {
         "title": "Good to know",
         "free": "The account is free. No card is requested.",
-        "email": "An email will ask you to confirm your address. You need to do it before you share a run or comment.",
+        "email": "An email will ask you to confirm your address. You need to do it before you share a run, comment or join a club.",
         "leave": "You can export your data or delete your account from My space."
       },
       "submit": "Create my account",
