@@ -13,6 +13,8 @@ const SERVEUR = `http://localhost:${PORT_ORGANISATIONS_E2E}`;
 const VOIT = 'Aucun entraînement, aucune donnée de santé, aucun message, aucun suivi avec un coach.';
 
 const statut = (page: Page, texte: string) => page.getByRole('status').filter({ hasText: texte });
+/** Le formulaire de création : la fiche d'une organisation que personne n'administre a le même champ, dans son volet. */
+const creationDe = (page: Page) => page.getByRole('region', { name: 'Nouvelle organisation' });
 /** Un geste en deux temps : ouvrir le volet, puis confirmer. */
 async function confirmer(page: Page, volet: string | RegExp, bouton: string): Promise<void> {
   const details = page.locator('details', { has: page.locator('summary').filter({ hasText: volet }) });
@@ -38,12 +40,13 @@ test('une organisation de bout en bout : créer, inviter, lire avant d’accepte
     await expect(equipe.page.getByRole('heading', { level: 1, name: 'Organisations' })).toBeVisible();
     await expect(equipe.page.getByText('Vous n’y entrez pas')).toBeVisible();
     await verifierAccessibilite(equipe.page);
-    await equipe.page.getByLabel('Nom de l’organisation').fill(nom);
-    const administratrice = equipe.page.getByLabel('Pseudo de la personne qui l’administrera');
+    const creation = creationDe(equipe.page);
+    await creation.getByLabel('Nom de l’organisation').fill(nom);
+    const administratrice = creation.getByLabel('Pseudo de la personne qui l’administrera');
     await administratrice.fill('test-personne-inconnue');
     await equipe.page.getByRole('button', { name: 'Créer l’organisation' }).click();
     await expect(administratrice).toHaveAccessibleDescription(/Aucun compte ne peut être invité sous ce pseudo\./);
-    await expect(equipe.page.getByLabel('Nom de l’organisation')).toHaveValue(nom);
+    await expect(creation.getByLabel('Nom de l’organisation')).toHaveValue(nom);
     await administratrice.fill(alix.pseudo);
     await equipe.page.getByRole('button', { name: 'Créer l’organisation' }).click();
     await expect(statut(equipe.page, 'Organisation créée.')).toBeVisible();
@@ -147,7 +150,7 @@ test('une organisation de bout en bout : créer, inviter, lire avant d’accepte
     await expect(journal).toContainText(
       `Rôle changé : ${maud.pseudo}, par ${alix.pseudo}. Nouveau rôle : Administration.`,
     );
-    await expect(journal).not.toContainText(/refus/i);
+    await expect(journal.getByRole('listitem').filter({ hasText: /refus/i })).toHaveCount(0);
     await verifierAccessibilite(m);
 
     // 8. L'équipe ferme : plus personne ne lit l'organisation, et chacun peut encore la quitter.
@@ -194,8 +197,8 @@ test('en anglais : un visiteur, une invitation, puis chaque écran de l’admini
     await confirmerAdresseMembre(equipe.page, equipe.pseudo, courrielEquipe);
     await confirmerAdresseMembre(alix.page, alix.pseudo);
     await equipe.page.goto('/administration/organisations');
-    await equipe.page.getByLabel('Nom de l’organisation').fill(nom);
-    await equipe.page.getByLabel('Pseudo de la personne qui l’administrera').fill(alix.pseudo);
+    await creationDe(equipe.page).getByLabel('Nom de l’organisation').fill(nom);
+    await creationDe(equipe.page).getByLabel('Pseudo de la personne qui l’administrera').fill(alix.pseudo);
     await equipe.page.getByRole('button', { name: 'Créer l’organisation' }).click();
     await expect(statut(equipe.page, 'Organisation créée.')).toBeVisible();
 
