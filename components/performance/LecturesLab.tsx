@@ -9,7 +9,7 @@ import { textesIntelligence } from '@/lib/i18n/textes/intelligence';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
 import type { MoteursLab } from '@/lib/performance-lab/moteurs';
 import { libelleConfiance } from '@/lib/science/libelles';
-import { RaisonsConfiance } from './RaisonsConfiance';
+import { ExplicationConflitTest, RaisonsConfiance } from './RaisonsConfiance';
 
 export function LecturesLab({ moteurs, langue }: { moteurs: MoteursLab; langue: Locale }) {
   const t = textesPerformance[langue];
@@ -28,6 +28,11 @@ export function LecturesLab({ moteurs, langue }: { moteurs: MoteursLab; langue: 
             })}
       </p>
       <RaisonsConfiance prediction={prediction} langue={langue} />
+      {moteurs.athlete.conflitTest &&
+      (moteurs.athlete.conflitTest.date !== prediction.conflitTest?.date ||
+        moteurs.athlete.conflitTest.protocole !== prediction.conflitTest?.protocole) ? (
+        <ExplicationConflitTest conflit={moteurs.athlete.conflitTest} langue={langue} />
+      ) : null}
       <h3>{t.labSignaux}</h3>
       {signaux.length === 0 ? (
         <p>{t.labAucunSignal}</p>
