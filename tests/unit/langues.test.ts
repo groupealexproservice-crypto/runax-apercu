@@ -2999,6 +2999,8 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
         'Commentaire sur « {titre} »',
         // Titre d'une sortie refermée ou en blocage (29 décembre 2026).
         'Commentaire sur une sortie que vous ne pouvez plus ouvrir',
+        // Commentaires suspendus par une reprise de sauvegarde (migration 0038).
+        'Commentaire suspendu : son auteur ne l’a pas remis',
         // Clubs, challenges et événements (migration 0019), nouvelles des clubs (0023) : ajoutés après la traduction.
         'Club « {titre} »',
         'Challenge « {titre} »',

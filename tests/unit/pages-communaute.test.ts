@@ -354,6 +354,24 @@ describe('page d’une sortie partagée, dans chaque langue', () => {
     }
   });
 
+  it('un commentaire suspendu par une reprise : son auteur le lit et sait où le remettre, l’équipe voit l’étiquette', async () => {
+    const mien = { estMoi: true, peutSupprimer: true, suspendu: true };
+    for (const [langue, badge, remettre, adresse] of [
+      ['fr', 'Suspendu', 'Le remettre ou l’effacer', '/mon-espace/confidentialite#suspendus-titre'],
+      ['en', 'Suspended', 'Restore or erase it', '/en/mon-espace/confidentialite#suspendus-titre'],
+    ] as const) {
+      const liste = (html: string) => /<ul class="liste-commentaires">[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '';
+      etat.sortie = { ...SORTIE, commentaires: [commentaire(mien)] };
+      const auteur = liste(await rendre(langue, ouvrirSortie));
+      expect(textes(auteur), langue).toEqual(expect.arrayContaining([badge, remettre, COMMENTAIRE]));
+      expect(liens(auteur)).toEqual([adresse]);
+      etat.sortie = { ...SORTIE, commentaires: [commentaire({ suspendu: true, peutSupprimer: true })] };
+      const equipe = liste(await rendre(langue, ouvrirSortie));
+      expect(textes(equipe), langue).toEqual(expect.arrayContaining([badge, COMMENTAIRE]));
+      expect(liens(equipe)).toEqual([]);
+    }
+  });
+
   it('sans session : une invitation à se connecter, avec le retour à la sortie, et aucun formulaire', async () => {
     etat.usager = null;
     etat.sortie = { ...SORTIE, peutBravo: false, peutCommenter: false, commentaires: [commentaire()] };

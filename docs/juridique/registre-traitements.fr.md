@@ -140,13 +140,13 @@
 
 ### T9 — Communauté
 
-| Rubrique      | Contenu                                                                                                        |
-| ------------- | -------------------------------------------------------------------------------------------------------------- |
-| Finalité      | Partager des sorties, réagir, commenter, bloquer                                                               |
-| Données       | Sorties partagées, bravos, commentaires (500 caractères au plus), blocages, profil public                      |
-| Destinataires | Membres connectés, sauf en cas de blocage dans un sens ou dans l'autre ; rien n'est visible sans être connecté |
-| Durée         | Tant que le compte existe ; un commentaire ou un bravo part avec le compte de son auteur                       |
-| Code          | `lib/domain/communaute.ts`, `lib/serveur/communaute.ts`                                                        |
+| Rubrique      | Contenu                                                                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Partager des sorties, réagir, commenter, bloquer                                                                                                                                                        |
+| Données       | Sorties partagées, bravos, commentaires (500 caractères au plus), blocages, profil public ; après la reprise d'une sauvegarde, date où un commentaire a été suspendu                                    |
+| Destinataires | Membres connectés, sauf en cas de blocage dans un sens ou dans l'autre ; rien n'est visible sans être connecté. Un commentaire suspendu : son auteur seul, et l'équipe si un signalement ouvert le vise |
+| Durée         | Tant que le compte existe ; un commentaire ou un bravo part avec le compte de son auteur. Suspendu, un commentaire reste jusqu'à ce que son auteur le remette ou l'efface                               |
+| Code          | `lib/domain/communaute.ts`, `lib/serveur/communaute.ts`                                                                                                                                                 |
 
 ### T10 — Signalements et modération
 
