@@ -6,21 +6,38 @@
 import { prixMensuel } from '@/lib/domain/taxes';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import { textesParLangue } from '@/lib/i18n/typographie';
+import type { CleEspaceMembre } from '@/lib/navigation-membre';
 
 const fr = {
-  lead: "Un coaching humain et personnalisé en course à pied, avec des cours, des outils et un journal d'entraînement. Ce qui est prêt est indiqué. Ce qui ne l'est pas aussi.",
+  description:
+    "Plan d'exemple, journal, analyse et communauté de course à pied dans un compte gratuit. Cours et outils ouverts à tous. Né à Montréal.",
+  lead: 'Un compte gratuit réunit votre plan, vos sorties, votre analyse et la communauté. Votre journal reste privé tant que vous ne partagez rien.',
+  creerCompte: 'Créer mon compte',
+  ouvrirEspace: 'Ouvrir mon espace',
+  sansCompte: 'Lire les cours sans compte',
   prix: `Coaching humain : ${prixMensuel('fr')} CA par mois, avant taxes.`,
   paiementCoupe: "Le paiement n'est pas encore activé : le site ne prend aucune commande.",
-  voirCoaching: 'Voir le coaching',
-  commencer: 'Commencer par les cours',
-  seance: {
-    description: "Exemple d'une séance en trois parties",
-    exemple: 'Exemple',
-    titre: 'Une séance',
-    parties: ['Échauffement', 'Corps de séance', 'Retour au calme'],
+  espaces: {
+    titre: 'Cinq espaces, un seul compte',
+    lead: "Ce qui s'ouvre une fois connecté. Les aperçus reprennent les vrais écrans, avec des données fictives.",
+    /** Sous le téléphone du haut de page : rien n'y vient d'une vraie personne. */
+    exemple: "Écran d'exemple, données fictives",
+    /** À la place du pseudo, dans l'aperçu d'une sortie partagée. */
+    pseudo: 'votre-pseudo',
+    /** Une phrase par espace du menu des membres (lib/navigation-membre.ts). */
+    textes: {
+      aujourdhui:
+        "La semaine en cours, la séance du jour et ce qu'il reste à faire. Au premier jour, il vous guide en trois étapes.",
+      entrainement:
+        "Un plan d'exemple d'après votre objectif et vos jours libres, à placer dans votre calendrier. Un entraîneur doit le valider.",
+      activites: 'Chaque sortie, notée à la main ou lue dans un fichier GPX, TCX ou FIT. Elle est privée au départ.',
+      analyse:
+        'Vos kilomètres, votre charge et vos records, calculés sur votre journal. Ce qui manque est dit, jamais deviné.',
+      communaute: 'Les sorties que leurs auteurs choisissent de partager, les clubs et les challenges.',
+    } satisfies Record<CleEspaceMembre, string>,
+    huitEspaces: `Coachs, académie, stages : les huit espaces de ${MARQUE}`,
   },
   semaine: {
-    kicker: 'Exemple',
     titre: 'À quoi ressemble une semaine',
     lead: "Une structure donnée en exemple, à valider par un entraîneur. Avec un coach, les séances, les volumes et les jours se décident ensemble, d'après votre profil et votre journal.",
     objectif: 'Objectif',
@@ -74,34 +91,32 @@ const fr = {
     ],
   },
   etat: {
-    kicker: 'État du site',
-    titre: "Ce qui est prêt, ce qui ne l'est pas",
-    disponible: "Disponible aujourd'hui",
-    disponibles: [
-      'Six fiches de cours écrites',
-      "Une section santé d'information générale",
-      'Cinq outils : chronomètre, intervalles, allure, étiquettes, import de sortie',
-      "Un générateur de plan d'exemple, à valider par un entraîneur",
+    titre: "Ce qui est ouvert, ce qui ne l'est pas",
+    ouvert: 'Ouvert',
+    ouverts: [
+      "Compte membre gratuit : plan d'exemple, journal, analyse et communauté.",
+      "Sans compte : six fiches de cours et une section santé d'information générale.",
+      'Sans compte : cinq outils, le chronomètre, les intervalles, les allures, les étiquettes et l’import de sortie.',
+      'Vos données : les exporter ou supprimer votre compte, depuis Mon espace.',
     ],
-    preparation: 'En préparation',
-    enPreparation: [
-      `Vidéos ${MARQUE} : à produire, aucune n'est publiée`,
-      'Comptes membres et profils : en aperçu, pas encore ouverts au public',
-      'Partage de sorties et communauté : en aperçu, pas encore ouverts au public',
-      'Coaching humain, journal et suivi avec un coach : en aperçu, paiement non activé',
-      'Clubs, challenges et événements : en aperçu, pas encore ouverts au public',
-      "Stages et réseau de professionnels : aucun n'est encore publié",
-      'Connexions directes aux montres : non ouvertes',
-      'Version anglaise : en préparation',
-    ],
+    ferme: 'Pas encore ouvert',
+    fermes: {
+      paiement: "Paiement : le coaching humain ne s'achète pas encore. Aucune carte n'est demandée.",
+      montres:
+        'Montres : aucune connexion directe à un compte de montre. Un fichier exporté de votre montre s’importe déjà.',
+      relectures:
+        'Relectures : un juriste doit encore relire les textes légaux, un kinésithérapeute les conseils de santé, et une personne qualifiée les méthodes d’entraînement.',
+      videos: "Vidéos : à produire, aucune n'est publiée.",
+      anglais: 'Anglais : traduit, pas encore publié.',
+    },
   },
   rubriques: {
-    titre: 'Rubriques',
+    titre: 'À lire et à utiliser sans compte',
     cartes: [
       {
         href: '/apprendre',
         titre: 'Apprendre',
-        texte: 'Cours, méthodes et vidéothèque, du plus simple au plus technique.',
+        texte: 'Six fiches de cours et les méthodes de coureurs du monde entier, du plus simple au plus technique.',
       },
       {
         href: '/entrainement',
@@ -116,9 +131,15 @@ const fr = {
       {
         href: '/communaute',
         titre: 'Communauté',
-        texte: 'Une sortie gratuite à Montréal, à confirmer. Le reste arrive progressivement.',
+        texte: 'Les clubs ouverts, les challenges collectifs et une sortie gratuite à Montréal, à confirmer.',
       },
     ],
+  },
+  coaching: {
+    titre: 'Coaching humain',
+    texte:
+      'Les séances, les volumes et les jours se décident à deux, d’après votre profil et ce que vous acceptez de montrer. Le détail de l’offre sera précisé avant l’ouverture.',
+    lien: 'Voir le coaching',
   },
   coach: {
     titre: 'Athlète et coach',
@@ -131,19 +152,32 @@ const fr = {
 export type TextesAccueil = typeof fr;
 
 const en: TextesAccueil = {
-  lead: "Personal, human running coaching, with lessons, tools and a training log. What's ready is labelled. So is what isn't.",
+  description:
+    'Sample plan, training log, analysis and running community in one free account. Lessons and tools open to everyone. Made in Montréal.',
+  lead: 'One free account holds your plan, your runs, your analysis and the community. Your log stays private until you choose to share.',
+  creerCompte: 'Create my account',
+  ouvrirEspace: 'Open my space',
+  sansCompte: 'Read the lessons without an account',
   prix: `Human coaching: ${prixMensuel('en')} per month, before tax.`,
   paiementCoupe: 'Payment is not enabled yet: the site takes no orders.',
-  voirCoaching: 'See the coaching',
-  commencer: 'Start with the lessons',
-  seance: {
-    description: 'Sample session in three parts',
-    exemple: 'Sample',
-    titre: 'One session',
-    parties: ['Warm-up', 'Main set', 'Cool-down'],
+  espaces: {
+    titre: 'Five spaces, one account',
+    lead: "What opens once you're signed in. The previews follow the real screens, with fictional data.",
+    exemple: 'Sample screen, fictional data',
+    pseudo: 'your-username',
+    textes: {
+      aujourdhui:
+        "The current week, today's session and what's left to do. On day one, it guides you through three steps.",
+      entrainement:
+        'A sample plan built from your goal and your free days, to place on your calendar. A coach has to validate it.',
+      activites: 'Every run, logged by hand or read from a GPX, TCX or FIT file. It starts out private.',
+      analyse:
+        'Your distance, your training load and your records, worked out from your log. Missing data is named, never guessed.',
+      communaute: 'The runs their authors choose to share, plus clubs and challenges.',
+    },
+    huitEspaces: `Coaches, academy, training camps: the eight ${MARQUE} spaces`,
   },
   semaine: {
-    kicker: 'Sample',
     titre: 'What a week looks like',
     lead: 'A sample structure, to be validated by a coach. With a coach, sessions, volumes and days are decided together, from your profile and your log.',
     objectif: 'Goal',
@@ -181,34 +215,32 @@ const en: TextesAccueil = {
     ],
   },
   etat: {
-    kicker: 'Site status',
-    titre: "What's ready, what isn't",
-    disponible: 'Available today',
-    disponibles: [
-      'Six written lessons',
-      'A health section with general information',
-      'Five tools: stopwatch, intervals, pace, labels, run import',
-      'A sample plan generator, to be validated by a coach',
+    titre: "What's open, what isn't",
+    ouvert: 'Open',
+    ouverts: [
+      'Free member account: sample plan, training log, analysis and community.',
+      'Without an account: six written lessons and a health section with general information.',
+      'Without an account: five tools, the stopwatch, intervals, paces, labels and run import.',
+      'Your data: export it or delete your account, from My space.',
     ],
-    preparation: 'In preparation',
-    enPreparation: [
-      `${MARQUE} videos: to be produced, none published yet`,
-      'Member accounts and profiles: in preview, not yet open to the public',
-      'Run sharing and community: in preview, not yet open to the public',
-      'Human coaching, training log and follow-up with a coach: in preview, payment not enabled',
-      'Clubs, challenges and events: in preview, not yet open to the public',
-      'Training camps and professional network: none published yet',
-      'Direct watch connections: not open',
-      'English version: in progress; links to pages still in French are marked FR',
-    ],
+    ferme: 'Not open yet',
+    fermes: {
+      paiement: 'Payment: human coaching cannot be bought yet. No card is requested.',
+      montres:
+        'Watches: no direct connection to a watch account. A file exported from your watch can already be imported.',
+      relectures:
+        'Reviews: a lawyer still has to review the legal pages, a physiotherapist the health guidance, and a qualified person the training methods.',
+      videos: 'Videos: to be produced, none published.',
+      anglais: 'English: translated, not published yet.',
+    },
   },
   rubriques: {
-    titre: 'Sections',
+    titre: 'Read and use without an account',
     cartes: [
       {
         href: '/apprendre',
         titre: 'Learn',
-        texte: 'Lessons, methods and a video library, from the basics to the technical.',
+        texte: 'Six written lessons and methods from runners around the world, from the basics to the technical.',
       },
       {
         href: '/entrainement',
@@ -223,9 +255,15 @@ const en: TextesAccueil = {
       {
         href: '/communaute',
         titre: 'Community',
-        texte: 'A free group run in Montréal, to be confirmed. The rest will come gradually.',
+        texte: 'Open clubs, group challenges and a free group run in Montréal, to be confirmed.',
       },
     ],
+  },
+  coaching: {
+    titre: 'Human coaching',
+    texte:
+      'Sessions, volumes and days are decided together, from your profile and what you agree to show. What the offer includes will be spelled out before it opens.',
+    lien: 'See the coaching',
   },
   coach: {
     titre: 'Athlete and coach',

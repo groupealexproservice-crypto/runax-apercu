@@ -250,8 +250,8 @@ describe('carte des lectures', () => {
   it('une réponse gardée pour tous ne connaît pas la personne connectée', () => {
     const PARTAGE = /unstable_cache|'use cache'|'Cache-Control': '(?!private|no-store)/;
     const gardees = [...site.fichiers].filter(([, source]) => PARTAGE.test(source.text)).map(([nom]) => nom);
-    // L'image à partager d'un challenge, lue comme par un visiteur.
-    expect(gardees).toEqual(['app/challenges/[slug]/partage.png/route.tsx']);
+    // L'image à partager d'un challenge, lue comme par un visiteur, et celle du site, qui ne lit rien : logo et signature.
+    expect(gardees).toEqual(['app/challenges/[slug]/partage.png/route.tsx', 'app/partage.png/route.tsx']);
     expect(gardees.filter((nom) => /serveur\/vue|next\/headers/.test(site.fichiers.get(nom)!.text))).toEqual([]);
   });
 

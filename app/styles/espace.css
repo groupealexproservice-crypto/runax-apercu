@@ -23,6 +23,41 @@
   margin-bottom: var(--sp-4);
 }
 
+/* Pages de compte : le formulaire commence tout de suite, à la largeur d'une saisie, sous son titre. À l'inscription, ce
+   qu'il faut savoir se lit à côté, ou après le formulaire sur un petit écran. */
+.sec--compte {
+  padding-block: clamp(28px, 4vw, 48px) clamp(48px, 7vw, 88px);
+}
+.page-hero:has(+ .sec--compte) {
+  padding-block: clamp(24px, 3.6vw, 48px) clamp(24px, 3vw, 36px);
+}
+.sec--compte > .wrap > * {
+  max-width: 36rem;
+}
+.sec--compte aside h2 {
+  font-size: var(--fs-xl);
+}
+.sec--compte aside ul {
+  display: grid;
+  gap: var(--sp-3);
+  padding-left: 1.1em;
+  color: var(--texte-doux);
+  font-size: 0.9375rem;
+}
+@media (min-width: 1000px) {
+  .sec--compte > .wrap:has(> aside) {
+    display: grid;
+    grid-template-columns: minmax(0, 36rem) minmax(0, 24rem);
+    grid-template-rows: auto auto 1fr;
+    column-gap: clamp(48px, 7vw, 112px);
+  }
+  .sec--compte > .wrap > aside {
+    grid-area: 1 / 2 / span 3;
+    align-self: start;
+    margin-top: 0;
+  }
+}
+
 /* Listes et cartes */
 .liste-sorties,
 .liste-commentaires,

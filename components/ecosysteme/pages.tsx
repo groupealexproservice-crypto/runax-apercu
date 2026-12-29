@@ -39,7 +39,7 @@ export function creerPageEspace(id: EspaceId): {
     async generateMetadata() {
       const langue = await langueDeLaRequete();
       return {
-        title: espace.titre[langue],
+        title: remplir(textesEspaces[langue].metaTitre, { nom: espace.titre[langue] }),
         description: espace.resume[langue],
         alternates: alternatesDe(espace.href, langue, config.langues),
       };

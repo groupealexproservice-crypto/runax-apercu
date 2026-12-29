@@ -21,13 +21,12 @@
     "train": "S'entraîner",
     "health": "Santé",
     "community": "Communauté",
-    "videos": "Vidéos",
     "spaces": "Espaces",
     "subscription": "Coaching",
     "mySpace": "Mon espace",
     "signIn": "Se connecter",
     "signOut": "Se déconnecter",
-    "subscribe": "Coaching {prix}",
+    "signUp": "Créer mon compte",
     "languageFr": "FR",
     "languageEn": "EN",
     "languageEnSoon": "EN — bientôt",
@@ -44,7 +43,7 @@
     "legal": "Légal",
     "cookies": "Gérer les témoins",
     "rights": "{marque}. Tous droits réservés.",
-    "preview": "Aperçu non indexé : rien n'est encore publié officiellement.",
+    "preview": "Ce site n'est pas encore ouvert aux moteurs de recherche.",
     "language": "Français · English bientôt",
     "links": {
       "courses": "Cours et parcours",
@@ -353,6 +352,12 @@
       "crumb": "Créer un compte",
       "alreadyMember": "Déjà membre ? <signIn>Se connecter</signIn>",
       "privacy": "Vous choisissez ce que vous partagez, sortie par sortie. Le détail est dans la <privacy>politique de confidentialité</privacy>.",
+      "know": {
+        "title": "Bon à savoir",
+        "free": "Le compte est gratuit. Aucune carte n’est demandée.",
+        "email": "Un courriel vous demandera de confirmer votre adresse. Il faut le faire pour partager une sortie ou commenter.",
+        "leave": "Vous pouvez exporter vos données ou supprimer votre compte depuis Mon espace."
+      },
       "submit": "Créer mon compte",
       "pending": "Création du compte…"
     },

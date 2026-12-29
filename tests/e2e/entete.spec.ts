@@ -12,7 +12,7 @@ const SERVEUR_BILINGUE = `http://localhost:${PORT_LANGUES_E2E}`;
 
 /** De part et d'autre de chaque changement de mise en page (app/styles/layout.css), et les écrans courants. */
 const LARGEURS = {
-  ordinateur: [1024, 1239, 1240, 1280, 1320, 1321, 1359, 1360, 1366, 1439, 1440, 1479, 1480, 1536, 1680, 1920],
+  ordinateur: [1024, 1259, 1260, 1280, 1343, 1344, 1360, 1366, 1440, 1536, 1680, 1920],
   telephone: [320, 360, 390, 430, 560, 561, 640, 760, 761, 900],
 };
 

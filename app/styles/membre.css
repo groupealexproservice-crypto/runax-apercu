@@ -148,19 +148,8 @@
   html:has(.espace) {
     scroll-padding-bottom: calc(148px + env(safe-area-inset-bottom));
   }
-  /* L'assistant se réduit à son dessin et couvre moins de la page ; son nom reste lu (aria-label). */
   body:has(.espace) .assistant-fab {
     bottom: calc(84px + env(safe-area-inset-bottom));
-    justify-content: center;
-    width: 52px;
-    height: 52px;
-    padding: 0;
-  }
-  body:has(.espace) .assistant-fab svg {
-    display: block;
-  }
-  body:has(.espace) :is(.assistant-fab__dot, .assistant-fab__nom) {
-    display: none;
   }
   body:has(.espace) .assistant-panel {
     bottom: calc(144px + env(safe-area-inset-bottom));

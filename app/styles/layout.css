@@ -21,8 +21,15 @@
 .hdr__in {
   display: flex;
   align-items: center;
-  gap: clamp(16px, 2.4vw, 36px);
+  gap: clamp(16px, 2vw, 28px);
   height: var(--header-h);
+}
+.hdr .marque {
+  width: 132px;
+}
+.hdr .btn--sm {
+  --marge: 16px;
+  font-size: 0.75rem;
 }
 .hdr__logo {
   flex: none;
@@ -31,10 +38,10 @@
 }
 .hdr__nav {
   display: flex;
-  gap: clamp(14px, 1.8vw, 26px);
-  font-size: 0.84375rem;
+  gap: clamp(12px, 1.5vw, 22px);
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--texte-doux);
 }
@@ -56,14 +63,14 @@
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   white-space: nowrap;
 }
 .lang-sw {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   color: var(--muted-2);
   white-space: nowrap;
@@ -72,7 +79,7 @@
   color: var(--chalk);
 }
 .hdr__link {
-  font-size: 0.84375rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
   padding: 10px 2px;
@@ -127,37 +134,10 @@
 .burger i + i {
   width: 16px;
 }
-/* L'en-tête est dessiné à 1440 px pour un visiteur. En dessous, et quand la personne est connectée (« Mon espace » et
-   « Se déconnecter » à droite), il se resserre pour tenir sur une ligne sans sortir des marges. Mesuré de 320 à
-   1920 px, visiteur et connecté, dans les deux langues, avec au moins 12 px de libre à chaque seuil : selon le système,
-   les lettres sont un peu plus larges (tests/e2e/entete.spec.ts). */
-@media (max-width: 1439px) {
-  .hdr__in {
-    gap: clamp(16px, 2vw, 28px);
-  }
-  .hdr .marque {
-    width: 132px;
-  }
-  .hdr__nav {
-    gap: clamp(12px, 1.5vw, 22px);
-    font-size: 0.8125rem;
-    letter-spacing: 0.07em;
-  }
-  .hdr__act {
-    gap: 14px;
-  }
-  .lang-sw {
-    font-size: 0.75rem;
-  }
-  .hdr__link {
-    font-size: 0.8125rem;
-  }
-  .hdr .btn--sm {
-    --marge: 16px;
-    font-size: 0.75rem;
-  }
-}
-@media (max-width: 1320px) {
+/* L'en-tête tient sur une ligne sans sortir des marges. Mesuré de 320 à 1920 px, visiteur et connecté, dans les deux
+   langues, avec au moins 12 px de libre à chaque seuil : selon le système, les lettres sont un peu plus larges
+   (tests/e2e/entete.spec.ts). Sous 1344 px, la page n'a plus toute sa largeur : il se resserre. */
+@media (max-width: 1343px) {
   .hdr__in {
     gap: 16px;
   }
@@ -166,55 +146,13 @@
     letter-spacing: 0.05em;
   }
 }
-@media (min-width: 1360px) {
-  .hdr--connecte .hdr__in {
-    gap: clamp(16px, 2vw, 28px);
-  }
-  .hdr--connecte .hdr__nav {
-    gap: clamp(12px, 1.4vw, 20px);
-    font-size: 0.8125rem;
-    letter-spacing: 0.07em;
-  }
-  .hdr--connecte .hdr__act {
-    gap: 14px;
-  }
-  .hdr--connecte .lang-sw {
-    font-size: 0.75rem;
-  }
-  .hdr--connecte .hdr__link {
-    font-size: 0.8125rem;
-  }
-  .hdr--connecte .btn--sm {
-    --marge: 16px;
-    font-size: 0.75rem;
-  }
-}
-@media (min-width: 1360px) and (max-width: 1479px) {
-  .hdr--connecte .hdr__in {
-    gap: 16px;
-  }
-  .hdr--connecte .hdr__nav {
-    gap: 12px;
-    letter-spacing: 0.05em;
-  }
-}
-/* Sous 1240 px, les sept entrées du menu et les boutons ne tiennent plus sur une ligne en français. */
-@media (max-width: 1239px) {
+/* Sous 1260 px, les sept entrées du menu et les boutons ne tiennent plus sur une ligne en français. */
+@media (max-width: 1259px) {
   .hdr__nav,
   .hdr__act .hide-tab {
     display: none;
   }
   .burger {
-    display: inline-flex;
-  }
-}
-/* Personne connectée : sous 1360 px, la navigation passe dans le menu pour laisser la place à « Mon espace » et
-   « Se déconnecter ». */
-@media (max-width: 1359px) {
-  .hdr--connecte .hdr__nav {
-    display: none;
-  }
-  .hdr--connecte .burger {
     display: inline-flex;
   }
 }
@@ -444,8 +382,18 @@
   font-weight: 500;
   color: inherit;
 }
-@media (max-width: 520px) {
-  .assistant-fab small {
+/* Sur un petit écran, il se réduit à son dessin et couvre moins de la page ; son nom reste lu (aria-label). */
+@media (max-width: 860px) {
+  .assistant-fab {
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+  }
+  .assistant-fab svg {
+    display: block;
+  }
+  .assistant-fab :is(.assistant-fab__dot, .assistant-fab__nom) {
     display: none;
   }
 }

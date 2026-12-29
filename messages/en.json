@@ -21,13 +21,12 @@
     "train": "Train",
     "health": "Health",
     "community": "Community",
-    "videos": "Videos",
     "spaces": "Spaces",
     "subscription": "Coaching",
     "mySpace": "My space",
     "signIn": "Sign in",
     "signOut": "Sign out",
-    "subscribe": "Coaching {prix}",
+    "signUp": "Create my account",
     "languageFr": "FR",
     "languageEn": "EN",
     "languageEnSoon": "EN — coming soon",
@@ -44,7 +43,7 @@
     "legal": "Legal",
     "cookies": "Manage cookies",
     "rights": "{marque}. All rights reserved.",
-    "preview": "Unindexed preview: nothing is officially published yet.",
+    "preview": "This site is not open to search engines yet.",
     "language": "Français · English coming soon",
     "links": {
       "courses": "Lessons and paths",
@@ -353,6 +352,12 @@
       "crumb": "Create an account",
       "alreadyMember": "Already a member? <signIn>Sign in</signIn>",
       "privacy": "You choose what you share, run by run. The details are in the <privacy>privacy policy</privacy>.",
+      "know": {
+        "title": "Good to know",
+        "free": "The account is free. No card is requested.",
+        "email": "An email will ask you to confirm your address. You need to do it before you share a run or comment.",
+        "leave": "You can export your data or delete your account from My space."
+      },
       "submit": "Create my account",
       "pending": "Creating the account…"
     },

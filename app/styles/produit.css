@@ -1,29 +1,5 @@
 /* Écrans du produit : accueil, espace athlète, espace coach. Couleurs : jetons de base.css, dans les deux thèmes. */
 
-.blocs-seance {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 8px;
-}
-.bloc {
-  border-radius: 12px;
-  padding: 10px 12px;
-  font-weight: 700;
-}
-.bloc--echauffement {
-  background: var(--vert-fond);
-  color: var(--vert-texte);
-}
-.bloc--corps {
-  background: var(--orange-fond);
-  color: var(--orange-texte);
-}
-.bloc--recup {
-  background: var(--bleu-fond);
-  color: var(--bleu-texte);
-}
 .trace-carte {
   width: 100%;
   height: auto;
@@ -58,30 +34,6 @@
 }
 .cockpit .semaine-exemple li[data-repos] {
   border-left-color: var(--line-2);
-}
-
-.telephone {
-  width: min(100%, 320px);
-  margin-inline: auto;
-  border: 10px solid var(--line-2);
-  border-radius: 36px;
-  background: var(--graphite-1);
-  padding: 18px 14px 22px;
-}
-.telephone__barre {
-  width: 92px;
-  height: 8px;
-  margin: 0 auto 14px;
-  border-radius: 999px;
-  background: var(--line-2);
-}
-.telephone__titre {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.5rem;
-  line-height: 1;
-  text-transform: uppercase;
-  margin: 12px 0;
 }
 
 .semaine-jours {
