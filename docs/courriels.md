@@ -35,4 +35,4 @@ npm run courriels:apercu -- --dossier apercu-courriels
 
 ## Avant l’ouverture
 
-`CONTACT_EMAIL` doit être réglée. Sans elle, trois courriels (adresse changée, adresse rétablie, avis d’incident) mènent à la page de contact, qui ne donne encore aucune adresse. Le serveur démarre quand même : rien ne l’exige aujourd’hui.
+`CONTACT_EMAIL` doit être réglée. Sans elle, trois courriels (adresse changée, adresse rétablie, avis d’incident) mènent à la page de contact, qui n’en donne pas non plus. En production, le serveur refuse de démarrer tant qu’il manque cette adresse ou la personne responsable de la vie privée (`PRIVACY_OFFICER_NAME`, `PRIVACY_OFFICER_EMAIL`).

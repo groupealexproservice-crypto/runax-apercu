@@ -12,7 +12,9 @@
  *   laisser croire qu'une langue est publiée ;
  * - le connecteur d'essai n'a pas sa place en production ni sur un site ouvert à l'indexation (lib/domain/connecteurs.ts) ;
  * - la clé du secret du second facteur (RUNAX_CLE_SECOND_FACTEUR) : mal formée, elle l'arrête partout ; absente, elle
- *   l'arrête en production, où le secret ne doit jamais être gardé tel quel dans la base.
+ *   l'arrête en production, où le secret ne doit jamais être gardé tel quel dans la base ;
+ * - en production, l'adresse de contact et la personne responsable de la vie privée doivent être connues : sans elles, des
+ *   courriels et la politique de confidentialité ne donnent personne à joindre.
  *
  * Aucune variable ne permet de sauter ces contrôles. Next.js 16.5.1 n'appelle pas register() pendant `next build`
  * (vérifié le 12 décembre 2026) : la compilation n'est donc pas concernée.
@@ -21,6 +23,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
 import { ErreurConfigurationAge, lireConfigurationAges } from '@/lib/domain/age';
+import { courrielValide } from '@/lib/domain/comptes';
 import { refusConnecteurEssai } from '@/lib/domain/connecteurs';
 import { clesPaiementManquantes } from '@/lib/domain/paiement';
 import { refusPreproduction } from '@/lib/domain/preproduction';
@@ -40,6 +43,12 @@ import { appliquerMigrations } from '../../scripts/moteur-migrations.mjs';
 
 type Env = Record<string, string | undefined>;
 type Journal = Pick<Console, 'error' | 'warn'>;
+
+/** Variables de contact vides ou mal écrites. */
+function contactsManquants(env: Env): string[] {
+  const adresses = ['CONTACT_EMAIL', 'PRIVACY_OFFICER_EMAIL'].filter((nom) => !courrielValide(env[nom] ?? ''));
+  return env.PRIVACY_OFFICER_NAME?.trim() ? adresses : [...adresses, 'PRIVACY_OFFICER_NAME'];
+}
 
 export function verifierDemarrage(
   env: Env = process.env,
@@ -101,6 +110,11 @@ export function verifierDemarrage(
   } catch (erreur) {
     if (!(erreur instanceof ErreurConfigurationRevocations)) throw erreur;
     journal.error(`[démarrage] Journal des révocations refusé : ${erreur.message}`);
+    refuse = true;
+  }
+  const contacts = production ? contactsManquants(env) : [];
+  if (contacts.length > 0) {
+    journal.error(`[démarrage] Contacts refusés : en production, ${contacts.join(', ')} à remplir ou à corriger.`);
     refuse = true;
   }
   const clesPaiement = clesPaiementManquantes(env);

@@ -61,6 +61,9 @@ const NEUTRES = Object.fromEntries(
     'SHOPIFY_PRODUIT_PUBLIE',
     'SHOPIFY_PLAN_MENSUEL_VERIFIE',
     'NEXT_PUBLIC_INDEXABLE',
+    'CONTACT_EMAIL',
+    'PRIVACY_OFFICER_NAME',
+    'PRIVACY_OFFICER_EMAIL',
   ].map((nom) => [nom, '']),
 );
 // Tâches planifiées arrêtées (file des courriels, purges) : aucun cas n'écrit dans la base ni n'envoie de message.
@@ -81,6 +84,9 @@ const PRODUCTION_COMPLETE = {
   RUNAX_SMTP_UTILISATEUR: 'identifiant-fictif',
   RUNAX_SMTP_MOT_DE_PASSE: MOT_DE_PASSE_FICTIF,
   RUNAX_CLE_SECOND_FACTEUR: Buffer.alloc(32, 1).toString('base64'),
+  CONTACT_EMAIL: 'bonjour@runax.example',
+  PRIVACY_OFFICER_NAME: 'Personne fictive',
+  PRIVACY_OFFICER_EMAIL: 'vie-privee@runax.example',
 };
 
 const REFUS_IDENTITE = 'Identité de la plateforme refusée';
@@ -89,7 +95,8 @@ const REFUS_STOCKAGE = 'Configuration du stockage refusée';
 const REFUS_BASE = 'Base PostgreSQL refusée';
 const REFUS_AGES = 'Âges minimaux refusés';
 const REFUS_LANGUES = 'Langues refusées';
-const REFUS = [REFUS_IDENTITE, REFUS_COURRIEL, REFUS_STOCKAGE, REFUS_BASE, REFUS_AGES, REFUS_LANGUES];
+const REFUS_CONTACTS = 'Contacts refusés';
+const REFUS = [REFUS_IDENTITE, REFUS_COURRIEL, REFUS_STOCKAGE, REFUS_BASE, REFUS_AGES, REFUS_LANGUES, REFUS_CONTACTS];
 
 const URL_VERIF = process.env.RUNAX_VERIF_DATABASE_URL?.trim() || null;
 if (URL_VERIF === null && process.env.RUNAX_EXIGER_POSTGRES === '1') {
@@ -135,6 +142,12 @@ const CAS = [
     env: { ...PRODUCTION_COMPLETE, NEXT_PUBLIC_SITE_URL: 'http://www.runax.example' },
     attendu: 'refus',
     refus: REFUS_IDENTITE,
+  },
+  {
+    nom: 'production sans adresse de contact',
+    env: { ...PRODUCTION_COMPLETE, CONTACT_EMAIL: '' },
+    attendu: 'refus',
+    refus: REFUS_CONTACTS,
   },
   {
     nom: 'essai en mode smtp sans liste blanche',

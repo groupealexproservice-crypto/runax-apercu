@@ -2993,6 +2993,8 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
         'Sortie supprimée depuis la décision',
         'Commentaire supprimé depuis la décision',
         'Commentaire sur « {titre} »',
+        // Titre d'une sortie refermée ou en blocage (29 décembre 2026).
+        'Commentaire sur une sortie que vous ne pouvez plus ouvrir',
         // Clubs, challenges et événements (migration 0019), nouvelles des clubs (0023) : ajoutés après la traduction.
         'Club « {titre} »',
         'Challenge « {titre} »',
