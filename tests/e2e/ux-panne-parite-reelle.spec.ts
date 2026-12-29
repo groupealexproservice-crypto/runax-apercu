@@ -6,7 +6,7 @@ import { createConnection, createServer, type Server, type Socket } from 'node:n
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as attendre } from 'node:timers/promises';
-import { expect, test, type BrowserContext } from '@playwright/test';
+import { expect, test, type BrowserContext, type Request, type Response } from '@playwright/test';
 import pg from 'pg';
 import { POLITIQUE_VERSION } from '../../lib/domain/comptes';
 import { dateDuJour } from '../../lib/domain/validation';
@@ -314,11 +314,38 @@ test('UX panne réelle : le journal garde ses champs avant enregistrement et acc
       const bouton = cible.locator('button[type="submit"]');
       await expect(bouton).toBeEnabled();
       let soumissions = 0;
+      // Diagnostic borné : ni URL, ni en-têtes, ni données de formulaire, ni corps, ni texte d'erreur.
+      // Les événements observent le POST existant sans l'intercepter ou attendre une réponse supplémentaire.
+      const posts = new Map<Request, { debut: number; statut?: number; finMs?: number; echec?: true }>();
       page.on('request', (requete) => {
         if (requete.method() === 'POST' && new URL(requete.url()).pathname.endsWith('/mon-espace/sorties/nouvelle')) {
           soumissions++;
         }
       });
+      const observerPost = (requete: Request) => {
+        if (
+          posts.size < 5 &&
+          requete.method() === 'POST' &&
+          new URL(requete.url()).pathname.endsWith('/mon-espace/sorties/nouvelle')
+        ) {
+          posts.set(requete, { debut: performance.now() });
+        }
+      };
+      const observerReponse = (reponse: Response) => {
+        const post = posts.get(reponse.request());
+        if (post) post.statut = reponse.status();
+      };
+      const observerFin = (requete: Request) => {
+        const post = posts.get(requete);
+        if (post) post.finMs = Math.round(performance.now() - post.debut);
+      };
+      const observerEchec = (requete: Request) => {
+        const post = posts.get(requete);
+        if (post) {
+          post.finMs = Math.round(performance.now() - post.debut);
+          post.echec = true;
+        }
+      };
       expect(await stockage.lire((d) => d.sorties.deAuteur(id))).toEqual([]);
       // Le navigateur reste en ligne : seule la connexion au stockage de SON serveur est interrompue.
       await base.interrompre();
@@ -327,10 +354,64 @@ test('UX panne réelle : le journal garde ses champs avant enregistrement et acc
         if (base.env.RUNAX_STOCKAGE === 'postgres') {
           expect(await stockage.lire((d) => d.sorties.deAuteur(id))).toEqual([]);
         }
-        await bouton.click();
-        await expect(
-          cible.getByRole('alert').filter({ hasText: getT(langue)('run.save.storageUnavailable') }),
-        ).toBeVisible();
+        const debutClic = performance.now();
+        page.on('request', observerPost);
+        page.on('response', observerReponse);
+        page.on('requestfinished', observerFin);
+        page.on('requestfailed', observerEchec);
+        try {
+          await bouton.click();
+          await expect(
+            cible.getByRole('alert').filter({ hasText: getT(langue)('run.save.storageUnavailable') }),
+          ).toBeVisible();
+        } catch (erreur) {
+          // Capturer seulement des catégories fixes, sans lire/imprimer le texte du DOM.
+          // Le diagnostic ne doit jamais remplacer l'échec original ni modifier l'assertion.
+          try {
+            const alertes = cible.getByRole('alert');
+            const visible = async (message: 'run.save.storageUnavailable' | 'run.save.storageOutcomeUnknown') =>
+              alertes
+                .filter({ hasText: getT(langue)(message) })
+                .first()
+                .isVisible()
+                .catch(() => null);
+            const [indisponible, issueInconnue, alerte] = await Promise.all([
+              visible('run.save.storageUnavailable'),
+              visible('run.save.storageOutcomeUnknown'),
+              alertes
+                .first()
+                .isVisible()
+                .catch(() => null),
+            ]);
+            console.error(
+              'runax:qa-panne-journal',
+              JSON.stringify({
+                stockage: base.env.RUNAX_STOCKAGE,
+                langue,
+                projet: testInfo.project.name,
+                soumissions,
+                clicMs: Math.round(performance.now() - debutClic),
+                posts: [...posts.values()].map(({ debut, statut, finMs, echec }) => ({
+                  statut: statut ?? null,
+                  finMs: finMs ?? null,
+                  echec: echec === true,
+                  ageMs: Math.round(performance.now() - debut),
+                })),
+                alerte,
+                indisponible,
+                issueInconnue,
+              }),
+            );
+          } catch {
+            // Un diagnostic indisponible ne masque jamais l'échec initial.
+          }
+          throw erreur;
+        } finally {
+          page.off('request', observerPost);
+          page.off('response', observerReponse);
+          page.off('requestfinished', observerFin);
+          page.off('requestfailed', observerEchec);
+        }
         for (const [nom, valeur] of Object.entries(champs))
           await expect(cible.locator(`[name="${nom}"]`)).toHaveValue(valeur);
         expect(soumissions).toBe(1);
