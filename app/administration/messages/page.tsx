@@ -24,7 +24,7 @@ export default async function Page({
   const params = await searchParams;
   const athlete = typeof params.athlete === 'string' ? params.athlete : '';
   const coach = typeof params.coach === 'string' ? params.coach : '';
-  const fil = athlete !== '' && coach !== '' ? await filPourEquipe(usager.id, athlete, coach, true) : null;
+  const fil = athlete !== '' && coach !== '' ? await filPourEquipe(usager.id, athlete, coach, usager.estAdmin) : null;
   const recents = await filsRecents(vueDe(usager), 30);
   return (
     <>
