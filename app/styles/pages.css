@@ -87,9 +87,6 @@
 .home-rubriques .card {
   height: 100%;
 }
-.pile > .kicker + .h1-page {
-  margin-top: var(--sp-3);
-}
 
 /* Un écran de Mon espace en image (components/vitrine/CinqEspaces.tsx). Le fond, les titres en minuscules et les cartes
    sont ceux des membres (membre.css) ; la classe « espace » elle-même réserverait la place de leur barre. */

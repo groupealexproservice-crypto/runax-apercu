@@ -38,7 +38,6 @@ const fr = {
     huitEspaces: `Coachs, académie, stages : les huit espaces de ${MARQUE}`,
   },
   semaine: {
-    kicker: 'Exemple',
     titre: 'À quoi ressemble une semaine',
     lead: "Une structure donnée en exemple, à valider par un entraîneur. Avec un coach, les séances, les volumes et les jours se décident ensemble, d'après votre profil et votre journal.",
     objectif: 'Objectif',
@@ -92,7 +91,6 @@ const fr = {
     ],
   },
   etat: {
-    kicker: 'État du site',
     titre: "Ce qui est ouvert, ce qui ne l'est pas",
     ouvert: 'Ouvert',
     ouverts: [
@@ -180,7 +178,6 @@ const en: TextesAccueil = {
     huitEspaces: `Coaches, academy, training camps: the eight ${MARQUE} spaces`,
   },
   semaine: {
-    kicker: 'Sample',
     titre: 'What a week looks like',
     lead: 'A sample structure, to be validated by a coach. With a coach, sessions, volumes and days are decided together, from your profile and your log.',
     objectif: 'Goal',
@@ -218,7 +215,6 @@ const en: TextesAccueil = {
     ],
   },
   etat: {
-    kicker: 'Site status',
     titre: "What's open, what isn't",
     ouvert: 'Open',
     ouverts: [

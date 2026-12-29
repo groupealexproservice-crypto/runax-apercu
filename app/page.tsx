@@ -98,7 +98,6 @@ export default async function Accueil() {
 
       <section className="sec sec--tight" aria-labelledby="etat-titre">
         <div className="wrap pile">
-          <p className="kicker">{t.etat.kicker}</p>
           <h2 id="etat-titre" className="h1-page">
             {t.etat.titre}
           </h2>
@@ -147,7 +146,6 @@ export default async function Accueil() {
 
       <section className="sec sec--tight" aria-labelledby="semaine-titre">
         <div className="wrap pile">
-          <p className="kicker">{t.semaine.kicker}</p>
           <h2 id="semaine-titre" className="h1-page">
             {t.semaine.titre}
           </h2>
