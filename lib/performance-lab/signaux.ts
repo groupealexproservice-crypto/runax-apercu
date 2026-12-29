@@ -80,7 +80,8 @@ function mediane(valeurs: readonly number[]): number | null {
     const gauche = tri[milieu - 1];
     const droite = tri[milieu];
     if (gauche === undefined || droite === undefined) return null;
-    return (gauche + droite) / 2;
+    // Les allures sont positives : éviter le débordement de leur somme.
+    return gauche + (droite - gauche) / 2;
   }
   return tri[milieu] ?? null;
 }
@@ -94,10 +95,11 @@ export function allureRalentie(
     const instant = Date.parse(`${aujourdhui}T00:00:00.000Z`) - recul * 86_400_000;
     return new Date(instant).toISOString().slice(0, 10);
   };
-  const allure = (s: { distanceM: number; dureeS: number }) =>
-    Number.isFinite(s.distanceM) && Number.isFinite(s.dureeS) && s.distanceM > 0 && s.dureeS > 0
-      ? s.dureeS / s.distanceM
-      : null;
+  const allure = (s: { distanceM: number; dureeS: number }) => {
+    if (!Number.isFinite(s.distanceM) || !Number.isFinite(s.dureeS) || s.distanceM <= 0 || s.dureeS <= 0) return null;
+    const mesure = s.dureeS / s.distanceM;
+    return Number.isFinite(mesure) && mesure > 0 ? mesure : null;
+  };
   const recentes = seances
     .filter((s) => s.date > jour(7) && s.date <= aujourdhui)
     .map(allure)
