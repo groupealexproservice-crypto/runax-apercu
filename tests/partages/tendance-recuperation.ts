@@ -190,6 +190,8 @@ export function suiteTendanceRecuperation(fabrique: FabriqueStockage): void {
       ]);
       const jours = lignes(html, 'jours-legende');
       expect(jours).toHaveLength(28);
+      const titres = (page: string) => [...page.matchAll(/<h2 id="(jours|moyennes)"/g)].map(([, id]) => id);
+      expect(titres(html)).toEqual(['moyennes', 'jours']);
       expect(jours.filter(([, reponse]) => reponse !== 'Aucun bilan')).toHaveLength(8);
       expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*href="\/mon-espace\/recuperation\?jours=28"/);
       // Sept jours, ou une valeur inconnue : la même page courte, sans rien d'avant.
@@ -197,6 +199,7 @@ export function suiteTendanceRecuperation(fabrique: FabriqueStockage): void {
         const court = await ouvrir(A, choix);
         expect(lignes(court, 'jours-legende'), String(choix)).toHaveLength(7);
         expect(lignes(court, 'moyennes-legende'), String(choix)).toHaveLength(1);
+        expect(titres(court), String(choix)).toEqual(['jours', 'moyennes']);
       }
     });
 

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { AccordRecuperation } from '@/components/compte/AccordRecuperation';
 import { FormulaireBilan } from '@/components/espace/FormulaireBilan';
-import { ChoixPeriode, JourParJour, Moyennes, Savoir } from '@/components/recuperation/Tendance';
+import { Bilans, ChoixPeriode, Savoir } from '@/components/recuperation/Tendance';
 import { HealthNote } from '@/components/ui/HealthNote';
 import { PageHero } from '@/components/ui/PageHero';
 import { lirePeriode } from '@/lib/domain/tendance-recuperation';
@@ -60,12 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ j
                   </a>
                 </p>
               )}
-              {lecture.tendance.remplis > 0 ? (
-                <>
-                  <Moyennes tendance={lecture.tendance} langue={langue} />
-                  <JourParJour tendance={lecture.tendance} langue={langue} />
-                </>
-              ) : null}
+              {lecture.tendance.remplis > 0 ? <Bilans tendance={lecture.tendance} langue={langue} /> : null}
             </div>
           ) : null}
           {/* Même place avant et après l'accord : la réponse du formulaire reste affichée. */}

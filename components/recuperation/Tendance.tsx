@@ -34,7 +34,7 @@ const QUESTIONS = ['fatigue', 'sommeilMin', 'qualiteSommeil'] as const satisfies
 const bornesDe = ({ jours }: TendanceRecuperation, langue: Locale) =>
   bornesSansRedite(jours.at(-1)?.date ?? '', jours[0]?.date ?? '', langue);
 
-/** « mar. 29 déc. » : l'année est dans la légende du tableau. */
+/** « mar. 29 déc. » : l'année est dans la légende du tableau. Le jour et le mois ne se séparent pas en fin de ligne. */
 function jourCourt(date: string, langue: Locale): string {
   const format = new Intl.DateTimeFormat(intlLocale[langue], {
     weekday: 'short',
@@ -42,7 +42,7 @@ function jourCourt(date: string, langue: Locale): string {
     month: 'short',
     timeZone: 'UTC',
   });
-  return premierDuMois(format.format(new Date(`${date}T00:00:00Z`)), langue);
+  return premierDuMois(format.format(new Date(`${date}T00:00:00Z`)), langue).replace(/ (?=\S+$)/, '\u00a0');
 }
 
 /** Une réponse avec les mots du formulaire : « 3 · modérée », « 7 h 30 ». */
@@ -91,7 +91,7 @@ function Moyenne({ question, lue, langue }: { question: MesureRecuperation; lue:
   );
 }
 
-export function Moyennes({ tendance, langue }: Props) {
+function Moyennes({ tendance, langue }: Props) {
   const t = textesRecuperation[langue];
   const { semaines } = tendance;
   const possible = semaines.some(({ moyennes }) => QUESTIONS.some((question) => moyennes[question].valeur !== null));
@@ -158,7 +158,7 @@ function Reponses({ bilan, plusLongue, langue }: { bilan: BilanRecuperation; plu
   });
 }
 
-export function JourParJour({ tendance, langue }: Props) {
+function JourParJour({ tendance, langue }: Props) {
   const t = textesRecuperation[langue];
   const { periode, jours, remplis } = tendance;
   const plusLongue = Math.max(1, ...jours.map(({ bilan }) => bilan?.sommeilMin ?? 0));
@@ -215,6 +215,23 @@ export function JourParJour({ tendance, langue }: Props) {
         </details>
       ) : null}
     </section>
+  );
+}
+
+/** Sept jours : chaque jour, puis leur moyenne. Vingt-huit : les quatre moyennes, puis le détail. */
+export function Bilans({ tendance, langue }: Props) {
+  const moyennes = <Moyennes tendance={tendance} langue={langue} />;
+  const jours = <JourParJour tendance={tendance} langue={langue} />;
+  return tendance.semaines.length > 1 ? (
+    <>
+      {moyennes}
+      {jours}
+    </>
+  ) : (
+    <>
+      {jours}
+      {moyennes}
+    </>
   );
 }
 

@@ -16,6 +16,12 @@
   border-radius: 0 3px 3px 0;
   background: var(--accent);
 }
+/* Trois colonnes de même largeur : un trait plein a la même longueur partout. */
+@media (min-width: 561px) {
+  .table--recuperation thead th + th {
+    width: 26%;
+  }
+}
 @media (max-width: 560px) {
   .table--recuperation {
     font-size: var(--fs-sm);
