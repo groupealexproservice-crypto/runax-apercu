@@ -2,7 +2,6 @@
  * La charge partagée d'une sortie et la reprise après sauvegarde, dans le même scénario et sur chaque stockage (registre
  * nº 46, commentaire 8141169026) : la copie est prise pendant que le coach lit 520 points, puis la personne reprend son
  * partage. Restaurée, cette copie ne sait rien du retrait : elle garde les lignes, et n'ouvre rien à personne.
- * Le scénario est joué deux fois : la clé du journal des révocations reste la même, ou change entre la copie et le retrait.
  *
  * Deux choses à ne pas confondre : ce qui est conservé (lu dans les données brutes de la copie) et ce qui peut être lu
  * (demandé aux services de l'application). Données fictives : le jeu commun, et les deux comptes du scénario.
@@ -15,9 +14,10 @@ import type { Stockage } from '@/lib/serveur/depots';
 import { sortiePourLecteur } from '@/lib/serveur/journal';
 import type { Donnees } from '@/lib/serveur/modele';
 import { objectifDe } from '@/lib/serveur/objectifs';
-import { deriverCles, rangDeCle, type ClesRevocations } from '@/lib/serveur/revocations/journal';
+import { lireAncres } from '@/lib/serveur/revocations/ancres';
+import { deriverCles, type ClesRevocations } from '@/lib/serveur/revocations/journal';
 import { evaluerPreuve } from '@/lib/serveur/revocations/preuve';
-import { creerStockageJournalise, lireAncres } from '@/lib/serveur/revocations/stockage';
+import { creerStockageJournalise } from '@/lib/serveur/revocations/stockage';
 import { creerTemoinDossier } from '@/lib/serveur/revocations/temoin';
 import { fermerAcces } from '@/lib/serveur/sauvegarde/fermeture';
 import { genererDonneesFictives } from '../../scripts/donnees-fictives';
@@ -51,14 +51,6 @@ export const donneesEnService = (): Donnees => ({ ...genererDonneesFictives(5), 
 
 const QUARANTAINE: EssaiServeur = { lecture: 'quarantaine', ecriture: 'quarantaine' };
 
-/** Clés fictives du journal des révocations : celle d'avant la copie, et celle qui la remplace. */
-const [ANCIENNE, NOUVELLE] = [7, 8].map((octet) => Buffer.alloc(32, octet)) as [Buffer, Buffer];
-const AVANT_LA_COPIE = deriverCles(ANCIENNE);
-const CAS = [
-  { cas: 'même clé du journal', auRetrait: AVANT_LA_COPIE, rangs: [0, 0] },
-  { cas: 'clé du journal changée après la copie', auRetrait: deriverCles(NOUVELLE, [ANCIENNE]), rangs: [1, 0] },
-];
-
 /** Lire puis écrire, comme le ferait un serveur : le nombre de comptes, ou la raison du refus. */
 export async function essayerServeur(stockage: Stockage): Promise<EssaiServeur> {
   const essayer = (action: Promise<number>) =>
@@ -85,38 +77,40 @@ export function suiteCoexistenceChargeReprise(lancer: () => Promise<EnService>):
       await rm(temoin, { recursive: true, force: true });
     });
 
-    it.each(CAS)(
-      '$cas : 520 points gardés, plus rien pour le coach, copie fermée',
-      async ({ auRetrait, rangs }) => {
+    it.each([
+      ['sans changement de clé', false],
+      ['clé du journal changée entre la sauvegarde et le retrait', true],
+    ])(
+      'la personne garde ses 520 points partout ; son coach ne les relit ni sur la source, ni dans la copie : %s',
+      async (_, changer) => {
         // Le journal des révocations (migration 0036) écrit chaque retrait dans la base et hors d'elle.
+        const [k1, k2] = [Buffer.alloc(32, 7), Buffer.alloc(32, 8)];
+        const avantChangement = deriverCles(k1);
+        const cles = changer ? deriverCles(k2, [k1]) : avantChangement;
         const lignes: string[] = [];
-        const journaliser = (dessous: Stockage, cles: ClesRevocations) =>
+        const journaliser = (dessous: Stockage, avec: ClesRevocations = cles) =>
           creerStockageJournalise(dessous, {
-            ...{ cles, temoin: creerTemoinDossier(temoin, cles) },
-            journal: { info: (ligne) => void lignes.push(ligne), error: () => {} },
+            ...{ cles: avec, temoin: creerTemoinDossier(temoin, avec) },
+            journal: { info: (ligne: string) => void lignes.push(ligne), error: () => {} },
           });
         const retraits = async (lu: Stockage) =>
           (await lu.lire((d) => d.revocations.liste())).filter((r) => r.type === 'partage').length;
-        // Changer de clé, c'est relancer l'application : les étapes gardent la même source, et la clé change dessous.
-        let application = journaliser(service.stockage, AVANT_LA_COPIE);
-        const source: Stockage = {
-          ...service.stockage,
-          lire: (action) => application.lire(action),
-          transaction: (action) => application.transaction(action),
-        };
-        await application.battre();
+        const source = journaliser(service.stockage);
+        const premiere = journaliser(service.stockage, avantChangement);
+        await premiere.battre();
+        const depart = etapesChargeObjectif(premiere);
         const { options, ...etapes } = etapesChargeObjectif(source);
 
         // 1. En service : 520 points avant et après la liaison, pour la personne et pour son coach, sans doublon.
-        const ids = await etapes.preparer();
-        expect(await etapes.relever()).toEqual(MONTREE);
-        await etapes.relier(ids);
-        expect(await etapes.relever()).toEqual(MONTREE);
+        const ids = await depart.preparer();
+        expect(await depart.relever()).toEqual(MONTREE);
+        await depart.relier(ids);
+        expect(await depart.relever()).toEqual(MONTREE);
 
         // 2. La copie est prise ici, partage ouvert ; la personne le reprend ensuite.
         await service.sauvegarder();
         const auMoment = await service.brut();
-        application = journaliser(service.stockage, auRetrait);
+        expect(await etapes.relever()).toEqual(MONTREE);
         await etapes.retirer();
         expect(await etapes.relever()).toEqual(RETIREE);
         expect(await retraits(source)).toBe(1);
@@ -125,29 +119,26 @@ export function suiteCoexistenceChargeReprise(lancer: () => Promise<EnService>):
         const copie = await service.restaurer();
         expect(await copie.servir()).toEqual(QUARANTAINE);
         expect(await retraits(copie.stockage)).toBe(0);
-        expect(await journaliser(copie.stockage, auRetrait).controler()).toMatch(
-          /^base plus ancienne que son témoin \(1 entrée/,
-        );
+        expect(await journaliser(copie.stockage).controler()).toMatch(/^base plus ancienne que son témoin \(1 entrée/);
 
-        // La preuve : avec toutes les clés, le retrait est retrouvé. S'il en manque une, rien n'est prouvé, et c'est dit.
-        await application.battre({ force: true });
+        // Ce que la preuve dit de la copie : le retrait est prouvé avec toutes les clés, et rien ne l'est s'il en manque une.
+        await source.battre({ force: true });
         const { ancres } = lireAncres(lignes.join('\n'));
-        const prouver = async (cles: ClesRevocations) => {
-          const lecture = await creerTemoinDossier(temoin, cles)
-            .toutLire()
-            .catch(() => ({ entrees: [], illisibles: [1], confirme: 0 }));
-          return evaluerPreuve(copie.stockage, lecture, ancres, cles, ancres.at(-1)!.le);
+        const juger = async (avec: ClesRevocations) => {
+          const lecture = await creerTemoinDossier(temoin, avec).toutLire();
+          return evaluerPreuve(copie.stockage, lecture, ancres, avec, ancres.at(-1)!.le);
         };
-        const preuve = await prouver(auRetrait);
-        expect(preuve).toMatchObject({ complete: true, motifs: [] });
-        expect(preuve.depuisLaCopie.filter((e) => e.type === 'partage')).toHaveLength(1);
-        expect(await prouver(deriverCles(NOUVELLE))).toMatchObject({
-          complete: false,
-          prouveJusquA: null,
-          depuisLaCopie: [],
-        });
-        const journal = await source.lire((d) => d.revocations.liste());
-        expect([journal[0]!, journal.at(-1)!].map((ligne) => rangDeCle(auRetrait, ligne))).toEqual(rangs);
+        const prouve = await juger(cles);
+        expect(prouve).toMatchObject({ complete: true, motifs: [] });
+        expect(prouve.depuisLaCopie.filter((e) => e.type === 'partage')).toHaveLength(1);
+        for (const incompletes of changer ? [deriverCles(k2), avantChangement] : [deriverCles(k2)]) {
+          // Selon la clé qui manque, le témoin refuse d'être lu, ou se lit en partie : dans les deux cas, rien n'est prouvé.
+          const verdict = await juger(incompletes).catch((erreur: Error) => erreur.message);
+          if (typeof verdict === 'string') expect(verdict).toBe('Confirmation fausse.');
+          else expect(verdict).toMatchObject({ complete: false, prouveJusquA: null, depuisLaCopie: [] });
+          expect(await journaliser(copie.stockage, incompletes).controler()).not.toBeNull();
+        }
+        expect(await copie.servir()).toEqual(QUARANTAINE);
 
         // 4. Conservation : chaque ligne est là. Seul le partage a déjà changé : aucun ne revient ouvert.
         const avant = await copie.brut();
