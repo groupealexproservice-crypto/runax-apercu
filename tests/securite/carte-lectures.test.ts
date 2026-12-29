@@ -121,8 +121,8 @@ const OUTILS = nommees({
   'cookie-session': 'NOM_COOKIE_DEFI effacerDefi effacerSession lireDefi poserDefi poserSession',
   'corps-requete': 'lireCorpsBorne',
   'courriel/gabarits': 'VALIDITE_LIEN_MINUTES composerCourriel',
-  // codeDe ne consulte que la propriété code d’une erreur, filtrée par son format.
-  erreurs: 'ErreurMetier codeDe natureDe',
+  // Classes d'erreurs consultées par instanceof, sans lecture ; codeDe ne lit que le code filtré.
+  erreurs: 'ErreurAcquisitionPostgres ErreurMetier codeDe natureDe',
   'image-partage': 'imagePng texteAffichable',
   limitation: 'autoriser avecDureeMinimale',
   'mesures-lab': 'bornes30 texteDuRefus',

@@ -12,6 +12,7 @@
  */
 
 import pg from 'pg';
+import { ErreurAcquisitionPostgres } from '../erreurs';
 import {
   exigerBaseOuverte,
   exigerRepriseIntegre,
@@ -1863,6 +1864,33 @@ async function annuler(client: pg.PoolClient): Promise<boolean> {
   }
 }
 
+/**
+ * pg 8.23.1 / pg-pool 3.14.0 émettent précisément ces trois Error non codées lors d'une acquisition impossible.
+ * La reconnaissance est limitée à pool.connect() : une erreur de même libellé lancée dans un geste, une requête
+ * ou le contrôle de quarantaine reste une erreur ordinaire. Les erreurs natives codées restent intactes.
+ */
+const INDISPONIBILITES_ACQUISITION_PG = new Set([
+  'Connection terminated unexpectedly',
+  'Connection terminated due to connection timeout',
+  'timeout exceeded when trying to connect',
+]);
+
+async function acquerirClient(pool: pg.Pool): Promise<pg.PoolClient> {
+  try {
+    return await pool.connect();
+  } catch (erreur) {
+    if (
+      erreur instanceof Error &&
+      erreur.constructor === Error &&
+      !('code' in erreur) &&
+      INDISPONIBILITES_ACQUISITION_PG.has(erreur.message)
+    ) {
+      throw new ErreurAcquisitionPostgres(erreur);
+    }
+    throw erreur;
+  }
+}
+
 /** Stockage PostgreSQL sur un pool de connexions. */
 export function creerStockagePostgres(pool: pg.Pool): Stockage {
   return construireStockagePostgres(pool, exigerBaseOuverte);
@@ -1877,7 +1905,7 @@ function construireStockagePostgres(pool: pg.Pool, verifier: (client: pg.PoolCli
   return {
     type: 'postgres',
     async lire(action) {
-      const client = await pool.connect();
+      const client = await acquerirClient(pool);
       let saine = true;
       try {
         await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
@@ -1895,7 +1923,7 @@ function construireStockagePostgres(pool: pg.Pool, verifier: (client: pg.PoolCli
     },
     async transaction(action) {
       for (let essai = 1; ; essai++) {
-        const client = await pool.connect();
+        const client = await acquerirClient(pool);
         let saine = true;
         try {
           await client.query('BEGIN');

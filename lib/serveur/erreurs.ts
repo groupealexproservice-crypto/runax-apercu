@@ -16,6 +16,20 @@ export function natureDe(erreur: unknown): string {
 }
 
 /**
+ * Une indisponibilité reconnue à l'acquisition d'une connexion PostgreSQL.
+ * Seul l'adaptateur, à la frontière de pool.connect(), crée cette erreur pour les erreurs non codées du pilote.
+ * La cause originale est conservée ; aucun code SQLSTATE ou de transport artificiel n'est attribué.
+ */
+export class ErreurAcquisitionPostgres extends Error {
+  override name = 'ErreurAcquisitionPostgres';
+
+  constructor(cause: Error) {
+    // Libellé exact déjà filtré par l'adaptateur, conservé pour les outils de mesure du pool.
+    super(cause.message, { cause });
+  }
+}
+
+/**
  * Erreur attendue (règle métier violée) : son message peut être montré à la personne. `message` est en français
  * (journaux, tests) ; une erreur créée avec traduite() porte aussi la clé de son texte (messages/*.json), que
  * l'action affiche dans la langue de la page avec dans().
