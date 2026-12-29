@@ -95,7 +95,7 @@ async function portLibre(): Promise<number> {
   const sonde = createServer();
   await new Promise<void>((rendre, refuser) => {
     sonde.once('error', refuser);
-    sonde.listen(0, '127.0.0.1', rendre);
+    sonde.listen(0, 'localhost', rendre);
   });
   const adresse = sonde.address();
   if (adresse === null || typeof adresse === 'string') throw new Error('Port de test indisponible.');
@@ -116,10 +116,12 @@ async function arreter(processus: ChildProcess): Promise<void> {
 
 async function demarrer(dossier: string, env: Record<string, string>) {
   const port = await portLibre();
-  const baseURL = `http://127.0.0.1:${port}`;
+  // Même origine que les réécritures Next.js (sinon le proxy est traversé une deuxième fois en français).
+  // localhost reste strictement local, comme le harnais FR/EN officiel.
+  const baseURL = `http://localhost:${port}`;
   const processus = spawn(
     process.execPath,
-    [resolve('node_modules/next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', String(port)],
+    [resolve('node_modules/next/dist/bin/next'), 'start', '-H', 'localhost', '-p', String(port)],
     {
       // Pas de configuration réelle héritée : courriels console, aucune tâche automatique, aucun paiement.
       env: {
@@ -168,6 +170,10 @@ async function demarrer(dossier: string, env: Record<string, string>) {
 async function ouvrirDirect(page: Page, chemin: string, statut: number): Promise<string> {
   const reponse = await page.goto(chemin, { waitUntil: 'domcontentloaded' });
   expect(reponse?.status(), chemin).toBe(statut);
+  expect(reponse!.headers()['cache-control']).toContain('no-store');
+  if (statut === 200) {
+    await expect(page.locator('html')).toHaveAttribute('lang', chemin.startsWith('/en/') ? 'en-CA' : 'fr-CA');
+  }
   return reponse!.text();
 }
 
