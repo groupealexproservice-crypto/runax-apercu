@@ -3,6 +3,7 @@
  *
  *   npm run revocations -- etat                     compare la base et son témoin, sans rien écrire
  *   npm run revocations -- copier --vers <dossier>  copie les entrées chiffrées hors de l'hébergement
+ *   npm run revocations -- verifier --de <dossier>  une copie se lit-elle avec cette clé ? Sans base, sans rien écrire
  *   npm run revocations -- resoudre                 après un arrêt au milieu d'un retrait, sans effet sur une base ancienne
  *   npm run revocations -- reparer                  réécrit au témoin ce qu'il a perdu et que la base possède encore
  *
@@ -13,8 +14,9 @@ import path from 'node:path';
 import { stockageDeInstance } from '@/lib/serveur/depots';
 import { ErreurConfigurationRevocations, lireConfigurationRevocations } from '@/lib/serveur/revocations/configuration';
 import { estJournalise } from '@/lib/serveur/revocations/stockage';
-import { deriverCles } from '@/lib/serveur/revocations/journal';
-import { copierTemoin } from '@/lib/serveur/revocations/temoin';
+import { ligneAncre } from '@/lib/serveur/revocations/ancres';
+import { defautsDeSuite, deriverCles } from '@/lib/serveur/revocations/journal';
+import { copierTemoin, creerTemoinDossier } from '@/lib/serveur/revocations/temoin';
 
 const [commande, option, valeur] = process.argv.slice(2);
 try {
@@ -32,6 +34,24 @@ try {
         `${illisibles.length} illisible(s) à la source, ${disparues.length} disparue(s) de la source.`,
     );
     if (desaccords.length + illisibles.length + disparues.length > 0) process.exitCode = 1;
+  } else if (commande === 'verifier') {
+    if (option !== '--de' || !valeur) throw new ErreurConfigurationRevocations('Indiquez --de <dossier>.');
+    const cles = deriverCles(configuration.cle, configuration.precedentes);
+    const lecture = await creerTemoinDossier(path.resolve(valeur), cles).toutLire();
+    const defauts = [
+      ...lecture.illisibles.map((n) => `entrée ${n} : illisible`),
+      ...defautsDeSuite(cles, lecture.entrees),
+      ...(lecture.confirme > (lecture.entrees.at(-1)?.numero ?? 0) ? ['dernières entrées confirmées disparues'] : []),
+    ];
+    const fin = lecture.entrees.at(-1);
+    if (!fin) defauts.push('copie vide');
+    for (const defaut of defauts.slice(0, 20)) console.log(`  motif : ${defaut}`);
+    console.log(defauts.length === 0 ? 'Copie lisible, suite entière.' : 'Copie inutilisable comme preuve.');
+    if (fin && defauts.length === 0) {
+      console.log(`  ${lecture.entrees.length} entrée(s), la dernière du ${fin.le}. Ce qui a suivi n’est pas ici.`);
+      console.log(`  À comparer avec l’ancre gardée ailleurs : ${ligneAncre(fin)}`);
+    }
+    if (defauts.length > 0) process.exitCode = 1;
   } else if (commande === 'etat' || commande === 'resoudre' || commande === 'reparer') {
     const stockage = stockageDeInstance();
     if (!estJournalise(stockage)) throw new ErreurConfigurationRevocations('Journal non configuré.');
@@ -50,7 +70,7 @@ try {
       await stockage.fermer();
     }
   } else {
-    throw new ErreurConfigurationRevocations('Commande attendue : etat, copier, resoudre ou reparer.');
+    throw new ErreurConfigurationRevocations('Commande attendue : etat, copier, verifier, resoudre ou reparer.');
   }
 } catch (erreur) {
   // Le message d'une erreur quelconque peut citer une valeur : seul son nom est affiché.

@@ -7,6 +7,7 @@ import type { RevocationStockee } from '../modele-decrit';
 import { compteDe } from './effets';
 import { defautsDeSuite, designe, type ClesRevocations, type EntreeRevocation } from './journal';
 import type { Ancre } from './ancres';
+import { departValide, type Depart } from './echeance';
 import type { LectureTemoin } from './temoin';
 
 export interface VerdictPreuve {
@@ -26,14 +27,20 @@ export async function evaluerPreuve(
   cles: ClesRevocations,
   /** Instant où les écritures ont cessé, connu par un autre moyen que le journal. */
   coupureLe: string,
+  /** Journal raccourci, en simulation seulement : aucune commande n'en fournit. */
+  depart: Depart | null = null,
 ): Promise<VerdictPreuve> {
   const motifs = temoin.illisibles.map((n) => `entrée ${n} : illisible`);
-  motifs.push(...defautsDeSuite(cles, temoin.entrees));
+  if (depart && !departValide(cles, depart)) motifs.push('point de départ altéré');
+  motifs.push(...defautsDeSuite(cles, temoin.entrees, depart));
   if (temoin.entrees.length === 0) motifs.push('témoin vide');
   const parNumero = new Map(temoin.entrees.map((e) => [e.numero, e]));
+  const retiree = (numero: number) => depart !== null && numero <= depart.numero;
 
-  if (ancres.length === 0) motifs.push('aucune ancre : une fin effacée ne se verrait pas');
+  if (ancres.every((a) => retiree(a.numero)) || ancres.length === 0)
+    motifs.push('aucune ancre : une fin effacée ne se verrait pas');
   for (const ancre of ancres) {
+    if (retiree(ancre.numero)) continue;
     if (parNumero.get(ancre.numero)?.empreinte !== ancre.empreinte)
       motifs.push(`ancre ${ancre.numero} : non retrouvée`);
     else if (parNumero.get(ancre.numero)?.le !== ancre.le) motifs.push(`ancre ${ancre.numero} : date changée`);
@@ -43,9 +50,14 @@ export async function evaluerPreuve(
   if (temoin.confirme > (temoin.entrees.at(-1)?.numero ?? 0)) motifs.push('dernières entrées confirmées disparues');
   const locales = await copie.lire((d) => d.revocations.liste());
   if (locales.length === 0) motifs.push('copie antérieure à l’ouverture du journal');
+  // Elle seule sait ce qui a été retiré du journal : sans la dernière entrée retirée, des retraits lui manqueraient.
+  if (depart && locales.find((l) => l.numero === depart.numero)?.empreinte !== depart.empreinte) {
+    motifs.push('copie plus ancienne que le point de départ du journal');
+  }
   // Une ligne que la copie attendait encore de remettre a pu changer de numéro ensuite : son identifiant la retrouve.
   const parId = new Map(temoin.entrees.map((e) => [e.id, e]));
   const retrouvee = (l: RevocationStockee) => {
+    if (retiree(l.numero)) return true;
     if (l.temoinLe !== null) return parNumero.get(l.numero)?.empreinte === l.empreinte;
     const e = parId.get(l.id);
     return e?.type === l.type && e.compte === l.compte && e.objet === l.objet;

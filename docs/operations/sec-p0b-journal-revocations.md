@@ -112,5 +112,6 @@ journal. Retirée ou fausse, le serveur refuse de démarrer et rien n'est prouv�
 ## Reste à faire avant toute validation
 
 - Choisir le support du témoin et celui de la copie hors hébergement (`sec-p0b-support-et-conservation.md`) ; mesurer la garde réelle des journaux du serveur.
-- Valider la durée de conservation proposée, construire l'échéance des entrées, et l'inscrire au registre des traitements avant l'activation.
+- Désigner le poste de copie et les deux gardiens de clés, et réussir leur essai (`sec-p0b-gardiens-de-cles.md`).
+- Valider la durée de conservation proposée, construire l'effacement à l'échéance (simulé seulement), et l'inscrire au registre des traitements avant l'activation.
 - Répéter le changement de clé sur l'hébergement choisi.
