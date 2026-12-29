@@ -200,6 +200,10 @@ Elles ne servent pas à lire le site depuis une application. Chacune répond aut
 | `POST /api/stripe/webhook`                     | Stripe, par sa signature              | Reçoit les avis de paiement ; 404 tant que le paiement est fermé                                  |
 | `POST /api/shopify/webhook`                    | Shopify, par sa signature             | N’ouvre jamais le coaching ; 404 tant que ce paiement est fermé                                   |
 
+`GET /mon-espace/export/lisible?lang=fr` ou `?lang=en` télécharge une copie HTML autonome du compte connecté.
+Le téléchargement est privé et désactive la mise en cache. Une session absente donne 401, des paramètres invalides
+donnent 400 et une clé sans libellé donne 503. L’adresse ne reçoit aucun identifiant de compte.
+
 ## Ce qui n'y est pas
 
 Rejoindre, quitter, publier, clore une semaine : ces gestes passent par les formulaires du site, qui vérifient la session, l'origine de la demande, la limite de tentatives et, pour l'équipe, son accès. Les ouvrir à une application mobile demandera une connexion propre à l'application (jetons courts et révocables). Rien de cela n'existe aujourd'hui.
