@@ -101,6 +101,8 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     // (« account »).
     '/mon-espace/profil',
     '/mon-espace/carriere',
+    '/mon-espace/carriere/brouillon',
+    '/mon-espace/carriere/document',
     '/mon-espace/connexions',
     '/mon-espace/securite',
     // Mon espace, 3e partie (docs/decisions.md, « Mon espace en anglais, troisième partie ») : confidentialité et

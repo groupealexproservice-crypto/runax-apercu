@@ -294,8 +294,10 @@ describe('adresses par langue', () => {
   it('chaque page traduite a sa route, et figure dans la carte du site sauf si elle est hors indexation', () => {
     const cartes = new Set(sitePages.map((p) => p.href));
     for (const page of pagesTraduites('en')) {
-      // Une route à elle (app/<page>/page.tsx) ou une page de contenu traduite, rendue par la route catch-all.
-      const route = existsSync(path.join(process.cwd(), 'app', page, 'page.tsx'));
+      // Une route à elle (app/<page>/page.tsx, ou route.ts pour un document à télécharger) ou une page de contenu
+      // traduite, rendue par la route catch-all.
+      const dossier = path.join(process.cwd(), 'app', page);
+      const route = ['page.tsx', 'route.ts'].some((fichier) => existsSync(path.join(dossier, fichier)));
       expect(route || trouverContenu(page, 'en') !== undefined, page).toBe(true);
       // L'adresse d'un challenge collectif vient des données : le plan du site l'ajoute (langues-serveur.test.ts), et
       // la carte du site mène à sa liste.
@@ -1678,6 +1680,8 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/academie/[module]',
       '/mon-espace/calendrier',
       '/mon-espace/carriere',
+      '/mon-espace/carriere/brouillon',
+      '/mon-espace/carriere/document',
       '/mon-espace/coach',
       '/mon-espace/coach/athletes/[id]',
       '/mon-espace/coaching',

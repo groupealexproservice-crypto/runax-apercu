@@ -62,7 +62,7 @@ export default async function Page() {
           ) : null}
           {careerTrialAccount(process.env, usager.courriel) ? (
             <p>
-              <Lien href="/mon-espace/carriere">{careerText(langue).link}</Lien>
+              <Lien href="/mon-espace/carriere/brouillon">{careerText(langue).link}</Lien>
             </p>
           ) : null}
           {profil?.profilPublic ? (

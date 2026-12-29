@@ -17,7 +17,7 @@ for (const { locale, prefix, baseURL } of scenarios) {
   }, testInfo) => {
     testInfo.setTimeout(150_000);
     const t = careerText(locale);
-    const url = `${prefix}/mon-espace/carriere`;
+    const url = `${prefix}/mon-espace/carriere/brouillon`;
     const options = baseURL ? { baseURL } : {};
 
     const anonymousContext = await browser.newContext({ ...testInfo.project.use, ...options });
