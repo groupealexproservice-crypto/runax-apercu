@@ -1,6 +1,3 @@
-import { once } from 'node:events';
-import type { AddressInfo } from 'node:net';
-import { SMTPServer } from 'smtp-server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { creerEnvoiCourriel } from '@/lib/serveur/courriel';
 import {
@@ -14,6 +11,7 @@ import { creerEnvoiMemoire } from '@/lib/serveur/courriel/memoire';
 import { optionsTransport } from '@/lib/serveur/courriel/smtp';
 import { ErreurEnvoiCourriel } from '@/lib/serveur/courriel/types';
 import { verifierDemarrage } from '@/lib/serveur/demarrage';
+import { corps, demarrerCapteur, entete, type MessageCapte } from '../partages/capteur-smtp';
 
 /** Configuration de production complète. Identifiants fictifs : aucun test ne se connecte à SES. */
 const PRODUCTION_VALIDE: Record<string, string | undefined> = {
@@ -169,91 +167,6 @@ describe('adaptateur console', () => {
     await expect(envoi.envoyer({ ...MESSAGE, a: 'invalide' })).rejects.toThrow(ErreurEnvoiCourriel);
   });
 });
-
-interface MessageCapte {
-  de: string;
-  pour: string[];
-  brut: string;
-}
-
-/** Capteur SMTP local, dans le processus de test : il garde les messages et ne transmet rien. */
-async function demarrerCapteur(refuser: (adresse: string) => boolean) {
-  const recus: MessageCapte[] = [];
-  const serveur = new SMTPServer({
-    authOptional: true,
-    disabledCommands: ['STARTTLS'],
-    logger: false,
-    onRcptTo(adresse, _session, rappel) {
-      if (!refuser(adresse.address)) return rappel();
-      const refus = Object.assign(new Error(`Destinataire ${adresse.address} refusé`), { responseCode: 550 });
-      return rappel(refus);
-    },
-    onData(flux, session, rappel) {
-      const morceaux: Buffer[] = [];
-      flux.on('data', (morceau: Buffer) => morceaux.push(morceau));
-      flux.on('end', () => {
-        recus.push({
-          de: session.envelope.mailFrom ? session.envelope.mailFrom.address : '',
-          pour: session.envelope.rcptTo.map((r) => r.address),
-          brut: Buffer.concat(morceaux).toString('utf8'),
-        });
-        rappel();
-      });
-    },
-  });
-  serveur.listen(0, '127.0.0.1');
-  await once(serveur.server, 'listening');
-  const { port } = serveur.server.address() as AddressInfo;
-  return { recus, port, fermer: () => new Promise<void>((fin) => serveur.close(() => fin())) };
-}
-
-function octetsQ(contenu: string, souligneEspace: boolean): number[] {
-  const texte = souligneEspace ? contenu.replace(/_/g, ' ') : contenu;
-  const octets: number[] = [];
-  for (let i = 0; i < texte.length; i += 1) {
-    const paire = texte.slice(i + 1, i + 3);
-    if (texte.charAt(i) === '=' && /^[0-9A-F]{2}$/i.test(paire)) {
-      octets.push(parseInt(paire, 16));
-      i += 2;
-    } else {
-      octets.push(...Buffer.from(texte.charAt(i), 'utf8'));
-    }
-  }
-  return octets;
-}
-
-/** Valeur d'un en-tête, mots encodés RFC 2047 décodés (UTF-8, Q ou B). */
-function entete(brut: string, nom: string): string {
-  const entetes = (brut.split(/\r?\n\r?\n/)[0] ?? '').replace(/\r?\n[ \t]+/g, ' ');
-  const ligne = entetes.split(/\r?\n/).find((l) => l.toLowerCase().startsWith(`${nom.toLowerCase()}:`)) ?? '';
-  let resultat = '';
-  let tampon: number[] = [];
-  for (const partie of ligne
-    .slice(nom.length + 1)
-    .trim()
-    .split(/(=\?[^?]+\?[QBqb]\?[^?]*\?=)/)) {
-    const mot = /^=\?[^?]+\?([QBqb])\?([^?]*)\?=$/.exec(partie);
-    if (mot) {
-      const contenu = mot[2] ?? '';
-      tampon.push(...(mot[1]?.toUpperCase() === 'B' ? [...Buffer.from(contenu, 'base64')] : octetsQ(contenu, true)));
-    } else if (!(partie.trim() === '' && tampon.length > 0)) {
-      resultat += Buffer.from(tampon).toString('utf8') + partie;
-      tampon = [];
-    }
-  }
-  return resultat + Buffer.from(tampon).toString('utf8');
-}
-
-/** Corps d'un message texte simple, décodé selon son Content-Transfer-Encoding. */
-function corps(brut: string): string {
-  const separation = brut.search(/\r?\n\r?\n/);
-  const contenu = brut.slice(separation).replace(/^\r?\n\r?\n/, '');
-  const encodage = entete(brut, 'Content-Transfer-Encoding').toLowerCase();
-  if (encodage === 'base64') return Buffer.from(contenu, 'base64').toString('utf8');
-  if (encodage === 'quoted-printable')
-    return Buffer.from(octetsQ(contenu.replace(/=\r?\n/g, ''), false)).toString('utf8');
-  return contenu;
-}
 
 describe('adaptateur SMTP, avec un capteur local', () => {
   let capteur: Awaited<ReturnType<typeof demarrerCapteur>>;
