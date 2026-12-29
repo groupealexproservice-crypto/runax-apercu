@@ -67,7 +67,8 @@ export function assemblerMoteurs(entree: {
       objectif: entree.objectif,
       versionProfil: entree.versionProfil,
       seances: entree.sorties,
-      tests: entree.tests,
+      // Comme dans Intelligence : une date de réalisation future ne participe pas à la lecture du jour civil.
+      tests: entree.tests.filter((test) => test.date <= entree.aujourdhui),
     }),
     hub: lireHub(entree.sorties),
   };
