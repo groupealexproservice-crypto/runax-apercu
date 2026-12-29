@@ -38,6 +38,19 @@ que la formule dit vrai d'un athlète (`docs/science/sci03-scenarios-executables
 | Adaptive Training | Séances prévues, charge, bilans        | Ordre des règles contradictoires ; ne change jamais le plan | Lecture du contenu du plan enregistré | Décision du coach dans la boucle, puis essai accompagné    |
 | Data Hub          | Journal et imports                     | Unités, sources, doublons, jour civil, changement d'heure   | Montres                               | Accord de chaque fabricant                                 |
 
+## Preuves de la reprise Codex
+
+Les résultats suivants ont été obtenus localement avec des comptes et des activités fictifs. Chaque contribution a sa
+propre révision. La référence d’intégration reste la [CI du candidat e3a1d45d](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/52422744884).
+
+| Périmètre                            | Preuve et limite                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Profil / Plus                        | [Parcours du menu des membres](../tests/e2e/menu-membre.spec.ts). Il vérifie que chaque destination offerte répond directement dans la langue sélectionnée, en français canadien et en anglais canadien.                                                                                                                                |
+| Journal et import                    | [07655018](https://github.com/groupealexproservice-crypto/runax-apercu/commit/076550184c412ab72740d60a5bb182bc5f0546e2), sur le correctif `1651440a`. Après un refus de taille, le résumé précédent disparaît, le journal reste vide et une nouvelle sélection fonctionne. Quatre parcours réussis sur JSON et quatre sur PostgreSQL.   |
+| Récapitulatif                        | [47119ee9](https://github.com/groupealexproservice-crypto/runax-apercu/commit/47119ee9a60af38df23c1989ffd81f8f6f189c6c). Le récapitulatif en anglais est couvert sur ordinateur et téléphone émulé, avec deux parcours réussis sur chacun des deux stockages.                                                                           |
+| Consentements et récupération        | [c6e3e863](https://github.com/groupealexproservice-crypto/runax-apercu/commit/c6e3e863e53e267ed8f12c0a45e900d7a0eb4391). Sur les deux stockages, l’ancien partage est fermé et les bilans du propriétaire sont conservés au renouvellement. Le témoin ne confirme pas le remplacement de version. SEC-P0-A et SEC-P0-B restent ouverts. |
+| Intelligence sportive et laboratoire | [Reproduction transmise au registre](https://github.com/groupealexproservice-crypto/runax-apercu/issues/46#issuecomment-8175171823). Pour les tests fictifs à égalité de date et de protocole, le résultat dépend de l’ordre de lecture sur les deux stockages. Le correctif est traité dans le lot de tri réservé.                     |
+
 ## Relevé du 26 décembre 2026 (historique)
 
 Date : 26 décembre 2026. Branche de travail : `feature/grok-super-lab-a`.  
