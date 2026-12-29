@@ -4,7 +4,7 @@
  * tous les objets de la base. Une marque retrouvée dans une réponse dit donc à qui est ce que la personne vient de lire.
  * Les règles ci-dessous sont écrites d'après les lignes gardées, sans appeler une seule règle du site.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MODULES } from '@/lib/domain/academie';
 import type { Vue } from '@/lib/domain/communaute';
 import type { CategoriePartage } from '@/lib/domain/partages-suivi';
@@ -69,6 +69,7 @@ import {
 import { mesuresLabDe } from '@/lib/serveur/mesures-lab';
 import { decisionsPourAuteur, mesuresSurMonProfil, signalementsDe } from '@/lib/serveur/moderation';
 import { objectifDe, objectifsDe, objectifsDeLaSortie } from '@/lib/serveur/objectifs';
+import { mesOrganisations, pageOrganisation, quitterOrganisation } from '@/lib/serveur/organisations';
 import { espacePartenaire, pagePartenaires, partenairesDuChallenge } from '@/lib/serveur/partenaires';
 import {
   avisLabPourCoach,
@@ -135,6 +136,8 @@ const TEXTES: Record<string, readonly [proprietaire: string, ...champs: string[]
   objectifsCourse: ['usagerId', 'titre', 'note'],
   // Écrite sans compte : elle n'est à personne du site.
   demandesPartenariat: ['compte', 'entreprise', 'nom', 'courriel', 'message'],
+  // Créée par l'équipe : son nom n'est à personne non plus.
+  organisations: ['compte', 'nom'],
 };
 const ADRESSES = ['courriel', 'courrielEnAttente', 'courrielARetablir', 'destinataire'];
 const MARQUE = /Q\d{4,}Q/gi;
@@ -267,6 +270,33 @@ export function donneesMarquees(): Donnees {
   const surProfil = { cibleType: 'membre' as const, cibleId: reserve.id, sortieId: null };
   donnees.signalements.push({ ...ferme, ...surProfil, id: 'signalement-ferme' });
 
+  // Une organisation où chaque rôle est tenu, avec une invitation en cours, puis une autre fermée par l'équipe.
+  const {
+    organisations = [],
+    organisationMembres = [],
+    organisationInvitations = [],
+    organisationGestes = [],
+  } = donnees;
+  const [, , , enSuivi, gestionnaire, administre, invitee, , , , , partant] = donnees.usagers.map(({ id }) => id);
+  const [ouverte, fermee] = ['organisation-fictive-2', 'organisation-fictive-3'];
+  const venue = { rejointLe: '2026-02-02T09:00:00.000Z', suspenduLe: null };
+  organisations.push(
+    { ...organisations[0]!, id: ouverte },
+    { ...organisations[0]!, id: fermee, fermeeLe: '2026-12-01T09:00:00.000Z' },
+  );
+  organisationMembres.push(
+    { organisationId: ouverte, usagerId: administre!, role: 'administration', ...venue },
+    { organisationId: ouverte, usagerId: gestionnaire!, role: 'gestion', ...venue },
+    { organisationId: ouverte, usagerId: enSuivi!, role: 'membre', ...venue },
+    { organisationId: ouverte, usagerId: partant!, role: 'membre', ...venue },
+    { organisationId: fermee, usagerId: administre!, role: 'administration', ...venue },
+    { organisationId: fermee, usagerId: enSuivi!, role: 'membre', ...venue },
+  );
+  const invitation = { organisationId: ouverte, creeLe: '2026-12-27T09:00:00.000Z', role: 'membre' as const };
+  organisationInvitations.push({ ...invitation, usagerId: invitee!, expireLe: '2027-01-10T09:00:00.000Z' });
+  const parGestion = { ...invitation, geste: 'invitation' as const, acteurId: gestionnaire!, cibleId: invitee! };
+  organisationGestes.push({ ...parGestion, id: 'geste-fictif-4' });
+
   let numero = 1000;
   for (const [collection, ligne] of rangees(donnees)) {
     for (const champ of TEXTES[collection]!.slice(1)) {
@@ -374,6 +404,9 @@ export const LECTURES: Record<string, Appels> = {
   'partenaires.pagePartenaires': ({ o }) => [() => pagePartenaires(o)],
   'partenaires.partenairesDuChallenge': ({ vue, d, o }) =>
     (d.campagnes ?? []).map((c) => () => partenairesDuChallenge(c.id, vue, o)),
+  'organisations.mesOrganisations': ({ id, o }) => [() => mesOrganisations(id, o)],
+  'organisations.pageOrganisation': ({ id, d, o }) =>
+    (d.organisations ?? []).map((x) => () => pageOrganisation(id, x.id, o)),
   'performance-lab.avisLabPourCoach': ({ id, d, o }) => d.usagers.map((u) => () => avisLabPourCoach(id, u.id, o)),
   'performance-lab.coursePourCoach': ({ id, d, o }) => d.usagers.map((u) => () => coursePourCoach(id, u.id, o)),
   'performance-lab.courseViseeDe': ({ id, o }) => [() => courseViseeDe(id, o)],
@@ -597,6 +630,35 @@ const choisie: Regle = (l, m, x) =>
   m.ligne.origine !== 'strava' &&
   (x.d.labSelection ?? []).some((s) => s.sortieId === m.ligne.id && s.usagerId === m.a);
 
+const enCours = (i: { expireLe: string }) => i.expireLe > LE.toISOString();
+/** Ses membres en lisent le nom, même suspendus ou après sa fermeture : ils peuvent la quitter. Une invitation en cours aussi. */
+const sonOrganisation: Regle = (l, { ligne: { id, fermeeLe } }, x) =>
+  (x.d.organisationMembres ?? []).some((y) => y.organisationId === id && y.usagerId === l) ||
+  (fermeeLe === null &&
+    (x.d.organisationInvitations ?? []).some((i) => i.organisationId === id && i.usagerId === l && enCours(i)));
+const roleDans = (x: Liens, organisationId: unknown, qui: string | null) =>
+  (x.d.organisationMembres ?? []).find(
+    (y) => y.organisationId === organisationId && y.usagerId === qui && y.suspenduLe === null,
+  )?.role;
+const membreActif: Regle = (l, { ligne: { id, fermeeLe } }, x) => fermeeLe === null && roleDans(x, id, l) !== undefined;
+/** Qui l'administre, pour chaque membre ; membres et personnes invitées, pour la gestion ; journal, pour l'administration. */
+const dansLOrganisation: Regle = (l, m, x) =>
+  (x.d.organisations ?? []).some((o) => {
+    const [moi, lui] = [roleDans(x, o.id, l), roleDans(x, o.id, m.a)];
+    if (o.fermeeLe !== null || moi === undefined) return false;
+    if (lui === 'administration') return true;
+    const ici = <T extends { organisationId: string }>(lignes: T[] = []) =>
+      lignes.filter((y) => y.organisationId === o.id);
+    const invitee = ici(x.d.organisationInvitations).some((i) => i.usagerId === m.a && enCours(i));
+    if (moi !== 'membre' && (lui !== undefined || invitee)) return true;
+    return moi === 'administration' && ici(x.d.organisationGestes).some((g) => [g.acteurId, g.cibleId].includes(m.a));
+  });
+/** Le nom d'une organisation dont une ligne de la personne parle : adhésion, invitation même finie, geste fait ou reçu. */
+const organisationConnue: Regle = (l, { ligne: { id } }, x) =>
+  [...(x.d.organisationMembres ?? []), ...(x.d.organisationInvitations ?? [])].some(
+    (y) => y.organisationId === id && y.usagerId === l,
+  ) || (x.d.organisationGestes ?? []).some((g) => g.organisationId === id && [g.acteurId, g.cibleId].includes(l));
+
 const CLUB = { 'clubs.nom': club, 'clubs.description': club };
 const SORTIE_DE_CLUB = {
   'evenementsSportifs.titre': evenement,
@@ -657,6 +719,7 @@ export const AUTRUI: Record<string, Record<string, Regle>> = {
     'challenges.titre': inscritAuChallenge,
     'evenementsSportifs.titre': aSaReponse,
     'evenementsSportifs.lieu': aSaReponse,
+    'organisations.nom': organisationConnue,
     'messagesCoach.texte': dansLeFil,
     'programmes.titre': programmeRecu,
     'programmes.contenu': programmeRecu,
@@ -665,6 +728,8 @@ export const AUTRUI: Record<string, Record<string, Regle>> = {
   'journal.journalPourCoach': JOURNAL,
   'journal.sortiePourLecteur': JOURNAL,
   'moderation.decisionsPourAuteur': { 'sorties.titre': partagee },
+  'organisations.mesOrganisations': { 'organisations.nom': sonOrganisation },
+  'organisations.pageOrganisation': { 'organisations.nom': membreActif, 'usagers.pseudo': dansLOrganisation },
   'performance-lab.coursePourCoach': { 'labCourses.objectifS': (l, m, x) => x.duSuivi(l, m, 'objectif') },
   'performance-lab.lireLabDe': { 'labAvis.texte': avisRecu },
   'performance-lab.lireVuePerformanceDe': { 'labAvis.texte': avisRecu },
@@ -847,7 +912,13 @@ const FERMEES: Record<string, string[]> = {
     'social.classementChallenge',
     'social.pageChallenge',
   ],
-  'compte supprimé': ['communaute.filCommunautaire', 'communaute.sortieCommunautaire', 'comptes.exporterDonnees'],
+  'organisation quittée': ['organisations.mesOrganisations', 'organisations.pageOrganisation'],
+  'compte supprimé': [
+    'communaute.filCommunautaire',
+    'communaute.sortieCommunautaire',
+    'comptes.exporterDonnees',
+    'organisations.pageOrganisation',
+  ],
 };
 
 /**
@@ -862,10 +933,15 @@ export function suiteLecturesDAutrui(
     let base: BaseDeTest;
     let debut: Awaited<ReturnType<typeof toutLire>>;
     beforeAll(async () => {
+      // Fermé par défaut, l'espace des organisations ne rend rien : il est ouvert ici pour être joué.
+      vi.stubEnv('RUNAX_ORGANISATIONS', 'true');
       base = await ouvrir(donneesMarquees());
       debut = await toutLire(base, LE);
     }, 60_000);
-    afterAll(() => base?.fermer());
+    afterAll(async () => {
+      vi.unstubAllEnvs();
+      await base?.fermer();
+    });
 
     it('chaque lecture montre exactement ce qui est écrit, et seulement à qui y a droit', () => {
       expect(debut.interdites).toEqual([]);
@@ -895,6 +971,7 @@ export function suiteLecturesDAutrui(
         'accord de récupération retiré': () => retirerConsentement(athlete.id, 'recuperation', options),
         'suivi terminé': () => terminerMonCoaching(athlete.id, suivi.id, options),
         'club quitté': () => quitterClub(membre.id, clubs[0]!.id, options),
+        'organisation quittée': () => quitterOrganisation(membre.id, 'organisation-fictive-2', options),
         'compte supprimé': () => supprimerCompte(partant.id, options),
       };
       expect(Object.keys(retraits)).toEqual(Object.keys(FERMEES));

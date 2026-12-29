@@ -62,12 +62,12 @@ function Fiche({ organisation }: { organisation: OrganisationPourEquipe }) {
 }
 
 export default async function Page() {
-  // Espace fermé (docs/organisations.md) : la page n'existe pour personne.
-  if (!organisationsOuvertes()) notFound();
   const usager = await usagerCourant();
   if (!usager) redirect('/compte/connexion?suite=/administration/organisations');
   // Hors de l'équipe, la page n'existe pas : on ne confirme pas son existence.
   if (!usager.estAdmin) notFound();
+  // Espace fermé (docs/organisations.md) : pour l'équipe non plus, elle n'existe pas.
+  if (!organisationsOuvertes()) notFound();
   const organisations = await organisationsPourEquipe(vueDe(usager));
   return (
     <>

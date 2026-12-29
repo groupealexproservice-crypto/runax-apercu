@@ -189,7 +189,10 @@ describe('espace fermé', () => {
       for (const qui of [null, compte('maud'), compte('equipe', { estAdmin: true })]) {
         etat.compte = qui;
         await expect(rendreFiche()).rejects.toThrow('page introuvable');
-        await expect(rendreEquipe()).rejects.toThrow('page introuvable');
+        // Comme chaque page de l'équipe : un visiteur se connecte d'abord, et rien n'est lu avant.
+        await expect(rendreEquipe()).rejects.toThrow(
+          qui ? 'page introuvable' : 'redirection vers /compte/connexion?suite=/administration/organisations',
+        );
       }
       expect(etat.lectures).toEqual([]);
     },

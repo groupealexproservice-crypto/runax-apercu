@@ -61,19 +61,24 @@ test('fermé, les écrans de l’espace répondent 404 dans chaque langue, avec 
   browser,
 }, testInfo) => {
   const FICHE = '/organisations/0b6f4c1e-1f5a-4a51-9d0f-3f0c2f6d7e8a';
+  const EQUIPE = '/administration/organisations';
   const bilingue = `http://localhost:${PORT_LANGUES_E2E}`;
   const membre = await ouvrirMembre(browser, testInfo, 'org-ferme');
   try {
     const visiteur = await browser.newPage();
+    const lire = (page: Page, adresse: string) => page.request.get(adresse, { maxRedirects: 0 });
     for (const page of [visiteur, membre.page]) {
-      for (const adresse of [FICHE, '/administration/organisations']) {
-        const reponse = await page.request.get(`http://localhost:3100${adresse}`, { maxRedirects: 0 });
-        expect(reponse.status(), adresse).toBe(404);
-      }
+      expect((await lire(page, `http://localhost:3100${FICHE}`)).status()).toBe(404);
     }
-    for (const adresse of [FICHE, `/en${FICHE}`, '/administration/organisations']) {
-      const reponse = await visiteur.request.get(`${bilingue}${adresse}`, { maxRedirects: 0 });
-      expect(reponse.status(), adresse).toBe(404);
+    for (const adresse of [FICHE, `/en${FICHE}`]) {
+      expect((await lire(visiteur, `${bilingue}${adresse}`)).status(), adresse).toBe(404);
+    }
+    // La page de l'équipe refuse d'abord, comme les autres : un visiteur se connecte, un membre reçoit une 404.
+    expect((await lire(membre.page, `http://localhost:3100${EQUIPE}`)).status()).toBe(404);
+    for (const origine of ['http://localhost:3100', bilingue]) {
+      const reponse = await lire(visiteur, `${origine}${EQUIPE}`);
+      expect(reponse.status(), origine).toBe(307);
+      expect(reponse.headers().location, origine).toBe(`/compte/connexion?suite=${EQUIPE}`);
     }
     await visiteur.close();
 
