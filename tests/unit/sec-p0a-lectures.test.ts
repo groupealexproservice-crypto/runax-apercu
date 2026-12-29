@@ -1,0 +1,21 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { vi } from 'vitest';
+import { creerStockageJson } from '@/lib/serveur/depots/json';
+import type { Donnees } from '@/lib/serveur/modele';
+import { creerMagasin, NOM_FICHIER } from '@/lib/serveur/stockage';
+import { suiteLecturesDAutrui } from '../partages/sec-p0a-lectures';
+
+vi.mock('server-only', () => ({}));
+
+suiteLecturesDAutrui(async (donnees) => {
+  const dossier = await mkdtemp(path.join(tmpdir(), 'runax-p0a-'));
+  const fichier = path.join(dossier, NOM_FICHIER);
+  await writeFile(fichier, JSON.stringify(donnees));
+  return {
+    stockage: creerStockageJson(creerMagasin(dossier)),
+    brut: async () => JSON.parse(await readFile(fichier, 'utf8')) as Donnees,
+    fermer: () => rm(dossier, { recursive: true, force: true }),
+  };
+});

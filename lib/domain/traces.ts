@@ -16,8 +16,10 @@ export interface PointTrace {
   fc?: number | undefined;
   /** Cadence lue dans le fichier, seulement si le point la donne. */
   cad?: number | undefined;
-  /** Premier point d’un segment GPX suivant : la distance jusqu’au segment précédent n’est pas comptée. */
+  /** Premier point d’un segment suivant : la distance jusqu’au segment précédent n’est pas comptée. */
   debutSegment?: boolean | undefined;
+  /** Rupture inférée à partir des positions, non déclarée par le fichier. Métadonnée locale. */
+  debutSegmentGps?: boolean | undefined;
 }
 
 export interface Kilometre {
@@ -55,11 +57,25 @@ export function distanceHaversineM(a: { lat: number; lon: number }, b: { lat: nu
 
 /** Dénivelé positif et négatif avec hystérésis : une variation sous le seuil n'est pas comptée. */
 export function denivele(elevations: number[]): { dPlusM: number; dMoinsM: number } {
-  if (elevations.length === 0) return { dPlusM: 0, dMoinsM: 0 };
-  let reference = elevations[0] ?? 0;
+  return deniveleTrace(elevations.map((ele) => ({ ele })));
+}
+
+/** Cumul des variations mesurées dans chaque segment, références réinitialisées, arrondi global. */
+export function deniveleTrace(
+  points: readonly Pick<PointTrace, 'ele' | 'debutSegment' | 'debutSegmentGps'>[],
+  utiliserRupturesGps = true,
+): { dPlusM: number; dMoinsM: number } {
+  let reference: number | undefined;
   let dPlus = 0;
   let dMoins = 0;
-  for (const e of elevations.slice(1)) {
+  for (const point of points) {
+    if (point.debutSegment && (utiliserRupturesGps || !point.debutSegmentGps)) reference = undefined;
+    const e = point.ele;
+    if (e === undefined) continue;
+    if (reference === undefined) {
+      reference = e;
+      continue;
+    }
     const delta = e - reference;
     if (delta >= SEUIL_ALTITUDE_M) {
       dPlus += delta;
@@ -87,13 +103,12 @@ export function resumer(points: PointTrace[]): ResumeSortie {
   const dureeS =
     premier?.t !== undefined && dernier?.t !== undefined ? Math.max(0, (dernier.t - premier.t) / 1000) : null;
 
-  const elevations = points.flatMap((p) => (p.ele === undefined ? [] : [p.ele]));
-  const { dPlusM, dMoinsM } = denivele(elevations);
+  const { dPlusM, dMoinsM } = deniveleTrace(points);
 
   // Découpage par kilomètre complet, temps interpolé entre les deux points encadrants.
   const kilometres: Kilometre[] = [];
   let kmSuivant = 1;
-  let tempsPrecedentS: number | null = 0;
+  let tempsPrecedentS: number | null = points[0]?.t === undefined ? null : 0;
   for (let i = 1; i < points.length && kmSuivant * 1000 <= distanceM; i++) {
     const prev = points[i - 1];
     const cur = points[i];
@@ -112,7 +127,8 @@ export function resumer(points: PointTrace[]): ResumeSortie {
         dureeS: duree === null ? null : round1(duree),
         allureSKm: duree === null ? null : round1(duree),
       });
-      if (tempsCibleS !== null) tempsPrecedentS = tempsCibleS;
+      // Sans l'heure d'une frontière, le kilomètre suivant n'a pas non plus de durée mesurable.
+      tempsPrecedentS = tempsCibleS;
       kmSuivant++;
     }
   }
@@ -207,7 +223,7 @@ export function nettoyerTrace(points: readonly PointTrace[]): PointTrace[] {
     if (dernierT !== undefined && !coupe && (metres / ((point.t - dernierT) / 1000)) * 3.6 > VITESSE_MAX_KMH) {
       for (let i = suite; i < gardes.length; i += 1) {
         const entre = gardes[i];
-        if (entre) gardes[i] = { ...entre, debutSegment: true };
+        if (entre) gardes[i] = { ...entre, debutSegment: true, debutSegmentGps: true };
       }
     }
     dernierT = point.t;
@@ -288,15 +304,40 @@ export function totauxTcx(xml: string): { distanceM: number | null; dureeS: numb
   };
 }
 
+/**
+ * Un tour n'est pas une pause : la montre en ouvre un à chaque kilomètre, sans cesser de mesurer. Le tour continue donc
+ * la course s'il reprend au rythme du fichier, c'est-à-dire sans attendre plus que le plus long intervalle entre deux
+ * points d'une même piste. Sans heure, ou après une attente plus longue, la rupture reste.
+ */
+function relierLesTours(points: PointTrace[], tours: readonly number[]): void {
+  let rythme = 0;
+  for (const [i, point] of points.entries()) {
+    const avant = points[i - 1]?.t;
+    if (!point.debutSegment && avant !== undefined && point.t !== undefined) rythme = Math.max(rythme, point.t - avant);
+  }
+  for (const i of tours) {
+    const avant = points[i - 1]?.t;
+    const point = points[i];
+    if (!point || avant === undefined || point.t === undefined) continue;
+    const attente = point.t - avant;
+    if (attente >= 0 && attente <= rythme) delete point.debutSegment;
+  }
+}
+
 /** Points d'un fichier TCX (Garmin Training Center), avec altitude et fréquence cardiaque. */
 export function parserTcx(xml: string): PointTrace[] {
   const doc = lireXml(xml);
   const points: PointTrace[] = [];
+  /** Premiers points des tours qui suivent un tour de la même activité. */
+  const tours: number[] = [];
   for (const tcx of enfants(doc, 'TrainingCenterDatabase')) {
     for (const acts of enfants(tcx, 'Activities')) {
       for (const act of enfants(acts, 'Activity')) {
+        const debutActivite = points.length;
         for (const lap of enfants(act, 'Lap')) {
+          const debutTour = points.length;
           for (const track of enfants(lap, 'Track')) {
+            let premierDuTrack = true;
             for (const tp of enfants(track, 'Trackpoint')) {
               const pos = enfants(tp, 'Position')[0];
               if (!pos) continue;
@@ -308,6 +349,7 @@ export function parserTcx(xml: string): PointTrace[] {
               const t = horodatage(brut);
               if (brut && t === undefined) throw new ErreurTrace('horodatage');
               const fcNoeud = enfants(tp, 'HeartRateBpm')[0];
+              if (points.length === debutTour && debutTour > debutActivite) tours.push(debutTour);
               points.push({
                 lat,
                 lon,
@@ -315,12 +357,15 @@ export function parserTcx(xml: string): PointTrace[] {
                 t,
                 fc: fcNoeud ? nombre(texte(fcNoeud, 'Value')) : undefined,
                 cad: nombre(texte(tp, 'Cadence')),
+                ...(points.length > 0 && premierDuTrack ? { debutSegment: true } : {}),
               });
+              premierDuTrack = false;
             }
           }
         }
       }
     }
   }
+  relierLesTours(points, tours);
   return nettoyerTrace(points);
 }

@@ -1,39 +1,78 @@
-import { randomUUID } from 'node:crypto';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { PassportDraftForm } from '@/components/career/PassportDraftForm';
+import {
+  CoursesTerminees,
+  Emporter,
+  Marques,
+  ObjectifsAtteints,
+  Progression,
+  Saisons,
+  Sources,
+} from '@/components/career/Passeport';
+import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
-import { careerText } from '@/lib/career/labels';
-import { careerTrialAccount } from '@/lib/career/private-trial';
-import { dateDuJour } from '@/lib/domain/validation';
-import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { getT } from '@/lib/i18n/messages';
+import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesCarriere } from '@/lib/i18n/textes/carriere';
 import { textesEspace } from '@/lib/i18n/textes/espace';
+import { lirePasseport } from '@/lib/serveur/carriere';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const dynamic = 'force-dynamic';
-
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
 export async function generateMetadata(): Promise<Metadata> {
-  const t = careerText(await langueDeLaRequete());
-  return { title: t.title, description: t.description, robots: { index: false, follow: false } };
+  return { title: textesCarriere[await langueDeLaRequete()].metaTitre, robots: { index: false, follow: false } };
 }
 
+/** Passeport de carrière : ce que le journal et les objectifs disent d'une carrière, pour la personne seule. */
 export default async function Page() {
   const usager = await exigerUsager('/mon-espace/carriere');
-  if (!careerTrialAccount(process.env, usager.courriel)) notFound();
   const langue = await langueDeLaRequete();
-  const t = careerText(langue);
+  const t = textesCarriere[langue];
+  const { passeport, horsDocument } = await lirePasseport(usager.id);
+  const vide = passeport.saisons.length === 0;
   return (
     <>
       <PageHero
         kicker={textesEspace[langue].fil.espace}
-        title={t.title}
-        lead={t.description}
-        crumbs={[{ href: '/mon-espace', label: textesEspace[langue].fil.espace }, { label: t.title }]}
+        title={t.titre}
+        lead={t.lead}
+        crumbs={[
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textesEspace[langue].fil.espace },
+          { label: t.metaTitre },
+        ]}
       />
       <section className="sec">
         <div className="wrap--narrow pile">
-          {/* Nouvelle instance sans identifiant de compte, y compris après une actualisation serveur. */}
-          <PassportDraftForm key={randomUUID()} locale={langue} referenceDate={dateDuJour(new Date())} />
+          {vide ? (
+            <>
+              <p className="callout">{t.vide.texte}</p>
+              <div className="btn-row">
+                <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
+                  {t.vide.sortie}
+                </Lien>
+                <Lien className="btn btn--ghost" href="/outils/import">
+                  {t.vide.importer}
+                </Lien>
+                <Lien className="btn btn--ghost" href="/mon-espace/objectifs/nouveau">
+                  {t.vide.objectif}
+                </Lien>
+              </div>
+            </>
+          ) : (
+            <>
+              <Marques passeport={passeport} langue={langue} />
+              <CoursesTerminees passeport={passeport} langue={langue} maintenant={new Date()} />
+              <ObjectifsAtteints passeport={passeport} langue={langue} />
+              <Saisons passeport={passeport} langue={langue} />
+              <Progression passeport={passeport} langue={langue} />
+              <Emporter
+                horsDocument={horsDocument}
+                adresse={await adresseDansLaLangue('/mon-espace/carriere/document')}
+                langue={langue}
+              />
+            </>
+          )}
+          <Sources langue={langue} />
         </div>
       </section>
     </>

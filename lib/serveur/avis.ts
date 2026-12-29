@@ -130,6 +130,9 @@ export async function avisDe(usagerId: string, options?: OptionsStockage): Promi
     const tous = (await d.avis.liste({ usagerId })).reverse();
     const liste = tous.sort((a, b) => b.creeLe.localeCompare(a.creeLe)).slice(0, AVIS_AFFICHES);
     const challengeDe = await challengesDesAvis(d, usagerId, liste, maintenant);
+    // Comme sur la page du club : la sortie d'une personne en blocage ne se lit plus, sauf si on y a répondu.
+    const bloques = await idsBloques(d, usagerId);
+    const repondues = new Set((await d.social.participationsEvenementsDe(usagerId)).map((p) => p.evenementId));
     for (const ligne of liste) {
       const { id, type, clubId, evenementId, creeLe, luLe } = ligne;
       const commun = { id, type, creeLe, lu: luLe !== null };
@@ -148,6 +151,7 @@ export async function avisDe(usagerId: string, options?: OptionsStockage): Promi
       }
       const sortie = evenementId === null ? null : (sorties.get(evenementId) ?? null);
       if (evenementId !== null && (!sortie || sortie.masque)) continue;
+      if (sortie && bloques.has(sortie.createurId) && !repondues.has(sortie.id)) continue;
       affiches.push({
         ...commun,
         club: { nom: club.nom, slug: membre ? club.slug : null },

@@ -16,7 +16,9 @@ import type { RevocationStockee, TypeRevocation } from '../modele-decrit';
 import {
   defautsDeSuite,
   empreinteEntree,
-  empreinteValide,
+  designe,
+  rangDeCle,
+  suiteSignee,
   pseudonyme,
   type ClesRevocations,
   type EntreeRevocation,
@@ -58,6 +60,8 @@ export interface ContexteRevocations {
   delaiTemoinMs?: number;
   reposTemoinMs?: number;
   journal?: Pick<Console, 'error' | 'info'>;
+  /** Faux : une base sans journal devant un témoin vide est refusée au lieu d'en ouvrir un. */
+  premiereActivation?: boolean;
 }
 
 export interface StockageJournalise extends Stockage {
@@ -102,6 +106,7 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
   const repos = contexte.reposTemoinMs ?? REPOS_TEMOIN_MS;
   const console_ = contexte.journal ?? console;
   const horloge = contexte.horloge ?? (() => new Date());
+  const activable = contexte.premiereActivation ?? true;
   let enReposJusqua = 0;
   let enFile = 0;
   let file: Promise<void> = Promise.resolve();
@@ -216,7 +221,7 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
     }
     let avant = derniere;
     for (const e of lot) {
-      if (!empreinteValide(cles, e) || e.precedente !== (avant?.empreinte ?? '')) return 'ancienne';
+      if (!suiteSignee(cles, avant, e) || e.precedente !== (avant?.empreinte ?? '')) return 'ancienne';
       avant = e;
     }
     return lot;
@@ -224,8 +229,8 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
 
   const estLaMeme = (e: EntreeRevocation, a: AInscrire) =>
     e.type === a.type &&
-    e.compte === pseudonyme(cles, 'compte', a.compteId, e.id) &&
-    e.objet === pseudonyme(cles, a.type, a.objetId, e.id);
+    designe(cles, 'compte', a.compteId, e.id, e.compte) &&
+    designe(cles, a.type, a.objetId, e.id, e.objet);
 
   /** Le même geste, recommencé après une coupure : ce que le témoin a déjà est exactement ce qui est demandé. */
   const memeLot = (lot: readonly EntreeRevocation[], demandes: readonly AInscrire[]) =>
@@ -404,6 +409,7 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
       if (orphelines === 'ancienne') return ancienne();
       if (orphelines !== 'calme') return rendre('encore', { appliquees: await adopter(d, orphelines, []) });
       if (derniere !== null) return rendre('calme', { fin: sansRemise(derniere) });
+      if (!activable) return rendre('panne');
       const id = randomUUID();
       const [ouverture] = chainer(null, [
         {
@@ -417,6 +423,18 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
       ]);
       await d.revocations.inserer({ ...ouverture!, temoinLe: null });
       return rendre('encore', { ouverte: true });
+    }
+    // Une instance restée sur l'ancienne clé a pu écrire ici, sans rien remettre au témoin : même contenu, signature courante.
+    if (
+      premiere &&
+      attente.every((l) => rangDeCle(cles, sansRemise(l)) >= 0) &&
+      attente.some((l) => rangDeCle(cles, sansRemise(l)) > 0) &&
+      (await voir((t) => t.dernier())) < premiere.numero
+    ) {
+      for (const ligne of attente) await d.revocations.supprimer({ id: ligne.id });
+      const suite = chainer(remise && sansRemise(remise), attente.map(sansRemise));
+      for (const e of suite) await d.revocations.inserer({ ...e, temoinLe: null });
+      return rendre('encore');
     }
     let remises = 0;
     for (const ligne of attente) {
@@ -486,6 +504,15 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
       const locales = await lignes();
       if (defautsDeSuite(cles, locales.map(sansRemise)).length > 0) {
         return 'journal des révocations altéré dans la base.';
+      }
+      if (
+        !activable &&
+        locales.length === 0 &&
+        fin === 0 &&
+        lecture.confirme === 0 &&
+        lecture.illisibles.length === 0
+      ) {
+        return 'ni la base ni le témoin ne portent de journal, et la première activation n’est pas autorisée.';
       }
       if (lecture.illisibles.length > 0) return `témoin illisible à l’entrée ${lecture.illisibles[0]}.`;
       const parNumero = new Map(lecture.entrees.map((e) => [e.numero, e]));

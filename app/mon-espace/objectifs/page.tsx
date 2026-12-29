@@ -66,6 +66,11 @@ export default async function Page() {
               {t.laboratoire.explication} <Lien href="/mon-espace/performance">{t.laboratoire.lien}</Lien>
             </p>
           ) : null}
+          {ranges.termines.length > 0 ? (
+            <p className="small">
+              {t.passeport.explication} <Lien href="/mon-espace/carriere">{t.passeport.lien}</Lien>
+            </p>
+          ) : null}
           {coach === null ? (
             <p className="small">{t.regards.personne}</p>
           ) : (

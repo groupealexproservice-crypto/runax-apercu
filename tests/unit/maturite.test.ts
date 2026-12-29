@@ -15,6 +15,8 @@ const GENRES: Record<string, RegExp> = {
   donnees: /^tests\/postgres\/.*\.test\.ts$/,
   serveur: /^tests\/postgres\/.*\.test\.ts$/,
   parcours: /^tests\/e2e\/.*\.spec\.ts$/,
+  // Toutes les fonctions de la feuille de route sont là : un parcours les traverse, de la première à la dernière.
+  fonctions: /^tests\/e2e\/.*\.spec\.ts$/,
   accessibilite: /^tests\/e2e\/.*\.spec\.ts$/,
   acces: /^tests\//,
   effacement: /^tests\//,

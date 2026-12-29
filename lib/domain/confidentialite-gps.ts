@@ -18,7 +18,7 @@
  */
 import { cadenceMoyenne } from './tours';
 import {
-  denivele,
+  deniveleTrace,
   distanceHaversineM,
   RAYON_TERRE_M,
   resumer,
@@ -238,13 +238,14 @@ export interface ResumeSansPositions {
  * cardiaque. Ni distance, ni allure par kilomètre, ni profil : ils demandent les positions.
  */
 export function resumerSansPositions(
-  points: readonly Pick<PointTrace, 't' | 'ele' | 'fc' | 'cad'>[],
+  points: readonly Pick<PointTrace, 't' | 'ele' | 'fc' | 'cad' | 'debutSegment' | 'debutSegmentGps'>[],
 ): ResumeSansPositions {
   const temps = points.flatMap((p) => (p.t === undefined ? [] : [p.t]));
   const premier = temps[0];
   const dernier = temps[temps.length - 1];
   const frequences = points.flatMap((p) => (p.fc === undefined ? [] : [p.fc]));
-  const { dPlusM, dMoinsM } = denivele(points.flatMap((p) => (p.ele === undefined ? [] : [p.ele])));
+  // Seules les ruptures déclarées par le fichier comptent sans accord d'utilisation des positions.
+  const { dPlusM, dMoinsM } = deniveleTrace(points, false);
   return {
     dureeS: premier !== undefined && dernier !== undefined ? Math.round(Math.max(0, dernier - premier) / 1000) : null,
     dPlusM,

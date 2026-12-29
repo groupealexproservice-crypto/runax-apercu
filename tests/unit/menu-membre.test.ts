@@ -52,8 +52,8 @@ const AJOUTEES = [
   '/mon-espace/carriere',
   '/mon-espace/zones',
 ];
-const RESERVEES = ['/mon-espace/coach', '/administration', '/mon-espace/carriere'];
-const TOUT = { coach: true, carriere: true, administration: true };
+const RESERVEES = ['/mon-espace/coach', '/administration'];
+const TOUT = { coach: true, administration: true };
 
 const APP = join(process.cwd(), 'app');
 /** Une page écrite dans app/, ou servie par la page des contenus (app/[...slug]). */

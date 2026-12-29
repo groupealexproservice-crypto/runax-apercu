@@ -18,7 +18,10 @@ const COMMANDES = {
   restaurer: { valeurs: ['fichier', 'base', 'vers-dossier'], seules: [] },
   lister: { valeurs: [], seules: [] },
   suppressions: { valeurs: ['base', 'dossier', 'journal'], seules: ['ancienne-base', 'essai', 'appliquer'] },
-  'fermer-acces': { valeurs: ['base', 'dossier'], seules: ['ancienne-base', 'effacer-sante', 'essai', 'appliquer'] },
+  'fermer-acces': {
+    valeurs: ['base', 'dossier', 'temoin', 'journal', 'coupure'],
+    seules: ['ancienne-base', 'effacer-sante', 'essai', 'appliquer'],
+  },
   'mettre-en-quarantaine': { valeurs: ['base'], seules: ['essai', 'appliquer'] },
 } as const satisfies Record<string, Declaration>;
 

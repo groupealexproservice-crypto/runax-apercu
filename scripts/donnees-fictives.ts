@@ -1464,6 +1464,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
     ...performanceLabFictif(u(1), u(2), sorties),
     ...stagesFictifs(u(0), [u(3), u(4)]),
     academieEssais: essaisFictifs(u(3)),
+    ...organisationFictive(u(1), u(2), u(3), u(4)),
   };
   // Comme après la migration 0029 : chaque ligne porte son suivi et son accord, ou null.
   rattacherAuxSuivis(donnees);
@@ -1571,6 +1572,34 @@ function essaisFictifs(usagerId: string): Required<CollectionsDecrites>['academi
       total: null,
     },
   ];
+}
+
+/** Une organisation fictive : une personne l'administre, une autre en est membre, une troisième est invitée. */
+function organisationFictive(
+  administre: string,
+  membre: string,
+  invitee: string,
+  partie: string,
+): Pick<
+  Required<CollectionsDecrites>,
+  'organisations' | 'organisationMembres' | 'organisationInvitations' | 'organisationGestes'
+> {
+  const organisationId = 'organisation-fictive-1';
+  const [debut, milieu, fin] = ['2026-01-12T09:00:00.000Z', '2026-01-14T09:00:00.000Z', '2026-01-28T09:00:00.000Z'];
+  const geste = { organisationId, creeLe: milieu };
+  return {
+    organisations: [{ id: organisationId, nom: 'Organisation fictive', creeLe: debut, fermeeLe: null }],
+    organisationMembres: [
+      { organisationId, usagerId: administre, role: 'administration', rejointLe: debut, suspenduLe: null },
+      { organisationId, usagerId: membre, role: 'membre', rejointLe: milieu, suspenduLe: fin },
+    ],
+    organisationInvitations: [{ organisationId, usagerId: invitee, role: 'gestion', creeLe: milieu, expireLe: fin }],
+    organisationGestes: [
+      { ...geste, id: 'geste-fictif-1', geste: 'invitation', acteurId: administre, cibleId: invitee, role: 'gestion' },
+      { ...geste, id: 'geste-fictif-2', geste: 'depart', acteurId: partie, cibleId: partie, role: 'membre' },
+      { ...geste, id: 'geste-fictif-3', geste: 'nom', acteurId: null, cibleId: null, role: null },
+    ],
+  };
 }
 
 /** Performance Lab fictif : profil, mesure, prévu, course, test, sélection et avis. Aucune personne réelle. */

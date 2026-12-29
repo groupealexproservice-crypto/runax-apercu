@@ -49,7 +49,9 @@ describe('menu des membres sur les pages ouvertes à tous', () => {
     // L'onglet « Communauté » est la section en cours, et les pages réservées ne se montrent pas.
     expect(html).toMatch(/<a aria-current="true" href="\/communaute">/);
     expect(html).not.toContain('/mon-espace/coach"');
-    expect(html).not.toContain('/mon-espace/carriere');
+    expect(html).not.toContain('href="/administration"');
+    // Le passeport de carrière, lui, s'ouvre à chaque membre.
+    expect(html).toContain('href="/mon-espace/carriere"');
   });
 
   it('un coach garde son espace à portée, là aussi', async () => {

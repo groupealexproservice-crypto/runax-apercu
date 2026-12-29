@@ -97,6 +97,7 @@ export interface TextesObjectifs {
   supprimerIndice: string;
   supprimerBouton: string;
   laboratoire: { suivie: string; explication: string; lien: string };
+  passeport: { explication: string; lien: string };
   /** Qui d'autre voit quoi, selon le suivi et les accords du moment. */
   regards: { personne: string; coachVoit: string; coachVoitCelle: string; coachNeVoitPas: string; lien: string };
   sortie: { titre: string; resultatDe: string; proposition: string; relier: string; reliee: string };
@@ -236,6 +237,10 @@ export const textesObjectifs = textesParLangue<TextesObjectifs>({
       suivie: 'Suivie par le laboratoire',
       explication: 'Le laboratoire de performance suit votre prochaine course A sur 10 km, semi-marathon ou marathon.',
       lien: 'Ouvrir le laboratoire',
+    },
+    passeport: {
+      explication: 'Vos résultats rejoignent votre passeport de carrière, avec leur source.',
+      lien: 'Ouvrir le passeport',
     },
     regards: {
       personne: 'Personne d’autre que vous ne voit vos objectifs.',
@@ -387,6 +392,10 @@ export const textesObjectifs = textesParLangue<TextesObjectifs>({
       suivie: 'Followed by the lab',
       explication: 'The performance lab follows your next A race over 10 km, half marathon or marathon.',
       lien: 'Open the lab',
+    },
+    passeport: {
+      explication: 'Your results join your career passport, with their source.',
+      lien: 'Open the passport',
     },
     regards: {
       personne: 'Nobody but you can see your goals.',

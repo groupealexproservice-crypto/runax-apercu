@@ -10,6 +10,8 @@
  * détruite. Ce qui appartient au compte part avec lui ; le reste a une durée fixe, appliquée par le serveur.
  */
 
+import { INVITATION_ORGANISATION_JOURS, JOURNAL_ORGANISATION_JOURS } from './organisations';
+
 export const JOUR_MS = 24 * 60 * 60 * 1000;
 
 /** Comment la durée est appliquée. */
@@ -238,6 +240,24 @@ export const CONSERVATION = {
         '90 days after the camp ends, is cancelled or is archived, or right away if the person withdraws their request',
     },
     jours: 90,
+    application: 'purge-planifiee',
+  },
+  invitationsOrganisation: {
+    donnees: 'Invitations à une organisation (espace pas encore ouvert)',
+    duree: 'jusqu’à leur échéance, 14 jours au plus',
+    en: { donnees: 'Invitations to an organisation (space not open yet)', duree: 'until they expire, 14 days at most' },
+    jours: INVITATION_ORGANISATION_JOURS,
+    application: 'purge-planifiee',
+  },
+  journalOrganisation: {
+    donnees:
+      'Journal d’une organisation, avec les arrivées, les départs, les rôles et les invitations (espace pas encore ouvert)',
+    duree: '12 mois ; votre nom en part avec votre compte',
+    en: {
+      donnees: 'Log of an organisation, with arrivals, departures, roles and invitations (space not open yet)',
+      duree: '12 months; your name leaves it with your account',
+    },
+    jours: JOURNAL_ORGANISATION_JOURS,
     application: 'purge-planifiee',
   },
   tiragesSimules: {

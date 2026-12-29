@@ -16,6 +16,7 @@ Rien n'est en ligne ni fusionné dans `main` : tout est sur la branche du candid
 - Score, estimation de course, adaptation, athlète numérique et hub disent leur source, leur période, leur méthode et leur limite,
   ou la raison de leur absence.
 - Académie : un quiz par module, corrigé et expliqué, que la personne reprend, refait ou efface. Elle seule voit ses essais.
+- Organisations : les règles, les tables et le service existent et sont testés, l'espace reste fermé et une page le dit. Après une reprise, chaque organisation se ferme et chaque appartenance attend une nouvelle invitation.
 - Zones d'allure : un test de 30 minutes, ou trois essais du même jour, donnent une limite avec sa marge d'erreur publiée. Des essais qui se contredisent ne donnent rien, et la page dit quand s'abstenir.
 - Calendrier : il réunit les objectifs, les séances des plans que la personne y place et les événements. Une séance dure la veille d'une course A, ou deux courses le même jour, sont signalées avec la règle ; rien n'est changé à sa place.
 - Compte neuf : chacun des cinq espaces dit ce qui manque, ce qui viendra et quoi faire, sans répéter qu'il n'y a rien.
@@ -26,7 +27,7 @@ Rien n'est en ligne ni fusionné dans `main` : tout est sur la branche du candid
 - Performance et Intelligence : tous les chiffres d'une page viennent d'une seule lecture du journal. Une sortie changée pendant l'affichage ne donne plus deux valeurs différentes.
 - Zones d'entraînement : trois zones d'allure tirées des deux seuils d'un test en laboratoire. Sans mesure, la page dit laquelle manque.
 - La charge des sept derniers jours nomme les sources et les sports qu'elle a retenus, dans le journal comme sur la page Intelligence.
-- Journal numéroté des révocations, avec un témoin chiffré hors de la base (migration 0036). Construit et testé, pas activé.
+- Journal numéroté des révocations, avec un témoin chiffré hors de la base (migration 0036). Un premier journal ne s'ouvre que sur autorisation, la clé se change sans rien réécrire, et la reprise dit ce qui est prouvé. Construit et testé, pas activé.
 - Un message reçu avant l'autorisation en cours d'un service n'entre plus au journal quand on reconnecte ce service.
 - `www.runax.ca` mène à `runax.ca` en une redirection. Une commande vérifie, point par point, ce que sert une adresse, y compris les
   anciennes adresses de la boutique.

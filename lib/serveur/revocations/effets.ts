@@ -6,14 +6,14 @@ import { objetSeanceLab, TYPES_CONSENTEMENT_JOURNALISES } from './noter';
 import { terminerSuiviDans } from '../coaching';
 import { retirerConsentementDans } from '../consentements';
 import type { Depots } from '../depots/types';
-import { pseudonyme, type ClesRevocations, type EntreeRevocation } from './journal';
+import { designe, type ClesRevocations, type EntreeRevocation } from './journal';
 
 /** Aucune empreinte scrypt n'a cette forme : aucun mot de passe ne la vérifie. La personne en choisit un nouveau. */
 const MOT_DE_PASSE_FERME = 'ferme-revocation-inachevee';
 
 export async function compteDe(d: Depots, cles: ClesRevocations, entree: EntreeRevocation): Promise<string | null> {
   for (const id of await d.usagers.identifiants()) {
-    if (pseudonyme(cles, 'compte', id, entree.id) === entree.compte) return id;
+    if (designe(cles, 'compte', id, entree.id, entree.compte)) return id;
   }
   return null;
 }
@@ -28,7 +28,7 @@ export async function appliquerOrpheline(
   if (type === 'ouverture' || type === 'battement') return;
   const id = await compteDe(d, cles, entree);
   if (id === null) return;
-  const estObjet = (candidat: string) => pseudonyme(cles, type, candidat, entree.id) === entree.objet;
+  const estObjet = (candidat: string) => designe(cles, type, candidat, entree.id, entree.objet);
   switch (type) {
     case 'sante':
     case 'recuperation': {
