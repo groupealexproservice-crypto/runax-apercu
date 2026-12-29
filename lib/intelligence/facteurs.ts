@@ -198,6 +198,10 @@ export const CATALOGUE_FACTEURS = {
     fr: 'Le nombre de jours depuis la dernière course n’est pas connu. La confiance baisse.',
     en: 'The number of days since the last run is unknown. Confidence drops.',
   },
+  'tests-contradictoires': {
+    fr: 'Les mesures des tests validés de même date et protocole se contredisent. Ces tests ne sont pas retenus.',
+    en: 'Measurements from validated tests on the same date and protocol conflict. These tests are not used.',
+  },
   'test-valide-prefere': {
     fr: 'Un test validé par un humain est préféré à la dernière sortie.',
     en: 'A human-validated test is preferred over the last run.',

@@ -5,7 +5,7 @@ pas. **Aucun moteur n'est validé scientifiquement.** Un résultat est une estim
 mesure ni un diagnostic. Détail par moteur : [fiches](fiches-huit-moteurs.md) ; état :
 [tableau de maturité](../maturite.md).
 
-Versions (`lib/intelligence/version.ts`) : Intelligence 6, Digital Athlete 5, Race Predictor 4, Performance Score 5,
+Versions (`lib/intelligence/version.ts`) : Intelligence 6, Digital Athlete 6, Race Predictor 5, Performance Score 5,
 Recovery Index 6, Risk Monitor 3, Adaptive Training 4, Data Hub 4. Les valeurs attendues et les tests qui les rejouent
 sont dans [SCI-03](sci03-scenarios-executables.md).
 
@@ -41,6 +41,7 @@ Version 6 : le nombre de sorties Strava non lues s'arrête au jour de la lecture
 
 - Version 4 : « doublon ignoré » ne regarde plus que les courses autorisées ; deux copies Strava n'y changent rien.
 - Version 5 : une sortie Strava datée d'après le jour lu n'est plus comptée parmi les exclusions.
+- Version 6 : si le groupe de tests de rang maximal (date, protocole) contient des mesures contradictoires, aucun test plus ancien ne lui est substitué. Le groupe à vérifier est indiqué.
 
 ## 3. Race Predictor — `prediction-course.ts`
 
@@ -64,6 +65,11 @@ Version 6 : le nombre de sorties Strava non lues s'arrête au jour de la lecture
 
 Version 4 : mêmes nombres et mêmes confiances. Quatre de ces baisses étaient muettes : la distance, l'effort court, le
 dénivelé et la dernière course inconnue. Chaque raison s'affiche sous l'estimation, dans Intelligence et au laboratoire.
+
+Version 5 : un groupe de tests admissibles contradictoires du même jour et protocole au rang maximal est refusé. Aucun
+ancien test ne lui est substitué. Le meilleur effort admissible du journal sert de repli, sinon l'estimation reste vide.
+Le protocole et la date à vérifier sont affichés en français et en anglais même sans estimation. Ce motif ne modifie pas
+la confiance mathématique de l'effort de repli.
 
 ## 4. Performance Score — `performance-score.ts`
 

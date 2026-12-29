@@ -60,6 +60,11 @@ function formeValide(valeur: unknown): valeur is Donnees {
   return CLES_REQUISES.every((cle) => Array.isArray(objet[cle]));
 }
 
+/** Le fichier existe mais n'est pas lisible comme magasin. La cause de quarantaine reste une erreur distincte. */
+export class ErreurFichierDonneesIllisible extends Error {
+  override name = 'ErreurFichierDonneesIllisible';
+}
+
 /** Message sans donnée personnelle : la commande de reprise peut l'afficher. */
 export class ErreurQuarantaineFichier extends Error {
   override name = 'ErreurQuarantaineFichier';
@@ -77,12 +82,14 @@ async function charger(chemin: string, reprise = false): Promise<Donnees> {
   try {
     lu = JSON.parse(texte);
   } catch {
-    throw new Error(
+    throw new ErreurFichierDonneesIllisible(
       `Le fichier de données ${chemin} est illisible. Il n'a pas été modifié : vérifiez-le avant de relancer.`,
     );
   }
   if (!formeValide(lu)) {
-    throw new Error(`Le fichier de données ${chemin} n'a pas la forme attendue. Il n'a pas été modifié.`);
+    throw new ErreurFichierDonneesIllisible(
+      `Le fichier de données ${chemin} n'a pas la forme attendue. Il n'a pas été modifié.`,
+    );
   }
   const marquee = (lu as { reprise?: unknown }).reprise !== undefined;
   if (marquee !== reprise) {

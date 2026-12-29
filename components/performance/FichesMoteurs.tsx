@@ -14,7 +14,7 @@ import { libelleProtocole } from '@/lib/i18n/textes/performance';
 import type { InstantaneIntelligence } from '@/lib/intelligence/moteur';
 import { libelleConfiance, libelleScoreEtat } from '@/lib/science';
 import { Explication } from './Explication';
-import { RaisonsConfiance } from './RaisonsConfiance';
+import { ExplicationConflitTest, RaisonsConfiance } from './RaisonsConfiance';
 
 interface Fiche {
   lu: InstantaneIntelligence;
@@ -228,6 +228,7 @@ export function FicheAthlete({ lu, langue }: Fiche) {
             })
           : t.athleteSansTest}
       </p>
+      <ExplicationConflitTest conflit={athlete.conflitTest} langue={langue} />
       <p className="small">{t.athleteLimite}</p>
       <p className="small">{t.athleteAbsents}</p>
       <Explication

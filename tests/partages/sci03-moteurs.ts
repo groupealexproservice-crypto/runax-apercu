@@ -469,6 +469,7 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
       { id: 'bea', ordre: [...durees].reverse() },
     ]) {
       await viser(id, 10_000);
+      await enregistrerTestLab(id, { ...test, date: '2026-12-15', dureeS: 2500 }, le());
       for (const dureeS of ordre) await enregistrerTestLab(id, { ...test, dureeS }, le());
     }
 
@@ -480,6 +481,10 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
         testIntelligence: intelligence.athlete.dernierTestValide,
         projectionLab: lab.prediction.estimeS,
         testLab: lab.athlete.dernierTestValide,
+        conflitIntelligence: intelligence.prediction.conflitTest,
+        conflitLab: lab.prediction.conflitTest,
+        conflitAthlete: intelligence.athlete.conflitTest,
+        conflitAthleteLab: lab.athlete.conflitTest,
       };
     };
     const lecture = await lire('ana');
@@ -489,6 +494,10 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
       testIntelligence: null,
       projectionLab: null,
       testLab: null,
+      conflitIntelligence: { protocole: '10km', date: '2026-12-16' },
+      conflitLab: { protocole: '10km', date: '2026-12-16' },
+      conflitAthlete: { protocole: '10km', date: '2026-12-16' },
+      conflitAthleteLab: { protocole: '10km', date: '2026-12-16' },
     });
     for (const id of ['ana', 'bea']) {
       await remplir(id, [[1, 10_000, 3000, 4]]);
@@ -496,6 +505,16 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
       const lab = await lireMoteursDe(id, le());
       expect(intelligence.prediction).toMatchObject({ estimeS: 3000, source: 'effort-journal' });
       expect(lab.prediction).toMatchObject({ estimeS: 3000, source: 'effort-journal' });
+      for (const prediction of [intelligence.prediction, lab.prediction]) {
+        expect(prediction.version).toBe(5);
+        expect(prediction.conflitTest).toEqual({ protocole: '10km', date: '2026-12-16' });
+        expect(prediction.facteurs).toContain('tests-contradictoires');
+        expect(prediction.explications.find((f) => f.code === 'tests-contradictoires')).toMatchObject({
+          fr: expect.stringContaining('contredisent'),
+          en: expect.stringContaining('conflict'),
+        });
+      }
+      expect(intelligence.athlete.version).toBe(6);
       expect(intelligence.athlete.dernierTestValide).toBeNull();
       expect(lab.athlete.dernierTestValide).toBeNull();
     }

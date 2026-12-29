@@ -8,6 +8,7 @@ import { PageHero } from '@/components/ui/PageHero';
 import { accordActif, accordEnCours, TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { formaterDateHeure } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
+import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesConfidentialite } from '@/lib/i18n/textes/confidentialite';
 import { textesEspace } from '@/lib/i18n/textes/espace';
@@ -108,7 +109,18 @@ export default async function Page() {
                         <td>{TEXTES_CONSENTEMENT[c.type].textes[langue].titre}</td>
                         <td>{c.version}</td>
                         <td>{formaterDateHeure(c.accordeLe, langue)}</td>
-                        <td>{c.retireLe ? formaterDateHeure(c.retireLe, langue) : t.enCours}</td>
+                        <td>
+                          {c.retireLe
+                            ? remplir(
+                                c.causeFin === 'renouvellement'
+                                  ? t.finRemplacement
+                                  : c.causeFin === 'retrait'
+                                    ? t.finRetrait
+                                    : t.finInconnue,
+                                { date: formaterDateHeure(c.retireLe, langue) },
+                              )
+                            : t.enCours}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

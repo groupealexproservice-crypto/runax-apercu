@@ -49,8 +49,13 @@ export function testUtilisable(resultat: ResultatTest): boolean {
 
 type MesureTest = Pick<ResultatTest, 'protocole' | 'date' | 'distanceM' | 'dureeS'>;
 
-/** Parmi les tests admissibles, une égalité de rang ne suffit que si les mesures concordent. */
-export function dernierTestConcordant(tests: readonly MesureTest[]): MesureTest | null {
+export type ConflitTest = Pick<MesureTest, 'protocole' | 'date'>;
+
+/** Le groupe de rang maximal est retenu s’il concorde ; sinon, aucun test (même plus ancien) n’est substitué. */
+export function selectionDernierTest(tests: readonly MesureTest[]): {
+  test: MesureTest | null;
+  conflit: ConflitTest | null;
+} {
   const tries = [...tests].sort(
     (a, b) =>
       b.date.localeCompare(a.date) ||
@@ -58,12 +63,19 @@ export function dernierTestConcordant(tests: readonly MesureTest[]): MesureTest 
       (a.protocole < b.protocole ? -1 : Number(a.protocole > b.protocole)),
   );
   const premier = tries[0];
-  if (!premier) return null;
+  if (!premier) return { test: null, conflit: null };
   const contradiction = tries.some(
     (test) =>
       test.date === premier.date &&
       test.protocole === premier.protocole &&
       (test.distanceM !== premier.distanceM || test.dureeS !== premier.dureeS),
   );
-  return contradiction ? null : premier;
+  return contradiction
+    ? { test: null, conflit: { protocole: premier.protocole, date: premier.date } }
+    : { test: premier, conflit: null };
+}
+
+/** Compatibilité : les appelants qui n'affichent pas la raison ne lisent que le test. */
+export function dernierTestConcordant(tests: readonly MesureTest[]): MesureTest | null {
+  return selectionDernierTest(tests).test;
 }

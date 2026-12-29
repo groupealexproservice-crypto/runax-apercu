@@ -7,7 +7,8 @@ import { origineDuSuivi } from '@/lib/domain/suivi-direct';
 import { dateDuJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
-import { ErreurMetier } from '@/lib/serveur/erreurs';
+import { codeDe, ErreurMetier } from '@/lib/serveur/erreurs';
+import { ErreurFichierDonneesIllisible } from '@/lib/serveur/stockage';
 import { lireDessin } from '@/lib/domain/trace-stockee';
 import { lireTours } from '@/lib/domain/tours';
 import { lirePassages } from '@/lib/domain/passages';
@@ -27,6 +28,30 @@ import { caseCochee, erreursPar, texteDe, valeursDe, type EtatForm } from './for
 
 const UNE_HEURE = 60 * 60 * 1000;
 const SORTIES_PAR_HEURE = 100;
+/** Codes de panne de transport ou d'indisponibilité du serveur PostgreSQL. Pas les erreurs métier, d'authentification,
+ * de requête SQL, de migration, de quarantaine ni de journal des révocations. */
+const CODES_STOCKAGE_INDISPONIBLE = new Set([
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'EPIPE',
+  'ETIMEDOUT',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  '57P01',
+  '57P02',
+  '57P03',
+  '08001',
+  '08003',
+  '08006',
+  '53300',
+]);
+
+function stockageIndisponible(erreur: unknown): boolean {
+  return (
+    erreur instanceof ErreurFichierDonneesIllisible ||
+    (erreur instanceof Error && CODES_STOCKAGE_INDISPONIBLE.has(codeDe(erreur) ?? ''))
+  );
+}
 const CHAMPS_SORTIE = [
   'sortieId',
   'date',
@@ -82,16 +107,20 @@ type Provenance = 'saisie' | 'fichier' | 'suivi';
 async function enregistrer(formData: FormData, provenance: Provenance): Promise<EtatForm | { id: string }> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  const usager = await usagerCourant();
-  if (!usager) return { message: t('run.save.signIn') };
   const valeurs = valeursDe(formData, CHAMPS_SORTIE);
-  const maintenant = new Date();
-  const validation = validerSortie(saisieDe(formData), dateDuJour(maintenant), langue);
-  if (!validation.ok) return { erreurs: erreursPar(validation.erreurs), message: t('forms.fixFields'), valeurs };
-
-  const sortieId = texteDe(formData, 'sortieId');
+  let ecritureTentee = false;
   try {
+    // La résolution de la session lit déjà le stockage. Une panne à cet endroit ne doit pas jeter la saisie ;
+    // en revanche aucun enregistrement ne peut commencer avant la confirmation d'une session autorisée.
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('run.save.signIn') };
+    const maintenant = new Date();
+    const validation = validerSortie(saisieDe(formData), dateDuJour(maintenant), langue);
+    if (!validation.ok) return { erreurs: erreursPar(validation.erreurs), message: t('forms.fixFields'), valeurs };
+
+    const sortieId = texteDe(formData, 'sortieId');
     if (sortieId !== '') {
+      ecritureTentee = true;
       await modifierSortie(usager.id, sortieId, validation.valeur);
       return { id: sortieId };
     }
@@ -137,6 +166,7 @@ async function enregistrer(formData: FormData, provenance: Provenance): Promise<
     if (origine === 'fichier' && passagesBruts !== '' && passages === null) {
       return { message: t('run.import.splits'), valeurs };
     }
+    ecritureTentee = true;
     return {
       id: await creerSortie(
         usager.id,
@@ -157,6 +187,14 @@ async function enregistrer(formData: FormData, provenance: Provenance): Promise<
     };
   } catch (erreur) {
     if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
+    if (stockageIndisponible(erreur)) {
+      // Si une connexion tombe pendant l'écriture, son résultat est inconnu : ne pas promettre l'absence d'une sortie
+      // et ne jamais rejouer automatiquement une création, ce qui pourrait la doubler.
+      return {
+        message: t(ecritureTentee ? 'run.save.storageOutcomeUnknown' : 'run.save.storageUnavailable'),
+        valeurs,
+      };
+    }
     throw erreur;
   }
 }

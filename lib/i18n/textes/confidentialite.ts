@@ -31,6 +31,10 @@ interface TextesConfidentialite {
     colonneVersion: string;
     colonneDonne: string;
     colonneRetire: string;
+    /** Marque « {date} » : date et heure de la fin de l’accord, dans la langue de la page. */
+    finRemplacement: string;
+    finRetrait: string;
+    finInconnue: string;
     enCours: string;
     visibiliteTitre: string;
     /** Ce que voient les autres membres : quatre points, dans le même ordre. */
@@ -107,7 +111,10 @@ const fr: TextesConfidentialite = {
     colonneAccord: 'Accord',
     colonneVersion: 'Version',
     colonneDonne: 'Donné le',
-    colonneRetire: 'Retiré le',
+    colonneRetire: 'Fin de l’accord',
+    finRemplacement: 'Remplacé le {date}',
+    finRetrait: 'Retiré le {date}',
+    finInconnue: 'Fin le {date} (Cause inconnue)',
     enCours: 'En cours',
     visibiliteTitre: 'Ce que voient les autres membres',
     visibilite: [
@@ -193,7 +200,10 @@ const en: TextesConfidentialite = {
     colonneAccord: 'Consent',
     colonneVersion: 'Version',
     colonneDonne: 'Given on',
-    colonneRetire: 'Withdrawn on',
+    colonneRetire: 'End of consent',
+    finRemplacement: 'Replaced on {date}',
+    finRetrait: 'Withdrawn on {date}',
+    finInconnue: 'Ended on {date} (Reason unknown)',
     enCours: 'Active',
     visibiliteTitre: 'What other members see',
     visibilite: [

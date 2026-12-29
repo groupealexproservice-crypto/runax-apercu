@@ -2388,7 +2388,7 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
       'Accord',
       'Version',
       'Donné le',
-      'Retiré le',
+      'Fin de l’accord',
       'En cours',
     ]);
     expect([t.visibiliteTitre, ...t.visibilite]).toEqual(
