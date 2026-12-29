@@ -6,6 +6,7 @@
  * Version 5 : une sortie Strava datée d’après le jour lu n’est plus comptée parmi les exclusions.
  */
 
+import { dernierTestConcordant } from '@/lib/performance-lab/essais';
 import { dansFenetre, joursAvant } from './dates';
 import { expliquerFacteurs, type FacteurExplique } from './facteurs';
 import { compterStrava, seanceAutorisee, seancesAutorisees } from './filtres';
@@ -74,10 +75,11 @@ export function assemblerAthleteNumerique(entree: {
   const metres28 = recentes28.reduce((t, s) => t + s.distanceM, 0);
   const allure = allureMediane(recentes28);
   const niveau = niveauPratique(metres28, recentes28.length, allure);
-  const tests = [...entree.tests]
-    .filter((test) => test.valideHumain && test.distanceM > 0 && test.dureeS > 0 && test.date <= entree.aujourdhui)
-    .sort((a, b) => b.date.localeCompare(a.date) || a.protocole.localeCompare(b.protocole));
-  const dernier = tests[0] ?? null;
+  const dernier = dernierTestConcordant(
+    entree.tests.filter(
+      (test) => test.valideHumain && test.distanceM > 0 && test.dureeS > 0 && test.date <= entree.aujourdhui,
+    ),
+  );
   const facteurs = [
     `niveau-${niveau}`,
     ...(stravaExclues > 0 ? ['strava-exclu'] : []),

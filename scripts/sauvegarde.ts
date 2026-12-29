@@ -366,7 +366,10 @@ async function lirePreuve(env: Env, lues: Map<string, string>): Promise<((copie:
   return async (copie) => {
     const verdict = await evaluerPreuve(copie, lecture, ancres, cles, new Date(coupure).toISOString());
     const motifs = [...verdict.motifs, ...(illisibles > 0 ? [`${illisibles} ancre(s) illisible(s)`] : [])];
-    const retraits = verdict.depuisLaCopie.filter((e) => e.type !== 'battement' && e.type !== 'ouverture').length;
+    const renouvellements = verdict.depuisLaCopie.filter((e) => e.type === 'renouvellement-accord').length;
+    const retraits = verdict.depuisLaCopie.filter(
+      (e) => e.type !== 'battement' && e.type !== 'ouverture' && e.type !== 'renouvellement-accord',
+    ).length;
     const comptes = await suppressionsProuveesPar(verdict, copie, cles);
     console.log(
       motifs.length === 0 ? 'Preuve des retraits : complète jusqu’à la coupure.' : 'Preuve des retraits : INCOMPLÈTE.',
@@ -374,6 +377,7 @@ async function lirePreuve(env: Env, lues: Map<string, string>): Promise<((copie:
     for (const motif of motifs.slice(0, 20)) console.log(`  motif : ${motif}`);
     if (motifs.length > 20) console.log(`  et ${motifs.length - 20} autre(s) motif(s)`);
     console.log(`  prouvé jusqu’à : ${verdict.prouveJusquA ?? 'rien'} ; ${retraits} retrait(s) depuis la sauvegarde.`);
+    if (renouvellements > 0) console.log(`  ${renouvellements} accord(s) remplacé(s) depuis la sauvegarde.`);
     if (comptes > 0) console.log(`  ${comptes} compte(s) supprimé(s) encore dans la copie : passez « suppressions ».`);
     console.log('  La quarantaine reste, quel que soit ce résultat.');
     if (motifs.length > 0) process.exitCode = 1;

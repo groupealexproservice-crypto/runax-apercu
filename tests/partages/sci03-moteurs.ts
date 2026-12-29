@@ -11,7 +11,12 @@ import { accorderConsentement, retirerConsentement } from '@/lib/serveur/consent
 import type { Stockage } from '@/lib/serveur/depots';
 import { lireIntelligenceDe, lireIntelligenceEtContratDe, poserQuestionCoach } from '@/lib/serveur/intelligence';
 import { creerSortie } from '@/lib/serveur/journal';
-import { enregistrerCourseLab, enregistrerPrevuLab, enregistrerTestLab } from '@/lib/serveur/performance-lab';
+import {
+  enregistrerCourseLab,
+  enregistrerPrevuLab,
+  enregistrerTestLab,
+  lireMoteursDe,
+} from '@/lib/serveur/performance-lab';
 import { enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
@@ -450,6 +455,50 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
       distanceM: 10_000,
       dureeS: 2760,
     });
+    await enregistrerTestLab('ana', { ...test, contexte: 'copie concordante', valideHumain: true }, le());
+    const concordant = await lireIntelligenceDe('ana', le());
+    expect(concordant.prediction).toEqual(lu.prediction);
+    expect(concordant.athlete.dernierTestValide).toEqual(lu.athlete.dernierTestValide);
+  });
+
+  it('V06 : deux mesures contradictoires de même date et protocole ne départagent pas le test retenu', async () => {
+    const test = { protocole: '10km', contexte: 'piste', date: '2026-12-16', distanceM: 10_000, valideHumain: true };
+    const durees = [2700, 2400];
+    for (const { id, ordre } of [
+      { id: 'ana', ordre: durees },
+      { id: 'bea', ordre: [...durees].reverse() },
+    ]) {
+      await viser(id, 10_000);
+      for (const dureeS of ordre) await enregistrerTestLab(id, { ...test, dureeS }, le());
+    }
+
+    const lire = async (id: string) => {
+      const intelligence = await lireIntelligenceDe(id, le());
+      const lab = await lireMoteursDe(id, le());
+      return {
+        projectionIntelligence: intelligence.prediction.estimeS,
+        testIntelligence: intelligence.athlete.dernierTestValide,
+        projectionLab: lab.prediction.estimeS,
+        testLab: lab.athlete.dernierTestValide,
+      };
+    };
+    const lecture = await lire('ana');
+    expect(await lire('bea')).toEqual(lecture);
+    expect(lecture).toEqual({
+      projectionIntelligence: null,
+      testIntelligence: null,
+      projectionLab: null,
+      testLab: null,
+    });
+    for (const id of ['ana', 'bea']) {
+      await remplir(id, [[1, 10_000, 3000, 4]]);
+      const intelligence = await lireIntelligenceDe(id, le());
+      const lab = await lireMoteursDe(id, le());
+      expect(intelligence.prediction).toMatchObject({ estimeS: 3000, source: 'effort-journal' });
+      expect(lab.prediction).toMatchObject({ estimeS: 3000, source: 'effort-journal' });
+      expect(intelligence.athlete.dernierTestValide).toBeNull();
+      expect(lab.athlete.dernierTestValide).toBeNull();
+    }
   });
 
   it('V07 : le rapport des charges exige 28 jours de suite ; les signaux décrivent, sans diagnostic ni probabilité', async () => {

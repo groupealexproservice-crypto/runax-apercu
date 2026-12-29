@@ -887,11 +887,12 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         }
         consentements.push(copie(consentement));
       },
-      async retirer(usagerId, type, retireLe) {
+      async retirer(usagerId, type, retireLe, causeFin = null) {
         let nombre = 0;
         for (const c of consentements) {
           if (c.usagerId !== usagerId || c.type !== type || c.retireLe !== null) continue;
           c.retireLe = retireLe;
+          c.causeFin = causeFin;
           nombre++;
         }
         return nombre;

@@ -30,6 +30,14 @@ export async function appliquerOrpheline(
   if (id === null) return;
   const estObjet = (candidat: string) => designe(cles, type, candidat, entree.id, entree.objet);
   switch (type) {
+    case 'renouvellement-accord': {
+      if (!(await d.usagers.verrouiller(id))) return;
+      const accord = (await d.consentements.de(id)).find(
+        (c) => c.retireLe === null && c.type !== 'avertissement-coaching' && estObjet(c.id),
+      );
+      if (accord) await d.consentements.retirer(id, accord.type, maintenant.toISOString(), 'renouvellement');
+      return;
+    }
     case 'sante':
     case 'recuperation': {
       const accords = await d.consentements.de(id);

@@ -375,6 +375,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
           langue: c.langue,
           accordeLe: c.accordeLe,
           retireLe: c.retireLe,
+          causeFin: c.causeFin ?? null,
           texteLu: lu?.texte ?? null,
         };
       }),

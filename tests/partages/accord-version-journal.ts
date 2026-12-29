@@ -8,10 +8,12 @@ import { exporterDonnees } from '@/lib/serveur/comptes';
 import { accorderConsentement, accorderDans, consentementsDe, retirerConsentement } from '@/lib/serveur/consentements';
 import { postePourCoach, deciderAlerte } from '@/lib/serveur/pilotage';
 import { bilansDe, bilansPourCoach, enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
+import { appliquerOrpheline } from '@/lib/serveur/revocations/effets';
 import { deriverCles, pseudonyme } from '@/lib/serveur/revocations/journal';
+import { retraitsProuvesPar } from '@/lib/serveur/revocations/preuve';
 import { creerStockageJournalise } from '@/lib/serveur/revocations/stockage';
 import { creerTemoinDossier } from '@/lib/serveur/revocations/temoin';
-import { fermerAcces } from '@/lib/serveur/sauvegarde/fermeture';
+import { fermerAcces, retraitsDepuis } from '@/lib/serveur/sauvegarde/fermeture';
 import { filPour } from '@/lib/serveur/suivi';
 import type { EnService } from './coexistence-charge-reprise';
 import { insererUsagers, usagerDeTest } from './stockages';
@@ -106,17 +108,20 @@ export function suiteAccordVersionJournal(lancer: () => Promise<EnService>): voi
               accordeLe: horloge.toISOString(),
             });
             expect(nouveau?.id).not.toBe(ancien.id);
-            expect(accords).toEqual([{ ...ancien, retireLe: horloge.toISOString() }, nouveau]);
             const apresRenouvellement = await temoin.toutLire();
-            if (process.env.RUNAX_TEST_PREUVE_RENOUVELLEMENT === '1') {
-              // Le contrat de preuve demandé emploie ce contrôle sans masquer les résultats de la suite du scénario.
-              expect
-                .soft(apresRenouvellement.confirme, 'preuve autonome du renouvellement')
-                .toBeGreaterThan(ancre.confirme);
-            } else {
-              // Caractérisation du candidat figé, à mettre à jour lorsque le contrat du témoin y sera raccordé.
-              expect(apresRenouvellement).toEqual(ancre);
-            }
+            expect(apresRenouvellement.confirme, 'preuve autonome du renouvellement').toBe(ancre.confirme + 1);
+            expect(accords).toEqual([
+              { ...ancien, retireLe: horloge.toISOString(), causeFin: 'renouvellement' },
+              nouveau,
+            ]);
+            const preuve = apresRenouvellement.entrees.at(-1)!;
+            expect(preuve).toMatchObject({
+              type: 'renouvellement-accord',
+              compte: pseudonyme(cles, 'compte', ATHLETE, preuve.id),
+              objet: pseudonyme(cles, 'renouvellement-accord', ancien.id, preuve.id),
+              numero: apresRenouvellement.confirme,
+            });
+            expect((await service.brut()).revocations?.at(-1)).toMatchObject(preuve);
             await accorderConsentement(ATHLETE, TYPE, 'en', le(22, 16));
             expect(await consentementsDe(ATHLETE, renouveler)).toEqual(accords);
             expect(await temoin.toutLire()).toEqual(apresRenouvellement);
@@ -147,6 +152,7 @@ export function suiteAccordVersionJournal(lancer: () => Promise<EnService>): voi
             expect(await bilansDe(ATHLETE, le(24))).toEqual([]);
             expect(await bilansPourCoach(COACH, ATHLETE, le(24))).toEqual([]);
             const consentementsSource = await consentementsDe(ATHLETE, le(24));
+            expect(consentementsSource.find((c) => c.id === nouveau?.id)?.causeFin).toBe('retrait');
 
             const copie = await service.restaurer();
             expect(await copie.servir()).toEqual(FERMEE);
@@ -155,7 +161,16 @@ export function suiteAccordVersionJournal(lancer: () => Promise<EnService>): voi
             const consentementsCopie = avantFermeture.consentements?.filter((c) => c.usagerId === ATHLETE) ?? [];
             expect(consentementsCopie).toContainEqual(ancien);
             expect(accordEnCours(consentementsCopie, TYPE)).toBeNull();
-            await fermerAcces(copie.stockage, { maintenant: horloge });
+            const verdict = { complete: true, motifs: [], prouveJusquA: preuve.le, depuisLaCopie: [preuve] };
+            expect(await retraitsProuvesPar(verdict, copie.stockage, cles)).toEqual(new Map());
+            const effacerSante = await retraitsDepuis(stockage, copie.stockage);
+            expect(effacerSante).toEqual(new Map());
+            await copie.stockage.transaction((d) => appliquerOrpheline(d, cles, preuve, horloge));
+            expect((await copie.brut()).consentements?.find((c) => c.id === ancien.id)).toMatchObject({
+              causeFin: 'renouvellement',
+              retireLe: horloge.toISOString(),
+            });
+            await fermerAcces(copie.stockage, { maintenant: horloge, effacerSante });
             expect(await copie.servir()).toEqual(FERMEE);
             const apresFermeture = await copie.brut();
             expect(apresFermeture.bilansRecuperation?.filter((b) => b.athleteId === ATHLETE)).toEqual(anciensBilans);

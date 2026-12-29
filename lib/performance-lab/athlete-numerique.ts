@@ -3,6 +3,8 @@
  * Ce n'est pas un double biologique.
  */
 
+import { dernierTestConcordant } from './essais';
+
 export interface AthleteNumerique {
   nature: 'statistique';
   discipline: string | null;
@@ -28,10 +30,7 @@ export function assemblerAthleteNumerique(entree: {
       (seance.sport === undefined || seance.sport === 'course') &&
       seance.origine !== 'strava',
   );
-  const tests = [...entree.tests]
-    .filter((test) => test.valideHumain)
-    .sort((a, b) => b.date.localeCompare(a.date) || a.protocole.localeCompare(b.protocole));
-  const dernier = tests[0] ?? null;
+  const dernier = dernierTestConcordant(entree.tests.filter((test) => test.valideHumain));
   return {
     nature: 'statistique',
     discipline: entree.discipline,

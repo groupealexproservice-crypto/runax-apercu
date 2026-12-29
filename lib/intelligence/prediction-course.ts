@@ -9,7 +9,7 @@
  */
 
 import { predireRiegel } from '@/lib/domain/riegel';
-import { PROTOCOLE_VITESSE_CRITIQUE } from '@/lib/performance-lab/essais';
+import { dernierTestConcordant, PROTOCOLE_VITESSE_CRITIQUE } from '@/lib/performance-lab/essais';
 import { joursEntre } from './dates';
 import { expliquerFacteurs, type FacteurExplique } from './facteurs';
 import { estOrigineStrava } from './filtres';
@@ -116,17 +116,16 @@ export function choisirEffortPrediction(
   tests: readonly TestCourse[],
   aujourdhui: string,
 ): { effort: EffortSource; source: 'test-valide' | 'effort-journal' } | null {
-  const testsValides = tests
-    .filter(
+  const test = dernierTestConcordant(
+    tests.filter(
       (t) =>
         t.valideHumain &&
         // Trois essais à fond le même jour : deux sont courus sur la fatigue du précédent, Riegel suppose un effort reposé.
         t.protocole !== PROTOCOLE_VITESSE_CRITIQUE &&
         t.date <= aujourdhui &&
         effortPredictionValide({ distanceM: t.distanceM, dureeS: t.dureeS, date: t.date }, aujourdhui),
-    )
-    .sort((a, b) => b.date.localeCompare(a.date) || a.protocole.localeCompare(b.protocole));
-  const test = testsValides[0];
+    ),
+  );
   if (test) {
     return {
       effort: { distanceM: test.distanceM, dureeS: test.dureeS, date: test.date },

@@ -331,7 +331,12 @@ export interface DepotConsentements {
   /** Lève ErreurConflit si un accord du même type est déjà actif pour cette personne. */
   inserer(consentement: ConsentementStocke): Promise<void>;
   /** Met fin aux accords actifs de ce type, à cet instant. Renvoie leur nombre. */
-  retirer(usagerId: string, type: TypeConsentement, retireLe: string): Promise<number>;
+  retirer(
+    usagerId: string,
+    type: TypeConsentement,
+    retireLe: string,
+    causeFin?: ConsentementStocke['causeFin'],
+  ): Promise<number>;
   /** Retire tout l'historique (suppression du compte). */
   supprimerDe(usagerId: string): Promise<void>;
 }
