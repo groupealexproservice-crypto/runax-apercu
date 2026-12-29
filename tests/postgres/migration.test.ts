@@ -72,6 +72,9 @@ decrireSiPostgres('migration des données vers PostgreSQL', () => {
 
   it('importe, relit à l’identique, puis rend les données au fichier sans écart', async () => {
     const donnees = genererDonneesFictives(3);
+    const remplace = donnees.consentements?.find((accord) => accord.retireLe !== null);
+    expect(remplace).toBeDefined();
+    remplace!.causeFin = 'renouvellement';
     const attendues = calculerEmpreintes(donnees);
     const resultat = await migrerVersPostgres(donnees, base.pool, { baseConfirmee: nom });
     expect(resultat.empreintes).toEqual(attendues);

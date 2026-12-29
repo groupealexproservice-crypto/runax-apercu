@@ -1127,6 +1127,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
     langue,
     accordeLe: instant(accorde * JOUR),
     retireLe: retire === null ? null : instant(retire * JOUR),
+    causeFin: retire === null ? null : 'retrait',
   });
   const consentements: ConsentementStocke[] = [
     consentement(3, 'avertissement-coaching', 11, null),

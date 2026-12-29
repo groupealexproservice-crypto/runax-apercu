@@ -135,7 +135,9 @@ export async function retraitsDepuis(ancienne: Stockage, copie: Stockage): Promi
   for (const id of await copie.lire((d) => d.usagers.identifiants())) {
     const ouverts = (await copie.lire((d) => d.consentements.de(id))).filter((c) => c.retireLe === null);
     const historique = await ancienne.lire((d) => d.consentements.de(id));
-    const explicites = new Set(historique.filter((c) => c.causeFin === 'retrait').map((c) => c.id));
+    const explicites = new Set(
+      historique.filter((c) => c.retireLe !== null && c.causeFin === 'retrait').map((c) => c.id),
+    );
     const types = ACCORDS_FERMES.filter((type) => ouverts.some((c) => c.type === type && explicites.has(c.id)));
     if (types.length > 0) retraits.set(id, new Set(types));
   }

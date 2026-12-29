@@ -746,11 +746,14 @@ function verifierConformite(analyse: Analyse, collections: Record<NomCollection,
   );
   collections.consentements.forEach((consentement, position) => {
     const contexte = contexteDe('consentements', position, consentement);
-    const { accordeLe, retireLe } = consentement;
+    const { accordeLe, retireLe, causeFin } = consentement;
     if (typeof accordeLe === 'string' && typeof retireLe === 'string' && Date.parse(retireLe) < Date.parse(accordeLe)) {
       horsBornes(contexte, 'retireLe', "Retrait antérieur à l'accord.");
     }
     if (retireLe === null) accordsActifs.verifier(contexte, [consentement.usagerId, consentement.type]);
+    if (retireLe === null && (causeFin === 'retrait' || causeFin === 'renouvellement')) {
+      horsBornes(contexte, 'causeFin', 'Un accord encore actif ne peut pas avoir de cause de fermeture.');
+    }
   });
 }
 
