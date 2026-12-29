@@ -187,7 +187,8 @@ test('de l’inscription au coach : ce que la personne note compte partout, et s
 
     // 7. Partage, puis retrait : la charge du coach suit, celle de la personne ne bouge pas.
     await choisirPartages({ 'Mes sorties plus anciennes': true });
-    await verifierLectureDuCoach('530', '16', 4);
+    // Trois sorties : celle qui est notée à la main puis importée a deux enregistrements, et compte une fois.
+    await verifierLectureDuCoach('530', '16', 3);
     await controlerEcran(coach.page, 'coach-resume');
     await coach.page.goto(importee);
     await expect(coach.page.getByRole('listitem').filter({ hasText: 'Effort ressenti' })).toContainText('7/10');

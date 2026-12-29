@@ -220,7 +220,7 @@ export function composerCourriel(
               'Si c’est bien vous, vous n’avez rien à faire.',
               'Si ce n’est pas vous, rétablissez cette adresse sans tarder depuis ce lien. Vous choisirez un nouveau mot de passe, et toutes les sessions ouvertes seront fermées :',
               lien,
-              `Le lien est valable ${validite} et ne sert qu’une fois. En cas de difficulté, écrivez à l’équipe ${MARQUE}, depuis cette adresse :\n${contact}`,
+              `Le lien est valable ${validite} et ne sert qu’une fois. En cas de difficulté, écrivez à l’équipe ${MARQUE} avec l’adresse courriel qui a reçu ce message :\n${contact}`,
               'Pour votre sécurité, ce message ne contient ni la nouvelle adresse ni votre mot de passe.',
               SIGNATURE.fr,
             ].join('\n\n'),
@@ -233,7 +233,7 @@ export function composerCourriel(
               'If this was you, there is nothing else to do.',
               'If it wasn’t you, restore this address right away from this link. You will choose a new password, and all open sessions will be signed out:',
               lien,
-              `The link is valid for ${validite} and can be used only once. If you have any trouble, write to the ${MARQUE} team, from this address:\n${contact}`,
+              `The link is valid for ${validite} and can be used only once. If you have any trouble, use the email address that received this message to write to the ${MARQUE} team:\n${contact}`,
               'For your security, this message contains neither the new address nor your password.',
               SIGNATURE.en,
             ].join('\n\n'),
@@ -249,7 +249,7 @@ export function composerCourriel(
             texte: [
               `Bonjour ${pseudo},`,
               `Le ${quand}, l’adresse précédente de votre compte ${MARQUE} a été rétablie, depuis le lien envoyé à cette adresse précédente après le changement. Le compte n’utilise donc plus cette adresse-ci : ses sessions ont été fermées et son mot de passe a changé.`,
-              `Si vous pensez qu’il s’agit d’une erreur, écrivez à l’équipe ${MARQUE}, depuis cette adresse :\n${contact}`,
+              `Si vous pensez qu’il s’agit d’une erreur, écrivez à l’équipe ${MARQUE} avec l’adresse courriel qui a reçu ce message :\n${contact}`,
               'Pour votre sécurité, ce message ne contient ni l’adresse rétablie ni aucun mot de passe.',
               SIGNATURE.fr,
             ].join('\n\n'),
@@ -259,7 +259,7 @@ export function composerCourriel(
             texte: [
               `Hello ${pseudo},`,
               `On ${quand}, the previous address of your ${MARQUE} account was restored, from the link sent to that previous address after the change. The account therefore no longer uses this address: its sessions were signed out and its password was changed.`,
-              `If you think this is a mistake, write to the ${MARQUE} team, from this address:\n${contact}`,
+              `If you think this is a mistake, use the email address that received this message to write to the ${MARQUE} team:\n${contact}`,
               'For your security, this message contains neither the restored address nor any password.',
               SIGNATURE.en,
             ].join('\n\n'),
@@ -308,7 +308,7 @@ export function composerCourriel(
             sujet: `Une décision de modération concerne votre compte ${MARQUE}`,
             texte: [
               `Bonjour ${pseudo},`,
-              `L’équipe ${MARQUE} a pris une décision de modération sur l’un de vos contenus, ou a répondu à votre contestation.`,
+              `L’équipe ${MARQUE} a pris une décision de modération sur l’un de vos contenus ou sur votre profil, ou a répondu à votre contestation.`,
               `Pour lire la décision, ses motifs et la façon de la contester, connectez-vous puis ouvrez cette page :\n${lien}`,
               'Pour protéger votre vie privée, ce message ne dit pas de quel contenu il s’agit.',
               SIGNATURE.fr,
@@ -318,9 +318,9 @@ export function composerCourriel(
             sujet: `A moderation decision concerns your ${MARQUE} account`,
             texte: [
               `Hello ${pseudo},`,
-              `The ${MARQUE} team made a moderation decision about one of your posts, or answered your appeal.`,
+              `The ${MARQUE} team made a moderation decision about something you shared or about your profile, or answered your appeal.`,
               `To read the decision, its reasons and how to appeal it, sign in and open this page:\n${lien}`,
-              'To protect your privacy, this message does not say which post it is about.',
+              'To protect your privacy, this message does not say what the decision is about.',
               SIGNATURE.en,
             ].join('\n\n'),
           };
