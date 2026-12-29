@@ -8,6 +8,7 @@ import { ChampTexte } from '@/components/ui/Champs';
 import { PageHero } from '@/components/ui/PageHero';
 import { lundiDeLaSemaine } from '@/lib/domain/calendrier-plan';
 import { libelleStatutAffectation } from '@/lib/domain/coaching';
+import { uneFois } from '@/lib/domain/comptage';
 import { semainesDe } from '@/lib/domain/fenetres';
 import { formaterKm } from '@/lib/domain/formats';
 import { libelleChargeEtat } from '@/lib/science';
@@ -218,7 +219,9 @@ function Resume({
   const lundi = lundiDeLaSemaine(aujourdhui) ?? aujourdhui;
   const nomDuJour = new Intl.DateTimeFormat(intlLocale[langue], { weekday: 'long', timeZone: 'UTC' });
   const premiere = alertes[0];
-  const derniere = sorties[0];
+  // Une sortie notée à la main puis importée a deux enregistrements : elle compte et se nomme une fois, comme en charge.
+  const comptees = uneFois(sorties);
+  const derniere = comptees[0];
   const suivi = `/mon-espace/coach/athletes/${athlete.affectationId}`;
 
   return (
@@ -246,7 +249,7 @@ function Resume({
           <span>{t.volume}</span>
         </li>
         <li>
-          <strong>{sorties.length}</strong>
+          <strong>{comptees.length}</strong>
           <span>{t.sorties}</span>
         </li>
       </ul>
@@ -275,7 +278,7 @@ function Resume({
       <ol className="semaine-exemple">
         {[0, 1, 2, 3, 4, 5, 6].map((rang) => {
           const date = ajouterJoursIso(lundi, rang);
-          const duJour = sorties.filter((sortie) => sortie.date === date);
+          const duJour = comptees.filter((sortie) => sortie.date === date);
           return (
             <li key={date} data-repos={duJour.length === 0 ? 'oui' : undefined}>
               <time className="semaine-exemple__jour" dateTime={date}>
