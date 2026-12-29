@@ -362,9 +362,11 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
     await remplir('ana', JOURNAL);
     await viser('ana', 10_000);
     const avant = await lireIntelligenceDe('ana', le());
+    const labAvant = await lireMoteursDe('ana', le());
     // Demain est une date de saisie admise (voyage, fuseau) : aucun moteur ne la lit avant ce jour.
     await creerSortie('ana', sortie([-1, 10_000, 2400, 9]), 'saisie', le());
     expect(await lireIntelligenceDe('ana', le())).toEqual(avant);
+    expect(await lireMoteursDe('ana', le())).toEqual(labAvant);
     await creerSortie('ana', sortie([-2, 21_097, 5400, 9]), 'fichier', le(-2));
     await enregistrerTestLab(
       'ana',
@@ -373,10 +375,43 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
     );
     await enregistrerPrevuLab('ana', { date: '2026-12-27', dureeS: 1800, distanceM: null }, le(-2));
     expect(await lireIntelligenceDe('ana', le())).toEqual(avant);
+    expect(await lireMoteursDe('ana', le())).toEqual(labAvant);
 
     const plusTard = await lireIntelligenceDe('ana', le(-2));
+    const labPlusTard = await lireMoteursDe('ana', le(-2));
     expect(plusTard.hub.seances).toBe(14);
     expect(plusTard.athlete).toMatchObject({ seancesJournal: 14, dernierTestValide: { date: '2026-12-28' } });
+    expect(labPlusTard.athlete.dernierTestValide).toEqual(plusTard.athlete.dernierTestValide);
+  });
+
+  it('V05 : les tests futurs contradictoires ne changent pas la référence Lab historique, dans les deux ordres', async () => {
+    const test = { protocole: '10km', contexte: '', date: '2026-12-16', distanceM: 10_000, valideHumain: true };
+    const dateFuture = '2026-12-28';
+    for (const { id, ordre } of [
+      { id: 'ana', ordre: [2400, 2500] },
+      { id: 'bea', ordre: [2500, 2400] },
+    ]) {
+      await viser(id, 10_000);
+      await enregistrerTestLab(id, { ...test, dureeS: 2700 }, le());
+      const avant = await lireIntelligenceDe(id, le());
+      const labAvant = await lireMoteursDe(id, le());
+      expect(labAvant.athlete.dernierTestValide).toEqual(avant.athlete.dernierTestValide);
+
+      for (const dureeS of ordre) {
+        await enregistrerTestLab(id, { ...test, date: dateFuture, dureeS }, le(-2));
+      }
+      expect(await lireIntelligenceDe(id, le())).toEqual(avant);
+      expect(await lireMoteursDe(id, le())).toEqual(labAvant);
+
+      const plusTard = await lireIntelligenceDe(id, le(-2));
+      const labPlusTard = await lireMoteursDe(id, le(-2));
+      for (const lecture of [plusTard, labPlusTard]) {
+        expect(lecture.athlete.dernierTestValide).toBeNull();
+        expect(lecture.athlete.conflitTest).toEqual({ date: dateFuture, protocole: test.protocole });
+        expect(lecture.prediction.estimeS).toBeNull();
+        expect(lecture.prediction.conflitTest).toEqual({ date: dateFuture, protocole: test.protocole });
+      }
+    }
   });
 
   it('V05 : les exclusions Strava futures n’altèrent pas un instantané historique', async () => {
