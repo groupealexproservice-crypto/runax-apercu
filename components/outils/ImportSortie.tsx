@@ -31,7 +31,13 @@ import {
 import { frequencesGardables } from '@/lib/domain/consentements';
 import { parserFit } from '@/lib/domain/fit';
 import { fuseauDeLAppareil } from '@/lib/domain/fuseaux';
-import { avisActivite, departPourJournal, valeursPourJournal } from '@/lib/domain/import-journal';
+import {
+  choisirImport,
+  TAILLE_MAX_MO,
+  avisActivite,
+  departPourJournal,
+  valeursPourJournal,
+} from '@/lib/domain/import-journal';
 import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
 import { ErreurTrace, parserGpx, parserTcx, totauxTcx } from '@/lib/domain/traces';
 import { toursTcx, type TourLu } from '@/lib/domain/tours';
@@ -43,8 +49,7 @@ import { remplir } from '@/lib/i18n/remplir';
 import { textesImport } from '@/lib/i18n/textes/import';
 import { bilanMasque, descriptionProfil, formatsImport, libelleMetres, resumeReglages } from './libelles-import';
 
-/** Taille maximale du fichier, en mégaoctets, et nombre maximal de points : au-delà, l'appareil peinerait. */
-const TAILLE_MAX_MO = 10;
+/** Nombre maximal de points : au-delà, l'appareil peinerait. */
 const POINTS_MAX = 100_000;
 
 interface Fichier extends FichierLu {
@@ -254,15 +259,16 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
   };
 
   const charger = async (source: File | undefined) => {
-    if (!source) return;
-    if (source.size > TAILLE_MAX_MO * 1024 * 1024) {
+    const choixFichier = choisirImport(source);
+    if (!source || !choixFichier) return;
+    setFichier(choixFichier.fichier);
+    setAnnonce(choixFichier.annonce);
+    if (choixFichier.tropGros) {
       setErreur(remplir(t.fichier.tropGros, { max: TAILLE_MAX_MO }));
       return;
     }
     setLecture(true);
     setErreur(null);
-    setFichier(null);
-    setAnnonce('');
     setLuLe(new Date());
     try {
       const nom = source.name.toLowerCase();
