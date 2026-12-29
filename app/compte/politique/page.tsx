@@ -9,6 +9,7 @@ import { changementsDepuis, POLITIQUE_VERSION, suiteSure } from '@/lib/domain/co
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
+import { LIEN_EXPORT_LISIBLE, textesExportLisible } from '@/lib/i18n/textes/export-lisible';
 import { politiqueAcceptee } from '@/lib/serveur/comptes';
 import { usagerConnecte } from '@/lib/serveur/vue';
 
@@ -76,7 +77,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
                       {texte}
                     </a>
                   ),
-                })}
+                })}{' '}
+                <a href={`${LIEN_EXPORT_LISIBLE}?lang=${langue}`} download>
+                  {textesExportLisible[langue].telecharger}
+                </a>
               </li>
               <li>
                 {texteRiche(t('account.policy.withdraw'), {
