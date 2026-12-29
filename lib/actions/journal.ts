@@ -7,8 +7,7 @@ import { origineDuSuivi } from '@/lib/domain/suivi-direct';
 import { dateDuJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
-import { codeDe, ErreurMetier } from '@/lib/serveur/erreurs';
-import { ErreurFichierDonneesIllisible } from '@/lib/serveur/stockage';
+import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { lireDessin } from '@/lib/domain/trace-stockee';
 import { lireTours } from '@/lib/domain/tours';
 import { lirePassages } from '@/lib/domain/passages';
@@ -25,33 +24,10 @@ import {
 import { autoriser } from '@/lib/serveur/limitation';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, texteDe, valeursDe, type EtatForm } from './formulaire';
+import { stockageIndisponible } from './panne-stockage';
 
 const UNE_HEURE = 60 * 60 * 1000;
 const SORTIES_PAR_HEURE = 100;
-/** Codes de panne de transport ou d'indisponibilité du serveur PostgreSQL. Pas les erreurs métier, d'authentification,
- * de requête SQL, de migration, de quarantaine ni de journal des révocations. */
-const CODES_STOCKAGE_INDISPONIBLE = new Set([
-  'ECONNREFUSED',
-  'ECONNRESET',
-  'EPIPE',
-  'ETIMEDOUT',
-  'EHOSTUNREACH',
-  'ENETUNREACH',
-  '57P01',
-  '57P02',
-  '57P03',
-  '08001',
-  '08003',
-  '08006',
-  '53300',
-]);
-
-function stockageIndisponible(erreur: unknown): boolean {
-  return (
-    erreur instanceof ErreurFichierDonneesIllisible ||
-    (erreur instanceof Error && CODES_STOCKAGE_INDISPONIBLE.has(codeDe(erreur) ?? ''))
-  );
-}
 const CHAMPS_SORTIE = [
   'sortieId',
   'date',

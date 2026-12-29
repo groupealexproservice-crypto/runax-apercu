@@ -30,6 +30,7 @@ import {
 } from '@/lib/serveur/objectifs';
 import { exigerUsager } from '@/lib/serveur/vue';
 import { texteDe, valeursDe, type EtatForm } from './formulaire';
+import { etatPanneStockage } from './panne-stockage';
 
 const LISTE = '/mon-espace/objectifs';
 
@@ -58,21 +59,27 @@ function expliquer(raison: ErreurSaisie, langue: Locale): string {
 export async function enregistrerMonObjectif(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const existant = texteDe(formData, 'id');
-  const usager = await exigerUsager(existant === '' ? `${LISTE}/nouveau` : `${LISTE}/${existant}/modifier`);
   const valeurs = valeursDe(formData, CHAMPS_OBJECTIF);
-  const lu = lireObjectif(valeurs as ObjectifSaisi, new Date());
-  if ('erreurs' in lu) {
-    const erreurs = Object.fromEntries(
-      Object.entries(lu.erreurs).map(([nom, raison]) => [nom, expliquer(raison, langue)]),
-    );
-    return { message: getT(langue)('forms.fixFields'), erreurs, valeurs };
-  }
   let id = existant;
-  const refus = await refusDe(async () => {
-    if (existant === '') id = await ajouterObjectif(usager.id, lu.champs);
-    else await modifierObjectif(usager.id, existant, texteDe(formData, 'version'), lu.champs);
-  }, langue);
-  if (refus !== null) return { message: refus, valeurs };
+  let ecritureTentee = false;
+  try {
+    const usager = await exigerUsager(existant === '' ? `${LISTE}/nouveau` : `${LISTE}/${existant}/modifier`);
+    const lu = lireObjectif(valeurs as ObjectifSaisi, new Date());
+    if ('erreurs' in lu) {
+      const erreurs = Object.fromEntries(
+        Object.entries(lu.erreurs).map(([nom, raison]) => [nom, expliquer(raison, langue)]),
+      );
+      return { message: getT(langue)('forms.fixFields'), erreurs, valeurs };
+    }
+    ecritureTentee = true;
+    const refus = await refusDe(async () => {
+      if (existant === '') id = await ajouterObjectif(usager.id, lu.champs);
+      else await modifierObjectif(usager.id, existant, texteDe(formData, 'version'), lu.champs);
+    }, langue);
+    if (refus !== null) return { message: refus, valeurs };
+  } catch (erreur) {
+    return etatPanneStockage(erreur, ecritureTentee, valeurs, getT(langue));
+  }
   redirect(await adresseDansLaLangue(`${LISTE}/${id}`));
 }
 
@@ -81,20 +88,26 @@ export async function noterMonResultat(_etat: EtatForm, formData: FormData): Pro
   const langue = await langueDeLaRequete();
   const t = textesObjectifs[langue];
   const id = texteDe(formData, 'id');
-  const usager = await exigerUsager(`${LISTE}/${id}`);
   const valeurs = valeursDe(formData, ['temps', 'sortieId']);
-  const fiche = await objectifDe(usager.id, id);
-  if (!fiche) return { message: t.refus.introuvable, valeurs };
-  const resultatS = lireTempsDeCourse(valeurs.temps ?? '', fiche.objectif.distanceM);
-  if (typeof resultatS === 'string') {
-    return { message: getT(langue)('forms.fixFields'), erreurs: { temps: expliquer(resultatS, langue) }, valeurs };
+  let ecritureTentee = false;
+  try {
+    const usager = await exigerUsager(`${LISTE}/${id}`);
+    const fiche = await objectifDe(usager.id, id);
+    if (!fiche) return { message: t.refus.introuvable, valeurs };
+    const resultatS = lireTempsDeCourse(valeurs.temps ?? '', fiche.objectif.distanceM);
+    if (typeof resultatS === 'string') {
+      return { message: getT(langue)('forms.fixFields'), erreurs: { temps: expliquer(resultatS, langue) }, valeurs };
+    }
+    const sortieId = valeurs.sortieId || null;
+    ecritureTentee = true;
+    const refus = await refusDe(
+      () => noterResultat(usager.id, id, texteDe(formData, 'version'), { resultatS, sortieId }),
+      langue,
+    );
+    if (refus !== null) return { message: refus, valeurs };
+  } catch (erreur) {
+    return etatPanneStockage(erreur, ecritureTentee, valeurs, getT(langue));
   }
-  const sortieId = valeurs.sortieId || null;
-  const refus = await refusDe(
-    () => noterResultat(usager.id, id, texteDe(formData, 'version'), { resultatS, sortieId }),
-    langue,
-  );
-  if (refus !== null) return { message: refus, valeurs };
   revalidatePath(`${LISTE}/${id}`);
   return { reussi: true, message: t.resultat.enregistre };
 }

@@ -256,6 +256,8 @@
     "tooLong": "Too long",
     "sending": "Sending…",
     "error": "Something went wrong. Try again in a moment.",
+    "storageUnavailable": "The service is temporarily unavailable. No attempt was made to save your changes. Your entries remain here; try again when the service is back.",
+    "storageOutcomeUnknown": "The service is temporarily unavailable. We cannot confirm that your changes were saved. Your entries remain here; check your plans or goals when the service is back before trying again.",
     "rateLimited": "Too many attempts. Wait a few minutes before trying again.",
     "consentRequired": "This consent is required to continue.",
     "fixFields": "Correct the fields shown."

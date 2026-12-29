@@ -21,6 +21,7 @@ import {
 } from '@/lib/serveur/plans-enregistres';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { texteDe, valeursDe, type EtatForm } from './formulaire';
+import { etatPanneStockage } from './panne-stockage';
 
 /** Lit les champs du formulaire de plan. Les valeurs sont vérifiées ensuite, par `parametresDepuisChamps`. */
 function champsDepuisFormulaire(formData: FormData): ChampsPlan {
@@ -35,6 +36,13 @@ function champsDepuisFormulaire(formData: FormData): ChampsPlan {
   };
 }
 
+/** Le générateur conserve son état contrôlé ; renvoyer aussi toutes les valeurs (y compris les jours répétés).
+ * La confirmation volontaire de la modification ne fait pas partie de la saisie à reconduire. */
+function valeursDuPlan(champs: ChampsPlan): Record<string, string> {
+  const { joursDisponibles, ...autres } = champs;
+  return { ...autres, jours: JSON.stringify(joursDisponibles) };
+}
+
 /**
  * Enregistre le plan affiché, à partir de ses paramètres : le serveur le régénère et le vérifie. Les messages suivent
  * la langue de la page du générateur ; le plan est gardé en français, et « Mes plans » le montre dans la langue de la
@@ -43,17 +51,19 @@ function champsDepuisFormulaire(formData: FormData): ChampsPlan {
 export async function enregistrerPlan(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  const usager = await usagerCourant();
-  if (!usager) return { message: t('plan.save.signIn') };
-
-  const analyse = parametresDepuisChamps(champsDepuisFormulaire(formData), langue);
-  if ('erreur' in analyse) return { message: analyse.erreur };
-
+  const champs = champsDepuisFormulaire(formData);
+  const valeurs = valeursDuPlan(champs);
+  let ecritureTentee = false;
   try {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('plan.save.signIn') };
+    const analyse = parametresDepuisChamps(champs, langue);
+    if ('erreur' in analyse) return { message: analyse.erreur };
+    ecritureTentee = true;
     await enregistrerPlanPour(usager.id, analyse.parametres);
   } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
-    throw erreur;
+    if (ecritureTentee && erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+    return etatPanneStockage(erreur, ecritureTentee, valeurs, t);
   }
   revalidatePath('/mon-espace/plans');
   return { reussi: true, message: t('plan.save.saved') };
@@ -66,21 +76,24 @@ export async function enregistrerPlan(_etat: EtatForm, formData: FormData): Prom
  */
 export async function modifierMonPlan(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
-  const usager = await usagerCourant();
-  if (!usager) return { message: getT(langue)('plan.edit.signIn') };
+  const t = getT(langue);
   const planId = texteDe(formData, 'planId');
-  if (texteDe(formData, 'validationAthlete') !== 'oui') {
-    return { message: getT(langue)('plan.edit.confirm') };
-  }
-
-  const analyse = parametresDepuisChamps(champsDepuisFormulaire(formData), langue);
-  if ('erreur' in analyse) return { message: analyse.erreur };
-
+  const champs = champsDepuisFormulaire(formData);
+  const valeurs = valeursDuPlan(champs);
+  let ecritureTentee = false;
   try {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('plan.edit.signIn') };
+    if (texteDe(formData, 'validationAthlete') !== 'oui') {
+      return { message: t('plan.edit.confirm') };
+    }
+    const analyse = parametresDepuisChamps(champs, langue);
+    if ('erreur' in analyse) return { message: analyse.erreur };
+    ecritureTentee = true;
     await modifierPlanDe(usager.id, planId, analyse.parametres);
   } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
-    throw erreur;
+    if (ecritureTentee && erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+    return etatPanneStockage(erreur, ecritureTentee, valeurs, t);
   }
   revalidatePath('/mon-espace/plans');
   revalidatePath(`/mon-espace/plans/${planId}`);
@@ -130,12 +143,14 @@ export async function placerMonPlan(formData: FormData): Promise<void> {
 export async function ajouterSeanceAuPlan(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  const usager = await usagerCourant();
   // Renvoyées avec un refus : React vide les champs après l'action.
   const valeurs = valeursDe(formData, ['localDay', 'count', 'metres', 'recoverySeconds', 'target']);
-  if (!usager) return { message: t('plan.sessions.signInAdd'), valeurs };
   const planId = texteDe(formData, 'planId');
+  let ecritureTentee = false;
   try {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('plan.sessions.signInAdd'), valeurs };
+    ecritureTentee = true;
     await ajouterSeanceStructuree(usager.id, planId, {
       localDay: texteDe(formData, 'localDay'),
       count: texteDe(formData, 'count'),
@@ -144,8 +159,8 @@ export async function ajouterSeanceAuPlan(_etat: EtatForm, formData: FormData): 
       target: texteDe(formData, 'target'),
     });
   } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
-    throw erreur;
+    if (ecritureTentee && erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
+    return etatPanneStockage(erreur, ecritureTentee, valeurs, t);
   }
   revalidatePath(`/mon-espace/plans/${planId}`);
   return { reussi: true, message: t('plan.sessions.added') };
