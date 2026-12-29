@@ -1067,7 +1067,7 @@ describe('espace coach, dans chaque langue', () => {
           'Au plus 60. Un nombre positif ralentit, un nombre négatif accélère.',
           'Proposer l’écart',
         ],
-        'Aucune séance à répétitions dans les plans de cette personne.',
+        'Aucune séance à répétitions dans les plans que vous pouvez lire ici.',
       ],
       [
         'en',
@@ -1090,7 +1090,7 @@ describe('espace coach, dans chaque langue', () => {
           'At most 60. A positive number slows down, a negative number speeds up.',
           'Suggest the change',
         ],
-        'No interval sessions in the plans of this person.',
+        'No interval sessions in the plans you can read here.',
       ],
     ] as const) {
       etat.plans = [plan('un', 2, null), plan('deux', 1, 'proposee'), plan('vide', 0, null)];

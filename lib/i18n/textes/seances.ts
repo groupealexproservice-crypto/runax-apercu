@@ -81,7 +81,7 @@ export const textesSeances = textesParLangue<TextesSeances>({
     proposition: {
       titre: 'Proposer un écart d’allure',
       texte: 'L’écart n’est appliqué que si l’athlète l’accepte. Les séances déjà passées ne changent pas.',
-      aucune: 'Aucune séance à répétitions dans les plans de cette personne.',
+      aucune: 'Aucune séance à répétitions dans les plans que vous pouvez lire ici.',
       plan: 'Plan',
       enAttente: ' · proposition en attente',
       ecart: 'Écart, en secondes par kilomètre',
@@ -120,7 +120,7 @@ export const textesSeances = textesParLangue<TextesSeances>({
     proposition: {
       titre: 'Suggest a pace change',
       texte: 'The change applies only if the athlete accepts it. Past sessions do not change.',
-      aucune: 'No interval sessions in the plans of this person.',
+      aucune: 'No interval sessions in the plans you can read here.',
       plan: 'Plan',
       enAttente: ' · suggestion pending',
       ecart: 'Change, in seconds per kilometre',

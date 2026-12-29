@@ -84,6 +84,7 @@ export const textesCoaching = textesParLangue<TextesCoaching>({
     ceQueVoit: [
       'Vos sorties : titre, date, distance, durée, allure, dénivelé, effort noté et dessin du tracé (sans positions GPS), sans la fréquence cardiaque ni vos notes personnelles. Les sorties importées de Strava n’y figurent pas.',
       'Vos plans enregistrés.',
+      'Vos saisies au laboratoire de performance : vos tests chronométrés (protocole, date, distance et temps), votre course visée (date, distance et temps saisis) et les séances que vous cochez pour lui (date, distance et durée).',
       'Vos alertes d’entraînement : charge en hausse, effort élevé plusieurs fois, aucune séance en 7 jours.',
       'La durée moyenne de votre sommeil et vos alertes de santé, seulement si vous avez donné l’accord « récupération ». Une alerte de santé vient de vos bilans, ou d’un mot comme « douleur » dans le ressenti ou les notes d’une sortie : il lit l’alerte, pas votre texte.',
       'Les messages que vous échangez avec lui.',
@@ -138,6 +139,7 @@ export const textesCoaching = textesParLangue<TextesCoaching>({
     ceQueVoit: [
       'Your runs: title, date, distance, duration, pace, elevation, logged effort and the route drawing (without GPS positions), without heart rate or your personal notes. Runs imported from Strava are not included.',
       'Your saved plans.',
+      'What you enter in the performance lab: your timed tests (protocol, date, distance and time), your target race (date, distance and times entered) and the runs you tick for them (date, distance and duration).',
       'Your training alerts: rising load, repeated high effort, no session in 7 days.',
       'Your average sleep duration and your health alerts, only if you gave the “recovery” consent. A health alert comes from your check-ins, or from a French word such as “douleur” (pain) in the notes of a run: they read the alert, not your text.',
       'The messages you exchange with them.',

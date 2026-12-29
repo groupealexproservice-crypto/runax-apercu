@@ -85,6 +85,7 @@ No payment is requested today, and no card is stored.
   you read before accepting it:
   - Your runs: title, date, distance, duration, pace, elevation, logged effort and the route drawing (without GPS positions), without heart rate or your personal notes. Runs imported from Strava are not included.
   - Your saved plans.
+  - What you enter in the performance lab: your timed tests (protocol, date, distance and time), your target race (date, distance and times entered) and the runs you tick for them (date, distance and duration).
   - Your training alerts: rising load, repeated high effort, no session in 7 days.
   - Your average sleep duration and your health alerts, only if you gave the “recovery” consent. A health alert comes from your check-ins, or from a French word such as “douleur” (pain) in the notes of a run: they read the alert, not your text.
   - The messages you exchange with them.

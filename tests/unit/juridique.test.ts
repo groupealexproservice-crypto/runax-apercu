@@ -14,6 +14,7 @@ import { VALIDATIONS_CONCOURS } from '@/lib/domain/concours';
 import { TEXTES_CONSENTEMENT, TYPES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
 import { ACCORD_DEMANDE } from '@/lib/domain/partenaires';
+import { CATEGORIES_PARTAGE, type CategoriePartage } from '@/lib/domain/partages-suivi';
 import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
 import { legal } from '@/lib/contenu/runax';
 import { legalEn } from '@/lib/contenu/legal-en';
@@ -135,6 +136,40 @@ describe('brouillons juridiques', () => {
       const texte = lignes(lire(BROUILLONS.conditions[langue]));
       for (const ligne of ceQueVoit) expect(texte).toContain(`  - ${espacesOrdinaires(ligne)}`);
       expect(texte.map((ligne) => ligne.trim())).toContain(espacesOrdinaires(ceQueNeVoitPas));
+    }
+  });
+
+  it('avant d’accepter un suivi, la personne lit chaque catégorie que son coach pourra lire ; la politique aussi', () => {
+    // Une catégorie ajoutée dans le code ne passe pas ici sans ses mots dans chaque texte.
+    const mots: Record<CategoriePartage, Record<Langue, string>> = {
+      journal: { fr: 'dénivelé, effort', en: 'elevation,' },
+      plans: { fr: 'vos plans enregistrés', en: 'your saved plans' },
+      tests: { fr: 'vos tests chronométrés', en: 'your timed tests' },
+      objectif: { fr: 'votre course visée', en: 'your target race' },
+      sommeil: { fr: 'la durée moyenne de votre sommeil', en: 'your average sleep duration' },
+    };
+    const publiees = {
+      fr: legal.find((page) => page.href === '/legal/confidentialite'),
+      en: legalEn.find((page) => page.href === '/legal/confidentialite'),
+    };
+    for (const langue of LANGUES) {
+      const textes = {
+        'avant d’accepter': textesCoaching[langue].ceQueVoit.join(' '),
+        'politique, brouillon': section(
+          lire(BROUILLONS.politique[langue]),
+          langue === 'fr' ? '| Un coach qui vous suit' : '| A coach who follows you',
+          langue === 'fr' ? "| L'équipe RUNAX" : '| The RUNAX team',
+        ),
+        'politique, site': JSON.stringify(publiees[langue]),
+      };
+      for (const [ou, texte] of Object.entries(textes)) {
+        const lu = espacesOrdinaires(texte).toLowerCase();
+        for (const categorie of CATEGORIES_PARTAGE) expect(lu, `${ou} (${langue})`).toContain(mots[categorie][langue]);
+        // Les séances cochées au laboratoire ne sont pas une catégorie : elles se partagent une par une.
+        expect(lu, `${ou} (${langue})`).toContain(
+          langue === 'fr' ? 'les séances que vous cochez' : 'the runs you tick',
+        );
+      }
     }
   });
 

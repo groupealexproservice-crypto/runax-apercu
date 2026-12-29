@@ -186,7 +186,7 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       testsLab: 'Tests saisis par l’athlète',
       testsLabLead:
         'Un test n’entre dans les lectures qu’après votre validation. Ce n’est pas un avis médical, et l’athlète ne peut pas se valider lui-même.',
-      aucunTestLab: 'Aucun test saisi pour l’instant.',
+      aucunTestLab: 'Aucun test à lire ici : l’athlète n’en a pas saisi, ou ne les partage pas avec vous.',
       ligneTestLab: '{date} · {protocole} · {km} km · {temps}',
       testEnAttente: 'En attente de validation',
       testValide: 'Validé',
@@ -289,7 +289,7 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       testsLab: 'Tests entered by the athlete',
       testsLabLead:
         'A test enters the readings only after you validate it. This is not medical advice, and the athlete cannot validate their own test.',
-      aucunTestLab: 'No test entered yet.',
+      aucunTestLab: 'No test to read here: the athlete has not entered any, or does not share them with you.',
       ligneTestLab: '{date} · {protocole} · {km} km · {temps}',
       testEnAttente: 'Waiting for validation',
       testValide: 'Validated',

@@ -176,7 +176,9 @@ test('de l’inscription au coach : ce que la personne note compte partout, et s
     await expect(coach.page.getByRole('heading', { level: 1 })).toHaveText(`Suivi de ${pseudo}`);
     const suivi = new URL(coach.page.url()).pathname;
     await expect(coach.page.getByText(/^Aucune course visée à lire ici/)).toBeVisible();
-    await expect(coach.page.getByText('Aucune séance à répétitions dans les plans de cette personne.')).toBeVisible();
+    await expect(
+      coach.page.getByText('Aucune séance à répétitions dans les plans que vous pouvez lire ici.'),
+    ).toBeVisible();
 
     // Une sortie notée pendant le suivi se lit, elle seule.
     const pendant = await noterSortie(page, {
@@ -217,7 +219,9 @@ test('de l’inscription au coach : ce que la personne note compte partout, et s
     await expect(seance(dateDuJour(new Date()))).toContainText('allure visée 5:00');
     await choisirPartages({ 'Mes plans enregistrés plus anciens': false, 'Ma course visée': false });
     await coach.page.goto(suivi);
-    await expect(coach.page.getByText('Aucune séance à répétitions dans les plans de cette personne.')).toBeVisible();
+    await expect(
+      coach.page.getByText('Aucune séance à répétitions dans les plans que vous pouvez lire ici.'),
+    ).toBeVisible();
     await expect(coach.page.getByText(/^Aucune course visée à lire ici/)).toBeVisible();
 
     // 9. Fin du suivi : même la sortie notée pendant n'existe plus pour lui. La personne garde tout.
