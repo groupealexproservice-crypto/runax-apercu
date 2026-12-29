@@ -14,12 +14,6 @@ const parseur = new XMLParser({
   processEntities: false,
 });
 
-/** Tous les éléments de ce nom, même vides : `enfants` écarte un élément sans contenu. */
-export function tous(noeud: unknown, cle: string): unknown[] {
-  const valeur = typeof noeud === 'object' && noeud !== null ? (noeud as Noeud)[cle] : undefined;
-  return valeur === undefined ? [] : [valeur].flat();
-}
-
 /** Refuse un XML qui déclare une DTD ou une entité, avant toute analyse. */
 export function xmlSansEntite(xml: string): boolean {
   return !/<!DOCTYPE/i.test(xml) && !/<!ENTITY/i.test(xml);
@@ -37,6 +31,13 @@ export function enfants(noeud: unknown, cle: string): Noeud[] {
   const valeur = (noeud as Noeud)[cle];
   if (valeur === undefined) return [];
   return (Array.isArray(valeur) ? valeur : [valeur]).filter((x): x is Noeud => typeof x === 'object' && x !== null);
+}
+
+/** Tous les éléments de ce nom. Un élément sans contenu devient un nœud vide : `enfants`, lui, l'écarte. */
+export function tous(noeud: Noeud, cle: string): Noeud[] {
+  const valeur = noeud[cle];
+  if (valeur === undefined) return [];
+  return [valeur].flat().map((x) => (typeof x === 'object' && x !== null ? (x as Noeud) : {}));
 }
 
 export function texte(noeud: Noeud, cle: string): string | undefined {

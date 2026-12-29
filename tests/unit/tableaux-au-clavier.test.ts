@@ -11,8 +11,6 @@ const SOURCES = ['app', 'components'].flatMap((dossier) =>
     .filter((fichier) => fichier.endsWith('.tsx'))
     .map((fichier) => path.join(dossier, fichier)),
 );
-/** Fichier réservé à un autre travail (registre nº 46, DATAHUB-IMPORT-REFUS-TAILLE) : à compléter avec lui. */
-const RESERVE = path.join('components', 'outils', 'ImportSortie.tsx');
 
 describe('tableaux qui défilent', () => {
   it('chaque cadre s’atteint au clavier et porte un nom', () => {
@@ -27,6 +25,6 @@ describe('tableaux qui défilent', () => {
       ({ balise }) =>
         !balise.includes('tabIndex={0}') || !balise.includes('role="region"') || !/aria-label(?:ledby)?=/.test(balise),
     );
-    expect([...new Set(muets.map(({ fichier }) => fichier))]).toEqual([RESERVE]);
+    expect([...new Set(muets.map(({ fichier }) => fichier))]).toEqual([]);
   });
 });

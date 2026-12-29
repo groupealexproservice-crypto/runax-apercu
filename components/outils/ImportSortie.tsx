@@ -567,9 +567,9 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
           </ul>
 
           {fichier.tours.length > 0 ? (
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="tours-legende">
               <table className="table">
-                <caption>{t.resume.tours.legende}</caption>
+                <caption id="tours-legende">{t.resume.tours.legende}</caption>
                 <thead>
                   <tr>
                     <th scope="col">{t.resume.tours.tour}</th>
@@ -644,9 +644,9 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
           ) : null}
 
           {chiffres.kilometres.length > 0 ? (
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="kilometres-legende">
               <table className="table">
-                <caption>{t.resume.tableau}</caption>
+                <caption id="kilometres-legende">{t.resume.tableau}</caption>
                 <thead>
                   <tr>
                     <th scope="col">{t.resume.kilometre}</th>
