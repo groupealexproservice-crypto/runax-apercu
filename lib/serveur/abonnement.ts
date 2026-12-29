@@ -3,7 +3,9 @@
  * Aucun appel réseau ici.
  */
 
+import type { Vue } from '@/lib/domain/communaute';
 import { lireEvenementStripe, statutApresEvenement, type StatutAbonnement } from '@/lib/domain/paiement';
+import { exigerEquipe } from './acces-equipe';
 import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
 import type { AbonnementStocke } from './modele';
 
@@ -22,7 +24,8 @@ export interface AbonnementSuivi {
 }
 
 /** Liste pour l'administration : pseudo et statut, sans identifiant Stripe. */
-export async function abonnementsPourSuivi(options?: OptionsStockage): Promise<AbonnementSuivi[]> {
+export async function abonnementsPourSuivi(vue: Vue, options?: OptionsStockage): Promise<AbonnementSuivi[]> {
+  exigerEquipe(vue);
   return stockageDe(options).lire(async (d) => {
     const abonnements = await d.abonnements.lister();
     const usagers = await d.usagers.parIds(abonnements.map((a) => a.usagerId));

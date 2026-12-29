@@ -5,8 +5,10 @@
 
 import { randomUUID } from 'node:crypto';
 import { deciderProgression, moduleParId, moduleVisible, suiteDuModule } from '@/lib/domain/academie';
+import type { Vue } from '@/lib/domain/communaute';
 import { auteurDuMessage, validerMessage, type AuteurMessage, MESSAGE_MAX } from '@/lib/domain/messages-coach';
 import { nettoyerTexte } from '@/lib/domain/validation';
+import { exigerEquipe } from './acces-equipe';
 import { noterEvenement } from './audit';
 import type { OnboardingValide } from '@/lib/domain/onboarding';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
@@ -330,7 +332,8 @@ export interface FilRecent {
 }
 
 /** Administration : dates, pseudos des deux personnes et auteur des derniers messages, sans le texte. */
-export async function filsRecents(limite: number, options?: OptionsStockage): Promise<FilRecent[]> {
+export async function filsRecents(vue: Vue, limite: number, options?: OptionsStockage): Promise<FilRecent[]> {
+  exigerEquipe(vue);
   return stockageDe(options).lire(async (d) => {
     const messages = await d.messagesCoach.recents(limite);
     const comptes = new Map(

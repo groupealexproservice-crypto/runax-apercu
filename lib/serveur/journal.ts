@@ -279,7 +279,9 @@ export async function sortiePourLecteur(
       cibleId: sortie.id,
     }),
   );
-  return { sortie: pourAutrui(versDetail(sortie)), proprietaire: false };
+  // L'équipe lit la séance et son dessin ; l'effort noté reste à la personne et à son coach.
+  const lue = { ...pourAutrui(versDetail(sortie)), rpe: null, effortDe: null, charge: null };
+  return { sortie: lue, proprietaire: false };
 }
 
 /** Journal d'un athlète, lu par son coach assigné, sans ce qui reste réservé à l'athlète (pourAutrui). */

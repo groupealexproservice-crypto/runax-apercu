@@ -38,6 +38,7 @@ describe('récupération : actions serveur et invalidation du cache', () => {
     expect((await donnerAccordRecuperation({}, f)).reussi).toBe(true);
     expect(m.accorder).toHaveBeenCalledExactlyOnceWith('athlete-a', 'recuperation', 'fr');
     expect(m.revalidate).toHaveBeenCalledWith('/mon-espace/intelligence');
+    expect(m.revalidate).toHaveBeenCalledWith('/mon-espace/recuperation');
   });
 
   it('refuse accord sans case cochée ou sans session, sans cache invalidé', async () => {
@@ -53,6 +54,7 @@ describe('récupération : actions serveur et invalidation du cache', () => {
     expect((await retirerAccordRecuperation({}, formulaire({ usagerId: 'athlete-b' }))).reussi).toBe(true);
     expect(m.retirer).toHaveBeenCalledExactlyOnceWith('athlete-a', 'recuperation');
     expect(m.revalidate).toHaveBeenCalledWith('/mon-espace/intelligence');
+    expect(m.revalidate).toHaveBeenCalledWith('/mon-espace/recuperation');
   });
 
   it('sans session, refus du retrait direct', async () => {
@@ -71,6 +73,7 @@ describe('récupération : actions serveur et invalidation du cache', () => {
       note: null,
     });
     expect(m.revalidate).toHaveBeenCalledWith('/mon-espace/intelligence');
+    expect(m.revalidate).toHaveBeenCalledWith('/mon-espace/recuperation');
   });
 
   it('sans session ou bilan invalide, aucune écriture ni invalidation', async () => {

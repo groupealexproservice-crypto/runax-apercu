@@ -304,9 +304,12 @@ function cheminInterne(valeur: string): boolean {
   return chemin.startsWith('/') && !chemin.startsWith('//') && !chemin.includes('\\') && !contientControle(valeur);
 }
 
+/** La plus longue adresse qu'une page écrit : un parcours complet, dans les allures selon le dénivelé. */
+const LONGUEUR_SUITE_MAX = 300;
+
 export function suiteSure(brut: string, defaut = '/mon-espace'): string {
   const chemin = brut.trim();
-  if (chemin.length === 0 || chemin.length > 200) return defaut;
+  if (chemin.length === 0 || chemin.length > LONGUEUR_SUITE_MAX) return defaut;
   if (!cheminInterne(chemin)) return defaut;
   let decode = chemin;
   try {

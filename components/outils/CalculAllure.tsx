@@ -105,9 +105,9 @@ export function CalculAllure() {
       ) : null}
 
       {predictions.length > 0 ? (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="allure-legende">
           <table className="table">
-            <caption>{t.legende}</caption>
+            <caption id="allure-legende">{t.legende}</caption>
             <thead>
               <tr>
                 <th scope="col">{t.colonnes.distance}</th>

@@ -417,7 +417,8 @@ function cibleEquipe(contexte: ContexteEquipe, vue: Vue, g: SignalementStocke): 
       type: 'membre',
       disponible: true,
       titre: `Profil de ${u.pseudo}`,
-      detail: u.biographie,
+      // Comme pour une sortie : un profil privé ne se relit plus une fois le signalement fermé.
+      detail: u.profilPublic || g.statut === 'ouvert' ? u.biographie : 'Profil privé : présentation non accessible.',
       ...auteurEquipe(contexte, u.id),
       masquee: false,
     };

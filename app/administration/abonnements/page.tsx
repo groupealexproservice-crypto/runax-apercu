@@ -9,7 +9,7 @@ import { offreCoaching } from '@/lib/domain/offre-coaching';
 import { formaterMontant } from '@/lib/domain/taxes';
 import { formaterJour } from '@/lib/domain/validation';
 import { MARQUE } from '@/lib/ecosysteme/marque';
-import { usagerCourant } from '@/lib/serveur/vue';
+import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
   title: 'Abonnements',
@@ -28,7 +28,7 @@ export default async function Page() {
   const usager = await usagerCourant();
   if (!usager) redirect('/compte/connexion?suite=/administration/abonnements');
   if (!usager.estAdmin) notFound();
-  const abonnements = await abonnementsPourSuivi();
+  const abonnements = await abonnementsPourSuivi(vueDe(usager));
   const offre = offreCoaching(process.env);
   const facture = brouillonFactureCoaching(process.env);
   return (
@@ -66,9 +66,9 @@ export default async function Page() {
           {abonnements.length === 0 ? (
             <p className="callout">Aucun abonnement enregistré.</p>
           ) : (
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="abonnements-legende">
               <table className="table">
-                <caption>Suivi des abonnements</caption>
+                <caption id="abonnements-legende">Suivi des abonnements</caption>
                 <thead>
                   <tr>
                     <th scope="col">Pseudo</th>

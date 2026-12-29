@@ -1,5 +1,5 @@
 /** Changement de clé du journal des révocations, sur les deux stockages. Données fictives. */
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -14,8 +14,15 @@ import {
   type ClesRevocations,
 } from '@/lib/serveur/revocations/journal';
 import { evaluerPreuve, retraitsProuvesPar } from '@/lib/serveur/revocations/preuve';
-import { creerStockageJournalise, lireAncres } from '@/lib/serveur/revocations/stockage';
-import { copierTemoin, creerTemoinDossier } from '@/lib/serveur/revocations/temoin';
+import { lireAncres } from '@/lib/serveur/revocations/ancres';
+import { creerStockageJournalise, type ContexteRevocations } from '@/lib/serveur/revocations/stockage';
+import {
+  copierTemoin,
+  creerTemoinDossier,
+  nomDeConfirmation,
+  nomDEntree,
+  type Temoin,
+} from '@/lib/serveur/revocations/temoin';
 import { exporterDonneesDe, importerDonnees } from './revocations-copie';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
@@ -31,10 +38,16 @@ export function suiteChangementDeCle(fabrique: FabriqueStockage): void {
     let dossier: string;
     let lignes: string[];
     let heure: number;
-    const journaliser = (cles: ClesRevocations, dessous: Stockage = base.stockage) =>
+    const journaliser = (
+      cles: ClesRevocations,
+      dessous: Stockage = base.stockage,
+      avec: Partial<Temoin> = {},
+      reglages: Partial<ContexteRevocations> = {},
+    ) =>
       creerStockageJournalise(dessous, {
         cles,
-        temoin: creerTemoinDossier(dossier, cles),
+        temoin: { ...creerTemoinDossier(dossier, cles), ...avec },
+        ...reglages,
         delaiTemoinMs: 10_000,
         reposTemoinMs: 0,
         horloge: () => new Date((heure += 1000)),
@@ -42,10 +55,14 @@ export function suiteChangementDeCle(fabrique: FabriqueStockage): void {
       });
     const rangs = async () =>
       (await base.stockage.lire((d) => d.revocations.liste())).map((l) => rangDeCle(NOUVELLE, l));
-    const demarrer = async (cles: ClesRevocations) => {
+    const demarrer = async (
+      cles: ClesRevocations,
+      reglages: Partial<ContexteRevocations> = {},
+      dessous: Stockage = base.stockage,
+    ) => {
       const refus: string[] = [];
       await verifierRevocationsAuDemarrage(
-        () => journaliser(cles),
+        () => journaliser(cles, dessous, {}, reglages),
         () => undefined,
         { error: (l: string) => void refus.push(l), warn: () => undefined },
       );
@@ -134,6 +151,79 @@ export function suiteChangementDeCle(fabrique: FabriqueStockage): void {
       expect(await demarrer(NOUVELLE)).toEqual([]);
       expect((await derniere()).temoinLe).not.toBeNull();
       expect(await rangs()).toEqual([1, 1, 0, 0]);
+    });
+
+    it('écriture lente de l’ancienne clé, arrivée après la nouvelle signature : reprise une seule fois', async () => {
+      await retirer(
+        'cle-b',
+        journaliser(ANCIENNE, base.stockage, { ajouter: () => Promise.reject(new Error('lent')) }),
+      );
+      const lente = (await base.stockage.lire((d) => d.revocations.liste())).at(-1)!;
+      const enRoute = (({ temoinLe: _, ...entree }) => entree)(lente);
+      const vrai = creerTemoinDossier(dossier, NOUVELLE);
+      let arrivee = false;
+      const nouvelle = journaliser(NOUVELLE, base.stockage, {
+        ajouter: async (e) => {
+          if (!arrivee) await creerTemoinDossier(dossier, ANCIENNE).ajouter(enRoute);
+          arrivee = true;
+          return vrai.ajouter(e);
+        },
+      });
+      expect(await nouvelle.battre({ force: true })).toBe(true);
+      expect(await nouvelle.controler()).toBeNull();
+      const lignesB = await base.stockage.lire((d) => d.revocations.liste());
+      expect(lignesB.filter((l) => l.id === lente.id)).toHaveLength(1);
+      expect(await rangs()).toEqual([1, 1, 1, 0]);
+    });
+
+    it('deux changements de suite : K1, K2, K3 prouvent ensemble depuis une copie d’avant ; K1 oubliée, rien', async () => {
+      const troisieme = deriverCles(K3, [K2, K1]);
+      await retirer('cle-b', journaliser(NOUVELLE));
+      await retirer('cle-c', journaliser(troisieme));
+      await journaliser(troisieme).battre({ force: true });
+      expect(await demarrer(troisieme)).toEqual([]);
+      const { ancres } = lireAncres(lignes.join('\n'));
+      const juger = async (cles: ClesRevocations) => {
+        const lecture = await creerTemoinDossier(dossier, cles).toutLire();
+        const verdict = await evaluerPreuve(copie.stockage, lecture, ancres, cles, ancres.at(-1)!.le);
+        return {
+          complete: verdict.complete,
+          comptes: [...(await retraitsProuvesPar(verdict, copie.stockage, cles)).keys()],
+        };
+      };
+      expect(await juger(troisieme)).toEqual({ complete: true, comptes: expect.arrayContaining([...COMPTES]) });
+      for (const cles of [deriverCles(K3, [K2]), deriverCles(K3, [K1])]) {
+        expect(await juger(cles)).toEqual({ complete: false, comptes: [] });
+        expect((await demarrer(cles)).join()).toContain('refusé');
+      }
+      // Une clé rangée dans le mauvais ordre passerait pour plus récente qu'elle n'est.
+      expect((await demarrer(deriverCles(K3, [K1, K2]))).join()).toContain('refusé');
+    });
+
+    it('ancre des réglages : base et témoin vides, ou ramenés en arrière ensemble, sont refusés même le jour de l’activation', async () => {
+      await journaliser(NOUVELLE).battre({ force: true });
+      const { ancres } = lireAncres(lignes.join('\n'));
+      const ancre = ancres.at(-1)!;
+      expect(await demarrer(NOUVELLE, { ancre })).toEqual([]);
+      expect(await demarrer(NOUVELLE, { ancre: ancres[0] })).toEqual([]);
+      expect((await demarrer(NOUVELLE, { ancre: { ...ancre, empreinte: 'f'.repeat(64) } })).join()).toContain(
+        'ancre 3',
+      );
+      // Les deux derniers fichiers du témoin et leur confirmation effacés, base d'avant : tout concorde, sauf l'ancre.
+      for (const numero of [2, 3]) {
+        await rm(path.join(dossier, nomDEntree(numero)));
+        await rm(path.join(dossier, nomDeConfirmation(numero)));
+      }
+      expect(await demarrer(NOUVELLE, {}, copie.stockage)).toEqual([]);
+      expect((await demarrer(NOUVELLE, { ancre }, copie.stockage)).join()).toContain('ancre 3');
+      // Plus rien nulle part, activation autorisée.
+      await copie.stockage.transaction((d) => d.revocations.supprimer({ numero: { min: 1 } }));
+      await rm(dossier, { recursive: true });
+      await mkdir(dossier);
+      expect((await demarrer(NOUVELLE, { ancre, premiereActivation: true }, copie.stockage)).join()).toContain(
+        'ancre 3',
+      );
+      expect(await copie.stockage.lire((d) => d.revocations.compter())).toBe(0);
     });
 
     it('clé remplacée, puis volée : elle n’ajoute plus rien de valable à la suite', async () => {
