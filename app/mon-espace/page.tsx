@@ -123,6 +123,9 @@ export default async function Page() {
   const enregistrements = { profil: tableau.profil !== null, sortie: sorties.length > 0, plan: plans.length > 0 };
   const premierParcours = etapePremierParcours(enregistrements);
   const profilPrioritaire = premierParcours === 'profil';
+  // Ni plan, ni coach, ni sortie : les premiers pas disent déjà quoi faire, et l'action reste sur le premier écran.
+  const premiersPasSeuls =
+    plans.length === 0 && actifs.length === 0 && (premierParcours === 'profil' || premierParcours === 'sortie');
   const journalSansSuite =
     tableau.profil === null && tableau.course === null && plans.length === 0 && sorties.length === 0;
   const disciplineLibelle =
@@ -180,7 +183,7 @@ export default async function Page() {
             {premierParcours === 'profil' || premierParcours === 'sortie' ? (
               <div className="pile" data-testid="premier-parcours" data-etape={premierParcours}>
                 <h3 className="carte-titre">{t.premierParcours.titre}</h3>
-                <ol className="etapes">
+                <ol className="premiers-pas">
                   <li className={enregistrements.profil ? 'est-faite' : undefined}>
                     {enregistrements.profil ? t.premierParcours.profilEnregistre : t.premierParcours.profilAbsent}
                   </li>
@@ -228,7 +231,7 @@ export default async function Page() {
                 </Lien>
               </p>
             ))}
-            {!premiereDuJour && !planDuJour && placees.length === 0 ? (
+            {!premiereDuJour && !planDuJour && placees.length === 0 && !premiersPasSeuls ? (
               <>
                 <p>
                   <strong>{t.seance.aucune}</strong>

@@ -34,6 +34,9 @@ export default async function Page() {
   const t = textesMesPlans[langue];
   const plans = await plansDe(usager.id);
 
+  const compte = (
+    <p className="small">{remplir(accorder(t.liste.compte, plans.length, langue), { max: LIMITE_PLANS_PAR_COMPTE })}</p>
+  );
   const actions = (
     <>
       <Lien className="btn btn--primary" href="/entrainement/plans">
@@ -60,9 +63,12 @@ export default async function Page() {
       <section className="sec">
         <div className="wrap pile">
           {plans.length === 0 ? (
-            <EtatVide espace="entrainement" texte={t.liste.aucun} suite={t.liste.aucunSuite}>
-              {actions}
-            </EtatVide>
+            <>
+              <EtatVide espace="entrainement" texte={t.liste.aucun} suite={t.liste.aucunSuite}>
+                {actions}
+              </EtatVide>
+              {compte}
+            </>
           ) : (
             <>
               <ul className="liste-sorties">
@@ -89,9 +95,7 @@ export default async function Page() {
                   );
                 })}
               </ul>
-              <p className="small">
-                {remplir(accorder(t.liste.compte, plans.length, langue), { max: LIMITE_PLANS_PAR_COMPTE })}
-              </p>
+              {compte}
               <div className="btn-row">{actions}</div>
             </>
           )}
