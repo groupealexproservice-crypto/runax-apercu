@@ -36,7 +36,7 @@ Aucun compte n'est créé.
 1. **Témoin** : second disque de l'hébergeur retenu.
 2. **Copie** : poste de l'équipe au début, une fois par jour, par `npm run revocations -- copier --vers <dossier>`. Puis stockage
    verrouillé, quand un budget sera accordé.
-3. **Clés** : gestionnaire de mots de passe de deux personnes. Jamais avec les sauvegardes, le témoin ou sa copie.
+3. **Clés** : deux gardiens désignés par la direction (`sec-p0b-gardiens-de-cles.md`). Jamais avec les sauvegardes, le témoin ou sa copie.
 4. **Ancre** : après chaque copie, la dernière ligne `runax:revocations-ancre` va dans `RUNAX_REVOCATIONS_ANCRE`, chez l'hébergeur, et
    dans le registre de l'équipe. Une base qui ne la contient pas ne s'ouvre plus.
 
@@ -47,6 +47,9 @@ fermés.
 personne, clé passée retrouvée, et refus d'accès à qui n'a pas à lire.
 
 ## 2. Combien de temps
+
+**35 jours est une hypothèse technique, pas une durée validée.** Elle dépend de la plus vieille sauvegarde encore restaurable et de la revue
+juridique.
 
 ### La règle proposée
 
@@ -79,9 +82,9 @@ La preuve qu'une personne a donné puis retiré son accord n'est pas ici : elle 
 
 ### Ce qui manque
 
-- **Aucune entrée ne peut expirer aujourd'hui.** La suite doit commencer au numéro 1 ; en retirer le début serait pris pour une perte, et
-  le serveur refuserait de démarrer. Le journal grandit donc sans fin. Avant l'activation, il faut construire un point de départ signé.
-  Il ne sera pas construit avant l'accord sur la durée.
+- **Aucune entrée n'expire aujourd'hui.** Le calcul et le point de départ signé existent en simulation
+  (`lib/serveur/revocations/echeance.ts`) : aucune commande ne les appelle, et rien n'est effacé. L'effacement lui-même, en base, au
+  témoin et dans ses copies, n'est pas construit. Il attend une durée validée.
 - **Le journal contient des renseignements personnels**, même sans nom : il dit qu'un compte a retiré un accord de santé. Il faut donc
   l'inscrire au registre des traitements et à la politique de confidentialité.
 - **Validation** : responsable de la protection des renseignements personnels, puis revue juridique.
@@ -100,8 +103,19 @@ est-elle une « décision » sur la personne ?
 [cai]: https://www.cai.gouv.qc.ca/protection-renseignements-personnels/information-entreprises-privees/conservation-destruction-renseignements-personnels
 [cpvp]: https://www.priv.gc.ca/fr/sujets-lies-a-la-protection-de-la-vie-privee/lois-sur-la-protection-des-renseignements-personnels-au-canada/la-loi-sur-la-protection-des-renseignements-personnels-et-les-documents-electroniques-lprpde/p_principle/principles/p_utilisation/
 
+### Ce que montre la simulation
+
+- Une entrée n'expire que si elle a plus de 35 jours **et** que chaque copie de l'inventaire la contient déjà. Une vieille copie retient
+  donc tout ce qui la suit, sans limite de temps.
+- Tout est gardé au moindre doute : inventaire non attesté, copie inconnue, gel, preuve en attente, suite altérée, ancre absente, horloge
+  incohérente, durée plus courte que l'hypothèse.
+- Le journal raccourci donne exactement le même verdict pour chaque copie de l'inventaire. Une copie oubliée, plus ancienne que le point
+  de départ, est déclarée non prouvée : elle reste fermée.
+- Une copie détruite reste dans l'inventaire 5 jours de plus : la marge court aussi après sa disparition.
+- **Limite** : l'inventaire est attesté par une personne. Une copie oubliée ne rouvre rien, mais elle ne pourra plus servir.
+
 ## 3. Décisions demandées
 
-1. La règle de durée, et la marge de 5 jours.
-2. Le poste de l'équipe pour la première copie, et les deux personnes qui gardent les clés.
+1. Valider la durée après la revue juridique et une fois les sauvegardes réelles en place.
+2. Désigner le poste de copie et les deux gardiens, puis réussir l'essai.
 3. Plus tard, le stockage verrouillé, avec celui des sauvegardes. Aucune dépense n'est proposée ici.

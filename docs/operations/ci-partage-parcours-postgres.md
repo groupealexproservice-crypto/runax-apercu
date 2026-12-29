@@ -49,9 +49,12 @@ parcours, parce que l'aperçu de course ne s'ouvre que sur cette base jetable.
   parcours, pas par durée : une moitié peut être plus longue.
 - **Machines** : trois au lieu d'une pour PostgreSQL. La préparation (installation, construction, navigateur) est refaite deux fois, soit
   quelques minutes de calcul de plus par contrôle.
-- **Argent** : le dépôt est public. Les machines standard de GitHub y sont en principe gratuites ; à confirmer dans la page de facturation
-  avant d'appliquer. Si le dépôt devient privé, ces minutes compteront.
-- **À changer aussi** si une règle de protection exige la tâche `postgres` : y ajouter les deux nouvelles.
+- **Argent** : 0 $, tant que le dépôt est public. La [documentation de GitHub][runners] dit les machines standard gratuites et sans limite pour
+  les dépôts publics, et `ubuntu-latest` en est une. Le relevé de GitHub sur le contrôle 52380302016 le confirme : 3 tâches, 0 minute
+  facturable. Vérifié le 29 décembre 2026. Si le dépôt devient privé, chaque minute comptera : revoir ce choix avant.
+- **Contrôles obligatoires** : `main` n'a aujourd'hui aucune règle de protection. Rien d'autre à changer.
+
+[runners]: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
 
 Le changement exact est dans `ci-partage-parcours-postgres.diff`, à appliquer avec `git apply`.
 

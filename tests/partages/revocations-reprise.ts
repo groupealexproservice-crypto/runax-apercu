@@ -2,6 +2,7 @@
  * De bout en bout, avec la vraie commande : retraits en service, copie d'avant, puis ce que `fermer-acces` dit de la preuve.
  * Données fictives seulement.
  */
+import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -109,6 +110,46 @@ export function suitePreuveReprise(ouvrir: () => Promise<AtelierPreuve>): void {
       expect(tronque.sortie).toContain('prouvé jusqu’à : rien');
       expect(tronque.sortie).toContain('Accès fermés');
       expect(await copie.lire((d) => d.partagesSuivi.compter({ retireLe: null }))).toBe(0);
+    }, 120_000);
+
+    it('hébergeur perdu en entier : la copie du témoin et la clé d’un seul gardien suffisent, sans rien rouvrir', async () => {
+      const outil = (args: string[], cle: string, chez = temoin()) => {
+        const { status, stdout, stderr } = spawnSync(
+          process.execPath,
+          ['--import', './scripts/chargeur-ts.mjs', path.resolve('scripts/revocations.ts'), ...args],
+          {
+            encoding: 'utf8',
+            env: {
+              PATH: process.env.PATH,
+              RUNAX_REVOCATIONS_CLE: cle,
+              RUNAX_REVOCATIONS_DOSSIER: chez,
+              RUNAX_DATA_DIR: path.join(dossier, 'rien'),
+            } as unknown as NodeJS.ProcessEnv,
+          },
+        );
+        return { code: status, sortie: stdout + stderr };
+      };
+      const cle = env.RUNAX_REVOCATIONS_CLE!;
+      const poste = path.join(dossier, 'poste');
+      expect(outil(['copier', '--vers', poste], cle)).toMatchObject({ code: 0 });
+      // Tout ce qui était chez l'hébergeur disparaît, base en service comprise : il reste une copie, le poste et la clé.
+      await rm(temoin(), { recursive: true });
+      const bonne = outil(['verifier', '--de', poste], cle);
+      expect(bonne).toMatchObject({ code: 0, sortie: expect.stringContaining('Copie lisible, suite entière') });
+      expect(bonne.sortie).toContain('runax:revocations-ancre numero=4');
+      expect(bonne.sortie).not.toContain(cle);
+      expect(outil(['verifier', '--de', poste], Buffer.alloc(32, 8).toString('base64')).code).toBe(1);
+      const [, , ...suite] = options('2026-12-20T10:02:00Z');
+      const essai = copie.lancer(['--temoin', poste, ...suite, '--appliquer'], env);
+      expect(essai).toMatchObject({ code: 0, sortie: expect.stringContaining('complète jusqu’à la coupure') });
+      expect(essai.sortie).toContain('La quarantaine reste');
+      expect(await copie.lire((d) => d.partagesSuivi.compter({ retireLe: null }))).toBe(0);
+      // Un fichier manque sur le poste : la vérification le dit avant qu'on en ait besoin.
+      await rm(path.join(poste, nomDEntree(2)));
+      expect(outil(['verifier', '--de', poste], cle)).toMatchObject({
+        code: 1,
+        sortie: expect.stringContaining('inutilisable'),
+      });
     }, 120_000);
 
     it('réglage incomplet, mauvaise clé ou témoin absent : jamais « complète »', async () => {

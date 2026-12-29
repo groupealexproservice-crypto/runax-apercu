@@ -83,10 +83,15 @@ export function suiteSignee(cles: ClesRevocations, avant: EntreeRevocation | nul
  * Défauts d'une suite, dans l'ordre donné : entrée altérée, trou, doublon, désordre, maillon rompu, date qui recule.
  * Une suite vide n'a pas de défaut : à l'appelant de savoir si elle devrait l'être.
  */
-export function defautsDeSuite(cles: ClesRevocations, entrees: readonly EntreeRevocation[]): string[] {
+export function defautsDeSuite(
+  cles: ClesRevocations,
+  entrees: readonly EntreeRevocation[],
+  /** Journal raccourci : la dernière entrée retirée, déjà vérifiée par l'appelant (echeance.ts). */
+  depart: Pick<EntreeRevocation, 'numero' | 'empreinte' | 'le'> | null = null,
+): string[] {
   const defauts: string[] = [];
   const ids = new Set<string>();
-  let precedente: EntreeRevocation | undefined;
+  let precedente = depart ?? undefined;
   let rangAvant = Infinity;
   for (const e of entrees) {
     const attendu = (precedente?.numero ?? 0) + 1;
