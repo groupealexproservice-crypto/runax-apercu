@@ -424,7 +424,7 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
     expect(ciblee.sortie).toContain(`- accords de santé ou de récupération : ${avant.accords}`);
     expect(ciblee.sortie).toContain(`- suivis et propositions de suivi : ${avant.suivis}`);
     const encore = lancer('--base', cible.nom, '--effacer-sante').sortie.match(/^- .*$/gm) ?? [];
-    expect(encore).toHaveLength(19);
+    expect(encore).toHaveLength(20);
     for (const ligne of encore) expect(ligne).toMatch(/ : 0$/);
     // La base en service, elle, n'est pas en quarantaine : la commande la refuse, même bien nommée.
     const enService = spawnSync(
