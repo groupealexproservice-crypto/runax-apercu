@@ -97,6 +97,28 @@ decrireSiPostgres('migration des données vers PostgreSQL', () => {
     await expect(ecrireDonneesJson(exportees, dossier)).rejects.toThrow(/aucun écrasement/);
   });
 
+  it('importe une sortie avec son dessin, ses tours, ses passages et ses accords', async () => {
+    // Le jeu fictif n'en porte aucun : la base range leurs clés à sa façon, sans rien perdre du contenu.
+    const donnees = genererDonneesFictives(3);
+    const [sortie] = donnees.sorties;
+    const tours = { v: 1, items: [{ distanceM: 1000, dureeS: 300, fcMoyenne: null, cadence: 170 }] };
+    const traceGps = {
+      v: 1,
+      w: 1000,
+      h: 600,
+      pts: [
+        [20, 20],
+        [980, 580],
+      ],
+    };
+    Object.assign(sortie!, { tours, traceGps, passages: { v: 1, secondes: [300, 310] } });
+    const resultat = await migrerVersPostgres(donnees, base.pool, { baseConfirmee: nom });
+    expect(resultat.analyse.problemes).toEqual([]);
+    const exportees = await exporterDepuisPostgres(base.pool, nom);
+    expect(exportees).toEqual(structuredClone(donnees));
+    expect(calculerEmpreintes(exportees)).toEqual(calculerEmpreintes(donnees));
+  });
+
   it('importe des signalements d’avant la modération (C2), complétés comme l’application les lit', async () => {
     // L'analyse ne voit dans une date de fermeture absente qu'un champ facultatif : sans la valeur complétée par
     // l'outil, un signalement fermé ferait échouer l'import sur la contrainte de la base (migration 0004).
