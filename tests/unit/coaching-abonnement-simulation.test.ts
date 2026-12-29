@@ -87,12 +87,13 @@ describe('simulation locale : facturation et relation humaine sont distinctes', 
       ).toBe('applique');
       expect((await abonnementDe('athlete', options))?.statut).toBe('resilie');
       expect(await abonnementDe('tiers', options)).toBeNull();
-      const suivi = await abonnementsPourSuivi(options);
+      const suivi = await abonnementsPourSuivi({ usagerId: 'equipe', estAdmin: true }, options);
       expect(suivi).toEqual([
         expect.objectContaining({ usagerId: 'athlete', pseudo: 'test-athlete', statut: 'resilie', clientConnu: true }),
       ]);
       expect(JSON.stringify(suivi)).not.toContain('cus_fictif');
       expect(JSON.stringify(suivi)).not.toContain('sub_fictif');
+      await expect(abonnementsPourSuivi({ usagerId: 'athlete', estAdmin: false }, options)).rejects.toThrow('équipe');
 
       // Le refus de l’athlète est toujours effectif, indépendamment des statuts de facturation.
       await repondreAProposition('athlete', affectation.id, false, options);
