@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { dateDuJour } from '@/lib/domain/validation';
 import { ENTETE_LANGUE, type Locale } from '@/lib/i18n/locales';
@@ -10,6 +10,14 @@ import { magasin } from '@/lib/serveur/magasin';
 import { empreinteJeton, NOM_COOKIE } from '@/lib/serveur/sessions';
 import { ErreurQuarantaineFichier } from '@/lib/serveur/stockage';
 import { insererUsagers, usagerDeTest } from '../partages/stockages';
+
+// La configuration des langues est lue à l’import : cette suite bilingue doit être indépendante de l’environnement CI.
+vi.hoisted(() => {
+  vi.stubEnv('RUNAX_LANGUES', 'fr,en');
+});
+afterAll(() => {
+  vi.unstubAllEnvs();
+});
 
 const requete = { jeton: '', langue: 'fr' as Locale };
 // Seuls le contexte de requête HTTP et la redirection Next sont simulés. Authentification, autorisation, stockage et
