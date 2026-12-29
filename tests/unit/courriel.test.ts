@@ -25,6 +25,9 @@ const PRODUCTION_VALIDE: Record<string, string | undefined> = {
   RUNAX_CLE_SECOND_FACTEUR: Buffer.alloc(32, 1).toString('base64'),
   RUNAX_STOCKAGE: 'postgres',
   RUNAX_DATABASE_URL: 'postgres://role-fictif@base.example/runax',
+  CONTACT_EMAIL: 'bonjour@runax.example',
+  PRIVACY_OFFICER_NAME: 'Personne fictive',
+  PRIVACY_OFFICER_EMAIL: 'vie-privee@runax.example',
 };
 
 const MESSAGE = { a: 'personne@example.test', sujet: 'Essai', texte: 'Bonjour' };
@@ -276,6 +279,25 @@ describe('contrôle au démarrage du serveur', () => {
         ['[démarrage] Configuration du stockage refusée : En production, RUNAX_STOCKAGE doit valoir postgres.'],
       ]);
     }
+  });
+
+  it('refuse d’ouvrir sans personne à joindre, et ne l’exige pas hors production', () => {
+    for (const [nom, valeur] of [
+      ['CONTACT_EMAIL', undefined],
+      ['CONTACT_EMAIL', 'bonjour'],
+      ['PRIVACY_OFFICER_EMAIL', ''],
+      ['PRIVACY_OFFICER_NAME', '   '],
+    ] as const) {
+      const { arreter, journal } = sondes();
+      verifierDemarrage({ ...PRODUCTION_VALIDE, [nom]: valeur }, arreter, journal);
+      expect(arreter, nom).toHaveBeenCalledWith(1);
+      expect(journal.error.mock.calls).toEqual([
+        [`[démarrage] Contacts refusés : en production, ${nom} à remplir ou à corriger.`],
+      ]);
+    }
+    const essai = sondes();
+    verifierDemarrage({}, essai.arreter, essai.journal);
+    expect(essai.arreter).not.toHaveBeenCalled();
   });
 
   it('ne peut pas être contourné par la phase déclarée de Next.js', () => {

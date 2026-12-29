@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { verifierDemarrage, verifierRevocationsAuDemarrage } from '@/lib/serveur/demarrage';
 import type { Stockage } from '@/lib/serveur/depots';
 import { lireConfigurationRevocations } from '@/lib/serveur/revocations/configuration';
-import { lireAncres, ligneAncre } from '@/lib/serveur/revocations/stockage';
+import { lireAncres, ligneAncre } from '@/lib/serveur/revocations/ancres';
 
 const CLE = Buffer.alloc(32, 3).toString('base64');
 const DOSSIER = '/mnt/temoin-fictif';
@@ -16,12 +16,19 @@ describe('réglages du journal des révocations', () => {
       cle: Buffer.alloc(32, 3),
       dossier: DOSSIER,
       premiereActivation: false,
+      ancre: null,
       precedentes: [],
     });
-    const autorisee = { RUNAX_REVOCATIONS_PREMIERE_ACTIVATION: 'autorisee' };
+    // L'autorisation vaut le jour dit et le lendemain (UTC). Oubliée, elle expire ; en avance, elle ne vaut pas encore.
+    const reglages = {
+      RUNAX_REVOCATIONS_CLE: CLE,
+      RUNAX_REVOCATIONS_DOSSIER: DOSSIER,
+      RUNAX_REVOCATIONS_PREMIERE_ACTIVATION: '2026-12-28',
+    };
+    const vaut = (le: string) => lireConfigurationRevocations(reglages, new Date(le))?.premiereActivation;
     expect(
-      lireConfigurationRevocations({ RUNAX_REVOCATIONS_CLE: CLE, RUNAX_REVOCATIONS_DOSSIER: DOSSIER, ...autorisee }),
-    ).toMatchObject({ premiereActivation: true });
+      ['2026-12-27T23:59:59Z', '2026-12-28T00:00:00Z', '2026-12-29T23:59:59Z', '2026-12-30T00:00:00Z'].map(vaut),
+    ).toEqual([false, true, true, false]);
   });
 
   it.each([
@@ -37,7 +44,15 @@ describe('réglages du journal des révocations', () => {
       {
         RUNAX_REVOCATIONS_CLE: CLE,
         RUNAX_REVOCATIONS_DOSSIER: DOSSIER,
-        RUNAX_REVOCATIONS_PREMIERE_ACTIVATION: 'oui',
+        RUNAX_REVOCATIONS_PREMIERE_ACTIVATION: '2026-13-45',
+      },
+    ],
+    [
+      'ancre incomplète',
+      {
+        RUNAX_REVOCATIONS_CLE: CLE,
+        RUNAX_REVOCATIONS_DOSSIER: DOSSIER,
+        RUNAX_REVOCATIONS_ANCRE: 'runax:revocations-ancre numero=3',
       },
     ],
     [

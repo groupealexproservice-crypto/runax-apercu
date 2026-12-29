@@ -236,9 +236,9 @@ export function EtiquettesNutrition() {
           {libelleNutritionDeclaree('abstention', langue).etat}
         </p>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="etiquettes-legende">
           <table className="table">
-            <caption>{t.legende}</caption>
+            <caption id="etiquettes-legende">{t.legende}</caption>
             <thead>
               <tr>
                 <th scope="col">{t.colonnes.nutriment}</th>

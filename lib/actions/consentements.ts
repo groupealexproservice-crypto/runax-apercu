@@ -63,6 +63,7 @@ function rafraichirRecuperation(): void {
   revalidatePath('/mon-espace');
   revalidatePath('/mon-espace/intelligence');
   revalidatePath('/mon-espace/pilotage');
+  revalidatePath('/mon-espace/recuperation');
 }
 
 /** Accord « recuperation » (migration 0019) : bilans de récupération et alertes de santé, par un geste exprès. */

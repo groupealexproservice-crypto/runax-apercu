@@ -10,8 +10,11 @@ export type Nature =
   | { type: 'horodatage'; nul?: true }
   | { type: 'date'; nul?: true }
   | { type: 'liste'; valeurs: readonly string[]; nul?: true }
-  /** Objet JSON (plan enregistré, règlement d'un challenge collectif) : colonne json, relue telle quelle. */
-  | { type: 'objet'; nul?: true }
+  /**
+   * Objet JSON (plan enregistré, règlement d'un challenge collectif) : colonne json, relue telle quelle. « ordreLibre » :
+   * colonne jsonb, où la base range les clés à sa façon.
+   */
+  | { type: 'objet'; nul?: true; ordreLibre?: true }
   | { type: 'identifiants' }
   | { type: 'commentaires' };
 
@@ -24,6 +27,7 @@ export const entierOuNul: Nature = { type: 'nombre', entier: true, nul: true };
 export const nombreOuNul: Nature = { type: 'nombre', nul: true };
 export const horodatage: Nature = { type: 'horodatage' };
 export const horodatageOuNul: Nature = { type: 'horodatage', nul: true };
+export const jsonbOuNul: Nature = { type: 'objet', nul: true, ordreLibre: true };
 export const date: Nature = { type: 'date' };
 export const dateOuNulle: Nature = { type: 'date', nul: true };
 export const objet: Nature = { type: 'objet' };

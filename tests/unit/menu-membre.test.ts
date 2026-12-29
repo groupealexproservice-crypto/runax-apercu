@@ -51,6 +51,7 @@ const AJOUTEES = [
   '/administration',
   '/mon-espace/carriere',
   '/mon-espace/zones',
+  '/mon-espace/recuperation',
 ];
 const RESERVEES = ['/mon-espace/coach', '/administration'];
 const TOUT = { coach: true, administration: true };
@@ -76,7 +77,7 @@ const COLONNE = /<details class="menu-plus".*?<\/details>/s;
 const VOLET = /<dialog class="volet-plus".*?<\/dialog>/s;
 
 describe('menu des membres', () => {
-  it('garde les 25 destinations d’avant, une seule fois chacune, et en ajoute sept', () => {
+  it('garde les 25 destinations d’avant, une seule fois chacune, et en ajoute huit', () => {
     const apres = [...espaces, ...liensDe(TOUT)];
     expect(AVANT).toHaveLength(25);
     expect(AVANT.filter((adresse) => !apres.includes(adresse))).toEqual([]);
@@ -120,6 +121,7 @@ describe('menu des membres', () => {
       ['/mon-espace/coach/athletes/abc', 'entrainement'],
       ['/mon-espace/sorties/direct', 'activites'],
       ['/mon-espace/recap/2026-12', 'analyse'],
+      ['/mon-espace/recuperation', 'analyse'],
       ['/challenges/un-challenge/reglement', 'communaute'],
       ['/espaces/camps', 'communaute'],
       ['/mon-espace/profil', null],

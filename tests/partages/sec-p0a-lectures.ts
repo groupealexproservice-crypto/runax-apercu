@@ -24,6 +24,7 @@ import { empreinteAcces } from '@/lib/serveur/acces-coach';
 import { avisDe, reglagesDe } from '@/lib/serveur/avis';
 import { calendrierDe } from '@/lib/serveur/calendrier';
 import { campagneParAdresse, catalogueCampagnes, mesCampagnes } from '@/lib/serveur/campagnes';
+import { lirePasseport } from '@/lib/serveur/carriere';
 import {
   adresseDuClub,
   catalogueClubs,
@@ -46,6 +47,7 @@ import { filCommunautaire, profilPublic, sortieCommunautaire, supprimerCommentai
 import {
   blocagesDe,
   bloquer,
+  exporterDonnees,
   modifierProfil,
   politiqueAcceptee,
   profilDe,
@@ -64,7 +66,7 @@ import {
   sortiePourLecteur,
 } from '@/lib/serveur/journal';
 import { mesuresLabDe } from '@/lib/serveur/mesures-lab';
-import { mesuresSurMonProfil, signalementsDe } from '@/lib/serveur/moderation';
+import { decisionsPourAuteur, mesuresSurMonProfil, signalementsDe } from '@/lib/serveur/moderation';
 import { objectifDe, objectifsDe, objectifsDeLaSortie } from '@/lib/serveur/objectifs';
 import { espacePartenaire, pagePartenaires, partenairesDuChallenge } from '@/lib/serveur/partenaires';
 import {
@@ -91,6 +93,7 @@ import {
 import { pageSortieClub, prochainesSortiesDe } from '@/lib/serveur/sorties-club';
 import { catalogueStages, mesDemandes, stagePour } from '@/lib/serveur/stages';
 import { correspondantsDe, filPour, profilCoureurDe } from '@/lib/serveur/suivi';
+import { testsTerrainDe } from '@/lib/serveur/tests-terrain';
 import { empreinteJeton } from '@/lib/serveur/sessions';
 import { donneesCompletes } from './sec2-lectures-tiers';
 
@@ -101,7 +104,10 @@ type Ligne = Record<string, unknown>;
 
 /** Textes marqués, par collection : la personne à qui ils sont, puis les champs. */
 const TEXTES: Record<string, readonly [proprietaire: string, ...champs: string[]]> = {
-  usagers: ['id', 'pseudo', 'biographie', 'courriel'],
+  usagers: ['id', 'pseudo', 'prenom', 'biographie', 'courriel', 'courrielEnAttente'],
+  jetons: ['usagerId', 'courrielARetablir'],
+  courriels: ['usagerId', 'destinataire'],
+  abonnements: ['usagerId', 'clientStripe', 'abonnementStripe'],
   sorties: ['auteurId', 'titre', 'notes', 'ressenti'],
   commentaires: ['auteurId', 'texte'],
   plans: ['usagerId', 'titre'],
@@ -109,30 +115,37 @@ const TEXTES: Record<string, readonly [proprietaire: string, ...champs: string[]
   profils: ['usagerId', 'objectif', 'disponibilites', 'historique'],
   messagesCoach: ['auteurId', 'texte'],
   alertesSuivi: ['athleteId', 'detail'],
+  rappelsEnvoyes: ['usagerId', 'motif'],
   bilansRecuperation: ['athleteId', 'note'],
   signalements: ['signaleParId', 'precision'],
-  decisions: ['auteurId', 'explication', 'contestationTexte', 'reponse'],
+  decisions: ['auteurId', 'explication', 'contestationTexte', 'reponse', 'ancienPseudo', 'anciennePresentation'],
   clubs: ['createurId', 'nom', 'description'],
   clubPublications: ['auteurId', 'texte'],
   challenges: ['createurId', 'titre', 'description'],
   evenementsSportifs: ['createurId', 'titre', 'lieu', 'description'],
   connexions: ['usagerId', 'compteExterne'],
+  labProfils: ['usagerId', 'objectif'],
   labTests: ['usagerId', 'contexte'],
   labAvis: ['coachId', 'texte'],
   chaussures: ['usagerId', 'nom'],
   coachEchanges: ['usagerId', 'question', 'reponse'],
   objectifsCourse: ['usagerId', 'titre', 'note'],
+  // Écrite sans compte : elle n'est à personne du site.
+  demandesPartenariat: ['compte', 'entreprise', 'nom', 'courriel', 'message'],
 };
+const ADRESSES = ['courriel', 'courrielEnAttente', 'courrielARetablir', 'destinataire'];
 const MARQUE = /Q\d{4,}Q/gi;
 
 /**
- * Santé et effort sont des nombres : cherchés par leur nom dans la réponse, et rendus à leur ligne par le texte marqué
- * à côté, ou par leur valeur quand la lecture vise une personne.
+ * Santé, effort, heure de départ et dessin du parcours ne portent pas de marque : ils sont cherchés par leur nom dans la
+ * réponse, et rendus à leur ligne par le texte marqué le plus proche, ou par leur valeur quand la lecture vise une personne.
  */
-const NOMBRES: Record<string, readonly [collection: string, champ: string, proprietaire: string]> = {
+const VALEURS: Record<string, readonly [collection: string, champ: string, proprietaire: string]> = {
   fcMoyenne: ['sorties', 'fcMoyenne', 'auteurId'],
   fcMax: ['sorties', 'fcMax', 'auteurId'],
   rpe: ['sorties', 'rpe', 'auteurId'],
+  debutLe: ['sorties', 'debutLe', 'auteurId'],
+  traceGps: ['sorties', 'traceGps', 'auteurId'],
   metres: ['sorties', 'distanceM', 'auteurId'],
   fatigue: ['bilansRecuperation', 'fatigue', 'athleteId'],
   qualiteSommeil: ['bilansRecuperation', 'qualiteSommeil', 'athleteId'],
@@ -151,8 +164,24 @@ function rangees(donnees: Donnees): Rangee[] {
   );
 }
 
+/** Ce qu'un fichier importé donne en plus : la fréquence cardiaque, celle de chaque tour, et le dessin du parcours. */
+const DU_FICHIER: Partial<SortieStockee> = {
+  fcMoyenne: 151,
+  fcMax: 183,
+  tours: { v: 1, items: [{ distanceM: 1000, dureeS: 300, fcMoyenne: 150, cadence: 170 }] },
+  traceGps: {
+    v: 1,
+    w: 1000,
+    h: 600,
+    pts: [
+      [20, 20],
+      [980, 580],
+    ],
+  },
+};
+
 /** Le jeu fictif complet, un club ouvert à tous et des sorties à venir en plus, chaque texte remplacé par une marque. */
-function donneesMarquees(): Donnees {
+export function donneesMarquees(): Donnees {
   const donnees = donneesCompletes();
   const { clubs = [], clubMembres = [], evenementsSportifs = [], challenges = [], sorties } = donnees;
   const [prive] = clubs;
@@ -185,7 +214,7 @@ function donneesMarquees(): Donnees {
     if (s.origine !== 'fichier') continue;
     Object.assign(
       sorties.find((x) => x.id === id)!,
-      { fcMoyenne: 151, fcMax: 183 },
+      DU_FICHIER,
     );
     if (consentements.some((c) => c.usagerId === usagerId && c.type === 'sante' && c.retireLe === null)) continue;
     consentements.push({ id: `accord-sante-${id}`, usagerId, ...accordSante, accordeLe: creeLe, retireLe: null });
@@ -201,18 +230,46 @@ function donneesMarquees(): Donnees {
   const seance = sorties.find((s) => s.auteurId === suivi?.athleteId && s.origine !== 'strava')!;
   const seule = { partage: 'prive' as const, partageLe: null, masquee: false, bravos: [], commentaires: [] };
   sorties.push({ ...seance, ...avant, ...seule, id: 'sortie-d-avant', date: '2026-01-05' });
+  // Un fichier importé pendant le suivi : le coach en lit la séance, jamais la fréquence, le départ ni les notes.
+  const depart = {
+    debutLe: '2026-02-21T12:00:00.000Z',
+    fuseau: 'America/Montreal',
+    date: '2026-02-21',
+    distanceM: 7300,
+  };
+  sorties.push({ ...seance, ...seule, ...DU_FICHIER, ...depart, id: 'sortie-du-fichier', origine: 'fichier' });
   for (const course of donnees.labCourses ?? []) Object.assign(course, avant);
   plans.push({ ...plans.find((p) => p.usagerId === suivi?.athleteId)!, ...avant, id: 'plan-d-avant' });
   labTests.push({ ...labTests[0]!, ...avant, id: 'test-d-avant' });
   bilansRecuperation.push({ ...bilansRecuperation[0]!, ...avant, dateBilan: '2026-01-02', sommeilMin: 431 });
   alertesSuivi.push({ ...alertesSuivi[0]!, id: 'alerte-de-sante', code: 'mots-cles' });
 
+  // Deux décisions sur un commentaire : l'une sur une sortie fermée par un blocage, l'autre sur une sortie encore lisible.
+  const surCommentaire = donnees.decisions?.find((x) => x.cibleType === 'commentaire');
+  const deLAthlete = (c: { auteurId: string }) => c.auteurId === suivi?.athleteId;
+  const lisible = sorties.find((s) => s.partage === 'membres' && !s.masquee && s.commentaires.some(deLAthlete));
+  const commente = lisible?.commentaires.find(deLAthlete);
+  if (!surCommentaire || !lisible || !commente) throw new Error('Le jeu fictif a changé.');
+  const vise = { auteurId: commente.auteurId, cibleId: commente.id, sortieId: lisible.id };
+  donnees.decisions?.push({ ...surCommentaire, ...vise, id: 'decision-lisible' });
+  // Une sortie redevenue privée, avec le commentaire d'une autre personne, qui conteste la décision prise dessus.
+  const contestee = donnees.decisions?.find((x) => x.cibleType === 'sortie' && x.contestation === 'ouverte');
+  const dessous = { ...commente, id: 'commentaire-referme', masque: true };
+  sorties.push({ ...lisible, ...seule, commentaires: [dessous], id: 'sortie-refermee' });
+  const referme = { auteurId: commente.auteurId, cibleId: dessous.id, sortieId: 'sortie-refermee' };
+  donnees.decisions?.push({ ...contestee!, ...referme, cibleType: 'commentaire', id: 'decision-contestee' });
+  // Un signalement déjà fermé, sur un profil privé.
+  const reserve = donnees.usagers.find((u) => !u.profilPublic && u.id !== suivi?.athleteId)!;
+  const ferme = donnees.signalements.find((g) => g.statut === 'classe')!;
+  const surProfil = { cibleType: 'membre' as const, cibleId: reserve.id, sortieId: null };
+  donnees.signalements.push({ ...ferme, ...surProfil, id: 'signalement-ferme' });
+
   let numero = 1000;
   for (const [collection, ligne] of rangees(donnees)) {
     for (const champ of TEXTES[collection]!.slice(1)) {
       if (typeof ligne[champ] !== 'string' || (collection === 'decisions' && ligne[champ] === '')) continue;
       const marque = `Q${(numero += 1)}Q`;
-      ligne[champ] = champ === 'courriel' ? `${marque.toLowerCase()}@example.test` : marque;
+      ligne[champ] = ADRESSES.includes(champ) ? `${marque.toLowerCase()}@example.test` : marque;
       if (champ === 'pseudo')
         Object.assign(ligne, { pseudo: `test-${marque}`, pseudoNormalise: `test-${marque.toLowerCase()}` });
     }
@@ -221,7 +278,7 @@ function donneesMarquees(): Donnees {
 }
 
 /** Une donnée lue : sa collection et son champ, la personne à qui elle est, et sa ligne telle qu'elle est gardée. */
-interface Donnee {
+export interface Donnee {
   champ: string;
   a: string | null;
   ligne: Ligne;
@@ -230,7 +287,7 @@ interface Donnee {
 }
 
 /** Ce que ces données gardent, par marque. */
-function marquesDe(donnees: Donnees): Map<string, Donnee> {
+export function marquesDe(donnees: Donnees): Map<string, Donnee> {
   const marques = new Map<string, Donnee>();
   for (const [collection, ligne, parent] of rangees(donnees)) {
     const [proprietaire, ...champs] = TEXTES[collection]!;
@@ -245,7 +302,7 @@ function marquesDe(donnees: Donnees): Map<string, Donnee> {
 }
 
 /** Une personne, connectée ou non, et la base où elle lit. */
-interface Lecteur {
+export interface Lecteur {
   /** Vide pour un visiteur : seules les lectures de POUR_TOUS lui sont ouvertes. */
   id: string;
   vue: Vue;
@@ -254,7 +311,7 @@ interface Lecteur {
 }
 
 /** Un appel par objet connu de la base, à qui qu'il soit : c'est à la lecture d'écarter ceux des autres. */
-type Appels = (x: Lecteur) => (() => Promise<unknown>)[];
+export type Appels = (x: Lecteur) => (() => Promise<unknown>)[];
 
 const PERIODES = ['2024', '2024-02', '2026', '2026-01', '2026-02', '2026-03'];
 
@@ -273,6 +330,7 @@ export const LECTURES: Record<string, Appels> = {
     (d.campagnes ?? []).map((c) => () => campagneParAdresse(c.slug, vue, o)),
   'campagnes.catalogueCampagnes': ({ o }) => [() => catalogueCampagnes(o)],
   'campagnes.mesCampagnes': ({ id, o }) => [() => mesCampagnes(id, o)],
+  'carriere.lirePasseport': ({ id, o }) => [() => lirePasseport(id, o)],
   'clubs.adresseDuClub': ({ vue, d, o }) => (d.clubs ?? []).map((c) => () => adresseDuClub(vue.usagerId, c.id, o)),
   'clubs.catalogueClubs': ({ vue, o }) => [() => catalogueClubs(vue.usagerId, o)],
   'clubs.gestionClub': ({ id, d, o }) => (d.clubs ?? []).map((c) => () => gestionClub(id, c.slug, o)),
@@ -288,6 +346,7 @@ export const LECTURES: Record<string, Appels> = {
   'communaute.profilPublic': ({ vue, d, o }) => d.usagers.map((u) => () => profilPublic(vue, u.pseudo, o)),
   'communaute.sortieCommunautaire': ({ vue, d, o }) => d.sorties.map((s) => () => sortieCommunautaire(vue, s.id, o)),
   'comptes.blocagesDe': ({ id, o }) => [() => blocagesDe(id, o)],
+  'comptes.exporterDonnees': ({ id, o }) => [() => exporterDonnees(id, o)],
   'comptes.politiqueAcceptee': ({ id, o }) => [() => politiqueAcceptee(id, o)],
   'comptes.profilDe': ({ id, o }) => [() => profilDe(id, o)],
   'connexions.etatConnexions': ({ id, o }) => [() => etatConnexions(id, o)],
@@ -302,6 +361,7 @@ export const LECTURES: Record<string, Appels> = {
   'journal.sortiePourLecteur': ({ vue, id, d, o }) =>
     d.sorties.map((s) => () => sortiePourLecteur({ id, estAdmin: vue.estAdmin }, s.id, o)),
   'mesures-lab.mesuresLabDe': ({ id, o }) => [() => mesuresLabDe(id, o)],
+  'moderation.decisionsPourAuteur': ({ id, o }) => [() => decisionsPourAuteur(id, 'fr', o)],
   'moderation.mesuresSurMonProfil': ({ id, o }) => [() => mesuresSurMonProfil(id, o)],
   'moderation.signalementsDe': ({ id, o }) => [() => signalementsDe(id, 'fr', o)],
   'objectifs.objectifDe': ({ id, d, o }) => (d.objectifsCourse ?? []).map((x) => () => objectifDe(id, x.id, o)),
@@ -346,6 +406,7 @@ export const LECTURES: Record<string, Appels> = {
   'suivi.correspondantsDe': ({ id, o }) => [() => correspondantsDe(id, o)],
   'suivi.filPour': ({ id, d, o }) => d.usagers.map((u) => () => filPour(id, u.id, o)),
   'suivi.profilCoureurDe': ({ id, o }) => [() => profilCoureurDe(id, o)],
+  'tests-terrain.testsTerrainDe': ({ id, o }) => [() => testsTerrainDe(id, o)],
 };
 
 /** Lectures ouvertes aussi sans compte. */
@@ -366,7 +427,7 @@ const POUR_TOUS = [
 ];
 
 /** Les liens entre les personnes, relus dans les lignes gardées. */
-function liensDe(d: Donnees) {
+export function liensDe(d: Donnees) {
   const { clubMembres = [], affectations = [], partagesSuivi = [], consentements = [], clubs = [] } = d;
   const bloques = (l: string, a: string | null) =>
     d.blocages.some((b) => (b.auteurId === l && b.cibleId === a) || (b.auteurId === a && b.cibleId === l));
@@ -396,7 +457,7 @@ function liensDe(d: Donnees) {
 }
 type Liens = ReturnType<typeof liensDe>;
 
-type Regle = (lecteur: string, lue: Donnee, x: Liens) => boolean;
+export type Regle = (lecteur: string, lue: Donnee, x: Liens) => boolean;
 const un = <T>(ligne: unknown) => ligne as T;
 
 const partagee: Regle = (l, m, x) => x.partagee(l, un<SortieStockee>(m.ligne));
@@ -495,6 +556,37 @@ const avisRecu: Regle = (l, { ligne }) => ligne.athleteId === l && ligne.statut 
 const journal: Regle = (l, m, x) => m.ligne.origine !== 'strava' && x.duSuivi(l, m, 'journal');
 
 const aBloque: Regle = (l, m, x) => x.d.blocages.some((b) => b.auteurId === l && b.cibleId === m.a);
+/** L'export d'un compte : ses propres lignes, et le nom ou le texte d'autrui que ses pages montrent aussi. */
+const nomDansLExport: Regle = (l, m, x) =>
+  aBloque(l, m, x) ||
+  affectes(l, m.a, x, ['proposee', 'active', 'refusee', 'terminee']).length > 0 ||
+  x.d.sorties.some(
+    (s) =>
+      (s.auteurId === l &&
+        s.commentaires.some(
+          (c) => commentaire(l, { ...m, a: c.auteurId, ligne: { ...c }, parent: { ...s } }, x) && c.auteurId === m.a,
+        )) ||
+      (s.auteurId === m.a &&
+        x.partagee(l, s) &&
+        (s.bravos.includes(l) || s.commentaires.some((c) => c.auteurId === l))),
+  );
+const inscritAuChallenge: Regle = (l, { ligne }, x) =>
+  (x.d.challengeParticipants ?? []).some((p) => p.challengeId === ligne.id && p.usagerId === l);
+const aSaReponse: Regle = (l, { ligne }, x) => reponse(l, ligne.id, x) !== undefined;
+const programmeRecu: Regle = (l, { ligne }) => ligne.athleteId === l && ligne.statut !== 'brouillon';
+/** Le nom d'un club dont une ligne de la personne parle : adhésion, notification, retrait, sortie ou challenge. */
+const clubConnu: Regle = (l, { ligne: { id } }, x) =>
+  x.role(un<string>(id), l) !== undefined ||
+  [...(x.d.avis ?? []), ...(x.d.clubExclusions ?? [])].some((y) => y.clubId === id && y.usagerId === l) ||
+  (x.d.evenementsSportifs ?? []).some(
+    (e) => e.clubId === id && (e.createurId === l || reponse(l, e.id, x) !== undefined),
+  ) ||
+  (x.d.challenges ?? []).some(
+    (c) =>
+      c.clubId === id &&
+      (c.createurId === l || inscritAuChallenge(l, { champ: '', a: null, ligne: { ...c }, parent: null }, x)),
+  );
+
 const choisie: Regle = (l, m, x) =>
   x.suivi(l, m.a) !== undefined &&
   m.ligne.origine !== 'strava' &&
@@ -511,6 +603,7 @@ const EVENEMENT = {
   'evenementsSportifs.lieu': evenement,
   'evenementsSportifs.description': evenement,
 };
+const JOURNAL = { 'sorties.titre': journal, 'sorties.rpe': journal, 'sorties.traceGps': journal };
 const CHALLENGE = { 'challenges.titre': challenge, 'challenges.description': challenge };
 
 /**
@@ -552,8 +645,21 @@ export const AUTRUI: Record<string, Record<string, Regle>> = {
     'commentaires.texte': commentaire,
   },
   'comptes.blocagesDe': { 'usagers.pseudo': aBloque },
-  'journal.journalPourCoach': { 'sorties.titre': journal, 'sorties.rpe': journal },
-  'journal.sortiePourLecteur': { 'sorties.titre': journal, 'sorties.rpe': journal },
+  'comptes.exporterDonnees': {
+    'usagers.pseudo': nomDansLExport,
+    'commentaires.texte': (l, m, x) => m.parent?.auteurId === l && commentaire(l, m, x),
+    'clubs.nom': clubConnu,
+    'challenges.titre': inscritAuChallenge,
+    'evenementsSportifs.titre': aSaReponse,
+    'evenementsSportifs.lieu': aSaReponse,
+    'messagesCoach.texte': dansLeFil,
+    'programmes.titre': programmeRecu,
+    'programmes.contenu': programmeRecu,
+    'labAvis.texte': avisRecu,
+  },
+  'journal.journalPourCoach': JOURNAL,
+  'journal.sortiePourLecteur': JOURNAL,
+  'moderation.decisionsPourAuteur': { 'sorties.titre': partagee },
   'performance-lab.coursePourCoach': { 'labCourses.objectifS': (l, m, x) => x.duSuivi(l, m, 'objectif') },
   'performance-lab.lireLabDe': { 'labAvis.texte': avisRecu },
   'performance-lab.lireVuePerformanceDe': { 'labAvis.texte': avisRecu },
@@ -578,7 +684,7 @@ export const AUTRUI: Record<string, Record<string, Regle>> = {
 };
 
 /** Une réponse a montré à cette personne une donnée d'une autre. */
-interface Lue extends Donnee {
+export interface Lue extends Donnee {
   lecture: string;
   lecteur: string;
 }
@@ -590,21 +696,30 @@ export interface BaseDeTest {
   fermer(): Promise<void>;
 }
 
-/** Les données d'autrui présentes dans une réponse. `sujet` : la personne demandée, pour un nombre sans texte à côté. */
-function donneesDans(valeur: unknown, marques: Map<string, Donnee>, sujet: Sujet | null): Donnee[] {
+/**
+ * Les données d'autrui présentes dans une réponse. `sujet` : la personne demandée, pour une valeur sans texte à côté.
+ * `autour` : les textes marqués des objets qui contiennent celui-ci.
+ */
+export function donneesDans(
+  valeur: unknown,
+  marques: Map<string, Donnee>,
+  sujet: Sujet | null = null,
+  autour: readonly Donnee[] = [],
+): Donnee[] {
   if (typeof valeur === 'string') {
     // Une marque que la base ne garde plus : une donnée effacée que le site montrerait encore.
     const effacee = { champ: 'effacée', a: null, ligne: {}, parent: null };
     return (valeur.match(MARQUE) ?? []).map((marque) => marques.get(marque.toUpperCase()) ?? effacee);
   }
-  if (valeur instanceof Map) return donneesDans([...valeur], marques, sujet);
-  if (Array.isArray(valeur)) return valeur.flatMap((contenu) => donneesDans(contenu, marques, sujet));
+  if (valeur instanceof Map) return donneesDans([...valeur], marques, sujet, autour);
+  if (Array.isArray(valeur)) return valeur.flatMap((contenu) => donneesDans(contenu, marques, sujet, autour));
   if (typeof valeur !== 'object' || valeur === null) return [];
   const textes = Object.values(valeur).filter((contenu) => typeof contenu === 'string');
-  const voisines = textes.flatMap((texte) => donneesDans(texte, marques, null));
+  const voisines = [...textes.flatMap((texte) => donneesDans(texte, marques)), ...autour];
   return Object.entries(valeur).flatMap(([cle, contenu]) => {
-    const [collection, champ] = NOMBRES[cle] ?? [];
-    if (!collection || !champ || typeof contenu !== 'number') return donneesDans(contenu, marques, sujet);
+    const [collection, champ] = VALEURS[cle] ?? [];
+    const present = contenu !== null && contenu !== undefined && contenu !== '';
+    if (!collection || !champ || !present) return donneesDans(contenu, marques, sujet, voisines);
     const voisine = voisines.find((donnee) => donnee.champ.startsWith(`${collection}.`));
     if (voisine) return [{ ...voisine, champ: `${collection}.${champ}` }];
     if (!sujet) return [];
@@ -615,7 +730,7 @@ function donneesDans(valeur: unknown, marques: Map<string, Donnee>, sujet: Sujet
 /** La personne qu'une lecture de coach vise, et ses lignes. */
 interface Sujet {
   id: string;
-  ligne: (cle: string, valeur: number) => Ligne;
+  ligne: (cle: string, valeur: unknown) => Ligne;
 }
 
 function sujetDe(donnees: Donnees, id: string): Sujet {
@@ -623,7 +738,7 @@ function sujetDe(donnees: Donnees, id: string): Sujet {
   return {
     id,
     ligne: (cle, valeur) => {
-      const [collection = '', champ = '', proprietaire = ''] = NOMBRES[cle] ?? [];
+      const [collection = '', champ = '', proprietaire = ''] = VALEURS[cle] ?? [];
       return collections[collection]?.find((ligne) => ligne[champ] === valeur && ligne[proprietaire] === id) ?? {};
     },
   };
@@ -660,13 +775,13 @@ async function toutLire(base: BaseDeTest, maintenant: Date): Promise<{ lues: Lue
 }
 
 /** Par lecture, les champs d'autrui qu'elle a montrés. */
-function champsLus(lues: readonly Lue[]): Record<string, string[]> {
+export function champsLus(lues: readonly Lue[]): Record<string, string[]> {
   const parLecture = new Map<string, Set<string>>();
   for (const { lecture, champ } of lues) parLecture.set(lecture, (parLecture.get(lecture) ?? new Set()).add(champ));
   return Object.fromEntries([...parLecture].map(([lecture, champs]) => [lecture, [...champs].sort()]));
 }
 
-const LE = new Date('2026-12-28T15:00:00.000Z');
+export const LE = new Date('2026-12-28T15:00:00.000Z');
 const cleDe = ({ lecture, champ, lecteur, a, ligne }: Lue) =>
   [lecture, champ, lecteur, a, ligne.id ?? ligne.dateBilan].join(' ');
 
@@ -686,6 +801,8 @@ const FERMEES: Record<string, string[]> = {
     'communaute.filCommunautaire',
     'communaute.profilPublic',
     'communaute.sortieCommunautaire',
+    'comptes.exporterDonnees',
+    'moderation.decisionsPourAuteur',
   ],
   'profil refermé': ['communaute.profilPublic'],
   'commentaire supprimé': ['communaute.sortieCommunautaire'],
@@ -720,11 +837,12 @@ const FERMEES: Record<string, string[]> = {
     'clubs.gestionClub',
     'clubs.mesClubs',
     'clubs.pageClub',
+    'comptes.exporterDonnees',
     'social.challengesVisibles',
     'social.classementChallenge',
     'social.pageChallenge',
   ],
-  'compte supprimé': ['communaute.filCommunautaire', 'communaute.sortieCommunautaire'],
+  'compte supprimé': ['communaute.filCommunautaire', 'communaute.sortieCommunautaire', 'comptes.exporterDonnees'],
 };
 
 /**

@@ -6,7 +6,7 @@ import type { Stockage } from '../depots/types';
 import type { RevocationStockee } from '../modele-decrit';
 import { compteDe } from './effets';
 import { defautsDeSuite, designe, type ClesRevocations, type EntreeRevocation } from './journal';
-import type { Ancre } from './stockage';
+import type { Ancre } from './ancres';
 import type { LectureTemoin } from './temoin';
 
 export interface VerdictPreuve {

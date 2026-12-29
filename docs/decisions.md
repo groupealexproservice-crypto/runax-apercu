@@ -3544,9 +3544,12 @@ Conception, pannes jouées et limites : `docs/operations/sec-p0b-journal-revocat
   la suivante : 11 corrigés, un écrit comme limite.
 - **Changement de clé** : la nouvelle clé signe la suite, l'ancienne relit seulement. Une clé perdue ferme tout ; elle ne rouvre rien.
 - **Première activation sur autorisation** : sans elle, une base et un témoin vides sont refusés, car un sinistre laisse la même image.
+  L'autorisation est une date et expire en deux jours.
+- **Une ancre dans les réglages** : une base qui ne la contient pas ne s'ouvre pas, et aucun second journal ne s'ouvre.
 - **`fermer-acces` lit le témoin** et dit ce qui est prouvé. Le résultat n'ouvre rien et n'efface rien.
 - **Une copie JSON en quarantaine** garde aussi les inscriptions hors club, que sa lecture retirait.
-- **Reste au dirigeant** : le support du témoin et de sa copie dehors, la durée de garde. SEC-P0-B reste ouvert.
+- **Reste au dirigeant** : le support du témoin et de sa copie dehors, la durée de garde. Proposition :
+  `docs/operations/sec-p0b-support-et-conservation.md`. SEC-P0-B reste ouvert.
 
 ## Coach déterministe : se taire devant un mot inconnu (27 décembre 2026)
 

@@ -20,7 +20,7 @@
 
 import { randomBytes } from 'node:crypto';
 import type { Vue } from '@/lib/domain/communaute';
-import { libelleMotif } from '@/lib/domain/communaute';
+import { libelleMotif, sortieVisible } from '@/lib/domain/communaute';
 import { normaliserPseudo } from '@/lib/domain/comptes';
 import {
   descriptionRegle,
@@ -161,7 +161,7 @@ function contenuDe(decision: DecisionStockee, sources: Sources, langue: Locale, 
   return {
     type: 'commentaire',
     disponible: true,
-    titre: remplir(t.commentaireSur, { titre: s.titre }),
+    titre: sources.fermees?.has(s.id) ? t.commentaireSurFermee : remplir(t.commentaireSur, { titre: s.titre }),
     extrait: c.texte,
   };
 }
@@ -170,6 +170,8 @@ function contenuDe(decision: DecisionStockee, sources: Sources, langue: Locale, 
 interface Sources {
   sorties: Map<string, SortieStockee>;
   sociaux: Map<string, ContenuSocial>;
+  /** Sorties que la personne qui lit ne peut plus ouvrir : leur titre ne se donne pas. */
+  fermees?: ReadonlySet<string>;
 }
 
 async function sourcesDe(d: Depots, decisions: readonly DecisionStockee[]): Promise<Sources> {
@@ -213,7 +215,10 @@ export async function decisionsPourAuteur(
   const maintenant = maintenantDe(options);
   return stockageDe(options).lire(async (d) => {
     const decisions = await d.decisions.deAuteur(usagerId);
-    const sources = await sourcesDe(d, decisions);
+    const blocages = await d.blocages.impliquant(usagerId);
+    const { sorties, sociaux } = await sourcesDe(d, decisions);
+    const fermees = [...sorties.values()].filter((s) => !sortieVisible(s, { usagerId, estAdmin: false }, blocages));
+    const sources = { sorties, sociaux, fermees: new Set(fermees.map((s) => s.id)) };
     return decisions
       .map((x, rang) => ({ x, rang }))
       .sort((a, b) => b.x.decideLe.localeCompare(a.x.decideLe) || b.rang - a.rang)
@@ -349,7 +354,11 @@ export async function contestationsPourEquipe(vue: Vue, options?: OptionsStockag
   if (!vue.estAdmin) throw new ErreurMetier(`Accès réservé à l’équipe ${MARQUE}.`);
   return stockageDe(options).lire(async (d) => {
     const decisions = await d.decisions.contestationsOuvertes();
-    const sources = await sourcesDe(d, decisions);
+    const { sorties, sociaux } = await sourcesDe(d, decisions);
+    // Le titre d'une sortie redevenue privée ne se lit que sous un signalement ouvert, même pour relire un commentaire.
+    const signalees = await d.signalements.sortiesSignalees([...sorties.keys()]);
+    const fermees = [...sorties.values()].filter((s) => s.partage !== 'membres' && !signalees.has(s.id));
+    const sources = { sorties, sociaux, fermees: new Set(fermees.map((s) => s.id)) };
     const auteurs = new Map((await d.usagers.parIds(decisions.map((x) => x.auteurId))).map((u) => [u.id, u]));
     const pseudoDe = (id: string) => auteurs.get(id)?.pseudo ?? 'Compte supprimé';
     return decisions.map((x) => ({

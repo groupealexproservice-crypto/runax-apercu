@@ -151,8 +151,12 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/objectifs/nouveau',
     '/mon-espace/objectifs/[id]',
     '/mon-espace/objectifs/[id]/modifier',
+    // Récupération dans le temps : textes dans lib/i18n/textes/recuperation.ts ; notes montrées telles qu'écrites.
+    '/mon-espace/recuperation',
     // Zones et mesures du laboratoire : textes dans lib/i18n/textes/zones.ts.
     '/mon-espace/zones',
+    // Temps visé réparti selon le dénivelé : textes dans lib/i18n/textes/strategie.ts.
+    '/mon-espace/performance/strategie',
     // Notifications : textes dans lib/i18n/textes/avis.ts.
     '/mon-espace/notifications',
     // Partenaires des challenges : la page publique et l'espace d'une marque ; textes dans lib/i18n/textes/partenaires.ts,
