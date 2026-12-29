@@ -441,7 +441,9 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
     // 2 760 × (21 097 / 10 000)^1,06 ; rapport des distances supérieur à 2 : fourchette de 6 %.
     expect(lu.prediction).toMatchObject({ estimeS: 6090, basS: 5725, hautS: 6455, source: 'test-valide' });
     expect(lu.prediction.effort).toEqual({ distanceM: 10_000, dureeS: 2760, date: '2026-12-16' });
-    expect(lu.prediction.facteurs).toEqual(['prediction-riegel', 'test-valide-prefere']);
+    // Le même rapport, au-dessus de 1,5, baisse la confiance : la raison est donnée depuis la version 4.
+    expect(lu.prediction.confiance).toBe('moyenne');
+    expect(lu.prediction.facteurs).toEqual(['prediction-riegel', 'test-valide-prefere', 'distance-eloignee']);
     expect(lu.athlete.dernierTestValide).toEqual({
       protocole: '10km',
       date: '2026-12-16',

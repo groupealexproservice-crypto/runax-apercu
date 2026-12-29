@@ -7,6 +7,7 @@
 import type { Locale } from '@/lib/i18n/locales';
 import type { Formes } from '@/lib/i18n/remplir';
 import { textesParLangue } from '@/lib/i18n/typographie';
+import type { CodeSignal } from '@/lib/intelligence/risque';
 import type { PROTOCOLE_30_MIN, PROTOCOLE_VITESSE_CRITIQUE, ProtocoleTest } from '@/lib/performance-lab/essais';
 
 interface TextesPerformance {
@@ -128,19 +129,15 @@ interface TextesPerformance {
   labPrevu: string;
   labAvis: string;
   labAucunAvis: string;
-  /** Marques « {temps} », « {bas} » et « {haut} ». */
+  /** Marques « {temps} », « {bas} », « {haut} » et « {confiance} ». */
   labPrediction: string;
   labPredictionAbsente: string;
   labSignaux: string;
   labAucunSignal: string;
   labMethodes: string;
-  labSignal: {
-    'charge-hausse': string;
-    'rpe-eleve': string;
-    'fatigue-declaree': string;
-    'historique-court': string;
-    'allure-ralentie': string;
-  };
+  /** Mêmes phrases que la page Intelligence (tests/unit/lectures-lab.test.ts). */
+  labSignal: Record<CodeSignal, string>;
+  labFatigue: string;
   labMethode: {
     'riegel-1981': string;
     'charge-rpe': string;
@@ -326,19 +323,27 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     labPrevu: 'prévu {temps}',
     labAvis: 'Avis publié du coach : {texte}',
     labAucunAvis: 'Aucun avis publié.',
-    labPrediction: 'Estimation sur la distance visée : {temps}, fourchette {bas} à {haut}.',
+    labPrediction: 'Estimation sur la distance visée : {temps}, fourchette {bas} à {haut}. Confiance : {confiance}.',
     labPredictionAbsente: 'Pas encore d’effort pour estimer un chrono.',
     labSignaux: 'Signaux à regarder',
-    labAucunSignal: 'Aucun signal inhabituel sur les données disponibles.',
+    labAucunSignal: 'Aucun signal inhabituel sur les données disponibles. L’absence de signal n’est pas une assurance.',
     labMethodes: 'Méthodes utilisées',
     labSignal: {
       'charge-hausse': 'La charge des 7 derniers jours dépasse de plus de 30 % celle des 7 jours d’avant.',
       'rpe-eleve': 'Au moins deux séances récentes ont un effort ressenti élevé.',
       'fatigue-declaree': 'Une fatigue forte a été déclarée. Ce n’est pas un avis médical.',
       'historique-court': 'Moins de 28 jours de journal. Les comparaisons de charge restent incomplètes.',
+      'acwr-eleve':
+        'Le rapport charge aiguë / charge chronique dépasse 1,5. Ce rapport n’est pas un prédicteur fiable de blessure.',
+      'reprise-apres-interruption':
+        'Dix jours ou plus sans séance. Une reprise progressive est proposée, sans promesse médicale.',
+      'monotonie-elevee':
+        'Les charges quotidiennes des 7 derniers jours sont très semblables. Indicateur de régularité, pas de fatigue physiologique.',
       'allure-ralentie':
         'L’allure médiane des 7 derniers jours est plus lente de plus de 8 % que celle des 21 jours d’avant. Ce n’est pas un avis médical.',
     },
+    labFatigue:
+      'La fatigue déclarée n’est pas lue ici : c’est une donnée de santé. La page Intelligence la lit avec votre accord.',
     labMethode: {
       'riegel-1981': 'Prédiction de Riegel : estimation, avec fourchette. Ce n’est pas un chrono promis.',
       'charge-rpe': 'Charge de séance : effort ressenti multiplié par les minutes.',
@@ -522,19 +527,26 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     labPrevu: 'planned {temps}',
     labAvis: 'Published coach note: {texte}',
     labAucunAvis: 'No published note.',
-    labPrediction: 'Estimate for the target distance: {temps}, range {bas} to {haut}.',
+    labPrediction: 'Estimate for the target distance: {temps}, range {bas} to {haut}. Confidence: {confiance}.',
     labPredictionAbsente: 'No effort yet to estimate a time.',
     labSignaux: 'Signals to review',
-    labAucunSignal: 'No unusual signal in the available data.',
+    labAucunSignal: 'No unusual signal in the available data. The absence of a signal is not an assurance.',
     labMethodes: 'Methods used',
     labSignal: {
-      'charge-hausse': 'Load over the last 7 days is more than 30% above the 7 days before.',
+      'charge-hausse': 'Load over the last 7 days is more than 30% above the previous 7 days.',
       'rpe-eleve': 'At least two recent sessions have a high perceived effort.',
-      'fatigue-declaree': 'High fatigue was declared. This is not medical advice.',
-      'historique-court': 'Fewer than 28 days of log. Load comparisons stay incomplete.',
+      'fatigue-declaree': 'High fatigue was reported. This is not medical advice.',
+      'historique-court': 'Fewer than 28 days of log. Load comparisons remain incomplete.',
+      'acwr-eleve': 'The acute-to-chronic load ratio is above 1.5. This ratio is not a reliable injury predictor.',
+      'reprise-apres-interruption':
+        'Ten days or more without a session. A gradual return is proposed, with no medical promise.',
+      'monotonie-elevee':
+        'Daily loads over the last 7 days are very similar. A regularity indicator, not physiological fatigue.',
       'allure-ralentie':
-        'Median pace over the last 7 days is more than 8% slower than over the 21 days before. This is not medical advice.',
+        'Median pace over the last 7 days is more than 8% slower than over the previous 21 days. This is not medical advice.',
     },
+    labFatigue:
+      'Reported fatigue is not read here: it is health data. The Intelligence page reads it with your consent.',
     labMethode: {
       'riegel-1981': 'Riegel prediction: an estimate, with a range. It is not a promised time.',
       'charge-rpe': 'Session load: perceived effort multiplied by minutes.',
