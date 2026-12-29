@@ -12,7 +12,7 @@
  */
 
 import pg from 'pg';
-import { ErreurAcquisitionPostgres } from '../erreurs';
+import { ErreurAcquisitionPostgres, ErreurConnexionPostgres } from '../erreurs';
 import {
   exigerBaseOuverte,
   exigerRepriseIntegre,
@@ -1875,20 +1875,67 @@ const INDISPONIBILITES_ACQUISITION_PG = new Set([
   'timeout exceeded when trying to connect',
 ]);
 
-async function acquerirClient(pool: pg.Pool): Promise<pg.PoolClient> {
-  try {
-    return await pool.connect();
-  } catch (erreur) {
-    if (
-      erreur instanceof Error &&
-      erreur.constructor === Error &&
-      !('code' in erreur) &&
-      INDISPONIBILITES_ACQUISITION_PG.has(erreur.message)
-    ) {
-      throw new ErreurAcquisitionPostgres(erreur);
-    }
-    throw erreur;
-  }
+function estErreurNonCodee(erreur: unknown): erreur is Error {
+  return erreur instanceof Error && erreur.constructor === Error && !('code' in erreur);
+}
+
+/** Le pool retire son écouteur « error » au prêt du client. pg rejette les requêtes ET émet l'événement lors
+ * d'une perte de socket. Observer ce dernier dès le callback d'acquisition pour éviter un error non géré et
+ * distinguer une vraie perte de connexion d'un libellé identique lancé par un geste métier. */
+function clientEmprunte(client: pg.PoolClient) {
+  let perte: Error | undefined;
+  const recevoir = (erreur: Error) => {
+    perte ??= erreur;
+  };
+  client.on('error', recevoir);
+  return {
+    client,
+    perdue: () => perte !== undefined,
+    verifierConnexion() {
+      if (perte) throw perte;
+    },
+    erreur(erreur: unknown): unknown {
+      // Le pilote transmet la même instance à la requête et à l'événement ; si une requête suivante rencontre
+      // le client déjà mort, il renvoie précisément cette autre Error. Aucun filtrage par message hors de ce contexte.
+      if (
+        perte &&
+        estErreurNonCodee(erreur) &&
+        (erreur === perte || erreur.message === 'Client has encountered a connection error and is not queryable')
+      ) {
+        if (estErreurNonCodee(perte) && perte.message === 'Connection terminated unexpectedly') {
+          return new ErreurConnexionPostgres(perte);
+        }
+        return perte;
+      }
+      return erreur;
+    },
+    rendre(saine: boolean) {
+      // Le pool réinstalle son écouteur inactif synchroniquement lors de release.
+      // Aucun await entre le retrait de notre écouteur et le retour au pool.
+      client.removeListener('error', recevoir);
+      client.release(!saine || perte !== undefined);
+    },
+  };
+}
+
+function acquerirClient(pool: pg.Pool): Promise<ReturnType<typeof clientEmprunte>> {
+  return new Promise((resolve, reject) => {
+    pool.connect((erreur, client) => {
+      if (erreur) {
+        reject(
+          estErreurNonCodee(erreur) && INDISPONIBILITES_ACQUISITION_PG.has(erreur.message)
+            ? new ErreurAcquisitionPostgres(erreur)
+            : erreur,
+        );
+        return;
+      }
+      if (!client) {
+        reject(new Error('Le pool n’a fourni aucun client.'));
+        return;
+      }
+      resolve(clientEmprunte(client));
+    });
+  });
 }
 
 /** Stockage PostgreSQL sur un pool de connexions. */
@@ -1905,39 +1952,47 @@ function construireStockagePostgres(pool: pg.Pool, verifier: (client: pg.PoolCli
   return {
     type: 'postgres',
     async lire(action) {
-      const client = await acquerirClient(pool);
+      const emprunt = await acquerirClient(pool);
+      const { client } = emprunt;
       let saine = true;
       try {
+        emprunt.verifierConnexion();
         await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
         await exigerVerrouLectureReprise(client);
         await verifier(client);
+        emprunt.verifierConnexion();
         const resultat = await action(depotsSurClient(client));
+        emprunt.verifierConnexion();
         await client.query('COMMIT');
         return resultat;
       } catch (erreur) {
-        saine = await annuler(client);
-        throw erreur;
+        saine = !emprunt.perdue() && (await annuler(client));
+        throw emprunt.erreur(erreur);
       } finally {
-        client.release(!saine);
+        emprunt.rendre(saine);
       }
     },
     async transaction(action) {
       for (let essai = 1; ; essai++) {
-        const client = await acquerirClient(pool);
+        const emprunt = await acquerirClient(pool);
+        const { client } = emprunt;
         let saine = true;
         try {
+          emprunt.verifierConnexion();
           await client.query('BEGIN');
           await exigerVerrouLectureReprise(client);
           await verifier(client);
+          emprunt.verifierConnexion();
           const resultat = await action(depotsSurClient(client));
+          emprunt.verifierConnexion();
           await client.query('COMMIT');
           return resultat;
         } catch (erreur) {
-          saine = await annuler(client);
+          saine = !emprunt.perdue() && (await annuler(client)) && !emprunt.perdue();
           if (saine && essai < ESSAIS_TRANSACTION && aRejouer(erreur)) continue;
-          throw erreur;
+          throw emprunt.erreur(erreur);
         } finally {
-          client.release(!saine);
+          emprunt.rendre(saine);
         }
       }
     },

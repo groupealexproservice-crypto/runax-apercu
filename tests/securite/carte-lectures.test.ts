@@ -122,7 +122,7 @@ const OUTILS = nommees({
   'corps-requete': 'lireCorpsBorne',
   'courriel/gabarits': 'VALIDITE_LIEN_MINUTES composerCourriel',
   // Classes d'erreurs consultées par instanceof, sans lecture ; codeDe ne lit que le code filtré.
-  erreurs: 'ErreurAcquisitionPostgres ErreurMetier codeDe natureDe',
+  erreurs: 'ErreurAcquisitionPostgres ErreurConnexionPostgres ErreurMetier codeDe natureDe',
   'image-partage': 'imagePng texteAffichable',
   limitation: 'autoriser avecDureeMinimale',
   'mesures-lab': 'bornes30 texteDuRefus',

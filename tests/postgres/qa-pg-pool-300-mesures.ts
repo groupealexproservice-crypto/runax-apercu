@@ -55,8 +55,21 @@ export async function mesurerPool<T>(
     picsPool.enAttente = Math.max(picsPool.enAttente, pool.waitingCount);
   };
   pool.connect = ((rappel?: Parameters<typeof pool.connect>[0]) => {
-    if (rappel) return connecter.call(pool, rappel);
     const debut = performance.now();
+    if (rappel) {
+      connecter.call(pool, (erreur, client, rendre) => {
+        if (erreur || !client) {
+          acquisitionsRefusees.push(performance.now() - debut);
+          rappel(erreur, client, rendre);
+          return;
+        }
+        acquisitions.push(performance.now() - debut);
+        releverPool();
+        rappel(erreur, chronometrerRequetes(client, transactions, verrous), rendre);
+      });
+      releverPool();
+      return;
+    }
     const connexion = Reflect.apply(connecter, pool, []) as Promise<pg.PoolClient>;
     releverPool();
     return connexion.then(

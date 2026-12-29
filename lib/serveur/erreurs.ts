@@ -29,6 +29,16 @@ export class ErreurAcquisitionPostgres extends Error {
   }
 }
 
+/** Perte de transport non codée signalée par un client PostgreSQL emprunté.
+ * Une transaction commencée peut avoir été validée : cette classe ne garantit jamais l'absence d'écriture. */
+export class ErreurConnexionPostgres extends Error {
+  override name = 'ErreurConnexionPostgres';
+
+  constructor(cause: Error) {
+    super(cause.message, { cause });
+  }
+}
+
 /**
  * Erreur attendue (règle métier violée) : son message peut être montré à la personne. `message` est en français
  * (journaux, tests) ; une erreur créée avec traduite() porte aussi la clé de son texte (messages/*.json), que

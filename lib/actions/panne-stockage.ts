@@ -1,5 +1,5 @@
 import type { T } from '@/lib/i18n/messages';
-import { codeDe, ErreurAcquisitionPostgres } from '@/lib/serveur/erreurs';
+import { codeDe, ErreurAcquisitionPostgres, ErreurConnexionPostgres } from '@/lib/serveur/erreurs';
 import { ErreurFichierDonneesIllisible } from '@/lib/serveur/stockage';
 import type { EtatForm } from './formulaire';
 
@@ -25,6 +25,7 @@ export function stockageIndisponible(erreur: unknown): boolean {
   return (
     erreur instanceof ErreurFichierDonneesIllisible ||
     erreur instanceof ErreurAcquisitionPostgres ||
+    erreur instanceof ErreurConnexionPostgres ||
     (erreur instanceof Error && CODES_STOCKAGE_INDISPONIBLE.has(codeDe(erreur) ?? ''))
   );
 }
