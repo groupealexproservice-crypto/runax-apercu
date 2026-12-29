@@ -34,6 +34,7 @@ interface TextesEspace {
     outils: string;
     recap: string;
     zones: string;
+    recuperation: string;
     pilotage: string;
     suiviCoach: string;
     messages: string;
@@ -255,6 +256,7 @@ const fr: TextesEspace = {
     outils: 'Tous les outils',
     recap: 'Récaps',
     zones: 'Zones d’entraînement',
+    recuperation: 'Récupération',
     pilotage: 'Poste de pilotage',
     suiviCoach: 'Mon coaching',
     messages: 'Messages',
@@ -507,6 +509,7 @@ const en: TextesEspace = {
     outils: 'All tools',
     recap: 'Recaps',
     zones: 'Training zones',
+    recuperation: 'Recovery',
     pilotage: 'Training dashboard',
     suiviCoach: 'My coaching',
     messages: 'Messages',
