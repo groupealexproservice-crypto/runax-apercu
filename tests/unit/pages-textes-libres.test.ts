@@ -26,6 +26,7 @@ vi.mock('@/lib/i18n/serveur', () => ({
 vi.mock('@/lib/serveur/vue', () => ({
   exigerUsager: async () => ({ id: 'athlete' }),
   usagerCourant: async () => ({ id: 'equipe', estAdmin: true }),
+  vueDe: ({ id, estAdmin }: { id: string; estAdmin: boolean }) => ({ usagerId: id, estAdmin }),
 }));
 vi.mock('@/lib/serveur/suivi', () => {
   const fil = async () => ({

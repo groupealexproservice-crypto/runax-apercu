@@ -7,7 +7,8 @@
  * - un champ absent vaut null ; une collection facultative absente vaut une liste vide ; la version est exclue ;
  * - un horodatage est réécrit au format de toISOString() : deux écritures du même instant ont la même empreinte ;
  * - l'ordre des listes compte (sorties, bravos, commentaires, journal), comme dans les deux stockages ;
- * - les objets JSON (plans) gardent l'ordre de leurs clés, que la colonne json conserve.
+ * - les objets JSON (plans) gardent l'ordre de leurs clés, que la colonne json conserve ; ceux d'une colonne jsonb
+ *   (dessin, tours, passages et accords d'une sortie) ont leurs clés rangées, parce que la base ne garde pas leur ordre.
  */
 import { createHash } from 'node:crypto';
 import type { Donnees } from '../modele';
@@ -25,6 +26,13 @@ export interface Empreintes {
   collections: Record<NomCollection, string>;
 }
 
+function clesRangees(valeur: unknown): unknown {
+  if (Array.isArray(valeur)) return valeur.map(clesRangees);
+  if (typeof valeur !== 'object' || valeur === null) return valeur;
+  const champs = Object.entries(valeur).map(([cle, contenu]) => [cle, clesRangees(contenu)] as const);
+  return Object.fromEntries(champs.sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
 function normaliserValeur(nature: Nature, valeur: unknown): unknown {
   if (valeur === undefined || valeur === null) return null;
   if (nature.type === 'horodatage' && typeof valeur === 'string') {
@@ -34,7 +42,7 @@ function normaliserValeur(nature: Nature, valeur: unknown): unknown {
   if (nature.type === 'commentaires' && Array.isArray(valeur)) {
     return valeur.map((commentaire: unknown) => normaliserEnregistrement(CHAMPS_COMMENTAIRE, commentaire));
   }
-  return valeur;
+  return nature.type === 'objet' && nature.ordreLibre ? clesRangees(valeur) : valeur;
 }
 
 function normaliserEnregistrement(champs: Champs, enregistrement: unknown): Record<string, unknown> {

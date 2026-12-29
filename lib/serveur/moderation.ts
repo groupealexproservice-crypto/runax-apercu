@@ -354,7 +354,11 @@ export async function contestationsPourEquipe(vue: Vue, options?: OptionsStockag
   if (!vue.estAdmin) throw new ErreurMetier(`Accès réservé à l’équipe ${MARQUE}.`);
   return stockageDe(options).lire(async (d) => {
     const decisions = await d.decisions.contestationsOuvertes();
-    const sources = await sourcesDe(d, decisions);
+    const { sorties, sociaux } = await sourcesDe(d, decisions);
+    // Le titre d'une sortie redevenue privée ne se lit que sous un signalement ouvert, même pour relire un commentaire.
+    const signalees = await d.signalements.sortiesSignalees([...sorties.keys()]);
+    const fermees = [...sorties.values()].filter((s) => s.partage !== 'membres' && !signalees.has(s.id));
+    const sources = { sorties, sociaux, fermees: new Set(fermees.map((s) => s.id)) };
     const auteurs = new Map((await d.usagers.parIds(decisions.map((x) => x.auteurId))).map((u) => [u.id, u]));
     const pseudoDe = (id: string) => auteurs.get(id)?.pseudo ?? 'Compte supprimé';
     return decisions.map((x) => ({

@@ -6,7 +6,7 @@ import { PageHero } from '@/components/ui/PageHero';
 import { formaterDateHeure } from '@/lib/domain/validation';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import { filPourEquipe, filsRecents } from '@/lib/serveur/suivi';
-import { usagerCourant } from '@/lib/serveur/vue';
+import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
   title: 'Messages de suivi',
@@ -24,8 +24,8 @@ export default async function Page({
   const params = await searchParams;
   const athlete = typeof params.athlete === 'string' ? params.athlete : '';
   const coach = typeof params.coach === 'string' ? params.coach : '';
-  const fil = athlete !== '' && coach !== '' ? await filPourEquipe(usager.id, athlete, coach, true) : null;
-  const recents = await filsRecents(30);
+  const fil = athlete !== '' && coach !== '' ? await filPourEquipe(usager.id, athlete, coach, usager.estAdmin) : null;
+  const recents = await filsRecents(vueDe(usager), 30);
   return (
     <>
       <PageHero
