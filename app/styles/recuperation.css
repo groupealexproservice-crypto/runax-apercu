@@ -1,0 +1,32 @@
+/* Récupération dans le temps (components/recuperation/Tendance.tsx) : le nombre et le mot, puis un trait dessous. Tous les
+   traits d'une colonne partent du même bord. Le tableau passe à la ligne au lieu de défiler. */
+.table--recuperation {
+  white-space: normal;
+}
+.trait {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  background: var(--accent-soft);
+}
+.trait > span {
+  display: block;
+  width: calc(var(--part) * 100%);
+  height: 100%;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+/* Trois colonnes de même largeur : un trait plein a la même longueur partout. */
+@media (min-width: 561px) {
+  .table--recuperation thead th + th {
+    width: 26%;
+  }
+}
+@media (max-width: 560px) {
+  .table--recuperation {
+    font-size: var(--fs-sm);
+  }
+  .table--recuperation thead th {
+    letter-spacing: 0.04em;
+  }
+}
