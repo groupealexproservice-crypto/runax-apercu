@@ -340,7 +340,8 @@ async function creerMonde(base: Stockage, courantes: ClesRevocations = clesRelec
 /** REL_PART=i/n joue tous les couples de la part i ; sinon un échantillon fixe, qui tient dans le temps de la suite. */
 const PART = /^(\d+)\/(\d+)$/.exec(process.env.REL_PART ?? '');
 
-export function suiteExplorateur(fabrique: FabriqueStockage, pas: number): void {
+/** `changementDeCle` : les cas où la clé change en route, joués à part pour que les deux séries avancent ensemble. */
+export function suiteExplorateur(fabrique: FabriqueStockage, pas: number, changementDeCle = false): void {
   let base: StockageDeTest;
   beforeEach(async () => {
     base = await fabrique();
@@ -350,25 +351,26 @@ export function suiteExplorateur(fabrique: FabriqueStockage, pas: number): void 
     if (process.env.ATT_TRACE) process.stderr.write(`[relecture] ${texte}\n`);
   };
 
-  it('TIENT · une panne après chaque appel au témoin et à la base, puis la reprise', async () => {
-    const monde = await creerMonde(base.stockage);
-    let joues = 0;
-    for (const geste of [...GESTES, 'reprise' as const]) {
-      for (const mode of MODES) {
-        for (let point = 1; ; point += 1) {
-          await monde.neuf(`${geste} ${mode}@${point}`);
-          const i = monde.instance({ point, mode }, true);
-          const repondu = await monde.jouer(i.stockage, geste);
-          if (i.points() < point) break;
-          await monde.conclure(repondu ? [geste] : []);
-          joues += 1;
+  if (!changementDeCle)
+    it('TIENT · une panne après chaque appel au témoin et à la base, puis la reprise', async () => {
+      const monde = await creerMonde(base.stockage);
+      let joues = 0;
+      for (const geste of [...GESTES, 'reprise' as const]) {
+        for (const mode of MODES) {
+          for (let point = 1; ; point += 1) {
+            await monde.neuf(`${geste} ${mode}@${point}`);
+            const i = monde.instance({ point, mode }, true);
+            const repondu = await monde.jouer(i.stockage, geste);
+            if (i.points() < point) break;
+            await monde.conclure(repondu ? [geste] : []);
+            joues += 1;
+          }
         }
       }
-    }
-    tracer(`une panne : ${joues} scénarios`);
-    expect(monde.anomalies).toEqual([]);
-    expect(joues).toBeGreaterThan(100);
-  }, 110_000);
+      tracer(`une panne : ${joues} scénarios`);
+      expect(monde.anomalies).toEqual([]);
+      expect(joues).toBeGreaterThan(100);
+    }, 110_000);
 
   /** Avec un changement de clé : la première instance a l'ancienne clé, la suivante et la reprise ont la nouvelle. */
   const deuxPannes = async (courantes: ClesRevocations, pas: number) => {
@@ -416,12 +418,12 @@ export function suiteExplorateur(fabrique: FabriqueStockage, pas: number): void 
     expect(monde.anomalies).toEqual([]);
     expect(joues).toBeGreaterThan(100);
   };
-  it(
-    'TIENT · deux pannes de suite, écritures en retard comprises, puis la reprise',
-    () => deuxPannes(clesRelecture, pas),
-    600_000,
-  );
-  it('TIENT · deux pannes de suite, clé changée entre les deux', () => deuxPannes(clesSuivantes, 2 * pas), 600_000);
+  if (!changementDeCle)
+    it(
+      'TIENT · deux pannes de suite, écritures en retard comprises, puis la reprise',
+      () => deuxPannes(clesRelecture, pas),
+      600_000,
+    );
 
   const deuxInstances = async (courantes: ClesRevocations, cles1 = courantes, cles2 = courantes) => {
     const monde = await creerMonde(base.stockage, courantes);
@@ -466,11 +468,14 @@ export function suiteExplorateur(fabrique: FabriqueStockage, pas: number): void 
     expect(monde.anomalies).toEqual([]);
     expect(joues).toBeGreaterThan(50);
   };
-  it(
-    'TIENT · une seconde instance agit à chaque point de la première, avec ou sans lot interrompu avant',
-    () => deuxInstances(clesRelecture),
-    110_000,
-  );
+  if (!changementDeCle)
+    it(
+      'TIENT · une seconde instance agit à chaque point de la première, avec ou sans lot interrompu avant',
+      () => deuxInstances(clesRelecture),
+      110_000,
+    );
+  if (!changementDeCle) return;
+  it('TIENT · deux pannes de suite, clé changée entre les deux', () => deuxPannes(clesSuivantes, 2 * pas), 600_000);
   it(
     'TIENT · clé changée sur la seconde instance, la première garde l’ancienne',
     () => deuxInstances(clesSuivantes, clesRelecture),
