@@ -23,6 +23,7 @@ import {
   type ClesRevocations,
   type EntreeRevocation,
 } from './journal';
+import { ligneAncre, type Ancre } from './ancres';
 import { revocationsNotees } from './noter';
 import type { Temoin } from './temoin';
 
@@ -62,6 +63,8 @@ export interface ContexteRevocations {
   journal?: Pick<Console, 'error' | 'info'>;
   /** Faux : une base sans journal devant un témoin vide est refusée au lieu d'en ouvrir un. */
   premiereActivation?: boolean;
+  /** Le journal a déjà atteint cette ancre : une base qui ne l'a pas est ancienne, ou vide après un sinistre. */
+  ancre?: Ancre | null;
 }
 
 export interface StockageJournalise extends Stockage {
@@ -106,7 +109,8 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
   const repos = contexte.reposTemoinMs ?? REPOS_TEMOIN_MS;
   const console_ = contexte.journal ?? console;
   const horloge = contexte.horloge ?? (() => new Date());
-  const activable = contexte.premiereActivation ?? true;
+  // Une ancre connue : un journal a déjà existé, il ne s'en ouvre pas un second.
+  const activable = !contexte.ancre && (contexte.premiereActivation ?? true);
   let enReposJusqua = 0;
   let enFile = 0;
   let file: Promise<void> = Promise.resolve();
@@ -372,7 +376,9 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
     const temoinLe = horloge().toISOString();
     for (const e of lot) await d.revocations.inserer({ ...e, temoinLe });
     // Jamais sorties de la base : elles peuvent changer de numéro. Une seconde ouverture n'a plus d'objet.
-    const gardees = attente.filter((l) => l.type !== 'ouverture');
+    // Déjà dans le lot : re-signée ici après un changement de clé, pendant que l'ancienne écriture arrivait au témoin.
+    const recues = new Set(lot.map((e) => e.id));
+    const gardees = attente.filter((l) => l.type !== 'ouverture' && !recues.has(l.id));
     let decalage = lot.at(-1)!.numero - (gardees[0]?.numero ?? 0) + 1;
     if (gardees.length === 0) decalage = 0;
     const suite = chainer(
@@ -505,6 +511,14 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
       if (defautsDeSuite(cles, locales.map(sansRemise)).length > 0) {
         return 'journal des révocations altéré dans la base.';
       }
+      // Avant l'autorisation d'activation : une ancre connue dit qu'un journal existait.
+      const { ancre } = contexte;
+      if (ancre) {
+        const atteinte = locales.find((l) => l.numero === ancre.numero);
+        if (atteinte?.empreinte !== ancre.empreinte || atteinte.le !== ancre.le) {
+          return `l’ancre ${ancre.numero} des réglages manque à la base : base ancienne, ou journal perdu.`;
+        }
+      }
       if (
         !activable &&
         locales.length === 0 &&
@@ -603,33 +617,4 @@ export async function battreJournal(
     if (!(erreur instanceof ErreurBaseAncienne)) throw erreur;
     arreter(1);
   }
-}
-
-/**
- * Ancre écrite dans le journal du serveur à chaque battement : où en était le journal, et quand. Une fin effacée au
- * témoin se voit en la comparant. Elle ne désigne personne.
- */
-export interface Ancre {
-  numero: number;
-  empreinte: string;
-  le: string;
-}
-
-export const MARQUE_ANCRE = 'runax:revocations-ancre';
-const LIGNE_ANCRE = new RegExp(
-  `${MARQUE_ANCRE} numero=(\\d{1,10}) empreinte=([a-f0-9]{64}) le=(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)`,
-);
-
-export const ligneAncre = (a: Ancre) => `${MARQUE_ANCRE} numero=${a.numero} empreinte=${a.empreinte} le=${a.le}`;
-
-export function lireAncres(texte: string): { ancres: Ancre[]; illisibles: number } {
-  const ancres: Ancre[] = [];
-  let illisibles = 0;
-  for (const ligne of texte.split(/\r?\n/)) {
-    if (!ligne.includes(MARQUE_ANCRE)) continue;
-    const [, numero, empreinte, le] = LIGNE_ANCRE.exec(ligne) ?? [];
-    if (numero && empreinte && le) ancres.push({ numero: Number(numero), empreinte, le });
-    else illisibles += 1;
-  }
-  return { ancres, illisibles };
 }
