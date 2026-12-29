@@ -37,6 +37,7 @@ export function stockageDeInstance(): Stockage {
         cles,
         temoin: creerTemoinDossier(revocations.dossier, cles),
         premiereActivation: revocations.premiereActivation,
+        ancre: revocations.ancre,
       });
     }
   }
