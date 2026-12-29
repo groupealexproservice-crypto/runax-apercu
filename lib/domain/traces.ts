@@ -16,8 +16,10 @@ export interface PointTrace {
   fc?: number | undefined;
   /** Cadence lue dans le fichier, seulement si le point la donne. */
   cad?: number | undefined;
-  /** Premier point d’un segment GPX suivant : la distance jusqu’au segment précédent n’est pas comptée. */
+  /** Premier point d’un segment suivant : la distance jusqu’au segment précédent n’est pas comptée. */
   debutSegment?: boolean | undefined;
+  /** Rupture inférée à partir des positions, non déclarée par le fichier. Métadonnée locale. */
+  debutSegmentGps?: boolean | undefined;
 }
 
 export interface Kilometre {
@@ -55,11 +57,25 @@ export function distanceHaversineM(a: { lat: number; lon: number }, b: { lat: nu
 
 /** Dénivelé positif et négatif avec hystérésis : une variation sous le seuil n'est pas comptée. */
 export function denivele(elevations: number[]): { dPlusM: number; dMoinsM: number } {
-  if (elevations.length === 0) return { dPlusM: 0, dMoinsM: 0 };
-  let reference = elevations[0] ?? 0;
+  return deniveleTrace(elevations.map((ele) => ({ ele })));
+}
+
+/** Cumul des variations mesurées dans chaque segment, références réinitialisées, arrondi global. */
+export function deniveleTrace(
+  points: readonly Pick<PointTrace, 'ele' | 'debutSegment' | 'debutSegmentGps'>[],
+  utiliserRupturesGps = true,
+): { dPlusM: number; dMoinsM: number } {
+  let reference: number | undefined;
   let dPlus = 0;
   let dMoins = 0;
-  for (const e of elevations.slice(1)) {
+  for (const point of points) {
+    if (point.debutSegment && (utiliserRupturesGps || !point.debutSegmentGps)) reference = undefined;
+    const e = point.ele;
+    if (e === undefined) continue;
+    if (reference === undefined) {
+      reference = e;
+      continue;
+    }
     const delta = e - reference;
     if (delta >= SEUIL_ALTITUDE_M) {
       dPlus += delta;
@@ -87,13 +103,12 @@ export function resumer(points: PointTrace[]): ResumeSortie {
   const dureeS =
     premier?.t !== undefined && dernier?.t !== undefined ? Math.max(0, (dernier.t - premier.t) / 1000) : null;
 
-  const elevations = points.flatMap((p) => (p.ele === undefined ? [] : [p.ele]));
-  const { dPlusM, dMoinsM } = denivele(elevations);
+  const { dPlusM, dMoinsM } = deniveleTrace(points);
 
   // Découpage par kilomètre complet, temps interpolé entre les deux points encadrants.
   const kilometres: Kilometre[] = [];
   let kmSuivant = 1;
-  let tempsPrecedentS: number | null = 0;
+  let tempsPrecedentS: number | null = points[0]?.t === undefined ? null : 0;
   for (let i = 1; i < points.length && kmSuivant * 1000 <= distanceM; i++) {
     const prev = points[i - 1];
     const cur = points[i];
@@ -112,7 +127,8 @@ export function resumer(points: PointTrace[]): ResumeSortie {
         dureeS: duree === null ? null : round1(duree),
         allureSKm: duree === null ? null : round1(duree),
       });
-      if (tempsCibleS !== null) tempsPrecedentS = tempsCibleS;
+      // Sans l'heure d'une frontière, le kilomètre suivant n'a pas non plus de durée mesurable.
+      tempsPrecedentS = tempsCibleS;
       kmSuivant++;
     }
   }
@@ -207,7 +223,7 @@ export function nettoyerTrace(points: readonly PointTrace[]): PointTrace[] {
     if (dernierT !== undefined && !coupe && (metres / ((point.t - dernierT) / 1000)) * 3.6 > VITESSE_MAX_KMH) {
       for (let i = suite; i < gardes.length; i += 1) {
         const entre = gardes[i];
-        if (entre) gardes[i] = { ...entre, debutSegment: true };
+        if (entre) gardes[i] = { ...entre, debutSegment: true, debutSegmentGps: true };
       }
     }
     dernierT = point.t;
@@ -297,6 +313,7 @@ export function parserTcx(xml: string): PointTrace[] {
       for (const act of enfants(acts, 'Activity')) {
         for (const lap of enfants(act, 'Lap')) {
           for (const track of enfants(lap, 'Track')) {
+            let premierDuTrack = true;
             for (const tp of enfants(track, 'Trackpoint')) {
               const pos = enfants(tp, 'Position')[0];
               if (!pos) continue;
@@ -315,7 +332,9 @@ export function parserTcx(xml: string): PointTrace[] {
                 t,
                 fc: fcNoeud ? nombre(texte(fcNoeud, 'Value')) : undefined,
                 cad: nombre(texte(tp, 'Cadence')),
+                ...(points.length > 0 && premierDuTrack ? { debutSegment: true } : {}),
               });
+              premierDuTrack = false;
             }
           }
         }
