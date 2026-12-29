@@ -786,16 +786,22 @@ function garder(brut: Enregistrement, cle: string, voulue: (entree: Enregistreme
  * personne qui n'a pas d'accord « recuperation » actif.
  */
 function retirerDonneesSansAccord(brut: Enregistrement): void {
-  const accords = new Set(
-    entrees(brut, 'consentements')
-      .filter((c) => c.type === 'recuperation' && c.retireLe === null)
-      .map((c) => c.usagerId),
-  );
+  const recuperation = entrees(brut, 'consentements').filter((c) => c.type === 'recuperation');
+  const actifs = new Set(recuperation.filter((c) => c.retireLe === null).map((c) => c.usagerId));
+  // Les accords sont rangés dans l'ordre d'insertion (y compris lors d'un transfert PostgreSQL → JSON).
+  // Après l'adoption d'un renouvellement interrompu, l'ancien accord est fermé mais le nouvel accord n'existe pas.
+  // Conserver les données du propriétaire ne rouvre aucun accès : la lecture du coach exige l'accord actuel.
+  // Une fermeture plus récente par retrait explicite ou de cause inconnue ne bénéficie pas de cette exception.
+  const derniers = new Map(recuperation.map((c) => [c.usagerId, c]));
+  const garderPour = (athleteId: unknown) => {
+    const dernier = derniers.get(athleteId);
+    return actifs.has(athleteId) || (typeof dernier?.retireLe === 'string' && dernier.causeFin === 'renouvellement');
+  };
   const permis = (code: unknown, athleteId: unknown) =>
-    !(CODES_ALERTE_SANTE as readonly unknown[]).includes(code) || accords.has(athleteId);
+    !(CODES_ALERTE_SANTE as readonly unknown[]).includes(code) || garderPour(athleteId);
   garder(brut, 'messagesCoach', (message) => permis(message.alerteCode, message.athleteId));
   garder(brut, 'alertesSuivi', (alerte) => permis(alerte.code, alerte.athleteId));
-  garder(brut, 'bilansRecuperation', (bilan) => accords.has(bilan.athleteId));
+  garder(brut, 'bilansRecuperation', (bilan) => garderPour(bilan.athleteId));
 }
 
 /** Migration 0020 : inscriptions au challenge réservé d'un club, gardées pour une personne qui n'en est pas membre. */
