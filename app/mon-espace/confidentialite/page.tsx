@@ -12,6 +12,7 @@ import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesConfidentialite } from '@/lib/i18n/textes/confidentialite';
 import { textesEspace } from '@/lib/i18n/textes/espace';
+import { LIEN_EXPORT_LISIBLE, textesExportLisible } from '@/lib/i18n/textes/export-lisible';
 import { commentairesSuspendusDe } from '@/lib/serveur/commentaires-suspendus';
 import { consentementsDe } from '@/lib/serveur/consentements';
 import { journalDe } from '@/lib/serveur/journal';
@@ -59,6 +60,9 @@ export default async function Page() {
               {/* Route de téléchargement, la même dans les deux langues (app/mon-espace/export/route.ts). */}
               <a className="btn btn--primary" href="/mon-espace/export" download>
                 {t.exportBouton}
+              </a>
+              <a className="btn btn--ghost" href={`${LIEN_EXPORT_LISIBLE}?lang=${langue}`} download>
+                {textesExportLisible[langue].telecharger}
               </a>
             </div>
           </section>

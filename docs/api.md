@@ -194,11 +194,16 @@ Elles ne servent pas à lire le site depuis une application. Chacune répond aut
 | ---------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `GET /api/sante`                               | La surveillance de l’hébergeur        | `{ "etat": "ok" }` (200) ou `"indisponible"` (503), sans détail (`docs/mise-en-ligne.md`)         |
 | `GET /mon-espace/export`                       | La personne connectée                 | Le fichier JSON de tout son compte ; 401 sans session                                             |
+| `GET /mon-espace/export/lisible`               | La personne connectée                 | Sa copie HTML autonome, en français ou en anglais ; réponse privée sans cache.                    |
 | `GET /mon-espace/carriere/document`            | La personne connectée                 | Son passeport de carrière, une page HTML à télécharger, sans script                               |
 | `POST /api/rapport-charge-volume`              | Un compte d’essai désigné             | Son rapport privé ; 404 tant que l’essai n’est pas ouvert (`docs/science/reports-mvp02-prive.md`) |
 | `POST /api/integrations/[fournisseur]/webhook` | Un service connecté, par sa signature | Reçoit ses messages ; 404 tant qu’il est fermé (`docs/connecteurs.md`)                            |
 | `POST /api/stripe/webhook`                     | Stripe, par sa signature              | Reçoit les avis de paiement ; 404 tant que le paiement est fermé                                  |
 | `POST /api/shopify/webhook`                    | Shopify, par sa signature             | N’ouvre jamais le coaching ; 404 tant que ce paiement est fermé                                   |
+
+`GET /mon-espace/export/lisible?lang=fr` ou `?lang=en` télécharge une copie HTML autonome du compte connecté.
+Le téléchargement est privé et désactive la mise en cache. Une session absente donne 401, des paramètres invalides
+donnent 400 et une clé sans libellé donne 503. L’adresse ne reçoit aucun identifiant de compte.
 
 ## Ce qui n'y est pas
 
