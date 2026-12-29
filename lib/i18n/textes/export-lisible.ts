@@ -1,10 +1,11 @@
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { Locale } from '@/lib/i18n/locales';
 
 export const LIEN_EXPORT_LISIBLE = '/mon-espace/export/lisible';
 
 export const textesExportLisible = {
   fr: {
-    titre: 'RUNAX · Copie de mes données',
+    titre: `${MARQUE} · Copie de mes données`,
     telecharger: 'Télécharger la copie lisible (HTML)',
     avertissement: 'Ce fichier contient des renseignements privés. Conservez-le dans un endroit sûr.',
     fidelite:
@@ -23,7 +24,7 @@ export const textesExportLisible = {
     indisponible: 'La copie lisible est temporairement indisponible.',
   },
   en: {
-    titre: 'RUNAX · Copy of my data',
+    titre: `${MARQUE} · Copy of my data`,
     telecharger: 'Download the readable copy (HTML)',
     avertissement: 'This file contains private information. Keep it in a safe place.',
     fidelite: 'Labels are translated. Text, dates, codes and values keep their form and language from the JSON copy.',

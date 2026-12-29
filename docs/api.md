@@ -194,6 +194,7 @@ Elles ne servent pas à lire le site depuis une application. Chacune répond aut
 | ---------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `GET /api/sante`                               | La surveillance de l’hébergeur        | `{ "etat": "ok" }` (200) ou `"indisponible"` (503), sans détail (`docs/mise-en-ligne.md`)         |
 | `GET /mon-espace/export`                       | La personne connectée                 | Le fichier JSON de tout son compte ; 401 sans session                                             |
+| `GET /mon-espace/export/lisible`               | La personne connectée                 | Sa copie HTML autonome, en français ou en anglais ; réponse privée sans cache.                   |
 | `GET /mon-espace/carriere/document`            | La personne connectée                 | Son passeport de carrière, une page HTML à télécharger, sans script                               |
 | `POST /api/rapport-charge-volume`              | Un compte d’essai désigné             | Son rapport privé ; 404 tant que l’essai n’est pas ouvert (`docs/science/reports-mvp02-prive.md`) |
 | `POST /api/integrations/[fournisseur]/webhook` | Un service connecté, par sa signature | Reçoit ses messages ; 404 tant qu’il est fermé (`docs/connecteurs.md`)                            |
