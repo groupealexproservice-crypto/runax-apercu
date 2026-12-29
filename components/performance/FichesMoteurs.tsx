@@ -14,6 +14,7 @@ import { libelleProtocole } from '@/lib/i18n/textes/performance';
 import type { InstantaneIntelligence } from '@/lib/intelligence/moteur';
 import { libelleConfiance, libelleScoreEtat } from '@/lib/science';
 import { Explication } from './Explication';
+import { RaisonsConfiance } from './RaisonsConfiance';
 
 interface Fiche {
   lu: InstantaneIntelligence;
@@ -84,8 +85,6 @@ export function FichePrediction({ lu, langue }: Fiche) {
   const { prediction } = lu;
   const { estimeS, basS, hautS, distanceCibleM, effort, marge } = prediction;
   const estimee = estimeS !== null && basS !== null && hautS !== null && distanceCibleM !== null;
-  // La formule elle-même est déjà dite par la méthode.
-  const raisons = prediction.explications.filter((raison) => raison.code !== 'prediction-riegel');
   return (
     <article className="seance-jour pile">
       <h2>{t.predictionTitre}</h2>
@@ -102,6 +101,7 @@ export function FichePrediction({ lu, langue }: Fiche) {
       ) : (
         <p data-testid="prediction">{distanceCibleM === null ? t.predictionSansCible : t.predictionSansEffort}</p>
       )}
+      <RaisonsConfiance prediction={prediction} langue={langue} />
       {estimee ? null : distanceCibleM === null ? (
         <p>
           <Lien className="link" href="/mon-espace/performance">
@@ -131,9 +131,6 @@ export function FichePrediction({ lu, langue }: Fiche) {
             ? []
             : [{ nom: t.noms.incertitude, valeur: remplir(t.predictionMarge, { marge: surCent(marge) }) }]),
           { nom: t.noms.hypotheses, valeur: langue === 'en' ? prediction.hypothesesEn : prediction.hypotheses },
-          ...(estimee && raisons.length > 0
-            ? [{ nom: t.noms.raisons, valeur: raisons.map((raison) => raison[langue]) }]
-            : []),
         ]}
       />
     </article>
