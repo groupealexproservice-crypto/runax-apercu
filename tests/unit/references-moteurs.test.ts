@@ -6,7 +6,7 @@
  * Ces tests prouvent que le code applique la règle écrite. Ils ne prouvent pas que la règle est juste pour une personne :
  * ce n'est pas une validation scientifique.
  *
- * Sources des formules publiées :
+ * Sources des formules publiées, citées d'après les documents du projet. Ces articles n'ont pas été lus en entier :
  * - charge = effort ressenti × minutes : Foster et coll., J Strength Cond Res, 2001 ;
  * - monotonie = moyenne / écart type des charges de la semaine : Foster, Med Sci Sports Exerc, 1998 ;
  * - rapport de la semaine à la semaine moyenne de 28 jours : Gabbett, Br J Sports Med, 2016.
