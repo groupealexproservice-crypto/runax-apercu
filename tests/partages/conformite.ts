@@ -296,6 +296,7 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
           langue: 'en',
           accordeLe: MAINTENANT.toISOString(),
           retireLe: null,
+          causeFin: null,
           texteLu: texte.textes.en.texte,
         },
       ]);
@@ -337,6 +338,7 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
           langue: 'fr',
           accordeLe: MAINTENANT.toISOString(),
           retireLe: null,
+          causeFin: null,
           texteLu: TEXTES_CONSENTEMENT.sante.textes.fr.texte,
         },
       ]);
@@ -365,6 +367,7 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
           langue: 'fr',
           accordeLe: '2026-01-02T10:00:00.000Z',
           retireLe: MAINTENANT.toISOString(),
+          causeFin: 'renouvellement',
           texteLu: null,
         },
         {
@@ -374,6 +377,7 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
           langue: 'en',
           accordeLe: MAINTENANT.toISOString(),
           retireLe: null,
+          causeFin: null,
           texteLu: TEXTES_CONSENTEMENT.sante.textes.en.texte,
         },
       ]);

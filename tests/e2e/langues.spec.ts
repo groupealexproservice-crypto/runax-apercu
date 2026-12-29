@@ -1562,7 +1562,12 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
           name: 'Consents given, with the version of the text read (dates in Montréal time)',
         }),
       ).toHaveAttribute('tabindex', '0');
-      await expect(historique.getByRole('columnheader')).toHaveText(['Consent', 'Version', 'Given on', 'Withdrawn on']);
+      await expect(historique.getByRole('columnheader')).toHaveText([
+        'Consent',
+        'Version',
+        'Given on',
+        'End of consent',
+      ]);
       await expect(historique.getByRole('row').nth(1).getByRole('cell')).toHaveText([
         sante.textes.en.titre,
         sante.version,
@@ -1583,6 +1588,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
           langue: 'en',
           accordeLe: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
           retireLe: null,
+          causeFin: null,
           texteLu: sante.textes.en.texte,
         },
       ]);
@@ -1621,9 +1627,19 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         sante.textes.en.titre,
         sante.version,
         dateHeure,
-        dateHeure,
+        new RegExp(`^Withdrawn on ${dateHeure.source.slice(1)}`),
       ]);
       await verifierAccessibilite(page);
+      const apresRetrait = (await (await page.request.get('/mon-espace/export')).json()) as {
+        consentements: Record<string, unknown>[];
+      };
+      expect(apresRetrait.consentements).toEqual([
+        expect.objectContaining({
+          type: 'sante',
+          retireLe: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+          causeFin: 'retrait',
+        }),
+      ]);
 
       // 7. Suppression : le mot français est refusé, en anglais ; DELETE supprime le compte et ramène à l'accueil
       //    anglais.

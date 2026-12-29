@@ -375,6 +375,8 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
           langue: c.langue,
           accordeLe: c.accordeLe,
           retireLe: c.retireLe,
+          // Une fermeture ancienne sans cause documentée reste inconnue, jamais présumée être un retrait.
+          causeFin: c.causeFin ?? null,
           texteLu: lu?.texte ?? null,
         };
       }),
