@@ -5,7 +5,6 @@
  * Les charges comparables suivent le contrat RUNAX SCIENTIFIC CORE.
  */
 
-import { rpeEleve } from '@/lib/domain/charge';
 import { usageIaAutorise, type OrigineSortie } from '@/lib/domain/sorties';
 import {
   adapterDepuisIntelligence,
@@ -18,15 +17,15 @@ import { sourcesDe } from '@/lib/science/charge';
 import type { SourcesLecture } from '@/lib/science/contrat';
 import { proposerAdaptation, type PropositionAdaptation } from './adaptatif';
 import { assemblerAthleteNumerique, type AthleteNumerique } from './athlete-numerique';
-import { lireChargeFenetre, monotonieFoster, rapportChargeAigueChronique } from './charge-interne';
-import { dansFenetre, estDateIso, joursAvant, joursEntre } from './dates';
+import { lireChargeFenetre } from './charge-interne';
+import { dansFenetre, estDateIso, joursAvant } from './dates';
 import { AVERTISSEMENT_NON_MEDICAL, expliquerFacteurs, type FacteurExplique } from './facteurs';
 import { seancesAutorisees } from './filtres';
 import { lireHub, type LectureHub } from './hub';
+import { mesurerRisque } from './mesures-risque';
 import { scorePerformance, type ScorePerformance } from './performance-score';
 import { choisirEffortPrediction, predireCourseIntelligence, type PredictionCourse } from './prediction-course';
 import { fatigueDeclareeDuJour, indiceRecuperation, type BilanIndex, type IndiceRecuperation } from './recovery-index';
-import { allureRalentie } from '@/lib/performance-lab/signaux';
 import { signauxPrudents, type SignalPrudent } from './risque';
 import { VERSIONS_MOTEURS } from './version';
 
@@ -75,23 +74,6 @@ export interface IntelligenceEtContrat {
   contrat: LecturesCanoniques & { score: LectureScientifique };
 }
 
-/** Un jour sans course autorisée enregistrée n’atteste pas un repos. */
-function chargesQuotidiennes(
-  seances: readonly SortieIntelligence[],
-  aujourdhui: string,
-  jours: number,
-): number[] | null {
-  const charges: number[] = [];
-  for (let index = 0; index < jours; index += 1) {
-    const jour = joursAvant(aujourdhui, jours - 1 - index);
-    const duJour = seances.filter((s) => s.date === jour);
-    const lecture = lireChargeFenetre(duJour);
-    if (lecture.etat !== 'complete' || lecture.comparable === null) return null;
-    charges.push(lecture.comparable);
-  }
-  return charges;
-}
-
 function bilansUtiles(bilans: readonly BilanIndex[], aujourdhui: string): BilanIndex[] {
   return bilans.filter((bilan) => estDateIso(bilan.date) && bilan.date <= aujourdhui);
 }
@@ -113,33 +95,19 @@ export function assemblerIntelligence(entree: {
   const autorisees = entree.sorties.filter((s) => usageIaAutorise(s.origine));
   const retenues = seancesAutorisees(autorisees, entree.aujourdhui);
   const depuis7 = joursAvant(entree.aujourdhui, 7);
-  const depuis14 = joursAvant(entree.aujourdhui, 14);
   const depuis28 = joursAvant(entree.aujourdhui, 28);
   const dansLesSeptJours = (s: SortieIntelligence) => dansFenetre(s.date, depuis7, entree.aujourdhui);
   const recentes = retenues.filter(dansLesSeptJours);
-  const precedentes = retenues.filter((s) => dansFenetre(s.date, depuis14, depuis7));
   const mois = retenues.filter((s) => dansFenetre(s.date, depuis28, entree.aujourdhui));
   const lecture7 = lireChargeFenetre(recentes);
-  const lecturePrecedente = lireChargeFenetre(precedentes);
   const lecture28 = lireChargeFenetre(mois);
   const charge7 = lecture7.valeur;
   const charge28 = lecture28.valeur;
-  const charge7Comparable = lecture7.comparable;
-  const charge28Comparable = lecture28.comparable;
-  const chargePrecedente = lecturePrecedente.comparable;
-  const dates = retenues.map((s) => s.date).sort();
+  const mesures = mesurerRisque(retenues, entree.aujourdhui);
+  const { chargeRecente, chargePrecedente, joursSansSeance } = mesures;
   const derniere = [...retenues].sort((a, b) => b.date.localeCompare(a.date) || b.distanceM - a.distanceM)[0] ?? null;
-  const joursJournal = dates[0] === undefined ? 0 : (joursEntre(dates[0], entree.aujourdhui) ?? 0) + 1;
-  const dernierJour = dates.at(-1);
-  const joursSansSeance = dernierJour === undefined ? null : joursEntre(dernierJour, entree.aujourdhui);
   const bilans = entree.accordRecuperation ? bilansUtiles(entree.bilans, entree.aujourdhui) : [];
   const fatigue = fatigueDeclareeDuJour(bilans, entree.aujourdhui, entree.accordRecuperation);
-  const charges28 = chargesQuotidiennes(mois, entree.aujourdhui, 28);
-  // Les sommes enregistrées restent visibles. Le ratio exige en plus une charge pour chaque journée.
-  const acwr =
-    charges28 === null ? null : rapportChargeAigueChronique(charge7Comparable, charge28Comparable, joursJournal);
-  const charges7 = chargesQuotidiennes(recentes, entree.aujourdhui, 7);
-  const monotonie = charges7 === null ? null : monotonieFoster(charges7);
   const scoreNatif = scorePerformance(autorisees, entree.aujourdhui);
   const scoreLecture = envelopperScore(scoreNatif, entree.aujourdhui);
   const score =
@@ -155,7 +123,6 @@ export function assemblerIntelligence(entree: {
     source: choix?.source,
     joursSansSeance,
   });
-  const allureComparable = allureRalentie(retenues, entree.aujourdhui);
   const facteursCodes = [
     ...(stravaExclues > 0 ? ['strava-exclu'] : []),
     ...score.facteurs,
@@ -174,21 +141,11 @@ export function assemblerIntelligence(entree: {
       accord: entree.accordRecuperation,
       bilans,
       aujourdhui: entree.aujourdhui,
-      chargeRecente: charge7Comparable,
+      chargeRecente,
       chargePrecedente,
     }),
     prediction,
-    signaux: signauxPrudents({
-      chargeRecente: charge7Comparable,
-      chargePrecedente,
-      seancesRpeEleve: recentes.filter((s) => rpeEleve(s.rpe)).length,
-      fatigueDeclaree: fatigue,
-      joursJournal,
-      acwr,
-      joursSansSeance,
-      monotonie,
-      allureRalentie: allureComparable,
-    }),
+    signaux: signauxPrudents({ ...mesures, fatigueDeclaree: fatigue }),
     athlete: assemblerAthleteNumerique({
       aujourdhui: entree.aujourdhui,
       discipline: entree.discipline,
@@ -216,7 +173,7 @@ export function assemblerIntelligence(entree: {
     ),
     adaptation: proposerAdaptation({
       seancesManquees: entree.seancesManquees,
-      chargeRecente: charge7Comparable,
+      chargeRecente,
       chargePrecedente,
       fatigueDeclaree: fatigue,
       joursSansSeance,
@@ -234,11 +191,12 @@ export function assemblerIntelligence(entree: {
       exclues.filter(dansLesSeptJours).length,
       autorisees.filter((s) => s.doublonDe !== null && dansLesSeptJours(s)).length,
     ),
-    acwr,
+    // Les sommes enregistrées restent visibles, même quand le rapport n’est pas calculable.
+    acwr: mesures.acwr,
     facteurs: expliquerFacteurs([...new Set(facteursCodes)]),
     avertissement: AVERTISSEMENT_NON_MEDICAL,
     sourcePrediction: choix?.source === 'test-valide' ? 'test-valide' : choix ? 'journal' : 'aucune',
-    allureComparable,
+    allureComparable: mesures.allureRalentie,
   };
 }
 

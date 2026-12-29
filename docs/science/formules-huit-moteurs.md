@@ -1,11 +1,11 @@
 # Formules des huit moteurs
 
-Relevé du code le 28 décembre 2026. Il dit ce que chaque moteur calcule, d'où viennent ses nombres et ce qu'il ne sait
+Relevé du code le 29 décembre 2026. Il dit ce que chaque moteur calcule, d'où viennent ses nombres et ce qu'il ne sait
 pas. **Aucun moteur n'est validé scientifiquement.** Un résultat est une estimation tirée de déclarations, jamais une
 mesure ni un diagnostic. Détail par moteur : [fiches](fiches-huit-moteurs.md) ; état :
 [tableau de maturité](../maturite.md).
 
-Versions (`lib/intelligence/version.ts`) : Intelligence 6, Digital Athlete 5, Race Predictor 3, Performance Score 5,
+Versions (`lib/intelligence/version.ts`) : Intelligence 6, Digital Athlete 5, Race Predictor 4, Performance Score 5,
 Recovery Index 6, Risk Monitor 3, Adaptive Training 4, Data Hub 4. Les valeurs attendues et les tests qui les rejouent
 sont dans [SCI-03](sci03-scenarios-executables.md).
 
@@ -50,6 +50,20 @@ Version 6 : le nombre de sorties Strava non lues s'arrête au jour de la lecture
 - Fourchette : ± 3 % si la cible fait entre la moitié et le double de la source, ± 6 % sinon, ± 8 % si l'effort a plus de
   90 jours. Choix du projet ; ce n'est pas un intervalle statistique.
 - Limite : dénivelé, météo et terrain ne sont pas dans le calcul. Un dénivelé connu baisse seulement la confiance.
+- Confiance : élevée, sauf si une raison la baisse à moyenne. Elle décrit les données lues, pas une chance de réussir le
+  temps. Bornes : choix du projet.
+
+| La confiance baisse si                                                         | Code                       |
+| ------------------------------------------------------------------------------ | -------------------------- |
+| l'effort a plus de 90 jours                                                    | `effort-ancien`            |
+| la distance visée fait moins de 0,7 fois ou plus de 1,5 fois celle de l'effort | `distance-eloignee`        |
+| l'effort fait moins de 3 km                                                    | `effort-moins-de-3km`      |
+| l'effort a un dénivelé noté                                                    | `effort-avec-denivele`     |
+| la date de la dernière course n'est pas connue                                 | `interruption-inconnue`    |
+| la dernière course date de dix jours ou plus                                   | `reprise-confiance-baisse` |
+
+Version 4 : mêmes nombres et mêmes confiances. Quatre de ces baisses étaient muettes : la distance, l'effort court, le
+dénivelé et la dernière course inconnue. Chaque raison s'affiche sous l'estimation, dans Intelligence et au laboratoire.
 
 ## 4. Performance Score — `performance-score.ts`
 
@@ -110,6 +124,8 @@ ralentie ; journal de moins de 28 jours.
   blessure par Impellizzeri et coll., 2020.
 - Monotonie = moyenne / écart type des 7 charges quotidiennes. Publié : Foster, 1998.
 - Seuils de 30 %, de dix jours et de deux séances : choix du projet.
+- Le laboratoire lit les mêmes mesures (`mesures-risque.ts`) et le même moteur : même journal, mêmes signaux, mêmes
+  phrases. Une exception, dite à l'écran : la fatigue déclarée est une donnée de santé, le laboratoire ne la lit pas.
 - Limite : l'absence de signal ne rassure sur rien. Aucun signal ne prédit une blessure.
 
 ## 7. Adaptive Training — `adaptatif.ts`

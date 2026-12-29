@@ -8,6 +8,7 @@ import { PORT_LANGUES_E2E } from './serveurs';
  * Cinq moteurs lus par une personne sur la page Intelligence, en français puis en anglais : ce que la fiche dit sans
  * données suffisantes (la raison, jamais un résultat), puis la valeur calculée à la main et sa limite. Les journaux sont
  * fictifs. Les calculs sont écrits à côté de chaque attente ; docs/science/formules-huit-moteurs.md donne les règles.
+ * Le dernier parcours compare cette page au laboratoire : même journal, mêmes raisons, mêmes signaux.
  */
 
 // Le second serveur publie les deux langues.
@@ -165,6 +166,7 @@ test('Race Predictor : sans cible ni course qui convienne, aucun temps ; puis 50
     );
     await expect(estimee).toContainText(`8 km en 40:00, le ${enFrancais(5)}.`);
     await expect(estimee).toContainText('Ce n’est pas un chrono promis.');
+    await expect(estimee).not.toContainText('La confiance baisse');
     const pourquoi = await expliquer(estimee, 'D’où vient cette estimation ?');
     await expect(pourquoi).toContainText('Formule de Riegel (1981)');
     await expect(pourquoi).toContainText('Plus ou moins 3 %. Cette largeur est un choix du produit');
@@ -324,5 +326,87 @@ test('Data Hub : aucun total sans sortie ; puis trois sorties, un doublon écart
     await expect(pleinEn).toContainText('No watch is connected directly');
     await expect(await expliquer(pleinEn, 'What does the hub read?')).toContainText('Strava runs are not read.');
     await verifierAccessibilite(page);
+  });
+});
+
+test('Race Predictor et Risk Monitor : mêmes raisons et mêmes signaux sur Intelligence et au laboratoire', async ({
+  browser,
+}, testInfo) => {
+  await membre(browser, testInfo, 'raisons', async (page) => {
+    const viser = async (distance: string) => {
+      await page.goto('/mon-espace/performance');
+      const course = page.getByRole('region', { name: 'Course visée' });
+      await course.getByLabel('Distance').selectOption({ label: distance });
+      await course.getByRole('button', { name: 'Enregistrer la course visée' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Objectif de course enregistré' })).toBeVisible();
+    };
+    /** Ce que chaque page montre sans rien ouvrir : les raisons sous l'estimation, puis les signaux. */
+    const lire = async (langue: 'fr' | 'en') => {
+      const noms =
+        langue === 'fr'
+          ? { estimation: 'Estimation de course', signaux: 'Signaux prudents', lab: 'Signaux à regarder' }
+          : { estimation: 'Race estimate', signaux: 'Cautious signals', lab: 'Signals to review' };
+      const estimation = await fiche(page, langue, noms.estimation);
+      const intelligence = {
+        estimation: await estimation.getByTestId('prediction').innerText(),
+        raisons: await estimation.locator('[data-testid="prediction"] + ul > li').allInnerTexts(),
+        signaux: await (await fiche(page, langue, noms.signaux)).locator('h2 + ul > li').allInnerTexts(),
+      };
+      await page.goto(langue === 'en' ? '/en/mon-espace/performance' : '/mon-espace/performance');
+      const titre = page.getByRole('heading', { name: noms.lab, exact: true });
+      await expect(titre).toBeVisible();
+      const lab = page.locator('[data-testid="lab-prediction"]');
+      const laboratoire = {
+        raisons: await page.locator('[data-testid="lab-prediction"] + ul > li').allInnerTexts(),
+        signaux: await titre.locator('xpath=following-sibling::*[1][self::ul]/li').allInnerTexts(),
+      };
+      const plat = (textes: string[]) => textes.map((texte) => texte.replace(/\s/g, ' '));
+      expect(plat(laboratoire.raisons)).toEqual(plat(intelligence.raisons));
+      expect(plat(laboratoire.signaux)).toEqual(plat(intelligence.signaux));
+      return {
+        estimation: plat([intelligence.estimation])[0],
+        lab: plat([await lab.innerText()])[0],
+        raisons: plat(laboratoire.raisons),
+        signaux: plat(laboratoire.signaux),
+      };
+    };
+
+    await viser('Marathon');
+    await saisir(page, { jours: 12, km: '8', duree: '40:00', effort: '4' });
+    // 2 400 s × (42,195 / 8)^1,06 = 13 987 s ; rapport des distances supérieur à 2 : plus ou moins 6 %.
+    expect(await lire('fr')).toEqual({
+      estimation: 'Estimation pour 42,2 km : 3:53:07, fourchette de 3:39:08 à 4:07:06. Confiance : moyenne.',
+      lab: 'Estimation sur la distance visée : 3:53:07, fourchette 3:39:08 à 4:07:06. Confiance : moyenne.',
+      raisons: [
+        'La distance visée est loin de celle de l’effort source. La confiance baisse.',
+        'Après une interruption longue, la confiance de l’estimation baisse. Aucune promesse de reprise.',
+      ],
+      signaux: [
+        'Moins de 28 jours de journal. Les comparaisons de charge restent incomplètes.',
+        'Dix jours ou plus sans séance. Une reprise progressive est proposée, sans promesse médicale.',
+      ],
+    });
+    await expect(page.getByText('La fatigue déclarée n’est pas lue ici : c’est une donnée de santé.')).toBeVisible();
+    await verifierAccessibilite(page);
+    expect(await lire('en')).toEqual({
+      estimation: 'Estimate for 42.2 km: 3:53:07, range 3:39:08 to 4:07:06. Confidence: moderate.',
+      lab: 'Estimate for the target distance: 3:53:07, range 3:39:08 to 4:07:06. Confidence: moderate.',
+      raisons: [
+        'The target distance is far from the source effort’s distance. Confidence drops.',
+        'After a long break, estimate confidence drops. No promise about the return.',
+      ],
+      signaux: [
+        'Fewer than 28 days of log. Load comparisons remain incomplete.',
+        'Ten days or more without a session. A gradual return is proposed, with no medical promise.',
+      ],
+    });
+
+    // Une course aujourd'hui et 10 km visés : plus aucune raison de baisse, et la reprise n'est plus signalée.
+    await saisir(page, { jours: 0, km: '8', duree: '41:00', effort: '4' });
+    await viser('10 km');
+    const apres = await lire('fr');
+    expect(apres.lab).toContain('50:40, fourchette 49:09 à 52:11. Confiance : élevée.');
+    expect(apres.raisons).toEqual([]);
+    expect(apres.signaux).toEqual(['Moins de 28 jours de journal. Les comparaisons de charge restent incomplètes.']);
   });
 });
