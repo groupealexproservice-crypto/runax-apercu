@@ -175,7 +175,7 @@ test('de l’inscription au coach : ce que la personne note compte partout, et s
     await coach.page.getByRole('link', { name: 'Ouvrir le suivi' }).click();
     await expect(coach.page.getByRole('heading', { level: 1 })).toHaveText(`Suivi de ${pseudo}`);
     const suivi = new URL(coach.page.url()).pathname;
-    await expect(coach.page.getByText('Aucune course visée enregistrée.')).toBeVisible();
+    await expect(coach.page.getByText(/^Aucune course visée à lire ici/)).toBeVisible();
     await expect(coach.page.getByText('Aucune séance à répétitions dans les plans de cette personne.')).toBeVisible();
 
     // Une sortie notée pendant le suivi se lit, elle seule.
@@ -218,7 +218,7 @@ test('de l’inscription au coach : ce que la personne note compte partout, et s
     await choisirPartages({ 'Mes plans enregistrés plus anciens': false, 'Ma course visée': false });
     await coach.page.goto(suivi);
     await expect(coach.page.getByText('Aucune séance à répétitions dans les plans de cette personne.')).toBeVisible();
-    await expect(coach.page.getByText('Aucune course visée enregistrée.')).toBeVisible();
+    await expect(coach.page.getByText(/^Aucune course visée à lire ici/)).toBeVisible();
 
     // 9. Fin du suivi : même la sortie notée pendant n'existe plus pour lui. La personne garde tout.
     await page.goto('/mon-espace/coaching');

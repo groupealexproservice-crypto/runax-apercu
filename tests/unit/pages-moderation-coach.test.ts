@@ -1116,8 +1116,13 @@ describe('espace coach, dans chaque langue', () => {
     expect(textes(await rendre('en', ouvrir()))).toContain('No alerts to review');
     expect(textes(await rendre('fr', ouvrir()))).toContain('Valider ce test');
     expect(textes(await rendre('en', ouvrir()))).toContain('Validate this test');
-    expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune course visée enregistrée.');
-    expect(textes(await rendre('en', ouvrir()))).toContain('No target race saved.');
+    // Rien à lire ne veut pas dire que rien n'existe : la page dit les deux raisons possibles, et n'affirme ni l'une ni l'autre.
+    expect(textes(await rendre('fr', ouvrir()))).toContain(
+      'Aucune course visée à lire ici : l’athlète n’en a pas noté, ou ne la partage pas avec vous.',
+    );
+    expect(textes(await rendre('en', ouvrir()))).toContain(
+      'No target race to read here: the athlete has not entered one, or does not share it with you.',
+    );
     // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
     expect(etat.appels.slice(-9)).toEqual([
       ['acces', 'compte-test', 'affectation-test'],
