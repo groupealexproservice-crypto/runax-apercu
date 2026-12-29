@@ -35,6 +35,7 @@ const GESTES = nommees({
   coaching:
     'changerStatutProgramme definirPartagesSuivi enregistrerProgramme modifierProgramme repondreAProposition ' +
     'terminerMonCoaching',
+  'commentaires-suspendus': 'effacerMesCommentairesSuspendus remettreMesCommentaires',
   communaute: 'basculerBravo commenter signaler supprimerCommentaire',
   comptes: 'accepterPolitique bloquer debloquer modifierProfil supprimerCompte',
   connexions: 'connecterEssai retirerAcces',

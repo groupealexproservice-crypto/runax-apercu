@@ -87,6 +87,9 @@ const fr = {
     aucunCommentaire: 'Aucun commentaire pour l’instant.',
     masque: `Masqué par ${MARQUE}`,
     lireDecision: 'Lire la décision',
+    suspendu: 'Suspendu',
+    /** À son auteur seulement ; mène à Mon espace › Confidentialité. */
+    remettreOuEffacer: 'Le remettre ou l’effacer',
     supprimer: 'Supprimer ce commentaire',
   },
   /** Profil d'un membre. */
@@ -208,6 +211,8 @@ const en: TextesCommunaute = {
     aucunCommentaire: 'No comments yet.',
     masque: `Hidden by ${MARQUE}`,
     lireDecision: 'Read the decision',
+    suspendu: 'Suspended',
+    remettreOuEffacer: 'Restore or erase it',
     supprimer: 'Delete this comment',
   },
   profil: {

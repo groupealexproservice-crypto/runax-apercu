@@ -41,6 +41,10 @@ export interface SortieVisibilite {
 export interface CommentaireVisibilite {
   auteurId: string;
   masque: boolean;
+  /** Suspendu par la reprise d'une sauvegarde ; null s'il est en place. */
+  suspenduLe: string | null;
+  /** Un signalement ouvert le vise, lui : l'équipe doit alors le lire. */
+  signale?: boolean;
 }
 
 export interface ProfilVisibilite {
@@ -99,11 +103,12 @@ export function sortieVisible(sortie: SortieVisibilite, vue: Vue, blocages: Bloc
   return estDansLeFil(sortie, vue, blocages);
 }
 
+/** Son auteur le lit toujours. Suspendu, il n'est lu par personne d'autre, sauf par l'équipe sous un signalement ouvert. */
 export function commentaireVisible(commentaire: CommentaireVisibilite, vue: Vue, blocages: Blocage[]): boolean {
+  if (vue.usagerId !== null && commentaire.auteurId === vue.usagerId) return true;
+  if (commentaire.suspenduLe !== null) return vue.estAdmin && commentaire.signale === true;
   if (vue.estAdmin) return true;
-  if (vue.usagerId === null) return false;
-  if (commentaire.auteurId === vue.usagerId) return true;
-  if (commentaire.masque) return false;
+  if (vue.usagerId === null || commentaire.masque) return false;
   return !blocageEntre(blocages, vue.usagerId, commentaire.auteurId);
 }
 

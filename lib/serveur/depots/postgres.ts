@@ -708,20 +708,19 @@ export function depotsSurClient(client: Client): Depots {
           masque,
         ]);
       },
-      async compterCommentairesDe(usagerId, suspendus) {
+      async compterCommentaires({ suspendus, auteurId }) {
         const compte = await ligne<{ n: number }>(
           client,
-          'SELECT count(*)::int AS n FROM commentaires WHERE auteur_id = $1 AND (suspendu_le IS NOT NULL) = $2',
-          [usagerId, suspendus],
+          `SELECT count(*)::int AS n FROM commentaires
+           WHERE (suspendu_le IS NOT NULL) = $1 AND ($2::text IS NULL OR auteur_id = $2)`,
+          [suspendus, auteurId ?? null],
         );
         return compte?.n ?? 0;
       },
-      async suspendreCommentairesDe(usagerId, suspenduLe) {
-        const resultat = await requete(
-          client,
-          'UPDATE commentaires SET suspendu_le = $2 WHERE auteur_id = $1 AND suspendu_le IS NULL',
-          [usagerId, suspenduLe],
-        );
+      async suspendreCommentaires(suspenduLe) {
+        const resultat = await requete(client, 'UPDATE commentaires SET suspendu_le = $1 WHERE suspendu_le IS NULL', [
+          suspenduLe,
+        ]);
         return resultat.rowCount ?? 0;
       },
       async remettreCommentairesDe(usagerId) {

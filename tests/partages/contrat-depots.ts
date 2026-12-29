@@ -399,7 +399,7 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
       expect(await stockage.lire((d) => d.sorties.parId('s1'))).toBeNull();
     });
 
-    it('suspend, remet et efface les commentaires d’une seule personne, sur toutes les sorties', async () => {
+    it('suspend tous les commentaires ; remet ou efface ceux d’une seule personne, sur toutes les sorties', async () => {
       const T2 = '2026-12-12T17:00:00.000Z';
       const ecrit = (id: string, auteurId: string, suspenduLe: string | null) => {
         return { id, auteurId, texte: 'Texte de test', creeLe: T0, masque: id === 'c2', suspenduLe };
@@ -409,39 +409,35 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
         await d.sorties.inserer(sortie('s1', 'coach', { commentaires }));
         await d.sorties.inserer(sortie('s2', 'coach', { commentaires: [ecrit('c4', 'athlete', null)] }));
       });
-      const dates = () =>
+      const etat = () =>
         stockage.lire(async (d) =>
-          (await d.sorties.deAuteur('coach')).flatMap((s) => s.commentaires.map((c) => [c.id, c.suspenduLe, c.masque])),
+          (await d.sorties.deAuteur('coach')).flatMap((s) =>
+            s.commentaires.map((c) => `${c.id} ${c.suspenduLe ?? 'en place'}${c.masque ? ' masqué' : ''}`),
+          ),
         );
       const comptes = () =>
         stockage.lire(async (d) => [
-          await d.sorties.compterCommentairesDe('athlete', true),
-          await d.sorties.compterCommentairesDe('athlete', false),
+          await d.sorties.compterCommentaires({ suspendus: true, auteurId: 'athlete' }),
+          await d.sorties.compterCommentaires({ suspendus: false, auteurId: 'athlete' }),
+          await d.sorties.compterCommentaires({ suspendus: true }),
+          await d.sorties.compterCommentaires({ suspendus: false }),
         ]);
-      expect(await comptes()).toEqual([1, 2]);
-      expect(await stockage.transaction((d) => d.sorties.suspendreCommentairesDe('athlete', T1))).toBe(2);
-      expect(await stockage.transaction((d) => d.sorties.suspendreCommentairesDe('athlete', T2))).toBe(0);
-      expect(await comptes()).toEqual([3, 0]);
-      expect(await dates()).toEqual([
-        ['c1', T1, false],
-        ['c2', T0, true],
-        ['c3', null, false],
-        ['c4', T1, false],
-      ]);
+      expect(await comptes()).toEqual([1, 2, 1, 3]);
+      expect(await stockage.transaction((d) => d.sorties.suspendreCommentaires(T1))).toBe(3);
+      expect(await stockage.transaction((d) => d.sorties.suspendreCommentaires(T2))).toBe(0);
+      expect(await comptes()).toEqual([3, 0, 4, 0]);
+      expect(await etat()).toEqual([`c1 ${T1}`, `c2 ${T0} masqué`, `c3 ${T1}`, `c4 ${T1}`]);
+
       expect(await stockage.transaction((d) => d.sorties.remettreCommentairesDe('athlete'))).toBe(3);
       expect(await stockage.transaction((d) => d.sorties.remettreCommentairesDe('athlete'))).toBe(0);
-      expect(await dates()).toEqual([
-        ['c1', null, false],
-        ['c2', null, true],
-        ['c3', null, false],
-        ['c4', null, false],
-      ]);
+      expect(await etat()).toEqual(['c1 en place', 'c2 en place masqué', `c3 ${T1}`, 'c4 en place']);
+
       expect(await stockage.transaction((d) => d.sorties.supprimerCommentairesSuspendusDe('athlete'))).toEqual([]);
-      await stockage.transaction((d) => d.sorties.suspendreCommentairesDe('athlete', T2));
+      expect(await stockage.transaction((d) => d.sorties.suspendreCommentaires(T2))).toBe(3);
       await stockage.transaction((d) => d.sorties.ajouterCommentaire('s1', ecrit('c5', 'athlete', null)));
       const effaces = await stockage.transaction((d) => d.sorties.supprimerCommentairesSuspendusDe('athlete'));
       expect(effaces.sort()).toEqual(['c1', 'c2', 'c4']);
-      expect((await dates()).map(([id]) => id)).toEqual(['c3', 'c5']);
+      expect(await etat()).toEqual([`c3 ${T1}`, 'c5 en place']);
     });
   });
 

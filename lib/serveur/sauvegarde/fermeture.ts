@@ -18,8 +18,8 @@ import { ErreurSauvegarde } from './types';
 
 /**
  * - `fermee` : ce qui ouvrait un accès y est retiré ou coupé.
- * - `cachee` : son contenu reste, mais plus personne d'autre que son auteur ou l'équipe ne l'atteint. Seule exception :
- *   l'auteur d'une sortie relit les commentaires reçus.
+ * - `cachee` : son contenu reste, mais plus personne d'autre que son auteur ou l'équipe ne l'atteint. Les commentaires,
+ *   rangés dans les sorties, sont suspendus : l'équipe elle-même ne les lit que sous un signalement ouvert.
  * - `perdue` : une décision prise depuis la sauvegarde n'y est pas, et rien ne permet de la retrouver.
  * - `sans-acces` : n'ouvre rien par elle-même.
  */
@@ -169,6 +169,8 @@ export interface BilanFermeture {
   partenariats: number;
   stages: number;
   demandesStage: number;
+  /** Suspendus, jamais effacés : leur auteur les remet ou les efface (commentaires-suspendus.ts). */
+  commentaires: number;
   /** Organisations ouvertes, appartenances en cours et invitations valables, ensemble. */
   organisations: number;
   contenusCollectifs: number;
@@ -195,6 +197,7 @@ const RIEN: Compteurs = {
   partenariats: 0,
   stages: 0,
   demandesStage: 0,
+  commentaires: 0,
   organisations: 0,
   contenusCollectifs: 0,
   avisIncident: 0,
@@ -269,9 +272,10 @@ async function fermerCompte(
 
 /**
  * Rôles et contenus à plusieurs. Clubs, challenges et événements sont masqués, les stages fermés aux demandes et les
- * partenariats retirés des pages : l'équipe les rouvre un à un. Une demande de stage laisse l'équipe écrire à la personne :
- * la copie ne dit pas qui l'a retirée depuis, toutes sont suspendues, sans être effacées. Chacun refait la sienne. Une
- * organisation se ferme avec ses appartenances et ses invitations : chacun y revient par une nouvelle invitation.
+ * partenariats retirés des pages : l'équipe les rouvre un à un. Une demande de stage laisse l'équipe écrire à la personne,
+ * un commentaire se lit sur la sortie d'une autre : la copie ne dit pas qui les a retirés depuis, tous sont suspendus, sans
+ * être effacés. Chacun refait sa demande, et remet ou efface ses commentaires. Une organisation se ferme avec ses
+ * appartenances et ses invitations : chacun y revient par une nouvelle invitation.
  */
 async function fermerCollectif(d: Depots, instant: string, ecrire: boolean): Promise<Partial<Compteurs>> {
   const coachs = await d.coachs.tous();
@@ -283,6 +287,7 @@ async function fermerCollectif(d: Depots, instant: string, ecrire: boolean): Pro
   const partenariats = await d.partenariats.liste({ statut: 'approuve' });
   const stages = await d.stages.liste({ statut: 'publie' });
   const demandes = await d.stageInterets.compter({ suspendueLe: null });
+  const commentaires = await d.sorties.compterCommentaires({ suspendus: false });
   const organisations = await suspendreOrganisations(d, instant, ecrire);
   if (ecrire) {
     for (const { usagerId } of coachs) await d.coachs.supprimer(usagerId);
@@ -298,6 +303,7 @@ async function fermerCollectif(d: Depots, instant: string, ecrire: boolean): Pro
       await d.stages.modifier({ id }, { statut: 'ferme', motifFermeture: 'closes', fermeLe: instant });
     }
     if (demandes > 0) await d.stageInterets.modifier({ suspendueLe: null }, { suspendueLe: instant });
+    if (commentaires > 0) await d.sorties.suspendreCommentaires(instant);
   }
   return {
     coachs: coachs.length,
@@ -306,6 +312,7 @@ async function fermerCollectif(d: Depots, instant: string, ecrire: boolean): Pro
     partenariats: partenariats.length,
     stages: stages.length,
     demandesStage: demandes,
+    commentaires,
     organisations,
     contenusCollectifs: clubs.length + challenges.length + evenements.length,
   };

@@ -120,6 +120,7 @@ const commentaire = (autres: Partial<CommentaireAffiche> = {}): CommentaireAffic
   creeLe: '2026-06-15T15:00:00.000Z',
   auteur: { id: 'tiers-test', pseudo: 'test-tiers', profilOuvert: false },
   masque: false,
+  suspendu: false,
   estMoi: false,
   peutSupprimer: false,
   ...autres,

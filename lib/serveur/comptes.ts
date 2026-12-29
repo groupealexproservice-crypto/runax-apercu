@@ -327,7 +327,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
 
     return {
       exporteLe,
-      portee: `Données de votre compte ${MARQUE}. Le mot de passe, le secret du second facteur, les codes de secours, les jetons de session et les liens envoyés par courriel ne sont jamais inclus. N’y figurent pas non plus : un commentaire reçu que l’équipe a masqué, ou d’une personne qu’un blocage sépare de vous, et le nom de l’auteur d’une sortie que vous ne pouvez plus ouvrir.`,
+      portee: `Données de votre compte ${MARQUE}. Le mot de passe, le secret du second facteur, les codes de secours, les jetons de session et les liens envoyés par courriel ne sont jamais inclus. N’y figurent pas non plus : un commentaire reçu que l’équipe a masqué, que la reprise d’une sauvegarde a suspendu, ou d’une personne qu’un blocage sépare de vous, et le nom de l’auteur d’une sortie que vous ne pouvez plus ouvrir.`,
       compte: {
         pseudo: usager.pseudo,
         prenom: usager.prenom ?? '',
@@ -437,14 +437,21 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
             texte: c.texte,
             creeLe: c.creeLe,
             masque: c.masque,
+            suspenduLe: c.suspenduLe,
           })),
       })),
+      // `suspenduLe` : date où la reprise d'une sauvegarde l'a suspendu ; vous seul le lisez, jusqu'à ce que vous le remettiez.
       commentairesEcrits: commentees.flatMap((s) =>
         s.auteurId === usagerId
           ? []
           : s.commentaires
               .filter((c) => c.auteurId === usagerId)
-              .map((c) => ({ sortieAuteur: auteurVu(s), texte: c.texte, creeLe: c.creeLe })),
+              .map((c) => ({
+                sortieAuteur: auteurVu(s),
+                texte: c.texte,
+                creeLe: c.creeLe,
+                suspenduLe: c.suspenduLe,
+              })),
       ),
       bravosDonnes: saluees.map((s) => ({ sortieAuteur: auteurVu(s) })),
       blocages: blocages.map((b) => ({ pseudo: pseudoDe(b.cibleId), creeLe: b.creeLe })),

@@ -42,6 +42,7 @@ const RIEN: BilanFermeture = {
   partenariats: 0,
   stages: 0,
   demandesStage: 0,
+  commentaires: 0,
   organisations: 0,
   contenusCollectifs: 0,
   avisIncident: 0,
@@ -221,6 +222,9 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
         adresseDemandee: (await stockage.lire((d) => d.usagers.parId(A)))?.courrielEnAttente != null,
         profil: (await profilPublic(vueB, `test-${A}`, le(26))) !== null,
         sortie: await sortieCommunautaire(vueB, sortieA, le(26)).then(Boolean),
+        // Écrit par B sur la sortie d'A, qui la relit toujours.
+        commentaire:
+          (await sortieCommunautaire({ usagerId: A, estAdmin: false }, sortieA, le(26)))?.commentaires.length === 1,
         coach: (await stockage.lire((d) => d.coachs.parUsager(C))) !== null,
         service: (await stockage.lire((d) => d.connexions.compter({ usagerId: A, statut: 'active' }))) > 0,
         club: (await pageClub(B, slug, le(26))) !== null,
@@ -235,7 +239,7 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
       const tous = (valeur: boolean) =>
         Object.fromEntries(
           (
-            'connexion session lien adresseDemandee profil sortie coach service club invitation marque avis courriels ' +
+            'connexion session lien adresseDemandee profil sortie commentaire coach service club invitation marque avis courriels ' +
             'partenariat stage demande'
           )
             .split(' ')
@@ -256,6 +260,8 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
             profilPublic: true,
           });
           await d.sorties.definirPartage(sortieA, 'membres', debut);
+          const commentaire = { id: 'reprise-commentaire', auteurId: B, texte: 'Fictif.', creeLe: debut };
+          await d.sorties.ajouterCommentaire(sortieA, { ...commentaire, masque: false, suspenduLe: null });
           await d.usagers.definirCourrielEnAttente(A, 'autre@example.test', debut);
           await d.jetons.inserer({
             empreinte: empreinteJeton(nouveauJeton()),

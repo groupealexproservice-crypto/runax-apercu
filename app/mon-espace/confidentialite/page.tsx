@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { AccordRecuperation } from '@/components/compte/AccordRecuperation';
 import { AccordSante } from '@/components/compte/AccordSante';
+import { CommentairesSuspendus } from '@/components/compte/CommentairesSuspendus';
 import { FormulaireSuppression } from '@/components/compte/FormulaireSuppression';
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
@@ -10,6 +11,7 @@ import { getT } from '@/lib/i18n/messages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesConfidentialite } from '@/lib/i18n/textes/confidentialite';
 import { textesEspace } from '@/lib/i18n/textes/espace';
+import { commentairesSuspendusDe } from '@/lib/serveur/commentaires-suspendus';
 import { consentementsDe } from '@/lib/serveur/consentements';
 import { journalDe } from '@/lib/serveur/journal';
 import { bilansDe } from '@/lib/serveur/recuperation';
@@ -26,10 +28,11 @@ export default async function Page() {
   const usager = await exigerUsager('/mon-espace/confidentialite', { memeSansAccord: true });
   const langue = await langueDeLaRequete();
   const t = textesConfidentialite[langue].page;
-  const [historique, journal, bilans] = await Promise.all([
+  const [historique, journal, bilans, suspendus] = await Promise.all([
     consentementsDe(usager.id),
     journalDe(usager.id),
     bilansDe(usager.id),
+    commentairesSuspendusDe(usager.id),
   ]);
   const actif = accordActif(historique, 'sante');
   const recuperation = accordActif(historique, 'recuperation');
@@ -58,6 +61,8 @@ export default async function Page() {
               </a>
             </div>
           </section>
+
+          <CommentairesSuspendus nombre={suspendus} />
 
           <section aria-labelledby="sante-titre">
             <h2 id="sante-titre">{t.santeTitre}</h2>
