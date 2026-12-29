@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { allerAuClavier, refuserTemoins, verifierAccessibilite } from './controles';
+import { ouvrirMembre } from './membres';
 import { PORT_LANGUES_E2E } from './serveurs';
 
 /**
@@ -54,4 +55,35 @@ test('en anglais, la page dit la même chose', async ({ page }) => {
   await verifierAccessibilite(page);
   await contenu.getByRole('link', { name: 'Support a challenge' }).click();
   await expect(page).toHaveURL(/\/en\/partenaires$/);
+});
+
+test('fermé, les écrans de l’espace répondent 404 dans chaque langue, avec ou sans compte', async ({
+  browser,
+}, testInfo) => {
+  const FICHE = '/organisations/0b6f4c1e-1f5a-4a51-9d0f-3f0c2f6d7e8a';
+  const bilingue = `http://localhost:${PORT_LANGUES_E2E}`;
+  const membre = await ouvrirMembre(browser, testInfo, 'org-ferme');
+  try {
+    const visiteur = await browser.newPage();
+    for (const page of [visiteur, membre.page]) {
+      for (const adresse of [FICHE, '/administration/organisations']) {
+        const reponse = await page.request.get(`http://localhost:3100${adresse}`, { maxRedirects: 0 });
+        expect(reponse.status(), adresse).toBe(404);
+      }
+    }
+    for (const adresse of [FICHE, `/en${FICHE}`, '/administration/organisations']) {
+      const reponse = await visiteur.request.get(`${bilingue}${adresse}`, { maxRedirects: 0 });
+      expect(reponse.status(), adresse).toBe(404);
+    }
+    await visiteur.close();
+
+    // Une personne connectée ne voit l'espace nulle part : ni dans son menu, ni parmi ses notifications.
+    for (const adresse of ['/mon-espace', '/mon-espace/notifications', '/clubs']) {
+      await membre.page.goto(adresse);
+      await expect(membre.page.locator('nav.menu-espace')).toBeVisible();
+      await expect(membre.page.locator('a[href*="/organisations"]'), adresse).toHaveCount(0);
+    }
+  } finally {
+    await membre.contexte.close();
+  }
 });
