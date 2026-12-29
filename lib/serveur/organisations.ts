@@ -26,6 +26,7 @@ import {
   type GesteOrganisation,
   type RoleOrganisation,
 } from '@/lib/domain/organisations';
+import { reprendNomDuSite } from '@/lib/domain/social';
 import type { Locale } from '@/lib/i18n/locales';
 import { textesOrganisations } from '@/lib/i18n/textes/organisations';
 import { exigerEquipe } from './acces-equipe';
@@ -110,6 +111,14 @@ async function noter(
   });
 }
 
+/** Nom enregistrable. Il ne reprend pas celui du site : une invitation passerait pour officielle. */
+function nomRetenu(brut: string): string {
+  const nom = validerNomOrganisation(brut);
+  if (!nom.ok) throw new ErreurOrganisation('nom');
+  if (reprendNomDuSite(nom.valeur)) throw new ErreurOrganisation('reserve');
+  return nom.valeur;
+}
+
 async function pseudosDe(d: Depots, ids: readonly (string | null)[]): Promise<(id: string | null) => string | null> {
   const comptes = await d.usagers.parIds([...new Set(ids.filter((id) => id !== null))]);
   const noms = new Map(comptes.map(({ id, pseudo }) => [id, pseudo]));
@@ -122,11 +131,13 @@ export interface MesOrganisations {
   /** `suspendu` : il faut une nouvelle invitation pour revenir ; partir reste possible. */
   membre: { id: string; nom: string; role: RoleOrganisation; rejointLe: string; suspendu: boolean }[];
   invitations: { organisationId: string; nom: string; role: RoleOrganisation; expireLe: string }[];
+  /** Fermées par l'équipe : plus rien ne s'y lit, et partir reste possible. */
+  fermees: { id: string; nom: string }[];
 }
 
-/** Organisations ouvertes de la personne et invitations à son nom, encore valables. */
+/** Organisations de la personne et invitations à son nom, encore valables. */
 export async function mesOrganisations(usagerId: string, options?: OptionsStockage): Promise<MesOrganisations> {
-  if (!organisationsOuvertes()) return { membre: [], invitations: [] };
+  if (!organisationsOuvertes()) return { membre: [], invitations: [], fermees: [] };
   const maintenant = maintenantDe(options);
   return stockageDe(options).lire(async (d) => {
     const membre = await d.organisationMembres.liste({ usagerId });
@@ -135,10 +146,13 @@ export async function mesOrganisations(usagerId: string, options?: OptionsStocka
     );
     const organisations = await d.organisations.liste({
       id: [...membre, ...invitations].map(({ organisationId }) => organisationId),
-      fermeeLe: null,
     });
-    const noms = new Map(organisations.map(({ id, nom }) => [id, nom]));
+    const noms = new Map(organisations.filter((o) => o.fermeeLe === null).map(({ id, nom }) => [id, nom]));
+    const siennes = new Set(membre.map(({ organisationId }) => organisationId));
     return {
+      fermees: organisations
+        .filter((o) => o.fermeeLe !== null && siennes.has(o.id))
+        .map(({ id, nom }) => ({ id, nom })),
       membre: membre.flatMap(({ organisationId: id, role, rejointLe, suspenduLe }) => {
         const nom = noms.get(id);
         return nom === undefined ? [] : [{ id, nom, role, rejointLe, suspendu: suspenduLe !== null }];
@@ -399,9 +413,7 @@ export async function renommerOrganisation(
   await stockageDe(options).transaction(async (d) => {
     const moi = await pourGerer(d, organisationId, moiId);
     if (!administre(moi.role)) throw new ErreurOrganisation('droit');
-    const nom = validerNomOrganisation(brut);
-    if (!nom.ok) throw new ErreurOrganisation('nom');
-    await d.organisations.modifier({ id: organisationId }, { nom: nom.valeur });
+    await d.organisations.modifier({ id: organisationId }, { nom: nomRetenu(brut) });
     await noter(d, organisationId, 'nom', moiId, options);
   });
 }
@@ -429,12 +441,11 @@ export async function creerOrganisation(
 ): Promise<string> {
   const acteurId = exigerEquipe(vue);
   exigerOuverte();
-  const nom = validerNomOrganisation(saisie.nom);
-  if (!nom.ok) throw new ErreurOrganisation('nom');
+  const nom = nomRetenu(saisie.nom);
   const id = randomUUID();
   await stockageDe(options).transaction(async (d) => {
     const creeLe = maintenantDe(options).toISOString();
-    await d.organisations.inserer({ id, nom: nom.valeur, creeLe, fermeeLe: null });
+    await d.organisations.inserer({ id, nom, creeLe, fermeeLe: null });
     await inviterAdministration(d, id, saisie.administration, options);
     await tracer(d, 'organisation.creer', acteurId, id, options);
   });

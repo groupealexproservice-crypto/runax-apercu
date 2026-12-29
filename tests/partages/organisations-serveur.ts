@@ -102,8 +102,8 @@ export function suiteOrganisations(fabrique: FabriqueStockage): void {
       await inviterDansOrganisation('alix', id, { pseudo: 'test-nora', role: 'membre' }, au(0));
       for (const valeur of [undefined, '', 'false', '1', 'oui', 'TRUE']) {
         vi.stubEnv('RUNAX_ORGANISATIONS', valeur);
-        expect(await mesOrganisations('alix', au(1))).toEqual({ membre: [], invitations: [] });
-        expect(await mesOrganisations('nora', au(1))).toEqual({ membre: [], invitations: [] });
+        expect(await mesOrganisations('alix', au(1))).toEqual({ membre: [], invitations: [], fermees: [] });
+        expect(await mesOrganisations('nora', au(1))).toEqual({ membre: [], invitations: [], fermees: [] });
         expect(await pageOrganisation('alix', id, au(1))).toBeNull();
         const refuses = [
           creerOrganisation(EQUIPE, { nom: 'Autre', administration: 'test-omar' }, au(1)),
@@ -203,6 +203,30 @@ export function suiteOrganisations(fabrique: FabriqueStockage): void {
         'organisation.fermer',
         'organisation.rouvrir',
       ]);
+    });
+
+    it('fermée, elle ne dit plus que son nom à ses membres, le temps qu’ils partent', async () => {
+      const id = await organisation('alix', { maud: 'membre' });
+      await inviterDansOrganisation('alix', id, { pseudo: 'test-nora', role: 'membre' }, au(0));
+      expect((await mesOrganisations('maud', au(1))).fermees).toEqual([]);
+      await fermerOrganisation(EQUIPE, id, true, au(2));
+      const fermee = { membre: [], invitations: [], fermees: [{ id, nom: 'Organisation fictive' }] };
+      expect(await mesOrganisations('maud', au(3))).toEqual(fermee);
+      // Invitée seulement, ou étrangère : elle n'en lit rien.
+      for (const usagerId of ['nora', 'omar']) expect((await mesOrganisations(usagerId, au(3))).fermees).toEqual([]);
+      await quitterOrganisation('maud', id, au(3));
+      expect((await mesOrganisations('maud', au(3))).fermees).toEqual([]);
+      expect(await mesOrganisations('alix', au(3))).toEqual(fermee);
+    });
+
+    it('ne prend pas le nom du site, ni à la création ni ensuite', async () => {
+      const id = await organisation('alix');
+      for (const nom of ['RUNAX', 'Équipe Rünax', 'B.E.N.E.X officiel']) {
+        const creation = creerOrganisation(EQUIPE, { nom, administration: 'test-omar' }, au(1));
+        expect(await issue(creation), nom).toBe('reserve');
+        expect(await issue(renommerOrganisation('alix', id, nom, au(1))), nom).toBe('reserve');
+      }
+      expect((await lire((d) => d.organisations.liste())).map(({ nom }) => nom)).toEqual(['Organisation fictive']);
     });
   });
 
