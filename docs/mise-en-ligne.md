@@ -1,6 +1,6 @@
 # Mise en ligne : liste de contrôle
 
-_Mise à jour : 28 décembre 2026. D'après ce dépôt, rien de cette liste n'est encore fait. Chaque étape qui achète un
+_Mise à jour : 29 décembre 2026. D'après ce dépôt, rien de cette liste n'est encore fait. Chaque étape qui achète un
 service, crée un compte chez un fournisseur, touche au DNS, migre des données réelles, met en production ou fusionne
 dans `main` demande l'accord écrit de RUNAX : elle est marquée **(accord écrit)**._
 
@@ -258,6 +258,52 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
   (`docs/procedures/moderation.md`, section 8).
 - **Chaque année** : exercice d'incident (`docs/procedures/incidents-confidentialite.md`, section 5) ; mise à jour de
   l'EFVP et du registre des traitements quand une fonction change le traitement des données.
+
+### Témoin des révocations injoignable au redémarrage
+
+Vaut une fois le journal des révocations activé (`docs/operations/sec-p0b-journal-revocations.md`). Il ne l'est pas
+aujourd'hui. Le témoin est le dossier `RUNAX_REVOCATIONS_DOSSIER` : il garde, hors de la base, la preuve de chaque retrait.
+
+**La règle : sans témoin lisible, le serveur ne démarre pas.** Le site reste fermé et rien n'est écrit. On rend le dossier ;
+on ne contourne pas le contrôle. Un serveur déjà en marche continue : les retraits ont lieu, leur preuve attend dans la
+base. Ne pas le redémarrer avant le retour du dossier.
+
+La raison est dans le journal du serveur, après `[démarrage] Journal des révocations refusé :`
+
+| Raison écrite                                                  | Ce que c'est                                      | Quoi faire                                                           |
+| -------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------- |
+| « témoin des révocations injoignable »                         | Le dossier manque ou ne se lit pas                | Étapes 1 à 4                                                         |
+| « témoin incomplet ou différent de la base à l’entrée … »      | Souvent un point de montage vide, sans son disque | Étapes 1 à 4 ; disque bien en place : étape 5                        |
+| « cette base porte un journal, et ses réglages sont absents »  | Les variables `RUNAX_REVOCATIONS_…` manquent      | Les remettre, puis étape 3                                           |
+| Toute autre raison, dont « base plus ancienne que son témoin » | La base ou le témoin n'est pas le bon             | Ne rien relancer : RUNAX décide, `docs/sauvegardes.md`, étapes 1 à 7 |
+
+**Qui fait quoi**
+
+1. **La personne qui déploie** note la raison et l'heure, prévient RUNAX, puis regarde si le disque du témoin est monté et si
+   l'application peut le lire et y écrire.
+2. **L'hébergeur** rend le disque, avec son contenu. Personne ne crée de dossier vide à sa place.
+3. **La personne qui déploie** lance `npm run revocations -- etat`, qui n'écrit rien. Réponse « base plus ancienne que son
+   témoin » : lancer une fois `npm run revocations -- resoudre`, qui applique un retrait coupé par la panne et laisse une base
+   ancienne refusée. Redémarrer seulement sur « La base et son témoin concordent. »
+4. **RUNAX** annonce l'arrêt aux membres s'il dure, et garde la date, la raison et la durée.
+5. **Dossier perdu pour de bon : RUNAX décide par écrit.** Si la base n'a pas été restaurée, la personne qui déploie met à la
+   place du dossier un double de la copie gardée hors de l'hébergement, règle `RUNAX_REVOCATIONS_ANCRE` sur la dernière ligne
+   `runax:revocations-ancre` du journal du serveur, lance `npm run revocations -- reparer`, puis reprend à l'étape 3. Base
+   restaurée, ou autre réponse : le site reste fermé, `docs/sauvegardes.md`, étapes 1 à 7.
+
+**Ne pas faire** : retirer les variables pour démarrer, créer un dossier vide, changer la clé, lancer `reparer` sans la
+décision de l'étape 5.
+
+**Comment vérifier**
+
+- `npm run revocations -- etat` : « La base et son témoin concordent. », code 0.
+- Au redémarrage : aucune ligne `[démarrage] Journal des révocations refusé`, et `/api/sante` répond 200.
+- Dans l'heure : une nouvelle ligne `runax:revocations-ancre`, à l'heure du jour.
+- `npm run revocations -- copier --vers <dossier>` : code 0, aucune entrée en désaccord, illisible ou disparue.
+
+Le refus, le retour du dossier et la reprise depuis la copie sont joués sur les deux stockages
+(`tests/partages/temoin-injoignable.ts`). **Reste à faire avant l'activation** : jouer cette page une fois sur l'hébergement
+choisi.
 
 ## 8. Ce qui manque encore dans le code
 
