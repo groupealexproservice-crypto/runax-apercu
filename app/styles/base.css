@@ -196,6 +196,8 @@ html {
 html,
 body {
   margin: 0;
+  /* Un mot plus long que la ligne se coupe au lieu de sortir de l'écran : petit écran, texte agrandi, adresse, nom de fichier. */
+  overflow-wrap: break-word;
 }
 body {
   background: var(--graphite-0);
@@ -253,8 +255,6 @@ h4 {
   line-height: 0.92;
   letter-spacing: 0.005em;
   text-wrap: balance;
-  /* Texte agrandi par le lecteur : un mot plus long que la ligne se coupe au lieu de sortir de l'écran. */
-  overflow-wrap: break-word;
 }
 p {
   margin: 0;
