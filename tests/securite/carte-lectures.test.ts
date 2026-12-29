@@ -121,7 +121,8 @@ const OUTILS = nommees({
   'cookie-session': 'NOM_COOKIE_DEFI effacerDefi effacerSession lireDefi poserDefi poserSession',
   'corps-requete': 'lireCorpsBorne',
   'courriel/gabarits': 'VALIDITE_LIEN_MINUTES composerCourriel',
-  erreurs: 'ErreurMetier natureDe',
+  // codeDe ne consulte que la propriété code d’une erreur, filtrée par son format.
+  erreurs: 'ErreurMetier codeDe natureDe',
   'image-partage': 'imagePng texteAffichable',
   limitation: 'autoriser avecDureeMinimale',
   'mesures-lab': 'bornes30 texteDuRefus',
@@ -135,6 +136,8 @@ const OUTILS = nommees({
   'shopify-hmac': 'hmacShopifyValide',
   signature: 'signatureValide',
   stages: 'nomsDesManques',
+  // Classe de l’erreur, utilisée avec instanceof ; elle ne charge pas le magasin.
+  stockage: 'ErreurFichierDonneesIllisible',
   'stripe-http': 'urlCheckout urlPortail',
   vue: 'exigerUsager usagerConnecte usagerCourant vueDe',
 });
