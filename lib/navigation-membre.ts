@@ -8,7 +8,7 @@ import type { textesEspace } from '@/lib/i18n/textes/espace';
 type CleDeTexte = keyof (typeof textesEspace)['fr']['menu'];
 
 /** Page ouverte à certaines personnes seulement : son lien n'apparaît qu'à elles, et la page garde sa vérification. */
-type PageReservee = 'coach' | 'carriere' | 'administration';
+type PageReservee = 'coach' | 'administration';
 export type PagesReservees = Partial<Record<PageReservee, boolean>>;
 
 /** `sections` : pages rangées dans l'espace, avec toutes celles qui en dépendent. */
@@ -61,7 +61,7 @@ export const GROUPES_PLUS: readonly {
       { href: '/mon-espace/profil', cle: 'profil' },
       { href: '/mon-espace/onboarding', cle: 'coureur' },
       { href: '/mon-espace/equipement', cle: 'equipement' },
-      { href: '/mon-espace/carriere', cle: 'carriere', reservee: 'carriere' },
+      { href: '/mon-espace/carriere', cle: 'carriere' },
     ],
   },
   {
