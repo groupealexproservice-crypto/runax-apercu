@@ -65,12 +65,12 @@ La part est le nombre de critères remplis sur le nombre de critères applicable
 
 ### Health & Recovery
 
-- [x] Règles écrites et testées : `tests/unit/fraicheur-bilan.test.ts`
-- [x] Page dans l’application : `app/mon-espace/pilotage/page.tsx`
-- [x] Page en français et en anglais : `app/mon-espace/pilotage/page.tsx`
+- [x] Règles écrites et testées : `tests/unit/tendance-recuperation-regles.test.ts`
+- [x] Page dans l’application : `app/mon-espace/recuperation/page.tsx`
+- [x] Page en français et en anglais : `app/mon-espace/recuperation/page.tsx`
 - [x] Données gardées à l’identique en JSON et PostgreSQL : `tests/postgres/versions-accord-recuperation.test.ts`
-- [x] Accès d’une autre personne refusé, avec test : `tests/partages/sec-p0a-consentement-alertes.ts`
-- [x] Parcours testé dans un navigateur, ordinateur et mobile : `tests/e2e/consentement-intelligence.spec.ts`
+- [x] Accès d’une autre personne refusé, avec test : `tests/partages/tendance-recuperation.ts`
+- [x] Parcours testé dans un navigateur, ordinateur et mobile : `tests/e2e/recuperation.spec.ts`
 - [x] Contrôle d’accessibilité automatique dans ce parcours : `tests/e2e/coaching.spec.ts`
 - [x] Export et suppression du compte couverts : `tests/partages/sec-p0a-consentement-alertes.ts`
 - [ ] Toutes les fonctions demandées sont présentes : Deux lectures de récupération à départager par une personne qualifiée

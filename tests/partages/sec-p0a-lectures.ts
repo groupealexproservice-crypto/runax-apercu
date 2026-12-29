@@ -9,6 +9,7 @@ import { MODULES } from '@/lib/domain/academie';
 import type { Vue } from '@/lib/domain/communaute';
 import type { CategoriePartage } from '@/lib/domain/partages-suivi';
 import { CODES_ALERTE_SANTE } from '@/lib/domain/pilotage';
+import { PERIODES_RECUPERATION } from '@/lib/domain/tendance-recuperation';
 import type { Stockage } from '@/lib/serveur/depots';
 import type {
   AlerteSuiviStockee,
@@ -72,6 +73,7 @@ import { espacePartenaire, pagePartenaires, partenairesDuChallenge } from '@/lib
 import {
   avisLabPourCoach,
   coursePourCoach,
+  courseViseeDe,
   lireLabDe,
   lireMoteursDe,
   lireVuePerformanceDe,
@@ -93,6 +95,7 @@ import {
 import { pageSortieClub, prochainesSortiesDe } from '@/lib/serveur/sorties-club';
 import { catalogueStages, mesDemandes, stagePour } from '@/lib/serveur/stages';
 import { correspondantsDe, filPour, profilCoureurDe } from '@/lib/serveur/suivi';
+import { lireTendance } from '@/lib/serveur/tendance-recuperation';
 import { testsTerrainDe } from '@/lib/serveur/tests-terrain';
 import { empreinteJeton } from '@/lib/serveur/sessions';
 import { donneesCompletes } from './sec2-lectures-tiers';
@@ -373,6 +376,7 @@ export const LECTURES: Record<string, Appels> = {
     (d.campagnes ?? []).map((c) => () => partenairesDuChallenge(c.id, vue, o)),
   'performance-lab.avisLabPourCoach': ({ id, d, o }) => d.usagers.map((u) => () => avisLabPourCoach(id, u.id, o)),
   'performance-lab.coursePourCoach': ({ id, d, o }) => d.usagers.map((u) => () => coursePourCoach(id, u.id, o)),
+  'performance-lab.courseViseeDe': ({ id, o }) => [() => courseViseeDe(id, o)],
   'performance-lab.lireLabDe': ({ id, o }) => [() => lireLabDe(id, o)],
   'performance-lab.lireMoteursDe': ({ id, o }) => [() => lireMoteursDe(id, o)],
   'performance-lab.lireVuePerformanceDe': ({ id, o }) => [() => lireVuePerformanceDe(id, o)],
@@ -406,6 +410,7 @@ export const LECTURES: Record<string, Appels> = {
   'suivi.correspondantsDe': ({ id, o }) => [() => correspondantsDe(id, o)],
   'suivi.filPour': ({ id, d, o }) => d.usagers.map((u) => () => filPour(id, u.id, o)),
   'suivi.profilCoureurDe': ({ id, o }) => [() => profilCoureurDe(id, o)],
+  'tendance-recuperation.lireTendance': ({ id, o }) => PERIODES_RECUPERATION.map((n) => () => lireTendance(id, n, o)),
   'tests-terrain.testsTerrainDe': ({ id, o }) => [() => testsTerrainDe(id, o)],
 };
 

@@ -23,8 +23,10 @@ ligne** : le domaine montre encore l'ancienne boutique. Rien n'est fusionné dan
 
 ### Ce qui empêche la mise en ligne
 
-1. **SEC-P0-A** : la relecture indépendante des accès d'une personne aux données d'une autre n'est pas close
-   (`docs/operations/sec-p0a-consentement-alertes.md`). NO-GO.
+1. **SEC-P0-A** : chaque lecture du serveur est classée, et jouée par des comptes de membres, de coachs et de l'équipe, sur les
+   deux stockages. Une lecture neuve et non classée fait échouer les tests. **Reste à prouver** : les pages entières et les
+   réponses HTTP, les courriels et les images, les nombres courants, une lecture faite pendant qu'un accès se retire
+   (`docs/securite/acces-autrui.md`). NO-GO jusque-là.
 2. **SEC-P0-B** : une copie restaurée reste fermée. Le journal qui prouverait les accords retirés depuis est construit et testé,
    pas activé : il lui faut un support hors de l'hébergeur et une durée de garde validée
    (`docs/operations/sec-p0b-journal-revocations.md`, `docs/operations/sec-p0b-support-et-conservation.md`). NO-GO.

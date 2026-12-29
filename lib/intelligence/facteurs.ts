@@ -182,6 +182,22 @@ export const CATALOGUE_FACTEURS = {
     fr: 'L’effort source a plus de 90 jours. La confiance baisse.',
     en: 'The source effort is older than 90 days. Confidence drops.',
   },
+  'distance-eloignee': {
+    fr: 'La distance visée est loin de celle de l’effort source. La confiance baisse.',
+    en: 'The target distance is far from the source effort’s distance. Confidence drops.',
+  },
+  'effort-moins-de-3km': {
+    fr: 'L’effort source fait moins de 3 km. La confiance baisse.',
+    en: 'The source effort is shorter than 3 km. Confidence drops.',
+  },
+  'effort-avec-denivele': {
+    fr: 'L’effort source a du dénivelé, et le calcul n’en tient pas compte. La confiance baisse.',
+    en: 'The source effort has elevation, and the calculation ignores it. Confidence drops.',
+  },
+  'interruption-inconnue': {
+    fr: 'Le nombre de jours depuis la dernière course n’est pas connu. La confiance baisse.',
+    en: 'The number of days since the last run is unknown. Confidence drops.',
+  },
   'test-valide-prefere': {
     fr: 'Un test validé par un humain est préféré à la dernière sortie.',
     en: 'A human-validated test is preferred over the last run.',

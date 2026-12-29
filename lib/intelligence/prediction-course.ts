@@ -1,9 +1,11 @@
 /**
- * RUNAX Race Predictor — estimation chronométrique, version 3.
+ * RUNAX Race Predictor — estimation chronométrique, version 4.
  * Formule de Riegel (1981) : T2 = T1 × (D2 / D1)^1,06.
  * Un test validé est préféré. Un effort trop court ou d’allure invraisemblable est refusé.
  * Un effort ancien élargit la fourchette illustrative, sans prétendre mesurer la forme actuelle.
  * Le résultat est une estimation, jamais un chrono promis.
+ *
+ * Version 4 : chaque baisse de confiance donne sa raison. Les nombres et les niveaux de confiance n’ont pas changé.
  */
 
 import { predireRiegel } from '@/lib/domain/riegel';
@@ -38,7 +40,7 @@ export interface TestCourse {
 }
 
 export interface PredictionCourse {
-  version: 3;
+  version: 4;
   methodeId: 'riegel-1981';
   distanceCibleM: number | null;
   estimeS: number | null;
@@ -55,6 +57,15 @@ export interface PredictionCourse {
   explications: FacteurExplique[];
   nature: 'estimation';
   diagnostic: false;
+}
+
+/** Codes qui expliquent le calcul sans baisser la confiance. */
+const SANS_EFFET = ['prediction-riegel', 'test-valide-prefere'];
+
+/** Pourquoi la confiance baisse. Vide quand elle est élevée, ou sans estimation. */
+export function raisonsConfiance(prediction: Pick<PredictionCourse, 'estimeS' | 'explications'>): FacteurExplique[] {
+  if (prediction.estimeS === null) return [];
+  return prediction.explications.filter((raison) => !SANS_EFFET.includes(raison.code));
 }
 
 export const DISTANCE_MIN_PREDICTION_M = 1500;
@@ -141,7 +152,7 @@ export function choisirEffortPrediction(
 
 function vide(distanceCibleM: number | null, facteurs: string[]): PredictionCourse {
   return {
-    version: 3,
+    version: 4,
     methodeId: 'riegel-1981',
     distanceCibleM,
     estimeS: null,
@@ -183,36 +194,32 @@ export function predireCourseIntelligence(
   if (![estimeS, basS, hautS].every((valeur) => Number.isSafeInteger(valeur) && valeur > 0)) {
     return vide(distanceCibleM, ['prediction-riegel']);
   }
-  const rapport = distanceCibleM / effort.distanceM;
-  const joursConnus =
-    options.joursSansSeance !== undefined &&
-    options.joursSansSeance !== null &&
-    Number.isInteger(options.joursSansSeance) &&
-    options.joursSansSeance >= 0;
-  const reprise = joursConnus && (options.joursSansSeance ?? 0) >= 10;
-  let confiance: ConfiancePrediction =
-    joursConnus && age !== null && age >= 0 && age <= 90 && rapport >= 0.7 && rapport <= 1.5 && effort.distanceM >= 3000
-      ? 'elevee'
-      : 'moyenne';
-  if (age !== null && age > 90) confiance = 'moyenne';
-  if (reprise && confiance === 'elevee') confiance = 'moyenne';
-  if (!joursConnus) confiance = 'moyenne';
+  const jours = options.joursSansSeance ?? null;
+  const joursConnus = jours !== null && Number.isInteger(jours) && jours >= 0;
   const deniveleConnu =
     effort.deniveleM !== null &&
     effort.deniveleM !== undefined &&
     Number.isFinite(effort.deniveleM) &&
     effort.deniveleM > 0;
-  if (deniveleConnu && confiance === 'elevee') confiance = 'moyenne';
-
+  const rapport = distanceCibleM / effort.distanceM;
+  // Une condition qui baisse la confiance porte toujours un code : aucune baisse muette.
+  const baisses = [
+    ...(age !== null && age > 90 ? ['effort-ancien'] : []),
+    ...(rapport < 0.7 || rapport > 1.5 ? ['distance-eloignee'] : []),
+    ...(effort.distanceM < 3000 ? ['effort-moins-de-3km'] : []),
+    ...(deniveleConnu ? ['effort-avec-denivele'] : []),
+    ...(joursConnus ? [] : ['interruption-inconnue']),
+    ...(joursConnus && jours >= 10 ? ['reprise-confiance-baisse'] : []),
+  ];
+  const confiance: ConfiancePrediction = baisses.length === 0 ? 'elevee' : 'moyenne';
   const facteurs = [
     'prediction-riegel',
     ...(options.source === 'test-valide' ? ['test-valide-prefere'] : []),
-    ...(age !== null && age > 90 ? ['effort-ancien'] : []),
-    ...(reprise ? ['reprise-confiance-baisse'] : []),
+    ...baisses,
   ];
 
   return {
-    version: 3,
+    version: 4,
     methodeId: 'riegel-1981',
     distanceCibleM,
     estimeS,
