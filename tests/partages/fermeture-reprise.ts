@@ -42,6 +42,7 @@ const RIEN: BilanFermeture = {
   partenariats: 0,
   stages: 0,
   demandesStage: 0,
+  organisations: 0,
   contenusCollectifs: 0,
   avisIncident: 0,
 };
@@ -317,6 +318,9 @@ export function suiteFermetureReprise(fabrique: FabriqueStockage): void {
           });
           await d.marqueAcces.inserer({ marqueId: 'reprise-marque', usagerId: B, ouvertLe: debut, ouvertParId: null });
           const { marques = [], campagnes = [], partenariats = [], stages = [], stageInterets = [] } = FICTIF;
+          const { organisations = [], organisationMembres = [] } = FICTIF;
+          await d.organisations.inserer(organisations[0]!);
+          await d.organisationMembres.inserer({ ...organisationMembres[0]!, usagerId: A });
           await d.marques.inserer(marques[0]!);
           await d.campagnes.inserer({ ...campagnes[0]!, creeParId: A });
           await d.partenariats.inserer(partenariats[0]!);

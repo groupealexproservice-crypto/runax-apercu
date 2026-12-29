@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { MenuEspace, PlusSansScript } from '@/components/espace/MenuEspace';
-import { careerTrialAccount } from '@/lib/career/private-trial';
 import { estCoach } from '@/lib/serveur/coaching';
 import { usagerConnecte } from '@/lib/serveur/vue';
 
@@ -14,7 +13,6 @@ export async function MiseEnPageMembre({ publique = false, children }: { publiqu
   if (publique && !usager) return children;
   const reservees = {
     coach: usager !== null && (await estCoach(usager.id)),
-    carriere: usager !== null && careerTrialAccount(process.env, usager.courriel),
     administration: usager !== null && usager.estAdmin,
   };
   return (

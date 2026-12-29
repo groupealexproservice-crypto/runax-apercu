@@ -294,8 +294,10 @@ describe('adresses par langue', () => {
   it('chaque page traduite a sa route, et figure dans la carte du site sauf si elle est hors indexation', () => {
     const cartes = new Set(sitePages.map((p) => p.href));
     for (const page of pagesTraduites('en')) {
-      // Une route à elle (app/<page>/page.tsx) ou une page de contenu traduite, rendue par la route catch-all.
-      const route = existsSync(path.join(process.cwd(), 'app', page, 'page.tsx'));
+      // Une route à elle (app/<page>/page.tsx, ou route.ts pour un document à télécharger) ou une page de contenu
+      // traduite, rendue par la route catch-all.
+      const dossier = path.join(process.cwd(), 'app', page);
+      const route = ['page.tsx', 'route.ts'].some((fichier) => existsSync(path.join(dossier, fichier)));
       expect(route || trouverContenu(page, 'en') !== undefined, page).toBe(true);
       // L'adresse d'un challenge collectif vient des données : le plan du site l'ajoute (langues-serveur.test.ts), et
       // la carte du site mène à sa liste.
@@ -1678,6 +1680,8 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/academie/[module]',
       '/mon-espace/calendrier',
       '/mon-espace/carriere',
+      '/mon-espace/carriere/brouillon',
+      '/mon-espace/carriere/document',
       '/mon-espace/coach',
       '/mon-espace/coach/athletes/[id]',
       '/mon-espace/coaching',
@@ -1849,6 +1853,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace/profil', hrefLang: null, courant: null, texte: 'My profile' },
       { href: '/en/mon-espace/onboarding', hrefLang: null, courant: null, texte: 'Runner profile' },
       { href: '/en/mon-espace/equipement', hrefLang: null, courant: null, texte: 'Gear' },
+      { href: '/en/mon-espace/carriere', hrefLang: null, courant: null, texte: 'Career' },
       { href: '/en/mon-espace/sorties/nouvelle', hrefLang: null, courant: null, texte: 'New run' },
       { href: '/en/mon-espace/sorties/direct', hrefLang: null, courant: null, texte: 'Stopwatch and tracking' },
       { href: '/en/outils/import', hrefLang: null, courant: null, texte: 'Import a file' },
@@ -1931,6 +1936,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       ['/mon-espace/profil', 'page', 'Mon profil'],
       ['/mon-espace/onboarding', null, 'Profil de coureur'],
       ['/mon-espace/equipement', null, 'Équipement'],
+      ['/mon-espace/carriere', null, 'Carrière'],
       ['/mon-espace/sorties/nouvelle', null, 'Nouvelle sortie'],
       ['/mon-espace/sorties/direct', null, 'Chronomètre et suivi'],
       ['/outils/import', null, 'Importer un fichier'],
@@ -1953,12 +1959,12 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       ['/mon-espace/securite', null, 'Sécurité'],
       ['/mon-espace/moderation', null, 'Modération'],
     ]);
-    // Le passeport de carrière ne s'ouvre pas à tout le monde : son lien n'apparaît qu'aux comptes qui y entrent.
-    const carriere = liensDe(menu('fr', '/mon-espace/carriere', { carriere: true }));
-    expect(carriere.filter((l) => l.courant !== null)).toEqual([
-      { href: '/mon-espace/carriere', hrefLang: null, courant: 'page', texte: 'Carrière' },
+    // L'administration ne s'ouvre pas à tout le monde : son lien n'apparaît qu'à l'équipe.
+    const equipe = liensDe(menu('fr', '/administration', { administration: true }));
+    expect(equipe.filter((l) => l.courant !== null)).toEqual([
+      { href: '/administration', hrefLang: null, courant: 'page', texte: 'Administration' },
     ]);
-    expect(carriere).toHaveLength(liensDe(francais).length + 1);
+    expect(equipe).toHaveLength(liensDe(francais).length + 1);
   });
 
   it('le formulaire de partage s’écrit dans la langue de la page ; rien n’est partagé sans la case, et une sortie non partageable le dit', () => {

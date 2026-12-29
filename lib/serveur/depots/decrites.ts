@@ -41,6 +41,13 @@ import {
   TITRE_OBJECTIF_MAX,
 } from '@/lib/domain/objectifs';
 import {
+  finInvitation,
+  GESTES_ORGANISATION,
+  NOM_ORGANISATION_MAX,
+  NOM_ORGANISATION_MIN,
+  ROLES_ORGANISATION,
+} from '@/lib/domain/organisations';
+import {
   ACCES_AVANTAGE,
   BRIEF_MAX,
   DETAILS_LOT_MAX,
@@ -1118,6 +1125,60 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
             : corrigeLe >= commenceLe && total >= 1 && correctes >= 0 && correctes <= total,
       },
     ],
+  },
+  organisations: {
+    table: 'organisations',
+    champs: { id: texte, nom: texte, creeLe: horodatage, fermeeLe: horodatageOuNul },
+    cle: ['id'],
+    longueurs: { nom: NOM_ORGANISATION_MAX },
+    controles: [{ nom: 'organisations_nom_court_check', respecte: (o) => [...o.nom].length >= NOM_ORGANISATION_MIN }],
+  },
+  organisationMembres: {
+    table: 'organisation_membres',
+    champs: {
+      organisationId: texte,
+      usagerId: texte,
+      role: liste(ROLES_ORGANISATION),
+      rejointLe: horodatage,
+      suspenduLe: horodatageOuNul,
+    },
+    cle: ['organisationId', 'usagerId'],
+    references: { organisationId: cascade('organisations'), usagerId: cascade('usagers') },
+    export: { section: 'organisations' },
+  },
+  organisationInvitations: {
+    table: 'organisation_invitations',
+    champs: {
+      organisationId: texte,
+      usagerId: texte,
+      role: liste(ROLES_ORGANISATION),
+      creeLe: horodatage,
+      expireLe: horodatage,
+    },
+    cle: ['organisationId', 'usagerId'],
+    references: { organisationId: cascade('organisations'), usagerId: cascade('usagers') },
+    export: { section: 'organisations' },
+    controles: [
+      {
+        nom: 'organisation_invitations_echeance_check',
+        respecte: (i) => i.expireLe >= i.creeLe && i.expireLe <= finInvitation(new Date(i.creeLe)),
+      },
+    ],
+  },
+  organisationGestes: {
+    table: 'organisation_gestes',
+    champs: {
+      id: texte,
+      organisationId: texte,
+      geste: liste(GESTES_ORGANISATION),
+      acteurId: texteOuNul,
+      cibleId: texteOuNul,
+      role: listeOuNulle(ROLES_ORGANISATION),
+      creeLe: horodatage,
+    },
+    cle: ['id'],
+    references: { organisationId: cascade('organisations'), acteurId: nul('usagers'), cibleId: nul('usagers') },
+    export: { section: 'organisations' },
   },
 };
 

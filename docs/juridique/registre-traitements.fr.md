@@ -53,6 +53,7 @@
 | T29 | Demandes d'intérêt pour un stage               | Consentement                                                                                   | Non                         |
 | T30 | Objectifs de course                            | Contrat                                                                                        | Non                         |
 | T31 | Laboratoire de performance et moteurs          | Contrat                                                                                        | Non (point ouvert)          |
+| T32 | Organisations (espace fermé, aucune donnée)    | Consentement                                                                                   | Non                         |
 
 ## 3. Fiches
 
@@ -369,14 +370,14 @@
 
 ### T30 — Objectifs de course
 
-| Rubrique      | Contenu                                                                                                                                                                                                                                     |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Finalité      | Garder les courses et les buts personnels que la personne prépare, compter les jours qui restent et retrouver le résultat                                                                                                                   |
-| Données       | Nature (course ou but personnel), nom et note facultatifs, date et fuseau horaire, distance, terrain, priorité, temps visé, état, temps obtenu, sortie du journal reliée ; 200 au plus par compte                                           |
-| Destinataires | La personne seulement. Un coach qui suit la personne lit la course visée du laboratoire de performance (date, distance, temps visé et temps saisi) si elle partage la catégorie « objectif » ; jamais le nom, la note, ni un autre objectif |
-| Limites       | Aucun objectif n'est public ni classé. Un temps lu sur une sortie reliée reste dans le journal : il n'est pas recopié dans la course visée                                                                                                  |
-| Durée         | Tant que le compte existe ; chaque objectif s'efface à tout moment, et une sortie effacée perd son lien                                                                                                                                     |
-| Code          | `lib/domain/objectifs.ts`, `lib/serveur/objectifs.ts` ; tests : `tests/partages/objectifs.ts`                                                                                                                                               |
+| Rubrique      | Contenu                                                                                                                                                                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Finalité      | Garder les courses et les buts personnels que la personne prépare, compter les jours qui restent et retrouver le résultat ; établir à l'affichage son passeport de carrière, tiré du journal et de ces objectifs                                       |
+| Données       | Nature (course ou but personnel), nom et note facultatifs, date et fuseau horaire, distance, terrain, priorité, temps visé, état, temps obtenu, sortie du journal reliée ; 200 au plus par compte                                                      |
+| Destinataires | La personne seulement. Un coach qui suit la personne lit la course visée du laboratoire de performance (date, distance, temps visé et temps saisi) si elle partage la catégorie « objectif » ; jamais le nom, la note, ni un autre objectif            |
+| Limites       | Aucun objectif n'est public ni classé. Un temps lu sur une sortie reliée reste dans le journal : il n'est pas recopié dans la course visée. Le passeport n'est ni gardé, ni partagé ; le document que la personne télécharge exclut ses sorties Strava |
+| Durée         | Tant que le compte existe ; chaque objectif s'efface à tout moment, et une sortie effacée perd son lien                                                                                                                                                |
+| Code          | `lib/domain/objectifs.ts`, `lib/serveur/objectifs.ts`, `lib/career/carriere.ts`, `lib/serveur/carriere.ts` ; tests : `tests/partages/objectifs.ts`, `tests/partages/carriere.ts`                                                                       |
 
 ### T31 — Laboratoire de performance et moteurs
 
@@ -389,6 +390,19 @@
 | Point ouvert         | Deux vitesses de seuil ne sont pas traitées ici comme une donnée de santé : à confirmer par une personne qualifiée ([décision](../science/mesures-laboratoire-decision.md))                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Durée                | Tant que le compte existe ; la personne peut supprimer à tout moment un test, une mesure ou ses questions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Code                 | `lib/serveur/performance-lab.ts`, `lib/serveur/mesures-lab.ts`, `lib/serveur/tests-terrain.ts`, `lib/serveur/intelligence.ts` ; tests : `tests/partages/performance-lab-serveur.ts`, `tests/partages/mesures-lab.ts`, `tests/partages/tests-terrain.ts`                                                                                                                                                                                                                                                                                                                                                                                    |
+
+### T32 — Organisations (espace fermé)
+
+| Rubrique      | Contenu                                                                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| État          | L'espace n'est pas ouvert : aucune organisation, aucun membre, aucun écran de gestion. Ce traitement ne commence qu'à son ouverture, après relecture juridique |
+| Finalité      | Réunir les personnes qu'une entreprise, une école ou une fédération a invitées                                                                                 |
+| Personnes     | Personnes qui ont un compte, une adresse confirmée, et qui ont accepté une invitation                                                                          |
+| Données       | Compte, rôle, date d'arrivée ; invitation et son échéance ; journal des arrivées, des départs, des rôles et des invitations. Aucun texte libre                 |
+| Destinataires | Les personnes qui administrent ou gèrent l'organisation : pseudo, rôle et date d'arrivée. L'équipe ne lit que des nombres                                      |
+| Limites       | L'organisation ne lit ni le journal, ni la santé, ni les messages, ni le suivi d'une personne. L'invitation vaut pour un seul compte ; chacun peut partir      |
+| Durée         | Appartenance : jusqu'au départ ou à la suppression du compte. Invitation : 14 jours au plus. Journal : 12 mois, sans nom après la suppression du compte        |
+| Code          | `lib/domain/organisations.ts`, `lib/serveur/organisations.ts` ; tests : `tests/partages/organisations-serveur.ts` ; règles : `docs/organisations.md`           |
 
 ## 4. Traitements faits sur l'appareil, sans donnée reçue par RUNAX
 
@@ -454,6 +468,8 @@ Aucun contrat n'est signé et aucun compte n'est créé à ce jour.
 - Invitations à un club (empreinte du lien seulement) : jusqu’à leur échéance, 30 jours au plus.
 - Demandes de partenariat reçues par le formulaire (entreprise, nom, adresse courriel et message) : 12 mois après leur réception, ou moins si la personne demande leur suppression.
 - Demandes d’intérêt pour un stage : 90 jours après la fin du stage, son annulation ou son archivage, ou tout de suite si la personne retire sa demande.
+- Invitations à une organisation (espace pas encore ouvert) : jusqu’à leur échéance, 14 jours au plus.
+- Journal d’une organisation, avec les arrivées, les départs, les rôles et les invitations (espace pas encore ouvert) : 12 mois ; votre nom en part avec votre compte.
 - Essais de tirage au sort faits par l’équipe, sans aucun lot remis : 30 jours après l’essai.
 - Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.
 - Copies de sauvegarde chiffrées : 30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées.

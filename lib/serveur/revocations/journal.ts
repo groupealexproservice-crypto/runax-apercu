@@ -15,16 +15,22 @@ export interface ClesRevocations {
   signature: Buffer;
   chiffrement: Buffer;
   pseudonyme: Buffer;
+  /** Clés remplacées, de la plus récente à la plus ancienne : elles relisent, elles n'écrivent plus. */
+  precedentes?: readonly ClesRevocations[];
 }
 
+/** La clé courante, puis celles qu'elle a remplacées. */
+export const trousseau = (cles: ClesRevocations): readonly ClesRevocations[] => [cles, ...(cles.precedentes ?? [])];
+
 /** Trois clés tirées d'une seule : aucune ne sert à deux usages. */
-export function deriverCles(cle: Uint8Array): ClesRevocations {
+export function deriverCles(cle: Uint8Array, precedentes: readonly Uint8Array[] = []): ClesRevocations {
   if (cle.byteLength !== 32) throw new Error('La clé du journal des révocations doit faire 32 octets.');
   const deriver = (usage: string) => Buffer.from(hkdfSync('sha256', cle, '', `runax:revocations:${usage}:v1`, 32));
   return {
     signature: deriver('signature'),
     chiffrement: deriver('chiffrement'),
     pseudonyme: deriver('pseudonyme'),
+    precedentes: precedentes.map((ancienne) => deriverCles(ancienne)),
   };
 }
 
@@ -41,6 +47,15 @@ export function pseudonyme(
   return createHmac('sha256', cles.pseudonyme).update(`${sorte}\0${sel}\0${id}`).digest('hex');
 }
 
+/** Cette empreinte désigne-t-elle cet identifiant, avec la clé courante ou une clé remplacée ? */
+export const designe = (
+  cles: ClesRevocations,
+  sorte: Parameters<typeof pseudonyme>[1],
+  id: string,
+  sel: string,
+  empreinte: string,
+) => trousseau(cles).some((c) => pseudonyme(c, sorte, id, sel) === empreinte);
+
 export function empreinteEntree(cles: ClesRevocations, e: Omit<EntreeRevocation, 'empreinte'>): string {
   return createHmac('sha256', cles.signature)
     .update(
@@ -49,10 +64,19 @@ export function empreinteEntree(cles: ClesRevocations, e: Omit<EntreeRevocation,
     .digest('hex');
 }
 
-export function empreinteValide(cles: ClesRevocations, e: EntreeRevocation): boolean {
-  const attendue = Buffer.from(empreinteEntree(cles, e), 'hex');
+/** Rang de la clé qui a signé cette entrée : 0 pour la clé courante, -1 si aucune clé connue ne l'a signée. */
+export function rangDeCle(cles: ClesRevocations, e: EntreeRevocation): number {
   const lue = Buffer.from(String(e.empreinte), 'hex');
-  return lue.length === attendue.length && timingSafeEqual(lue, attendue);
+  return trousseau(cles).findIndex((c) => {
+    const attendue = Buffer.from(empreinteEntree(c, e), 'hex');
+    return lue.length === attendue.length && timingSafeEqual(lue, attendue);
+  });
+}
+
+/** Signée, et pas par une clé plus ancienne que l'entrée d'avant : une clé remplacée, même volée, n'ajoute plus rien. */
+export function suiteSignee(cles: ClesRevocations, avant: EntreeRevocation | null, e: EntreeRevocation): boolean {
+  const rang = rangDeCle(cles, e);
+  return rang >= 0 && (avant === null || rang <= rangDeCle(cles, avant));
 }
 
 /**
@@ -63,9 +87,13 @@ export function defautsDeSuite(cles: ClesRevocations, entrees: readonly EntreeRe
   const defauts: string[] = [];
   const ids = new Set<string>();
   let precedente: EntreeRevocation | undefined;
+  let rangAvant = Infinity;
   for (const e of entrees) {
     const attendu = (precedente?.numero ?? 0) + 1;
-    if (!empreinteValide(cles, e)) defauts.push(`entrée ${e.numero} : altérée`);
+    const rang = rangDeCle(cles, e);
+    if (rang < 0) defauts.push(`entrée ${e.numero} : altérée`);
+    else if (rang > rangAvant) defauts.push(`entrée ${e.numero} : signée par une clé déjà remplacée`);
+    if (rang >= 0) rangAvant = Math.min(rang, rangAvant);
     if (e.numero > attendu) defauts.push(`entrées ${attendu} à ${e.numero - 1} : manquantes`);
     else if (e.numero < attendu) defauts.push(`entrée ${e.numero} : répétée ou en désordre`);
     else if (e.precedente !== (precedente?.empreinte ?? '')) defauts.push(`entrée ${e.numero} : maillon rompu`);

@@ -113,6 +113,11 @@ const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
   stage_interets_contact_check: { nom: 'stageInterets', champs: { contacteLe: '2026-01-01T09:00:00.000Z' } },
   academie_essais_numero_check: { nom: 'academieEssais', champs: { numero: 51 } },
   academie_essais_correction_check: { nom: 'academieEssais', champs: { correctes: 4 } },
+  organisations_nom_court_check: { nom: 'organisations', champs: { nom: 'A' } },
+  organisation_invitations_echeance_check: {
+    nom: 'organisationInvitations',
+    champs: { expireLe: '2026-03-08T09:00:00.000Z' },
+  },
 };
 
 export function suiteTablesDecrites(fabrique: FabriqueStockage): void {

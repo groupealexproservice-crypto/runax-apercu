@@ -80,6 +80,10 @@ const TABLES = [
   'stage_jours',
   'stage_interets',
   'academie_essais',
+  'organisations',
+  'organisation_membres',
+  'organisation_invitations',
+  'organisation_gestes',
 ];
 
 /**

@@ -32,8 +32,12 @@ export function stockageDeInstance(): Stockage {
     const revocations = lireConfigurationRevocations();
     if (revocations === null) instance = base;
     else {
-      const cles = deriverCles(revocations.cle);
-      instance = creerStockageJournalise(base, { cles, temoin: creerTemoinDossier(revocations.dossier, cles) });
+      const cles = deriverCles(revocations.cle, revocations.precedentes);
+      instance = creerStockageJournalise(base, {
+        cles,
+        temoin: creerTemoinDossier(revocations.dossier, cles),
+        premiereActivation: revocations.premiereActivation,
+      });
     }
   }
   return instance;

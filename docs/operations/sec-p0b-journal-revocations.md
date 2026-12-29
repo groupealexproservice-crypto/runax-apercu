@@ -68,26 +68,45 @@ La seule fenêtre restante demande deux pannes : témoin injoignable, puis perte
 Le retrait attend le témoin 2 secondes au plus en tout, reprise d'un autre retrait comprise. Les révocations se suivent une à une. Sur PostgreSQL, le reste de
 l'application n'attend pas ; sur le fichier JSON, qui n'a qu'une file d'écriture, il peut attendre ce même délai.
 
+## À la reprise
+
+`fermer-acces --temoin <dossier> --journal <fichier> --coupure <instant>` compare la copie, le témoin et les ancres du journal du serveur.
+Elle dit si la preuve est complète, jusqu'à quand, et combien de retraits ont suivi la sauvegarde. Un motif suffit à la rendre
+incomplète, avec un code 1. Le résultat n'ouvre rien et n'efface rien : tous les accès sont fermés dans les deux cas. La copie du
+témoin gardée hors de l'hébergement se lit de la même façon. Essai de bout en bout : `tests/partages/revocations-reprise.ts`.
+
+## Changer de clé
+
+1. Tirer une nouvelle clé (`openssl rand -base64 32`) et la garder à part des sauvegardes.
+2. La mettre dans `RUNAX_REVOCATIONS_CLE`, et l'ancienne en tête de `RUNAX_REVOCATIONS_CLES_PRECEDENTES`.
+3. Redémarrer toutes les instances. Une instance restée sur l'ancienne clé accepte les retraits, mais sa preuve attend en base ; la
+   première instance à jour la remet.
+4. Lancer `npm run revocations -- etat`, puis une copie hors de l'hébergement.
+
+Rien n'est réécrit : les anciennes entrées gardent leur signature. L'ancienne clé doit donc être gardée aussi longtemps que le
+journal. Retirée ou fausse, le serveur refuse de démarrer et rien n'est prouvé.
+
 ## Ce qu'il ne garantit pas
 
 1. **L'indépendance dépend du montage.** Un dossier sur la même machine protège d'une ancienne sauvegarde, pas de la perte de la
    machine. Aucun support externe n'est choisi ni branché.
 2. **La clé est un point unique.** Perdue, plus aucune preuve. Volée avec un accès en écriture au témoin, elle permet de tout refaire :
-   seules les ancres déjà parties le montreraient. Le changement de clé n'est pas construit.
+   seules les ancres déjà parties le montreraient. Une clé remplacée ne signe plus rien à la suite, mais elle lit toujours ce qu'elle a
+   chiffré.
 3. **Un serveur compromis peut mentir** : il a la clé.
 4. **Une base jumelle est indétectable** entre deux battements si aucune révocation n'a eu lieu : jusqu'à une heure.
 5. **Tout n'y est pas** : mots de passe, blocages, rôles, invitations, connexions, profil public, départ d'un club et avertissement du
    coaching n'ont pas d'entrée. À la reprise, `fermer-acces` ferme la plupart pour tout le monde.
 6. **Les retraits d'avant l'activation** ne sont pas couverts : une copie antérieure à l'ouverture du journal ne prouve rien.
-7. **La fin du témoin effacée avec sa confirmation** ne se voit que par les ancres du journal du serveur. Le démarrage ne les lit pas :
-   il faut les comparer à la main après un incident.
+7. **La fin du témoin effacée avec sa confirmation** ne se voit que par les ancres du journal du serveur. Le démarrage ne les lit pas ;
+   la reprise les compare si on lui donne le journal du serveur.
 8. **Une horloge en avance** retarde le battement suivant d'autant, et rend la preuve incomplète pour cette période.
-9. **Une base sans journal et un témoin vide** ne se distinguent pas d'une première activation.
+9. **Une base sans journal et un témoin vide** sont refusés, sauf si `RUNAX_REVOCATIONS_PREMIERE_ACTIVATION=autorisee`. Cette autorisation
+   est à retirer après le premier démarrage : laissée en place, elle ne protège plus de ce cas.
 10. **« Complet » n'ouvre rien.** Aucun code ne lève une quarantaine. Cette décision reste à prendre.
 
 ## Reste à faire avant toute validation
 
-- Brancher le verdict sur `fermer-acces` (attend les correctifs en cours sur `scripts/sauvegarde.ts`).
 - Choisir le support du témoin et celui de la copie hors hébergement ; mesurer la garde réelle des journaux du serveur.
 - Fixer la durée de conservation du journal, et l'inscrire au registre des traitements avant l'activation.
-- Écrire et répéter le changement de clé.
+- Répéter le changement de clé sur l'hébergement choisi.

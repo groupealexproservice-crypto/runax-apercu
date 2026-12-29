@@ -57,6 +57,8 @@ export interface BilanPurge {
   invitations: number;
   demandesPartenariat: number;
   demandesStage: number;
+  invitationsOrganisation: number;
+  journalOrganisation: number;
   tiragesSimules: number;
 }
 
@@ -68,8 +70,8 @@ export interface BilanPurge {
  * comptées par la limitation après une heure (lib/serveur/limitation.ts, FENETRE_MAX_MS), synthèses et rappels du poste de
  * pilotage après 90 jours, alertes après un an, événements de paiement après 90 jours, messages des connecteurs après
  * 30 jours, traités ou non, avis des clubs après 90 jours, réponses à une sortie de club 90 jours après elle,
- * invitations à leur échéance, demandes de partenariat après 12 mois, demandes d'intérêt 90 jours après leur stage, essais
- * de tirage après 30 jours.
+ * invitations à leur échéance, demandes de partenariat après 12 mois, demandes d'intérêt 90 jours après leur stage,
+ * invitations à une organisation à leur échéance et son journal après 12 mois, essais de tirage après 30 jours.
  */
 export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<BilanPurge> {
   const maintenant = options?.maintenant ?? new Date();
@@ -105,6 +107,12 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
       recueLe: avant(CONSERVATION.demandesPartenariat.jours),
     });
     const demandesStage = await purgerInterets(d, maintenant);
+    const invitationsOrganisation = await d.organisationInvitations.supprimer({
+      expireLe: { max: maintenant.toISOString() },
+    });
+    const journalOrganisation = await d.organisationGestes.supprimer({
+      creeLe: avant(CONSERVATION.journalOrganisation.jours),
+    });
     // Un tirage réel ne s'efface pas ici : sa durée se fixe avant d'ouvrir le premier concours (docs/a-confirmer.md).
     const tiragesSimules = await d.tirages.supprimer({
       nature: 'simulation',
@@ -131,6 +139,8 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
       invitations,
       demandesPartenariat,
       demandesStage,
+      invitationsOrganisation,
+      journalOrganisation,
       tiragesSimules,
     };
   });

@@ -53,6 +53,7 @@
 | T29 | Requests signalling interest in a camp  | Consent                                                                            | No                            |
 | T30 | Race goals                              | Contract                                                                           | No                            |
 | T31 | Performance lab and engines             | Contract                                                                           | No (open point)               |
+| T32 | Organisations (space closed, no data)   | Consent                                                                            | No                            |
 
 ## 3. Records
 
@@ -369,14 +370,14 @@
 
 ### T30 — Race goals
 
-| Item       | Content                                                                                                                                                                                                                          |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose    | Keep the races and personal goals the person prepares, count the days left and find the result again                                                                                                                             |
-| Data       | Type (race or personal goal), optional name and note, date and time zone, distance, terrain, priority, target time, status, time achieved, linked activity from the log; 200 at most per account                                 |
-| Recipients | The person only. A coach who follows the person reads the target race of the performance lab (date, distance, target time and entered time) if the person shares the "goal" category; never the name, the note or any other goal |
-| Limits     | No goal is public or ranked. A time read from a linked activity stays in the log: it is not copied into the target race                                                                                                          |
-| Retention  | As long as the account exists; each goal can be erased at any time, and an erased activity loses its link                                                                                                                        |
-| Code       | `lib/domain/objectifs.ts`, `lib/serveur/objectifs.ts`; tests: `tests/partages/objectifs.ts`                                                                                                                                      |
+| Item       | Content                                                                                                                                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Keep the races and personal goals the person prepares, count the days left and find the result again; build the person's career passport on display, from the log and these goals                                                      |
+| Data       | Type (race or personal goal), optional name and note, date and time zone, distance, terrain, priority, target time, status, time achieved, linked activity from the log; 200 at most per account                                       |
+| Recipients | The person only. A coach who follows the person reads the target race of the performance lab (date, distance, target time and entered time) if the person shares the "goal" category; never the name, the note or any other goal       |
+| Limits     | No goal is public or ranked. A time read from a linked activity stays in the log: it is not copied into the target race. The passport is neither kept nor shared; the document the person downloads leaves out their Strava activities |
+| Retention  | As long as the account exists; each goal can be erased at any time, and an erased activity loses its link                                                                                                                              |
+| Code       | `lib/domain/objectifs.ts`, `lib/serveur/objectifs.ts`, `lib/career/carriere.ts`, `lib/serveur/carriere.ts`; tests: `tests/partages/objectifs.ts`, `tests/partages/carriere.ts`                                                         |
 
 ### T31 — Performance lab and engines
 
@@ -389,6 +390,19 @@
 | Open point         | Two threshold speeds are not treated here as health data: to be confirmed by a qualified person ([decision, in French](../science/mesures-laboratoire-decision.md))                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Retention          | As long as the account exists; the person can delete a test, a measurement or their questions at any time                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Code               | `lib/serveur/performance-lab.ts`, `lib/serveur/mesures-lab.ts`, `lib/serveur/tests-terrain.ts`, `lib/serveur/intelligence.ts`; tests: `tests/partages/performance-lab-serveur.ts`, `tests/partages/mesures-lab.ts`, `tests/partages/tests-terrain.ts`                                                                                                                                                                                                                                                                                                                                               |
+
+### T32 — Organisations (space closed)
+
+| Item       | Content                                                                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status     | The space is not open: no organisation, no member, no management screen. This processing starts only when it opens, after a legal review                                   |
+| Purpose    | Bring together the people a company, a school or a federation has invited                                                                                                  |
+| People     | People who have an account and a confirmed address, and who accepted an invitation                                                                                         |
+| Data       | Account, role, date of arrival; invitation and its expiry; log of arrivals, departures, roles and invitations. No free text                                                |
+| Recipients | The people who administer or manage the organisation: username, role and date of arrival. The team reads numbers only                                                      |
+| Limits     | The organisation reads neither the log, nor the health data, nor the messages, nor the coaching of a person. An invitation is valid for one account only; anyone can leave |
+| Retention  | Membership: until departure or deletion of the account. Invitation: 14 days at most. Log: 12 months, without a name once the account is deleted                            |
+| Code       | `lib/domain/organisations.ts`, `lib/serveur/organisations.ts`; tests: `tests/partages/organisations-serveur.ts`; rules: `docs/organisations.md`                            |
 
 ## 4. Processing done on the device, with no data received by RUNAX
 
@@ -454,6 +468,8 @@ No contract is signed and no account has been created to date.
 - Club invitations (hash of the link only): until they expire, 30 days at most.
 - Partnership requests received through the form (company, name, email address and message): 12 months after they are received, or less if the person asks for them to be deleted.
 - Requests signalling interest in a training camp: 90 days after the camp ends, is cancelled or is archived, or right away if the person withdraws their request.
+- Invitations to an organisation (space not open yet): until they expire, 14 days at most.
+- Log of an organisation, with arrivals, departures, roles and invitations (space not open yet): 12 months; your name leaves it with your account.
 - Trial draws made by the team, with no prize given: 30 days after the trial.
 - Cookie choice, in your browser: 6 months, then asked again.
 - Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.

@@ -281,6 +281,9 @@ export function suiteConservation(fabrique: FabriqueStockage): void {
         invitations: 0,
         demandesPartenariat: 0,
         demandesStage: 0,
+        // Essai dans tests/partages/organisations-serveur.ts.
+        invitationsOrganisation: 0,
+        journalOrganisation: 0,
         tiragesSimules: 0,
       });
       expect(ids(await stockage.lire((d) => d.signalements.tous()))).toEqual(['g-ouvert', 'g-limite', 'g-recent']);

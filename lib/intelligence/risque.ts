@@ -41,6 +41,14 @@ const HAUSSE = 1.3;
 const ACWR_ELEVE = 1.5;
 const MONOTONIE_ELEVEE = 2;
 
+function mesureConnue(valeur: number | null): valeur is number {
+  return valeur !== null && Number.isFinite(valeur) && valeur >= 0;
+}
+
+function compteConnu(valeur: number | null): valeur is number {
+  return valeur !== null && Number.isSafeInteger(valeur) && valeur >= 0;
+}
+
 function signal(code: CodeSignal): SignalPrudent {
   const explication = expliquerFacteur(code);
   return { code, texte: explication.fr, texteEn: explication.en, diagnostic: false, explication };
@@ -48,22 +56,23 @@ function signal(code: CodeSignal): SignalPrudent {
 
 export function signauxPrudents(entree: EntreeSignaux): SignalPrudent[] {
   const signaux: SignalPrudent[] = [];
-  if (entree.joursJournal < 28) signaux.push(signal('historique-court'));
+  if (compteConnu(entree.joursJournal) && entree.joursJournal < 28) signaux.push(signal('historique-court'));
   if (
-    entree.chargeRecente !== null &&
-    entree.chargePrecedente !== null &&
+    mesureConnue(entree.chargeRecente) &&
+    mesureConnue(entree.chargePrecedente) &&
     entree.chargePrecedente > 0 &&
     entree.chargeRecente > entree.chargePrecedente * HAUSSE
   ) {
     signaux.push(signal('charge-hausse'));
   }
-  if (entree.seancesRpeEleve >= 2) signaux.push(signal('rpe-eleve'));
-  if (entree.fatigueDeclaree !== null && entree.fatigueDeclaree >= 4) signaux.push(signal('fatigue-declaree'));
-  if (entree.acwr !== null && entree.acwr > ACWR_ELEVE) signaux.push(signal('acwr-eleve'));
-  if (entree.joursSansSeance !== null && entree.joursSansSeance >= 10) {
+  if (compteConnu(entree.seancesRpeEleve) && entree.seancesRpeEleve >= 2) signaux.push(signal('rpe-eleve'));
+  if (compteConnu(entree.fatigueDeclaree) && entree.fatigueDeclaree >= 4 && entree.fatigueDeclaree <= 5)
+    signaux.push(signal('fatigue-declaree'));
+  if (mesureConnue(entree.acwr) && entree.acwr > ACWR_ELEVE) signaux.push(signal('acwr-eleve'));
+  if (compteConnu(entree.joursSansSeance) && entree.joursSansSeance >= 10) {
     signaux.push(signal('reprise-apres-interruption'));
   }
-  if (entree.monotonie !== null && entree.monotonie >= MONOTONIE_ELEVEE) signaux.push(signal('monotonie-elevee'));
-  if (entree.allureRalentie) signaux.push(signal('allure-ralentie'));
+  if (mesureConnue(entree.monotonie) && entree.monotonie >= MONOTONIE_ELEVEE) signaux.push(signal('monotonie-elevee'));
+  if (entree.allureRalentie === true) signaux.push(signal('allure-ralentie'));
   return signaux;
 }

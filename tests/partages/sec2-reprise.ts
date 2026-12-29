@@ -2,7 +2,7 @@
  * Contre-lecture de SEC-P0-B, sur les deux stockages : ce que la fermeture par défaut garde de la copie, et ce qu'une
  * personne peut encore lire d'une autre.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { lireActiviteRecue } from '@/lib/domain/connecteurs';
 import { ACCORD_INTERET } from '@/lib/domain/stages';
 import { avisRecents, envoyerAvis } from '@/lib/serveur/avis-incident';
@@ -15,6 +15,12 @@ import {
 } from '@/lib/serveur/coaching';
 import { connecterCompte } from '@/lib/serveur/connexions';
 import type { Donnees } from '@/lib/serveur/modele';
+import {
+  fermerOrganisation,
+  mesOrganisations,
+  organisationsPourEquipe,
+  pageOrganisation,
+} from '@/lib/serveur/organisations';
 import { approuverPartenariat, lireCode, partenairesDuChallenge } from '@/lib/serveur/partenaires';
 import { definirSelectionLab, selectionPourCoach } from '@/lib/serveur/performance-lab';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
@@ -62,6 +68,7 @@ export function suiteContreLectureReprise(copier: FabriqueCopie): void {
   describe('SEC-P0-B, contre-lecture : la copie fermée', () => {
     let copie: CopieDeTest | null = null;
     afterEach(async () => {
+      vi.unstubAllEnvs();
       await copie?.fermer();
       copie = null;
     });
@@ -146,6 +153,46 @@ export function suiteContreLectureReprise(copier: FabriqueCopie): void {
       expect(await fermerAcces(copie.stockage, options)).toMatchObject({ courrielsEnAttente: 0, avisIncident: 0 });
       expect(await lu()).toEqual({ nombre: 2, nonRecus: 1 });
       await expect(envoyerAvis(equipe, avis!.id, 'ENVOYER', options)).rejects.toThrow('déjà envoyé');
+    }, 60_000);
+
+    it('organisation quittée depuis la sauvegarde : elle se ferme, chaque appartenance attend une nouvelle invitation, rien n’est effacé', async () => {
+      vi.stubEnv('RUNAX_ORGANISATIONS', 'true');
+      const donnees = donneesCompletes();
+      const { organisations = [], organisationMembres = [], organisationInvitations = [] } = donnees;
+      const [organisation] = organisations.filter((o) => o.fermeeLe === null);
+      const [membre] = organisationMembres.filter((m) => m.suspenduLe === null);
+      const [invitation] = organisationInvitations;
+      if (!organisation || !membre || !invitation) throw new Error('Le jeu fictif n’a plus d’organisation ouverte.');
+      // Faite la veille de la reprise : elle s’accepterait encore.
+      Object.assign(invitation, { creeLe: '2026-12-27T15:00:00.000Z', expireLe: '2027-01-05T15:00:00.000Z' });
+      const equipe = { usagerId: donnees.usagers[0]!.id, estAdmin: true };
+      copie = await copier(donnees);
+      const { stockage } = copie;
+      const options = { stockage, maintenant: LE };
+      const vu = async () => ({
+        lue: (await pageOrganisation(membre.usagerId, organisation.id, options)) !== null,
+        invitee: (await mesOrganisations(invitation.usagerId, options)).invitations.length,
+        equipe: (await organisationsPourEquipe(equipe, options)).map(({ fermeeLe, membres }) => [
+          fermeeLe !== null,
+          membres.administration + membres.gestion + membres.membre,
+        ]),
+      });
+      const ouverte = { lue: true, invitee: 1, equipe: [[false, 1]] };
+      expect(await vu()).toEqual(ouverte);
+      // Une organisation ouverte, une appartenance en cours, une invitation valable.
+      expect(await fermerAcces(stockage, { ...options, essai: true })).toMatchObject({ organisations: 3 });
+      expect(await vu()).toEqual(ouverte);
+      const avant = nombres(await copie.brut());
+      expect(await fermerAcces(stockage, options)).toMatchObject({ organisations: 3 });
+      expect(await vu()).toEqual({ lue: false, invitee: 0, equipe: [[true, 0]] });
+      const apres = nombres(await copie.brut());
+      for (const nom of ['organisations', 'organisationMembres', 'organisationInvitations', 'organisationGestes']) {
+        expect(apres[nom], nom).toBe(avant[nom]);
+      }
+      expect(await fermerAcces(stockage, options)).toMatchObject({ organisations: 0 });
+      // Rouverte par l'équipe, elle ne rend aucun rôle.
+      await fermerOrganisation(equipe, organisation.id, false, options);
+      expect(await vu()).toEqual({ lue: false, invitee: 0, equipe: [[false, 0]] });
     }, 60_000);
 
     it('stage annulé, demande retirée, partenariat fini depuis la sauvegarde : rien n’en revient, l’équipe rouvre un à un', async () => {
