@@ -121,6 +121,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                         <Lien href="/mon-espace/moderation">{t.lireDecision}</Lien>
                       </>
                     ) : null}
+                    {c.suspendu ? <span className="badge badge--neutral">{t.suspendu}</span> : null}
+                    {c.suspendu && c.estMoi ? (
+                      <>
+                        {' '}
+                        <Lien href="/mon-espace/confidentialite#suspendus-titre">{t.remettreOuEffacer}</Lien>
+                      </>
+                    ) : null}
                   </p>
                   <p className="texte-libre">{c.texte}</p>
                   <div className="commentaire__actions">

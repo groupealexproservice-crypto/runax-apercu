@@ -127,7 +127,8 @@ function versDetail(s: SortieStockee & { effortDe?: string | null }): SortieDeta
     allure: ind.allure,
     vitesseKmh: ind.vitesseKmh,
     nbBravos: s.bravos.length,
-    nbCommentaires: s.commentaires.length,
+    // Suspendu par une reprise, un commentaire ne compte pour personne ici : ni la personne, ni son coach, ni l'équipe.
+    nbCommentaires: s.commentaires.filter((c) => c.suspenduLe === null).length,
   };
 }
 

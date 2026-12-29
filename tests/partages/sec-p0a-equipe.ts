@@ -94,14 +94,20 @@ const accessible = (s: SortieStockee, { d }: Liens) =>
   d.signalements.some((g) => g.statut === 'ouvert' && (g.cibleId === s.id || g.sortieId === s.id));
 const sortie: Regle = (_l, m, x) => accessible(un<SortieStockee>(m.ligne), x);
 const dessous: Regle = (_l, m, x) => accessible(un<SortieStockee>(m.parent), x);
-const parDessus: Regle = (_l, m, x) =>
-  x.d.sorties.some((s) => accessible(s, x) && (s.auteurId === m.a || s.commentaires.some((c) => c.auteurId === m.a)));
 
 /** Vrai si un signalement de l'équipe vise ce contenu. */
 const vise = ({ d }: Liens, type: SignalementStocke['cibleType'], id: unknown, ouvert = false) =>
   d.signalements.some((g) => g.cibleType === type && g.cibleId === id && (!ouvert || g.statut === 'ouvert'));
+/** Suspendu par une reprise, un commentaire ne se lit que sous un signalement encore ouvert qui le vise, lui. */
+const enPlace = (x: Liens, { id, suspenduLe }: { id?: unknown; suspenduLe?: unknown }) =>
+  suspenduLe === null || vise(x, 'commentaire', id, true);
+const commentaire: Regle = (l, m, x) => dessous(l, m, x) && enPlace(x, m.ligne);
+const parDessus: Regle = (_l, m, x) =>
+  x.d.sorties.some(
+    (s) => accessible(s, x) && (s.auteurId === m.a || s.commentaires.some((c) => c.auteurId === m.a && enPlace(x, c))),
+  );
 const visee: Regle = (l, m, x) => sortie(l, m, x) && vise(x, 'sortie', m.ligne.id);
-const commentaireVise: Regle = (l, m, x) => dessous(l, m, x) && vise(x, 'commentaire', m.ligne.id);
+const commentaireVise: Regle = (l, m, x) => commentaire(l, m, x) && vise(x, 'commentaire', m.ligne.id);
 /** La sortie signalée, ou celle d'un commentaire signalé. */
 const citee: Regle = (l, m, x) =>
   visee(l, m, x) || (sortie(l, m, x) && x.d.signalements.some((g) => g.sortieId === m.ligne.id));
@@ -111,7 +117,7 @@ const auteurVise: Regle = (_l, m, x) =>
   x.d.sorties.some(
     (s) =>
       (s.auteurId === m.a && vise(x, 'sortie', s.id)) ||
-      s.commentaires.some((c) => c.auteurId === m.a && vise(x, 'commentaire', c.id)),
+      s.commentaires.some((c) => c.auteurId === m.a && enPlace(x, c) && vise(x, 'commentaire', c.id)),
   );
 const profilVise: Regle = (_l, m, x) => vise(x, 'membre', m.a, m.ligne.profilPublic !== true);
 
@@ -165,7 +171,7 @@ export const EQUIPE: Record<string, Record<string, Regle>> = {
     'decisions.contestationTexte': contestee,
     'decisions.anciennePresentation': contestee,
     'sorties.titre': titreRelu,
-    'commentaires.texte': relue('commentaire'),
+    'commentaires.texte': (l, m, x) => relue('commentaire')(l, m, x) && enPlace(x, m.ligne),
   },
   // L'équipe crée l'organisation : elle en lit le nom et des nombres, jamais un pseudo.
   'organisations.organisationsPourEquipe': { 'organisations.nom': toujours },
@@ -189,7 +195,7 @@ export const EQUIPE: Record<string, Record<string, Regle>> = {
     'usagers.pseudo': parDessus,
     'sorties.titre': sortie,
     'sorties.notes': sortie,
-    'commentaires.texte': dessous,
+    'commentaires.texte': commentaire,
   },
   'journal.sortiePourLecteur': { 'sorties.titre': sortie, 'sorties.traceGps': sortie },
 };

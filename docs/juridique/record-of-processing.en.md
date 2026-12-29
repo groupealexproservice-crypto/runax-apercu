@@ -140,13 +140,13 @@
 
 ### T9 — Community
 
-| Heading    | Content                                                                                             |
-| ---------- | --------------------------------------------------------------------------------------------------- |
-| Purpose    | Share activities, react, comment, block                                                             |
-| Data       | Shared activities, kudos, comments (500 characters at most), blocks, public profile                 |
-| Recipients | Signed-in members, except where either has blocked the other; nothing is visible without signing in |
-| Retention  | As long as the account exists; a comment or kudos goes with its author's account                    |
-| Code       | `lib/domain/communaute.ts`, `lib/serveur/communaute.ts`                                             |
+| Heading    | Content                                                                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Purpose    | Share activities, react, comment, block                                                                                                                                              |
+| Data       | Shared activities, kudos, comments (500 characters at most), blocks, public profile; after a backup is restored, the date a comment was suspended                                    |
+| Recipients | Signed-in members, except where either has blocked the other; nothing is visible without signing in. A suspended comment: its author only, and the team if an open report targets it |
+| Retention  | As long as the account exists; a comment or kudos goes with its author's account. A suspended comment stays until its author restores or erases it                                   |
+| Code       | `lib/domain/communaute.ts`, `lib/serveur/communaute.ts`                                                                                                                              |
 
 ### T10 — Reports and moderation
 

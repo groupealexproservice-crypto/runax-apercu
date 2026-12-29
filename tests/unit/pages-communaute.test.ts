@@ -120,6 +120,7 @@ const commentaire = (autres: Partial<CommentaireAffiche> = {}): CommentaireAffic
   creeLe: '2026-06-15T15:00:00.000Z',
   auteur: { id: 'tiers-test', pseudo: 'test-tiers', profilOuvert: false },
   masque: false,
+  suspendu: false,
   estMoi: false,
   peutSupprimer: false,
   ...autres,
@@ -349,6 +350,24 @@ describe('page d’une sortie partagée, dans chaque langue', () => {
       etat.sortie = { ...SORTIE, commentaires: [commentaire({ masque: true, peutSupprimer: true })] };
       const equipe = liste(await rendre(langue, ouvrirSortie));
       expect(textes(equipe).slice(0, 6), langue).toEqual(['test-tiers', '·', jour, badge, COMMENTAIRE, supprimer]);
+      expect(liens(equipe)).toEqual([]);
+    }
+  });
+
+  it('un commentaire suspendu par une reprise : son auteur le lit et sait où le remettre, l’équipe voit l’étiquette', async () => {
+    const mien = { estMoi: true, peutSupprimer: true, suspendu: true };
+    for (const [langue, badge, remettre, adresse] of [
+      ['fr', 'Suspendu', 'Le remettre ou l’effacer', '/mon-espace/confidentialite#suspendus-titre'],
+      ['en', 'Suspended', 'Restore or erase it', '/en/mon-espace/confidentialite#suspendus-titre'],
+    ] as const) {
+      const liste = (html: string) => /<ul class="liste-commentaires">[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '';
+      etat.sortie = { ...SORTIE, commentaires: [commentaire(mien)] };
+      const auteur = liste(await rendre(langue, ouvrirSortie));
+      expect(textes(auteur), langue).toEqual(expect.arrayContaining([badge, remettre, COMMENTAIRE]));
+      expect(liens(auteur)).toEqual([adresse]);
+      etat.sortie = { ...SORTIE, commentaires: [commentaire({ suspendu: true, peutSupprimer: true })] };
+      const equipe = liste(await rendre(langue, ouvrirSortie));
+      expect(textes(equipe), langue).toEqual(expect.arrayContaining([badge, COMMENTAIRE]));
       expect(liens(equipe)).toEqual([]);
     }
   });

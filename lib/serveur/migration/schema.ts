@@ -51,6 +51,7 @@ export const CHAMPS_COMMENTAIRE: Champs = {
   texte,
   creeLe: horodatage,
   masque: booleen,
+  suspenduLe: horodatageOuNul,
 };
 
 export interface DescriptionCollection {

@@ -76,6 +76,8 @@ export interface CommentaireAffiche {
   creeLe: string;
   auteur: Auteur;
   masque: boolean;
+  /** Suspendu par la reprise d'une sauvegarde : seul son auteur le voit, et l'équipe sous un signalement ouvert. */
+  suspendu: boolean;
   estMoi: boolean;
   peutSupprimer: boolean;
 }
@@ -211,14 +213,18 @@ export async function sortieCommunautaire(
     const visibilite = visibiliteDe(s, await d.signalements.sortiesSignalees([s.id]));
     if (!sortieVisible(visibilite, vue, blocages)) return null;
     const auteurDe = await auteursDe(d, vue, [s.auteurId, ...s.commentaires.map((c) => c.auteurId)], blocages);
+    const signales = vue.estAdmin
+      ? await d.signalements.commentairesSignales(s.commentaires.map((c) => c.id))
+      : new Set<string>();
     const commentaires: CommentaireAffiche[] = s.commentaires
-      .filter((c) => commentaireVisible(c, vue, blocages))
+      .filter((c) => commentaireVisible({ ...c, signale: signales.has(c.id) }, vue, blocages))
       .map((c) => ({
         id: c.id,
         texte: c.texte,
         creeLe: c.creeLe,
         auteur: auteurDe(c.auteurId),
         masque: c.masque,
+        suspendu: c.suspenduLe !== null,
         estMoi: vue.usagerId === c.auteurId,
         peutSupprimer: peutSupprimerCommentaire(vue, c),
       }));
@@ -266,7 +272,14 @@ export async function commenter(vue: Vue, sortieId: string, brut: string, option
     const visibilite = visibiliteDe(s, await d.signalements.sortiesSignalees([s.id]));
     if (!peutCommenter(vue, visibilite, await blocagesVus(d, vue))) throw refus;
     await exigerAdresseConfirmee(d, id);
-    await d.sorties.ajouterCommentaire(s.id, { id: randomUUID(), auteurId: id, texte, creeLe, masque: false });
+    await d.sorties.ajouterCommentaire(s.id, {
+      id: randomUUID(),
+      auteurId: id,
+      texte,
+      creeLe,
+      masque: false,
+      suspenduLe: null,
+    });
   });
 }
 
@@ -444,10 +457,17 @@ function cibleEquipe(contexte: ContexteEquipe, vue: Vue, g: SignalementStocke): 
   }
   const c = s.commentaires.find((x) => x.id === g.cibleId);
   if (!c) return indisponible;
+  if (!commentaireVisible({ ...c, signale: g.statut === 'ouvert' }, vue, [])) {
+    return {
+      ...indisponible,
+      titre: 'Contenu non accessible',
+      detail: 'Commentaire suspendu à la reprise d’une sauvegarde : son auteur ne l’a pas remis.',
+    };
+  }
   return {
     type: 'commentaire',
     disponible: true,
-    titre: `Commentaire sur «\u00a0${s.titre}\u00a0»`,
+    titre: `${c.suspenduLe === null ? 'Commentaire' : 'Commentaire suspendu'} sur «\u00a0${s.titre}\u00a0»`,
     detail: c.texte,
     ...auteurEquipe(contexte, c.auteurId),
     masquee: c.masque,

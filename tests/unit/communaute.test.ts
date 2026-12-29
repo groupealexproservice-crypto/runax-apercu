@@ -78,8 +78,8 @@ describe('page d’une sortie', () => {
 });
 
 describe('commentaires', () => {
-  const normal = { auteurId: AUTRE, masque: false };
-  const masque = { auteurId: AUTRE, masque: true };
+  const normal = { auteurId: AUTRE, masque: false, suspenduLe: null };
+  const masque = { auteurId: AUTRE, masque: true, suspenduLe: null };
 
   it('affiche un commentaire normal aux membres', () => {
     expect(commentaireVisible(normal, membre(TIERS), aucunBlocage)).toBe(true);

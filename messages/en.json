@@ -562,6 +562,11 @@
       "signIn": "Sign in to comment.",
       "rateLimited": "You have posted many comments in a short time. Try again later.",
       "published": "Comment posted.",
+      "restored": "Your comments are restored.",
+      "erased": "Your suspended comments are erased.",
+      "noneSuspended": "None of your comments is suspended: nothing has changed.",
+      "manageSignIn": "Sign in to manage your comments.",
+      "policyFirst": "First accept the current version of the privacy policy. Erasing your suspended comments is always possible.",
       "notAllowed": "You cannot comment on this run.",
       "errors": {
         "missing": "Write a comment before sending it.",

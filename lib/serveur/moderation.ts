@@ -158,6 +158,9 @@ function contenuDe(decision: DecisionStockee, sources: Sources, langue: Locale, 
   }
   const c = s?.commentaires.find((x) => x.id === decision.cibleId);
   if (!s || !c) return { type: 'commentaire', disponible: false, titre: t.commentaireSupprime, extrait: null };
+  if (sources.suspendus?.has(c.id)) {
+    return { type: 'commentaire', disponible: true, titre: t.commentaireSuspendu, extrait: null };
+  }
   return {
     type: 'commentaire',
     disponible: true,
@@ -172,6 +175,8 @@ interface Sources {
   sociaux: Map<string, ContenuSocial>;
   /** Sorties que la personne qui lit ne peut plus ouvrir : leur titre ne se donne pas. */
   fermees?: ReadonlySet<string>;
+  /** Commentaires suspendus par une reprise, que la personne qui lit n'a pas le droit de lire. */
+  suspendus?: ReadonlySet<string>;
 }
 
 async function sourcesDe(d: Depots, decisions: readonly DecisionStockee[]): Promise<Sources> {
@@ -358,7 +363,16 @@ export async function contestationsPourEquipe(vue: Vue, options?: OptionsStockag
     // Le titre d'une sortie redevenue privée ne se lit que sous un signalement ouvert, même pour relire un commentaire.
     const signalees = await d.signalements.sortiesSignalees([...sorties.keys()]);
     const fermees = [...sorties.values()].filter((s) => s.partage !== 'membres' && !signalees.has(s.id));
-    const sources = { sorties, sociaux, fermees: new Set(fermees.map((s) => s.id)) };
+    // De même pour un commentaire suspendu : la contestation reste à traiter, sans son texte.
+    const tous = [...sorties.values()].flatMap((s) => s.commentaires);
+    const signales = await d.signalements.commentairesSignales(tous.map((c) => c.id));
+    const suspendus = tous.filter((c) => c.suspenduLe !== null && !signales.has(c.id));
+    const sources = {
+      sorties,
+      sociaux,
+      fermees: new Set(fermees.map((s) => s.id)),
+      suspendus: new Set(suspendus.map((c) => c.id)),
+    };
     const auteurs = new Map((await d.usagers.parIds(decisions.map((x) => x.auteurId))).map((u) => [u.id, u]));
     const pseudoDe = (id: string) => auteurs.get(id)?.pseudo ?? 'Compte supprimé';
     return decisions.map((x) => ({

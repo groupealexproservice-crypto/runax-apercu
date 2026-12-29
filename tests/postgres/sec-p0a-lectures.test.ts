@@ -21,6 +21,6 @@ const ouvrir = async (donnees: Donnees): Promise<BaseDeTest> => {
 };
 
 decrireSiPostgres('PostgreSQL', () => {
-  suiteLecturesDAutrui(ouvrir, ['membre bloqué', 'compte supprimé']);
+  suiteLecturesDAutrui(ouvrir, ['membre bloqué', 'commentaires suspendus par une reprise']);
   suiteLecturesDeLEquipe(ouvrir);
 });

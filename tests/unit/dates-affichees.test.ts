@@ -690,6 +690,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
             creeLe: soirDu('2026-11-20'),
             auteur: { id: 'membre-test', pseudo: 'test-membre', profilOuvert: false },
             masque: false,
+            suspendu: false,
             estMoi: false,
             peutSupprimer: false,
           },

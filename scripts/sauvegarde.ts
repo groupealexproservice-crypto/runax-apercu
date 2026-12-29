@@ -273,6 +273,7 @@ const LIBELLES_FERMETURE: Record<Exclude<keyof BilanFermeture, 'comptes'>, strin
   partenariats: 'partenariats affichés',
   stages: 'stages ouverts aux demandes',
   demandesStage: 'demandes de stage à refaire',
+  commentaires: 'commentaires suspendus, à remettre ou à effacer par leur auteur',
   organisations: 'organisations ouvertes, appartenances et invitations à refaire',
   contenusCollectifs: 'clubs, challenges et événements visibles',
   avisIncident: 'avis d’incident arrêtés en cours d’envoi, à refaire',

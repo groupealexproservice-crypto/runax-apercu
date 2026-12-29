@@ -73,6 +73,8 @@ interface TextesModeration {
     commentaireSur: string;
     /** La sortie est devenue privée, ou un blocage la ferme : son titre ne se donne plus. */
     commentaireSurFermee: string;
+    /** Suspendu par la reprise d'une sauvegarde : l'équipe n'en lit plus le texte. */
+    commentaireSuspendu: string;
     club: string;
     challenge: string;
     evenement: string;
@@ -140,6 +142,7 @@ export const textesModeration = textesParLangue<TextesModeration>({
       commentaireSupprime: 'Commentaire supprimé depuis la décision',
       commentaireSur: 'Commentaire sur « {titre} »',
       commentaireSurFermee: 'Commentaire sur une sortie que vous ne pouvez plus ouvrir',
+      commentaireSuspendu: 'Commentaire suspendu : son auteur ne l’a pas remis',
       club: 'Club « {titre} »',
       challenge: 'Challenge « {titre} »',
       evenement: 'Événement « {titre} »',
@@ -212,6 +215,7 @@ export const textesModeration = textesParLangue<TextesModeration>({
       commentaireSupprime: 'Comment deleted since the decision',
       commentaireSur: 'Comment on “{titre}”',
       commentaireSurFermee: 'Comment on a run you can no longer open',
+      commentaireSuspendu: 'Suspended comment: its author has not restored it',
       club: 'Club “{titre}”',
       challenge: 'Challenge “{titre}”',
       evenement: 'Event “{titre}”',

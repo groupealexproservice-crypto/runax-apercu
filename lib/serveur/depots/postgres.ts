@@ -50,7 +50,7 @@ import { depotsDecritsPostgres, lireTablesDecrites } from './decrites-postgres';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0037';
+export const VERSION_SCHEMA = '0038';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -220,6 +220,9 @@ const COLONNES_EVENEMENT_PARTICIPANT =
 
 type LigneSortie = Omit<SortieStockee, 'bravos' | 'commentaires'>;
 
+const COLONNES_COMMENTAIRE = `sortie_id AS "sortieId", id, auteur_id AS "auteurId", texte, cree_le AS "creeLe", masque,
+  suspendu_le AS "suspenduLe"`;
+
 /** Complète des sorties avec leurs bravos et leurs commentaires, dans l'ordre d'ajout. */
 async function completerSorties(client: Client, sorties: LigneSortie[]): Promise<SortieStockee[]> {
   if (sorties.length === 0) return [];
@@ -231,8 +234,7 @@ async function completerSorties(client: Client, sorties: LigneSortie[]): Promise
   );
   const commentaires = await lignes<CommentaireStocke & { sortieId: string }>(
     client,
-    `SELECT sortie_id AS "sortieId", id, auteur_id AS "auteurId", texte, cree_le AS "creeLe", masque
-     FROM commentaires WHERE sortie_id = ANY($1) ORDER BY ordre`,
+    `SELECT ${COLONNES_COMMENTAIRE} FROM commentaires WHERE sortie_id = ANY($1) ORDER BY ordre`,
     [ids],
   );
   return assemblerSorties(sorties, bravos, commentaires);
@@ -251,8 +253,7 @@ function assemblerSorties(
     else bravosParSortie.set(b.sortieId, [b.usagerId]);
   }
   const commentairesParSortie = new Map<string, CommentaireStocke[]>();
-  for (const { sortieId, id, auteurId, texte, creeLe, masque } of commentaires) {
-    const commentaire = { id, auteurId, texte, creeLe, masque };
+  for (const { sortieId, ...commentaire } of commentaires) {
     const liste = commentairesParSortie.get(sortieId);
     if (liste) liste.push(commentaire);
     else commentairesParSortie.set(sortieId, [commentaire]);
@@ -278,10 +279,7 @@ export async function lireToutesLesDonnees(client: Client): Promise<Donnees> {
     'sortie_id AS "sortieId", usager_id AS "usagerId"',
     'bravos',
   );
-  const commentaires = await tout<CommentaireStocke & { sortieId: string }>(
-    'sortie_id AS "sortieId", id, auteur_id AS "auteurId", texte, cree_le AS "creeLe", masque',
-    'commentaires',
-  );
+  const commentaires = await tout<CommentaireStocke & { sortieId: string }>(COLONNES_COMMENTAIRE, 'commentaires');
   return {
     version: 1,
     usagers,
@@ -347,9 +345,9 @@ async function insererCommentaire(client: Client, sortieId: string, c: Commentai
   // Comme dans le fichier : sans effet si la sortie n'existe plus.
   await requete(
     client,
-    `INSERT INTO commentaires (id, sortie_id, auteur_id, texte, cree_le, masque)
-     SELECT $1, $2, $3, $4, $5, $6 WHERE EXISTS (SELECT 1 FROM sorties WHERE id = $2)`,
-    [c.id, sortieId, c.auteurId, c.texte, c.creeLe, c.masque],
+    `INSERT INTO commentaires (id, sortie_id, auteur_id, texte, cree_le, masque, suspendu_le)
+     SELECT $1, $2, $3, $4, $5, $6, $7 WHERE EXISTS (SELECT 1 FROM sorties WHERE id = $2)`,
+    [c.id, sortieId, c.auteurId, c.texte, c.creeLe, c.masque, c.suspenduLe],
   );
 }
 
@@ -710,6 +708,37 @@ export function depotsSurClient(client: Client): Depots {
           masque,
         ]);
       },
+      async compterCommentaires({ suspendus, auteurId }) {
+        const compte = await ligne<{ n: number }>(
+          client,
+          `SELECT count(*)::int AS n FROM commentaires
+           WHERE (suspendu_le IS NOT NULL) = $1 AND ($2::text IS NULL OR auteur_id = $2)`,
+          [suspendus, auteurId ?? null],
+        );
+        return compte?.n ?? 0;
+      },
+      async suspendreCommentaires(suspenduLe) {
+        const resultat = await requete(client, 'UPDATE commentaires SET suspendu_le = $1 WHERE suspendu_le IS NULL', [
+          suspenduLe,
+        ]);
+        return resultat.rowCount ?? 0;
+      },
+      async remettreCommentairesDe(usagerId) {
+        const resultat = await requete(
+          client,
+          'UPDATE commentaires SET suspendu_le = NULL WHERE auteur_id = $1 AND suspendu_le IS NOT NULL',
+          [usagerId],
+        );
+        return resultat.rowCount ?? 0;
+      },
+      async supprimerCommentairesSuspendusDe(usagerId) {
+        const effaces = await lignes<{ id: string }>(
+          client,
+          'DELETE FROM commentaires WHERE auteur_id = $1 AND suspendu_le IS NOT NULL RETURNING id',
+          [usagerId],
+        );
+        return effaces.map((c) => c.id);
+      },
       async retirerReactionsDe(usagerId) {
         await requete(client, 'DELETE FROM bravos WHERE usager_id = $1', [usagerId]);
         await requete(client, 'DELETE FROM commentaires WHERE auteur_id = $1', [usagerId]);
@@ -795,6 +824,16 @@ export function depotsSurClient(client: Client): Depots {
           [[...sortieIds]],
         );
         return new Set(resultat.map((r) => r.sortie));
+      },
+      async commentairesSignales(commentaireIds) {
+        if (commentaireIds.length === 0) return new Set<string>();
+        const resultat = await lignes<{ id: string }>(
+          client,
+          `SELECT DISTINCT cible_id AS id FROM signalements
+           WHERE statut = 'ouvert' AND cible_type = 'commentaire' AND cible_id = ANY($1)`,
+          [[...commentaireIds]],
+        );
+        return new Set(resultat.map((r) => r.id));
       },
       async insererSiNouveau(g) {
         const resultat = await requete(

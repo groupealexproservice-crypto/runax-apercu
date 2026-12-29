@@ -67,6 +67,16 @@ interface TextesConfidentialite {
     retraitTexte: string;
     retirer: string;
   };
+  /** Commentaires qu'une reprise de sauvegarde a suspendus : la personne les remet tous, ou les efface tous. */
+  commentairesSuspendus: {
+    titre: string;
+    nombre: Formes;
+    texte: string;
+    remettreTexte: string;
+    remettre: string;
+    effacerTexte: string;
+    effacer: string;
+  };
   suppression: {
     /** Marque « {mot} » : le mot de la langue de la page (MOTS_CONFIRMATION_SUPPRESSION). */
     libelle: string;
@@ -143,6 +153,17 @@ const fr: TextesConfidentialite = {
       'Retirer l’accord efface tout de suite la fréquence cardiaque de toutes vos sorties. Les sorties elles-mêmes restent dans votre journal.',
     retirer: 'Retirer mon accord',
   },
+  commentairesSuspendus: {
+    titre: 'Vos commentaires suspendus',
+    nombre: { un: '{n} commentaire est suspendu.', plusieurs: '{n} commentaires sont suspendus.' },
+    texte: `Le site a été remis en route depuis une sauvegarde. Elle ne dit pas lesquels vous aviez supprimés depuis : aucun n’est effacé, mais personne d’autre ne les lit, sauf l’équipe ${MARQUE} si un signalement les vise encore. Choisissez pour tous à la fois.`,
+    remettreTexte:
+      'Une fois remis, ils se lisent de nouveau là où vous les aviez écrits. Un commentaire masqué par l’équipe le reste, et une personne qu’un blocage sépare de vous ne les lit pas.',
+    remettre: 'Remettre tous mes commentaires',
+    effacerTexte:
+      'Une fois effacés, ils ne reviennent pas. Ceux que vous avez écrits depuis restent en place. Pour garder leur texte, téléchargez d’abord vos données, plus haut.',
+    effacer: 'Effacer mes commentaires suspendus',
+  },
   suppression: {
     libelle: 'Écrivez {mot} pour confirmer',
     indice: 'Votre compte, vos sorties, vos commentaires et vos bravos seront effacés. Cette action est définitive.',
@@ -217,6 +238,17 @@ const en: TextesConfidentialite = {
     retraitTexte:
       'Withdrawing consent immediately erases the heart rate of all your runs. The runs themselves stay in your log.',
     retirer: 'Withdraw my consent',
+  },
+  commentairesSuspendus: {
+    titre: 'Your suspended comments',
+    nombre: { un: '{n} comment is suspended.', plusieurs: '{n} comments are suspended.' },
+    texte: `The site was restarted from a backup. The backup does not say which ones you had deleted since: none is erased, but nobody else can read them, except the ${MARQUE} team if a report still targets them. Choose once for all of them.`,
+    remettreTexte:
+      'Once restored, they can be read again where you wrote them. A comment hidden by the team stays hidden, and anyone separated from you by a block cannot read them.',
+    remettre: 'Restore all my comments',
+    effacerTexte:
+      'Once erased, they do not come back. The ones you wrote since then stay in place. To keep their text, download your data first, above.',
+    effacer: 'Erase my suspended comments',
   },
   suppression: {
     libelle: 'Type {mot} to confirm',

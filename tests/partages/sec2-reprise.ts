@@ -103,13 +103,20 @@ export function suiteContreLectureReprise(copier: FabriqueCopie): void {
       }));
       expect(suspendues.length).toBeGreaterThan(0);
       expect(apres.stageInterets).toEqual(suspendues);
+      // Un commentaire aussi : suspendu, il garde son texte et son masquage. Les bravos restent comme ils sont.
+      const commentaires = (d: Donnees) => d.sorties.flatMap((s) => s.commentaires);
+      expect(commentaires(avant).filter((c) => c.suspenduLe === null).length).toBeGreaterThan(0);
+      expect(commentaires(apres)).toEqual(
+        commentaires(avant).map((c) => ({ ...c, suspenduLe: c.suspenduLe ?? LE.toISOString() })),
+      );
+      expect(apres.sorties.map((s) => s.bravos)).toEqual(avant.sorties.map((s) => s.bravos));
       expect(apres.challengeParticipants).toContainEqual(horsClub);
 
       await fermerAcces(copie.stockage, { maintenant: LE });
       expect(await copie.brut()).toEqual(apres);
     }, 60_000);
 
-    it('la copie fermée, personne ne lit plus rien d’une autre personne, sauf le fil d’un suivi que les deux ont eu et les commentaires reçus', async () => {
+    it('la copie fermée, personne ne lit plus rien d’une autre personne, sauf le fil d’un suivi que les deux ont eu', async () => {
       const donnees = donneesCompletes();
       copie = await copier(donnees);
       const avant = await lecturesDAutrui(copie.stockage, LE);
@@ -120,17 +127,9 @@ export function suiteContreLectureReprise(copier: FabriqueCopie): void {
       const acceptes = (donnees.affectations ?? []).filter((a) => a.repondueLe !== null && a.statut !== 'refusee');
       const deux = acceptes.flatMap((a) => [`${a.coachId} › ${a.athleteId}`, `${a.athleteId} › ${a.coachId}`]);
       const seuls = new Set(acceptes.flatMap((a) => [`${a.coachId} › tous`, `${a.athleteId} › tous`]));
-      // Écrits sur sa propre sortie : l'auteur les relit, même supprimés depuis la sauvegarde.
-      const bloques = new Set(
-        (donnees.blocages ?? []).flatMap((b) => [b.auteurId + b.cibleId, b.cibleId + b.auteurId]),
-      );
-      const recus = donnees.sorties.filter((s) =>
-        s.commentaires.some((c) => c.auteurId !== s.auteurId && !c.masque && !bloques.has(s.auteurId + c.auteurId)),
-      );
       expect(Object.fromEntries(reste.map(([nom, reponses]) => [nom, reponses.sort()]))).toEqual({
         fil: deux.sort(),
         correspondants: [...seuls].sort(),
-        'commentaires reçus': recus.map((s) => `${s.auteurId} › ${s.id}`).sort(),
       });
     }, 120_000);
 

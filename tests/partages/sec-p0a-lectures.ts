@@ -44,6 +44,7 @@ import {
   definirPartagesSuivi,
   terminerMonCoaching,
 } from '@/lib/serveur/coaching';
+import { commentairesSuspendusDe } from '@/lib/serveur/commentaires-suspendus';
 import { filCommunautaire, profilPublic, sortieCommunautaire, supprimerCommentaire } from '@/lib/serveur/communaute';
 import {
   blocagesDe,
@@ -269,6 +270,18 @@ export function donneesMarquees(): Donnees {
   const ferme = donnees.signalements.find((g) => g.statut === 'classe')!;
   const surProfil = { cibleType: 'membre' as const, cibleId: reserve.id, sortieId: null };
   donnees.signalements.push({ ...ferme, ...surProfil, id: 'signalement-ferme' });
+  // Deux commentaires suspendus par une reprise, sur une sortie que tous lisent : un signalement encore ouvert vise l'un ;
+  // l'autre n'a plus que son signalement fermé et une décision contestée.
+  const suspendu = { ...commente, suspenduLe: '2026-12-26T15:00:00.000Z' };
+  lisible.commentaires.push({ ...suspendu, id: 'suspendu-signale' }, { ...suspendu, id: 'suspendu-classe' });
+  const ouvert = donnees.signalements.find((g) => g.cibleType === 'commentaire' && g.statut === 'ouvert')!;
+  const surSuspendu = { cibleType: 'commentaire' as const, sortieId: lisible.id };
+  donnees.signalements.push(
+    { ...ouvert, ...surSuspendu, cibleId: 'suspendu-signale', id: 'signalement-suspendu-ouvert' },
+    { ...ferme, ...surSuspendu, cibleId: 'suspendu-classe', id: 'signalement-suspendu-ferme' },
+  );
+  const surLui = { ...surSuspendu, auteurId: commente.auteurId, cibleId: 'suspendu-classe' };
+  donnees.decisions?.push({ ...contestee!, ...surLui, id: 'decision-suspendue' });
 
   // Une organisation où chaque rôle est tenu, avec une invitation en cours, puis une autre fermée par l'équipe.
   const {
@@ -375,6 +388,7 @@ export const LECTURES: Record<string, Appels> = {
   'coaching.espaceCoachPour': ({ id, d, o }) => (d.affectations ?? []).map((a) => () => espaceCoachPour(id, a.id, o)),
   'coaching.estCoach': ({ id, o }) => [() => estCoach(id, o)],
   'coaching.programmesPubliesPour': ({ id, o }) => [() => programmesPubliesPour(id, o)],
+  'commentaires-suspendus.commentairesSuspendusDe': ({ id, o }) => [() => commentairesSuspendusDe(id, o)],
   'communaute.filCommunautaire': ({ vue, o }) => [1, 2].map((page) => () => filCommunautaire(vue, page, o)),
   'communaute.profilPublic': ({ vue, d, o }) => d.usagers.map((u) => () => profilPublic(vue, u.pseudo, o)),
   'communaute.sortieCommunautaire': ({ vue, d, o }) => d.sorties.map((s) => () => sortieCommunautaire(vue, s.id, o)),
@@ -501,7 +515,8 @@ const un = <T>(ligne: unknown) => ligne as T;
 const partagee: Regle = (l, m, x) => x.partagee(l, un<SortieStockee>(m.ligne));
 const commentaire: Regle = (l, m, x) => {
   const sortie = un<SortieStockee>(m.parent);
-  return (sortie.auteurId === l || x.partagee(l, sortie)) && m.ligne.masque === false && !x.bloques(l, m.a);
+  const lisible = m.ligne.masque === false && m.ligne.suspenduLe === null;
+  return (sortie.auteurId === l || x.partagee(l, sortie)) && lisible && !x.bloques(l, m.a);
 };
 /** Le nom suit le contenu : l'auteur d'une sortie partagée, ou d'un commentaire qu'on peut lire. */
 const nomAuFil: Regle = (l, m, x) =>
@@ -919,6 +934,7 @@ const FERMEES: Record<string, string[]> = {
     'comptes.exporterDonnees',
     'organisations.pageOrganisation',
   ],
+  'commentaires suspendus par une reprise': ['communaute.sortieCommunautaire', 'comptes.exporterDonnees'],
 };
 
 /**
@@ -954,7 +970,8 @@ export function suiteLecturesDAutrui(
       const { usagers, sorties, affectations = [], clubs = [] } = await base.brut();
       const [, , , athlete, membre, commentateur, , , auteur, , discret, partant] = usagers;
       const suivi = affectations.find((a) => a.statut === 'active');
-      const partagee = sorties.find((s) => s.auteurId === auteur?.id && s.commentaires.length === 3);
+      const enPlace = (s: SortieStockee) => s.commentaires.filter((c) => c.suspenduLe === null);
+      const partagee = sorties.find((s) => s.auteurId === auteur?.id && enPlace(s).length === 3);
       const commentee = sorties.find((s) => s.commentaires.some((c) => c.auteurId === commentateur?.id && !s.masquee));
       const commentaire = commentee?.commentaires.find((c) => c.auteurId === commentateur?.id);
       if (!athlete || !membre || !auteur || !discret || !partant || !suivi || !partagee || !commentaire || !commentee) {
@@ -973,6 +990,8 @@ export function suiteLecturesDAutrui(
         'club quitté': () => quitterClub(membre.id, clubs[0]!.id, options),
         'organisation quittée': () => quitterOrganisation(membre.id, 'organisation-fictive-2', options),
         'compte supprimé': () => supprimerCompte(partant.id, options),
+        'commentaires suspendus par une reprise': () =>
+          base.stockage.transaction((d) => d.sorties.suspendreCommentaires(LE.toISOString())),
       };
       expect(Object.keys(retraits)).toEqual(Object.keys(FERMEES));
 

@@ -562,6 +562,11 @@
       "signIn": "Connectez-vous pour commenter.",
       "rateLimited": "Vous avez publié beaucoup de commentaires en peu de temps. Réessayez plus tard.",
       "published": "Commentaire publié.",
+      "restored": "Vos commentaires sont remis.",
+      "erased": "Vos commentaires suspendus sont effacés.",
+      "noneSuspended": "Aucun de vos commentaires n’est suspendu : rien n’a changé.",
+      "manageSignIn": "Connectez-vous pour gérer vos commentaires.",
+      "policyFirst": "Acceptez d’abord la version en vigueur de la politique de confidentialité. Effacer vos commentaires suspendus reste toujours possible.",
       "notAllowed": "Vous ne pouvez pas commenter cette sortie.",
       "errors": {
         "missing": "Écrivez un commentaire avant de l’envoyer.",
