@@ -22,6 +22,7 @@
 - Moteurs : cinq d'entre eux sont comparés à une seconde écriture de leur règle. Ce n'est pas une validation scientifique.
 - Reprise après une sauvegarde : les commentaires sont suspendus, jamais effacés, parce qu'une copie ne dit pas lesquels avaient été supprimés. Personne d'autre ne les lit ; chacun remet ou efface les siens.
 - Petits écrans : un mot plus long que la ligne se coupe partout au lieu de sortir de l'écran.
+- API de lecture : `docs/api.md` donne chaque adresse et un exemple par réponse. Un test compare les deux au code.
 
 ## 28 décembre 2026 — RUNAX : identité, cinq espaces, objectifs, stages
 
