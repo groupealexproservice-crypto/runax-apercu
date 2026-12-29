@@ -10,6 +10,8 @@ import type { EtatEspace } from '@/lib/ecosysteme/espaces';
 import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesEspaces {
+  /** Titre d'onglet et de recherche : « Communauté » seul est déjà celui de la page de la communauté. */
+  metaTitre: string;
   introduction: string;
   /** Affiché tant que le paiement est coupé (lib/domain/paiement.ts). */
   paiementCoupe: string;
@@ -62,6 +64,7 @@ interface TextesEspaces {
 }
 
 const fr: TextesEspaces = {
+  metaTitre: 'Espace {nom}',
   introduction: `Un seul compte pour tous les espaces. Le coaching humain coûte ${prixMensuel('fr')} CA par mois, avant taxes.`,
   paiementCoupe: "Le paiement n'est pas encore en service.",
   voirCoaching: 'Voir le coaching',
@@ -134,6 +137,7 @@ const fr: TextesEspaces = {
 };
 
 const en: TextesEspaces = {
+  metaTitre: '{nom} space',
   introduction: `One account for every space. Human coaching costs ${prixMensuel('en')} per month, before tax.`,
   paiementCoupe: 'Payment is not in service yet.',
   voirCoaching: 'See the coaching page',
