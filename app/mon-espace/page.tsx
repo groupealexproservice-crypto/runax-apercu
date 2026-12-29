@@ -14,7 +14,7 @@ import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
 import { salutation } from '@/lib/domain/comptes';
-import { metresCourus } from '@/lib/domain/comptage';
+import { metresCourus, uneFois } from '@/lib/domain/comptage';
 import { seancesPlacees } from '@/lib/domain/calendrier-plan';
 import { accordActif, accordEnCours } from '@/lib/domain/consentements';
 import { semainesDe } from '@/lib/domain/fenetres';
@@ -78,9 +78,11 @@ export default async function Page() {
   const masques = enVigueur.filter((x) => x.contenu.type !== 'membre').length;
   const surProfil = enVigueur.length - masques;
   const distanceTotaleM = metresCourus(sorties);
-  const partagees = sorties.filter((s) => s.partage === 'membres').length;
-  const derniere = sorties[0];
-  const duJour = sorties.filter((s) => s.date === aujourdhui);
+  const comptees = uneFois(sorties);
+  // Partagée dès que l'un de ses enregistrements l'est : une sortie que les membres voient ne passe pas pour privée.
+  const partagees = new Set(sorties.filter((s) => s.partage === 'membres').map((s) => s.doublonDe ?? s.id)).size;
+  const derniere = comptees[0];
+  const duJour = comptees.filter((s) => s.date === aujourdhui);
   const premiereDuJour = duJour[0];
   const planDuJour = plans.find((enregistre) =>
     enregistre.plan.seancesStructurees?.some((s) => s.status === 'planned' && s.localDay === aujourdhui),
@@ -463,7 +465,7 @@ export default async function Page() {
           <div className="grid grid--3">
             <article className="card">
               <h2 className="carte-titre">{t.sorties}</h2>
-              <p className="num">{sorties.length}</p>
+              <p className="num">{comptees.length}</p>
               <p className="small">{accorder(t.partagees, partagees, langue)}</p>
             </article>
             <article className="card">

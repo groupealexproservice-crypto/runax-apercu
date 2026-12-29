@@ -8,6 +8,7 @@ import { libelleDistance, nomObjectif } from '@/lib/domain/objectifs';
 import { nomDeDistance } from '@/lib/domain/records';
 import { formaterTemps } from '@/lib/domain/temps';
 import { formaterDateLongue } from '@/lib/domain/validation';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { intlLocale, type Locale } from '@/lib/i18n/locales';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { textesCarriere } from '@/lib/i18n/textes/carriere';
@@ -113,7 +114,7 @@ export function documentDuPasseport(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${echapper(t.metaTitre)}</title>
+<title>${echapper(`${t.metaTitre} · ${MARQUE}`)}</title>
 <style>${STYLE}</style>
 </head>
 <body>
