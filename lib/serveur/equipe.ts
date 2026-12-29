@@ -62,7 +62,9 @@ export async function chercherCompte(vue: Vue, recherche: string, options?: Opti
       ? await d.usagers.parCourriel(normaliserCourriel(saisie))
       : await d.usagers.parPseudoNormalise(normaliserPseudo(saisie));
     if (!usager) throw new ErreurMetier('Aucun compte ne correspond exactement à cette saisie.');
-    const [sorties, coach] = await Promise.all([d.sorties.deAuteur(usager.id), d.coachs.parUsager(usager.id)]);
+    // L'une après l'autre : deux requêtes à la fois sur une même connexion ne passeront plus avec le pilote pg 9.
+    const sorties = await d.sorties.deAuteur(usager.id);
+    const coach = await d.coachs.parUsager(usager.id);
     return {
       id: usager.id,
       pseudo: usager.pseudo,
