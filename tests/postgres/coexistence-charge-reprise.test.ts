@@ -9,12 +9,17 @@ import { identifiantCle } from '@/lib/serveur/sauvegarde/chiffrement';
 import { cheminSauvegarde } from '@/lib/serveur/sauvegarde/manifeste';
 import { restaurerPostgres, sauvegarderPostgres } from '@/lib/serveur/sauvegarde/postgres';
 import { appliquerMigrations } from '../../scripts/db-migrer.mjs';
-import { donneesEnService, suiteCoexistenceChargeReprise } from '../partages/coexistence-charge-reprise';
+import { suiteAccordVersionJournal } from '../partages/accord-version-journal';
+import {
+  donneesEnService,
+  suiteCoexistenceChargeReprise,
+  type EnService,
+} from '../partages/coexistence-charge-reprise';
 import { decrireSiPostgres } from './aide';
 import { Atelier, avecClient, ouvrir } from './sec2-aide-reprise';
 
-decrireSiPostgres('PostgreSQL', () =>
-  suiteCoexistenceChargeReprise(async () => {
+decrireSiPostgres('PostgreSQL', () => {
+  const lancer = async (): Promise<EnService> => {
     const atelier = new Atelier();
     const base = await atelier.baseVierge();
     await avecClient(base.url, (client) => appliquerMigrations(client));
@@ -51,5 +56,8 @@ decrireSiPostgres('PostgreSQL', () =>
         await atelier.fermer();
       },
     };
-  }),
-);
+  };
+
+  suiteCoexistenceChargeReprise(lancer);
+  suiteAccordVersionJournal(lancer);
+});

@@ -8,13 +8,15 @@ import { identifiantCle } from '@/lib/serveur/sauvegarde/chiffrement';
 import { restaurerFichier, sauvegarderFichier } from '@/lib/serveur/sauvegarde/fichier';
 import { cheminSauvegarde } from '@/lib/serveur/sauvegarde/manifeste';
 import { creerMagasin, creerMagasinDeReprise, NOM_FICHIER, NOM_FICHIER_REPRISE } from '@/lib/serveur/stockage';
+import { suiteAccordVersionJournal } from '../partages/accord-version-journal';
 import {
   donneesEnService,
   essayerServeur,
   suiteCoexistenceChargeReprise,
+  type EnService,
 } from '../partages/coexistence-charge-reprise';
 
-suiteCoexistenceChargeReprise(async () => {
+const lancer = async (): Promise<EnService> => {
   const dossier = await mkdtemp(path.join(tmpdir(), 'runax-coexistence-'));
   const vers = (nom: string) => path.join(dossier, nom);
   const lire = async (chemin: string) => JSON.parse(await readFile(chemin, 'utf8')) as Donnees;
@@ -49,4 +51,7 @@ suiteCoexistenceChargeReprise(async () => {
     },
     fermer: () => rm(dossier, { recursive: true, force: true }),
   };
-});
+};
+
+suiteCoexistenceChargeReprise(lancer);
+suiteAccordVersionJournal(lancer);
