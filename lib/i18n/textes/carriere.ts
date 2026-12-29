@@ -3,6 +3,7 @@
  * chaque ligne dit d'où elle vient. Les noms de sorties et d'objectifs sont montrés tels qu'écrits.
  */
 import type { OrigineSortie } from '@/lib/domain/sorties';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { Formes } from '../remplir';
 import { textesParLangue } from '../typographie';
 
@@ -142,8 +143,7 @@ export const textesCarriere = textesParLangue<TextesCarriere>({
       titre: 'D’où viennent ces lignes',
       journal: 'Journal : une sortie que vous avez saisie, importée ou enregistrée. Le lien l’ouvre.',
       saisie: 'Temps écrit dans l’objectif : le résultat que vous avez noté vous-même.',
-      officielle:
-        'Preuve officielle : aucune. RUNAX ne reçoit les résultats d’aucun organisateur ni d’aucune fédération.',
+      officielle: `Preuve officielle : aucune. ${MARQUE} ne reçoit les résultats d’aucun organisateur ni d’aucune fédération.`,
       rien: 'Rien ici n’est certifié.',
     },
     fichier: {
@@ -249,7 +249,7 @@ export const textesCarriere = textesParLangue<TextesCarriere>({
       titre: 'Where these lines come from',
       journal: 'Journal: a run you entered, imported or recorded. The link opens it.',
       saisie: 'Time written in the goal: the result you recorded yourself.',
-      officielle: 'Official proof: none. RUNAX receives no results from any organiser or federation.',
+      officielle: `Official proof: none. ${MARQUE} receives no results from any organiser or federation.`,
       rien: 'Nothing here is certified.',
     },
     fichier: {
