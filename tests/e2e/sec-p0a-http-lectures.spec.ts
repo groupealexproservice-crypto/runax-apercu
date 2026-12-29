@@ -125,6 +125,7 @@ async function demarrer(dossier: string, env: Record<string, string>) {
       env: {
         PATH: process.env.PATH ?? '',
         HOME: process.env.HOME ?? '',
+        NODE_ENV: 'production',
         NEXT_TELEMETRY_DISABLED: '1',
         RUNAX_ENVIRONNEMENT: 'essai',
         RUNAX_LANGUES: 'fr,en',
