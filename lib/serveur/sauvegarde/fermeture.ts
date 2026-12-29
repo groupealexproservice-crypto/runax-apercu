@@ -127,20 +127,18 @@ export async function exigerCopieFictive(stockage: Stockage): Promise<void> {
 }
 
 /**
- * Retraits prouvés par l'ancienne base, encore lisible : un accord ouvert dans la copie et qui ne l'est plus là-bas, même
- * redonné ensuite sous un nouvel accord. Un compte absent de l'ancienne base relève des suppressions.
+ * Retraits explicites prouvés par l'ancienne base, même si un nouvel accord a suivi. Une cause inconnue ou un
+ * renouvellement laisse les données en quarantaine. Un compte absent relève des suppressions.
  */
 export async function retraitsDepuis(ancienne: Stockage, copie: Stockage): Promise<RetraitsProuves> {
   const retraits = new Map<string, Set<AccordFerme>>();
   for (const id of await copie.lire((d) => d.usagers.identifiants())) {
     const ouverts = (await copie.lire((d) => d.consentements.de(id))).filter((c) => c.retireLe === null);
-    const encore = await ancienne.lire(async (d) =>
-      (await d.usagers.parId(id)) ? (await d.consentements.de(id)).filter((c) => c.retireLe === null) : null,
+    const historique = await ancienne.lire((d) => d.consentements.de(id));
+    const explicites = new Set(
+      historique.filter((c) => c.retireLe !== null && c.causeFin === 'retrait').map((c) => c.id),
     );
-    if (encore === null) continue;
-    const types = ACCORDS_FERMES.filter((type) =>
-      ouverts.some((c) => c.type === type && !encore.some((autre) => autre.id === c.id)),
-    );
+    const types = ACCORDS_FERMES.filter((type) => ouverts.some((c) => c.type === type && explicites.has(c.id)));
     if (types.length > 0) retraits.set(id, new Set(types));
   }
   return retraits;

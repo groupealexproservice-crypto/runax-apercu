@@ -12,10 +12,8 @@ const JOUR = '2026-12-26';
 const EFFORT: EffortSource = { distanceM: 10_000, dureeS: 2400, date: '2026-12-20', origine: 'saisie' };
 
 /**
- * Oracle de comparaison : algorithme historique à 0f1b7a67 (tri stable et
- * calcul de l'équivalent à chaque comparaison). Le filtre et la formule
- * sont partagés car aucun changement n'est autorisé dans ces fonctions ;
- * les assertions explicites ci-dessous vérifient aussi les exclusions.
+ * Oracle de comparaison : tri historique à 0f1b7a67, avec rejet d'un test si son groupe de tête se contredit.
+ * Le filtre et la formule restent partagés ; les assertions explicites vérifient les exclusions.
  */
 function selectionHistorique(
   efforts: readonly EffortSource[],
@@ -31,7 +29,12 @@ function selectionHistorique(
     )
     .sort((a, b) => b.date.localeCompare(a.date) || a.protocole.localeCompare(b.protocole));
   const test = testsValides[0];
-  if (test)
+  const mesures = new Set(
+    testsValides
+      .filter((t) => t.date === test?.date && t.protocole === test?.protocole)
+      .map((t) => JSON.stringify([t.distanceM, t.dureeS])),
+  );
+  if (test && mesures.size === 1)
     return { effort: { distanceM: test.distanceM, dureeS: test.dureeS, date: test.date }, source: 'test-valide' };
   const candidats = efforts.filter((e) => effortPredictionValide(e, jour));
   const meilleur = [...candidats].sort(
@@ -76,7 +79,7 @@ function testCourse(extra: Partial<TestCourse> = {}): TestCourse {
   return { protocole: 'A', date: JOUR, distanceM: 3000, dureeS: 900, valideHumain: true, ...extra };
 }
 
-describe('PERF-01 — sélection Riegel et restitution strictement équivalentes au tri historique', () => {
+describe('PERF-01 — sélection Riegel, abstention sur un test contradictoire et restitution', () => {
   it('respecte le vide et ne transforme pas une entrée invalide en effort', () => {
     expect(verifier([])).toBeNull();
     const invalides: EffortSource[] = [
@@ -117,12 +120,16 @@ describe('PERF-01 — sélection Riegel et restitution strictement équivalentes
       testCourse({ distanceM: 1499 }),
     ];
     const rapide = { ...EFFORT, dureeS: 1500 };
-    const liste = [ancien, recentB, ...invalides, recentA, memeCle];
+    const liste = [ancien, recentB, ...invalides, recentA, { ...recentA }];
     expect(verifier([rapide], liste)).toEqual({
       effort: { distanceM: recentA.distanceM, dureeS: recentA.dureeS, date: recentA.date },
       source: 'test-valide',
     });
-    expect(verifier([rapide], [...liste].reverse())?.effort.dureeS).toBe(memeCle.dureeS);
+    expect(verifier([rapide], [...liste].reverse())?.effort.dureeS).toBe(recentA.dureeS);
+    for (const essais of [[...liste, memeCle], [memeCle, ...liste].reverse()]) {
+      expect(verifier([rapide], essais)?.effort).toBe(rapide);
+      expect(verifier([], essais)).toBeNull();
+    }
     expect(verifier([rapide], invalides)?.effort).toBe(rapide);
   });
 

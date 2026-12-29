@@ -50,7 +50,7 @@ import { depotsDecritsPostgres, lireTablesDecrites } from './decrites-postgres';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0038';
+export const VERSION_SCHEMA = '0039';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -189,7 +189,7 @@ const COLONNES_PROGRAMME = `id, coach_id AS "coachId", athlete_id AS "athleteId"
   cree_le AS "creeLe", modifie_le AS "modifieLe", publie_le AS "publieLe", affectation_id AS "affectationId"`;
 
 const COLONNES_CONSENTEMENT = `id, usager_id AS "usagerId", type_consentement AS "type", version, langue,
-  accorde_le AS "accordeLe", retire_le AS "retireLe"`;
+  accorde_le AS "accordeLe", retire_le AS "retireLe", cause_fin AS "causeFin"`;
 
 const COLONNES_DECISION = `id, signalement_id AS "signalementId", cible_type AS "cibleType", cible_id AS "cibleId",
   sortie_id AS "sortieId", auteur_id AS "auteurId", regle, explication, decide_le AS "decideLe", etat,
@@ -1292,19 +1292,19 @@ export function depotsSurClient(client: Client): Depots {
       async inserer(c) {
         await requete(
           client,
-          `INSERT INTO consentements (id, usager_id, type_consentement, version, langue, accorde_le, retire_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [c.id, c.usagerId, c.type, c.version, c.langue, c.accordeLe, c.retireLe],
+          `INSERT INTO consentements (id, usager_id, type_consentement, version, langue, accorde_le, retire_le, cause_fin)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [c.id, c.usagerId, c.type, c.version, c.langue, c.accordeLe, c.retireLe, c.causeFin ?? null],
         );
       },
-      async retirer(usagerId, type, retireLe) {
+      async retirer(usagerId, type, retireLe, causeFin = null) {
         return (
           (
             await requete(
               client,
-              `UPDATE consentements SET retire_le = $3
+              `UPDATE consentements SET retire_le = $3, cause_fin = $4
                WHERE usager_id = $1 AND type_consentement = $2 AND retire_le IS NULL`,
-              [usagerId, type, retireLe],
+              [usagerId, type, retireLe, causeFin],
             )
           ).rowCount ?? 0
         );

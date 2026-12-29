@@ -894,6 +894,7 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
         langue: 'fr',
         accordeLe: T0,
         retireLe: null,
+        causeFin: null,
         ...champs,
       };
     }

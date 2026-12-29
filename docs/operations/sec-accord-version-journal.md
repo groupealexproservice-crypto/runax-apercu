@@ -1,41 +1,43 @@
-# SEC-ACCORD-VERSION-JOURNAL
+# Renouvellement des accords et sélection scientifique
 
-Le candidat `5b98d16e8b76d4e35152fa5f3dbb42932db35626` ferme l’ancien accord lorsqu’un athlète accepte la version en
-cours. La base conserve l’identifiant précédent et la date de fermeture. Le témoin fictif confirme le retrait explicite
-du nouvel accord. Il ne reçoit aucune entrée autonome lors du renouvellement. [Contrat de preuve demandé](https://github.com/groupealexproservice-crypto/runax-apercu/issues/46#issuecomment-8160323895)
+Les deux écarts ont été reproduits sur le candidat `3759cb7ad86cbf2631263b8d1e1a4131d775aad2` avec des comptes fictifs, en JSON
+et PostgreSQL. Les deux scénarios de renouvellement attendaient une deuxième entrée confirmée et le témoin en confirmait
+une seule. Dans les moteurs et le laboratoire, les mêmes mesures saisies dans l’ordre inverse donnaient 2 700 et
+2 400 secondes selon le compte.
 
-## Preuve sur les deux stockages
+## Renouvellement d’un accord
 
-Le scénario utilise des comptes et des bilans fictifs. Il prend une sauvegarde chiffrée après que la fixture a marqué le
-texte de l’ancien accord comme remplacé. Il teste le renouvellement à la même heure que la dernière activité et avec une
-heure de recul. Dans les deux cas, le nouvel accord prend l’heure de l’acceptation et un identifiant distinct. Une
-transaction annulée laisse les accords et le témoin dans leur état précédent. Répéter le renouvellement, même dans
-l’autre langue, conserve le même identifiant et la même preuve.
+La migration 0039 distingue la cause de fermeture dans le registre des accords. La cause des lignes historiques reste
+inconnue. Le remplacement ferme l’ancien identifiant et, lorsque le journal est configuré, y inscrit
+`renouvellement-accord` dans la même transaction. Le témoin reçoit un compte et un identifiant d’accord pseudonymisés.
+Un rollback ou une nouvelle acceptation de la même version ne produit aucune entrée supplémentaire.
 
-Le propriétaire retrouve ses anciens bilans. Le coach ne retrouve pas leur sommeil, leurs alertes ni leur message dans
-le fil et l’export. Un nouveau bilan est lisible selon le nouvel accord. Le retrait explicite enlève ces accès et le
-témoin confirme son entrée. Un compte tiers est isolé. La copie antérieure restaurée conserve les anciens bilans. Les
-accès applicatifs restent fermés avant et après la fermeture conservatrice sur la copie. La source et la preuve du
-témoin restent inchangées par la restauration.
+Les bilans restent au propriétaire. Le coach ne retrouve plus les anciens bilans, alertes ou messages de santé. Un
+rejeu du journal ferme uniquement l’ancien accord. En reprise, le remplacement et une fermeture sans cause connue
+conservent les données en quarantaine. La lecture de l’ancienne base ne prouve un retrait explicite que si la cause est
+consignée. Le retrait explicite continue de déclencher les règles de purge en vigueur. Pour une copie PostgreSQL dont
+le schéma est antérieur à 0039, migrer la copie en quarantaine avant les commandes de fermeture.
+
+Le témoin des tests est un dossier jetable. Si le témoin configuré est indisponible, l’entrée reste en attente dans
+le journal de la base selon le mécanisme existant. SEC-P0-A et SEC-P0-B restent ouverts.
+
+## Sélection de tests scientifiques
+
+Le prédicteur, l’athlète numérique et le laboratoire départagent les tests admissibles par date décroissante puis par
+protocole. Lorsque les mesures du groupe de tête se contredisent, aucun test de ce groupe n’est retenu. Un doublon
+parfaitement concordant reste utilisable. Le prédicteur peut alors partir d’un effort admissible du journal et indiquer
+cette provenance. Sans tel effort, il s’abstient. Les coefficients, seuils et formules restent les mêmes.
+
+## Rejouer les preuves
+
+Les commandes s’exécutent avec Node 22. Pour PostgreSQL, les variables `RUNAX_TEST_DATABASE_URL` et
+`RUNAX_SAUVEGARDE_PG_BIN` doivent viser une instance jetable et les outils PostgreSQL 16 correspondants.
+
+Pour voir les trois cas rouges sur chaque stockage, appliquer à un worktree détaché à `3759cb7a` uniquement le diff
+des deux fichiers partagés `tests/partages/accord-version-journal.ts` et `tests/partages/sci03-moteurs.ts`. Exécuter les
+mêmes commandes sur la branche corrigée pour vérifier les cas verts.
 
 ```sh
-npm test -- tests/unit/coexistence-charge-reprise.test.ts -t 'frontière entre renouvellement'
-npm run test:postgres -- tests/postgres/coexistence-charge-reprise.test.ts -t 'frontière entre renouvellement'
+npm test -- tests/unit/coexistence-charge-reprise.test.ts tests/unit/sci03-moteurs.test.ts -t 'frontière entre renouvellement|mesures contradictoires'
+RUNAX_EXIGER_POSTGRES=1 npm run test:postgres -- tests/postgres/coexistence-charge-reprise.test.ts tests/postgres/sci03-moteurs.test.ts -t 'frontière entre renouvellement|mesures contradictoires'
 ```
-
-Le second appel utilise `RUNAX_TEST_DATABASE_URL` sur un PostgreSQL local jetable et les outils PostgreSQL 16 de
-sauvegarde. Avec `RUNAX_TEST_PREUVE_RENOUVELLEMENT=1`, le contrôle de preuve autonome attendu est rouge sur les deux
-stockages. Les autres assertions du scénario continuent de s’exécuter. Le dossier du témoin est temporaire.
-
-## Delta à valider avec Claude SEC
-
-À la fermeture de l’ancien identifiant, émettre dans la même transaction une preuve de remplacement distincte du
-retrait explicite. Le témoin doit pouvoir en confirmer la cause et le compte concerné. La reprise doit appliquer la
-fermeture à l’ancien identifiant en conservant le contenu antérieur du propriétaire et en laissant la copie en
-quarantaine. Le retrait explicite conserve ses règles de purge actuelles. Le renouvellement répété et le rollback
-n’ajoutent aucune preuve. Il faut valider le format durable et sa compatibilité avec les entrées déjà écrites avant de
-choisir le delta de code. Le banc ne modifie ni la politique de consentement ni les mécanismes de reprise réservés.
-
-SEC-P0-A et SEC-P0-B restent ouverts. La preuve de fermeture vaut pour les copies fictives et les versions de texte
-testées. Elle ne couvre pas un changement de politique, une ancienne version déployée de l’application ou un témoin
-externe durable en service.

@@ -371,6 +371,7 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   }
   for (const champs of objets('consentements')) {
     if (!('langue' in champs)) champs.langue = 'fr';
+    if (!('causeFin' in champs)) champs.causeFin = null;
   }
   for (const champs of objets('alertesSuivi')) {
     if (!('motifDecision' in champs)) champs.motifDecision = null;

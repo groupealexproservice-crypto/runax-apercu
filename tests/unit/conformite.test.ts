@@ -61,6 +61,6 @@ describe('conformité : fichier JSON', () => {
       retireLe: null,
     };
     await ecrire({ consentements: [ancien] });
-    expect(await consentementsDe('personne', options())).toEqual([{ ...ancien, langue: 'fr' }]);
+    expect(await consentementsDe('personne', options())).toEqual([{ ...ancien, langue: 'fr', causeFin: null }]);
   });
 });

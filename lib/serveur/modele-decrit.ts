@@ -449,6 +449,7 @@ export const TYPES_REVOCATION = [
   'battement',
   'sante',
   'recuperation',
+  'renouvellement-accord',
   'suivi',
   'partage',
   'sortie',

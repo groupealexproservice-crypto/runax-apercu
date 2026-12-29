@@ -31,10 +31,17 @@ export async function accorderDans(
   maintenant: Date,
   langue: Locale,
 ): Promise<ConsentementStocke> {
-  const enCours = accordEnCours(await d.consentements.de(usagerId), type);
+  const accords = await d.consentements.de(usagerId);
+  const enCours = accordEnCours(accords, type);
   if (enCours) return enCours;
   const instant = maintenant.toISOString();
-  await d.consentements.retirer(usagerId, type, instant);
+  const ancien = accords.find((c) => c.type === type && c.retireLe === null);
+  if (ancien) {
+    await d.consentements.retirer(usagerId, type, instant, 'renouvellement');
+    if (type !== 'avertissement-coaching') {
+      noterRevocation(d, { type: 'renouvellement-accord', compteId: usagerId, objetId: ancien.id });
+    }
+  }
   const accord: ConsentementStocke = {
     id: randomUUID(),
     usagerId,
@@ -43,6 +50,7 @@ export async function accorderDans(
     langue,
     accordeLe: instant,
     retireLe: null,
+    causeFin: null,
   };
   await d.consentements.inserer(accord);
   return accord;
@@ -89,7 +97,7 @@ export async function retirerConsentementDans(
       noterRevocation(d, { type, compteId: usagerId, objetId: accord.id });
     }
   }
-  const retires = await d.consentements.retirer(usagerId, type, maintenant.toISOString());
+  const retires = await d.consentements.retirer(usagerId, type, maintenant.toISOString(), 'retrait');
   if (type === 'sante') await d.sorties.effacerDonneesSante(usagerId);
   if (type === 'recuperation') {
     await d.bilansRecuperation.supprimerDe(usagerId);

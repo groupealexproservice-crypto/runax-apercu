@@ -98,6 +98,8 @@ export interface ConsentementStocke {
   langue: Locale;
   accordeLe: string;
   retireLe: string | null;
+  /** Cause connue de la fermeture ; les anciens accords peuvent ne pas la documenter. */
+  causeFin?: 'retrait' | 'renouvellement' | null;
 }
 
 /** Langues des courriels (gabarits français et anglais). */
@@ -894,6 +896,7 @@ export function completerDonnees(d: Donnees): Donnees {
     // Langue du texte lu (migration 0018) : seul le texte français était présenté avant.
     const brut = consentement as Partial<ConsentementStocke> & ConsentementStocke;
     brut.langue ??= 'fr';
+    brut.causeFin ??= null;
   }
   for (const decision of d.decisions ?? []) {
     // Mesures sur un profil (migration 0007) : une décision antérieure visait une sortie ou un commentaire.

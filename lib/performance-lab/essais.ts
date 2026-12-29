@@ -46,3 +46,24 @@ export function validerResultatTest(brut: ResultatTest): ResultatTest | null {
 export function testUtilisable(resultat: ResultatTest): boolean {
   return resultat.valideHumain === true;
 }
+
+type MesureTest = Pick<ResultatTest, 'protocole' | 'date' | 'distanceM' | 'dureeS'>;
+
+/** Parmi les tests admissibles, une égalité de rang ne suffit que si les mesures concordent. */
+export function dernierTestConcordant(tests: readonly MesureTest[]): MesureTest | null {
+  const tries = [...tests].sort(
+    (a, b) =>
+      b.date.localeCompare(a.date) ||
+      a.protocole.localeCompare(b.protocole) ||
+      (a.protocole < b.protocole ? -1 : Number(a.protocole > b.protocole)),
+  );
+  const premier = tries[0];
+  if (!premier) return null;
+  const contradiction = tries.some(
+    (test) =>
+      test.date === premier.date &&
+      test.protocole === premier.protocole &&
+      (test.distanceM !== premier.distanceM || test.dureeS !== premier.dureeS),
+  );
+  return contradiction ? null : premier;
+}

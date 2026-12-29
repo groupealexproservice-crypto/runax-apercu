@@ -397,6 +397,14 @@ describe('analyse avant import', () => {
       { regle: 'valeur-hors-liste', champ: 'langue' },
     ],
     [
+      'accord actif marqué comme remplacé',
+      (d) => {
+        const actif = d.consentements.find((c: Brutes) => c.retireLe === null);
+        actif.causeFin = 'renouvellement';
+      },
+      { regle: 'hors-bornes', champ: 'causeFin' },
+    ],
+    [
       'retrait avant l’accord',
       (d) => {
         const retire = d.consentements.find((c: Brutes) => c.retireLe !== null);
@@ -758,9 +766,9 @@ describe('écriture vers un fichier JSON', () => {
 
   it('complète chaque champ ajouté après coup comme l’application', async () => {
     const ajoutes = champsAjoutesApresCoup();
-    // La liste vient de l'application ; elle compte notamment la date de fermeture et la langue des accords.
+    // La liste vient de l'application. Un ancien accord conserve une cause de fermeture inconnue.
     expect(ajoutes.signalements).toEqual(['fermeLe']);
-    expect(ajoutes.consentements).toEqual(['langue']);
+    expect(ajoutes.consentements).toEqual(['langue', 'causeFin']);
     const ancien = copie();
     let retires = 0;
     for (const [cle, champs] of Object.entries(ajoutes)) {
@@ -775,6 +783,7 @@ describe('écriture vers un fichier JSON', () => {
     expect(retires).toBeGreaterThan(0);
     await writeFile(path.join(dossier, 'donnees.json'), JSON.stringify(ancien));
     const lu = (await lireFichierDonnees(dossier)) as Brutes;
+    expect(lu.consentements.every((c: Brutes) => c.causeFin === null)).toBe(true);
     // L'application complète le fichier lu en ouvrant ses dépôts (depotsSurDonnees appelle completerDonnees).
     const application = await creerMagasin(dossier).lire();
     depotsSurDonnees(application);

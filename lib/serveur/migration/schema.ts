@@ -325,6 +325,7 @@ export const COLLECTIONS = {
       langue: liste(locales),
       accordeLe: horodatage,
       retireLe: horodatageOuNul,
+      causeFin: listeOuNulle(['retrait', 'renouvellement']),
     },
     uniques: [['id']],
     comptes: ['usagerId'],
