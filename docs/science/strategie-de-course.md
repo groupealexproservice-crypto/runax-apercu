@@ -14,6 +14,7 @@ Ce qu’elle ne fait pas :
   lit l’autre.
 - Elle n’enregistre rien : la saisie reste dans l’adresse de la page. La distance et le temps sont repris de la course visée
   du laboratoire si elle est à venir, et se changent librement.
+  Une fois la session finie, la connexion et l’inscription rouvrent cette adresse avec toute la saisie.
 - Elle ne lit ni le journal, ni Strava. Aucun moteur ne lit ce calcul : aucun numéro de version ne monte.
 
 ## Formule
@@ -37,7 +38,8 @@ du plat. L’effort égal du départ à l’arrivée est une hypothèse de calcu
 
 Les quatre rapports viennent du même résumé : Scarf, 2007, _Route choice in mountain navigation, Naismith’s rule, and the
 equivalence of distance and climb_, DOI 10.1080/02640410600874906. **Seul le résumé a été lu.** Les personnes, les pentes et
-la dispersion derrière chaque rapport ne sont donc pas connues ici.
+la dispersion derrière chaque rapport ne sont donc pas connues ici. L’écran le dit. Une seconde recherche, le 29 décembre 2026,
+n’a pas ouvert l’article : le dépôt de l’université de Salford n’est pas joignable depuis l’environnement de travail.
 
 Le calcul est fait avec les deux rapports du terrain. D’un rapport à l’autre, le temps d’un tronçon ne fait que monter ou que
 descendre (le signe de sa variation est celui de `m × Σd − d × Σm`) : les deux résultats bornent donc tous les rapports

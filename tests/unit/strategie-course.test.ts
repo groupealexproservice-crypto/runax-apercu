@@ -1,4 +1,7 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { Repartition } from '@/components/performance/StrategieCourse';
 import { renvoiPagePrivee, suiteSure } from '@/lib/domain/comptes';
 import { formaterTemps } from '@/lib/domain/temps';
 import {
@@ -94,6 +97,40 @@ describe('temps visé réparti selon la montée', () => {
     const [avant, apres] = [PARCOURS, plusRaide].map((parcours) => repartirTemps(parcours, 3000, 'route').troncons);
     expect(apres![1]!.allureSKm.min).toBeGreaterThan(avant![1]!.allureSKm.max);
     expect(apres![2]!.allureSKm.max).toBeLessThan(avant![2]!.allureSKm.min);
+  });
+});
+
+describe('allures à l’écran', () => {
+  const troncons = [
+    { distanceM: 4125, monteeM: 20 },
+    { distanceM: 38_070, monteeM: 0 },
+  ];
+  const ecran = (langue: 'fr' | 'en') =>
+    // Les espaces insécables de la typographie se lisent ici comme des espaces.
+    renderToStaticMarkup(
+      createElement(Repartition, { course: { distanceM: 42_195, tempsS: 12_600, terrain: 'route', troncons }, langue }),
+    ).replace(/\s/g, ' ');
+
+  it('montre les kilomètres tels qu’ils ont été écrits, au mètre près', () => {
+    for (const texte of ['42,195 km en 3:30:00', 'Km 0 à 4,125', 'Km 4,125 à 42,195'])
+      expect(ecran('fr')).toContain(texte);
+    for (const texte of ['42.195 km in 3:30:00', 'Km 0 to 4.125', 'Km 4.125 to 42.195'])
+      expect(ecran('en')).toContain(texte);
+  });
+
+  it('dit la source, ce qui reste inconnu et l’absence de relecture qualifiée', () => {
+    for (const texte of [
+      'Scarf, 2007',
+      'L’écart d’une personne à l’autre n’est pas connu : seul le résumé de l’étude a été lu.',
+      'Aucune personne qualifiée en sciences du sport ne l’a encore relu.',
+    ])
+      expect(ecran('fr')).toContain(texte);
+    for (const texte of [
+      'Scarf, 2007',
+      'How much this varies from one person to another is not known: only the abstract of the study was read.',
+      'Nobody qualified in sport science has reviewed it yet.',
+    ])
+      expect(ecran('en')).toContain(texte);
   });
 });
 

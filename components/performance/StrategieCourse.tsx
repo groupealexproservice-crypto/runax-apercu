@@ -2,9 +2,9 @@
 import { Explication } from '@/components/performance/Explication';
 import { formaterDecimal } from '@/components/performance/ZonesAllure';
 import { ChampChoix, ChampTexte } from '@/components/ui/Champs';
-import { formaterEntier, formaterKm } from '@/lib/domain/formats';
+import { formaterEntier } from '@/lib/domain/formats';
 import { formaterTemps } from '@/lib/domain/temps';
-import type { Locale } from '@/lib/i18n/locales';
+import { intlLocale, type Locale } from '@/lib/i18n/locales';
 import { remplir } from '@/lib/i18n/remplir';
 import { textesStrategie } from '@/lib/i18n/textes/strategie';
 import { VITESSE_MAX_KMH } from '@/lib/performance-lab/seuils';
@@ -20,6 +20,11 @@ import {
   type RefusStrategie,
   type StrategieLue,
 } from '@/lib/performance-lab/strategie';
+
+/** Kilomètres au mètre près, comme la personne les a écrits : « 42,195 ». */
+function formaterKm(distanceM: number, langue: Locale): string {
+  return new Intl.NumberFormat(intlLocale[langue], { maximumFractionDigits: 3 }).format(distanceM / 1000);
+}
 
 export function Repartition({ course, langue }: { course: StrategieLue; langue: Locale }) {
   const { form, resultat: t } = textesStrategie[langue];

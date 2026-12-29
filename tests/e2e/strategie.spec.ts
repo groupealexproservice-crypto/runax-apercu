@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '../../lib/domain/validation';
-import { defautsAuClavier, refuserTemoins, verifierAccessibilite } from './controles';
+import { defautsAuClavier, verifierAccessibilite } from './controles';
 import { ouvrirMembre, pseudoDeTest, remplirInscription } from './membres';
 import { PORT_LANGUES_E2E } from './serveurs';
 
@@ -91,7 +91,6 @@ test('un temps visé se répartit selon les montées, et une saisie incomplète 
     await contexte.clearCookies();
     await page.goto(`/mon-espace/performance/strategie${search}`);
     await expect(page).toHaveURL(/\/compte\/connexion\?suite=/);
-    await refuserTemoins(page);
     await page.getByRole('main').getByRole('link', { name: 'Créer mon compte' }).click();
     const [autre, motDePasse] = [pseudoDeTest('strat-lien'), randomBytes(18).toString('base64url')];
     await remplirInscription(page, autre, `${autre}@example.test`, motDePasse);
@@ -110,7 +109,6 @@ test('un temps visé se répartit selon les montées, et une saisie incomplète 
     }
     await contexte.clearCookies();
     await page.goto(`/mon-espace/performance/strategie?${complet}`);
-    await refuserTemoins(page);
     await page.getByLabel('Courriel').fill(`${autre}@example.test`);
     await page.getByLabel('Mot de passe').fill(motDePasse);
     await page.getByRole('button', { name: 'Se connecter' }).click();

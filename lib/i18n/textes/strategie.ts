@@ -82,6 +82,7 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
         'Un mètre de montée compte ici comme {bas} à {haut} mètres de plat : ce sont deux rapports publiés, pas une marge d’erreur. Vos allures peuvent sortir de ces plages.',
       limitesTitre: 'Ce que ce calcul ne sait pas :',
       limites: [
+        'L’écart d’une personne à l’autre n’est pas connu : seul le résumé de l’étude a été lu.',
         'Une descente compte comme du plat : la source ne dit pas ce qu’elle fait gagner ou perdre.',
         'Plus une montée est raide, moins ces allures sont sûres.',
         'La chaleur, le vent, le sol et la fatigue ne sont pas comptés.',
@@ -157,6 +158,7 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
         'One metre of climb counts here as {bas} to {haut} metres of flat ground: these are two published ratios, not a margin of error. Your paces may fall outside these ranges.',
       limitesTitre: 'What this calculation does not know:',
       limites: [
+        'How much this varies from one person to another is not known: only the abstract of the study was read.',
         'A descent counts as flat ground: the source does not say how much time it saves or costs.',
         'The steeper the climb, the less reliable these paces are.',
         'Heat, wind, surface and fatigue are not counted.',
