@@ -78,7 +78,8 @@ const fr = {
     colonnes: { nutriment: 'Nutriment', somme: 'Somme', etat: 'Lecture' },
     connues: 'aliments renseignés : {connues} sur {total}',
     note: 'Cette page ne donne aucun objectif, aucune limite et aucun conseil. Pour un besoin, une allergie, une maladie ou un traitement, demandez à une ou un nutritionniste ou à votre médecin.',
-    local: 'Rien n’est envoyé ni enregistré : tout s’efface quand vous quittez la page.',
+    local:
+      'Rien n’est envoyé ni gardé sur le site : tout s’efface quand vous quittez la page, sauf le fichier que vous enregistrez.',
   },
   allure: {
     metaTitre: "Calculateur d'allure et prédiction",
@@ -172,7 +173,8 @@ const en: TextesOutils = {
     colonnes: { nutriment: 'Nutrient', somme: 'Total', etat: 'Reading' },
     connues: 'foods with a value: {connues} of {total}',
     note: 'This page gives no target, no limit and no advice. For a specific need, an allergy, an illness or a treatment, ask a registered dietitian or your doctor.',
-    local: 'Nothing is sent or saved: everything is cleared when you leave the page.',
+    local:
+      'Nothing is sent to the site or kept on it: everything is cleared when you leave the page, except the file you save.',
   },
   allure: {
     metaTitre: 'Pace calculator and prediction',
