@@ -258,6 +258,7 @@
     "error": "Une erreur est survenue. Réessayez dans un instant.",
     "storageUnavailable": "Le service est temporairement indisponible. Aucun enregistrement n’a été tenté. Vos saisies restent ici ; réessayez lorsque le service revient.",
     "storageOutcomeUnknown": "Le service est temporairement indisponible. Nous ne pouvons pas confirmer l’enregistrement. Vos saisies restent ici ; vérifiez vos plans ou objectifs lorsque le service revient avant de réessayer.",
+    "profileStorageOutcomeUnknown": "Le service est temporairement indisponible. Nous ne pouvons pas confirmer l’enregistrement. Vos saisies restent ici ; vérifiez votre profil lorsque le service revient avant de réessayer.",
     "rateLimited": "Trop de tentatives. Patientez quelques minutes avant de réessayer.",
     "consentRequired": "Ce consentement est nécessaire pour continuer.",
     "fixFields": "Corrigez les champs indiqués."

@@ -28,6 +28,7 @@ import { NOM_COOKIE } from '@/lib/serveur/sessions';
 import { autoriser } from '@/lib/serveur/limitation';
 import { usagerConnecte, usagerCourant } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, texteDe, valeursDe, type EtatForm } from './formulaire';
+import { etatPanneStockage, stockageIndisponible } from './panne-stockage';
 
 const UNE_HEURE = 60 * 60 * 1000;
 const QUART_D_HEURE = 15 * 60 * 1000;
@@ -140,21 +141,23 @@ export async function seDeconnecter(): Promise<void> {
 export async function sauverProfil(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  const usager = await usagerCourant();
-  if (!usager) return { message: t('account.errors.signInToEditProfile') };
   const valeurs = valeursDe(formData, ['prenom', 'pseudo', 'biographie', 'profilPublic']);
-  const prenom = validerPrenom(texteDe(formData, 'prenom'), langue);
-  const pseudo = validerPseudo(texteDe(formData, 'pseudo'), langue);
-  const biographie = validerBiographie(texteDe(formData, 'biographie'), langue);
-  if (!prenom.ok || !pseudo.ok || !biographie.ok) {
-    const erreurs = [
-      ...(prenom.ok ? [] : prenom.erreurs),
-      ...(pseudo.ok ? [] : pseudo.erreurs),
-      ...(biographie.ok ? [] : biographie.erreurs),
-    ];
-    return { erreurs: erreursPar(erreurs), message: t('forms.fixFields'), valeurs };
-  }
+  let ecritureTentee = false;
   try {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('account.errors.signInToEditProfile') };
+    const prenom = validerPrenom(texteDe(formData, 'prenom'), langue);
+    const pseudo = validerPseudo(texteDe(formData, 'pseudo'), langue);
+    const biographie = validerBiographie(texteDe(formData, 'biographie'), langue);
+    if (!prenom.ok || !pseudo.ok || !biographie.ok) {
+      const erreurs = [
+        ...(prenom.ok ? [] : prenom.erreurs),
+        ...(pseudo.ok ? [] : pseudo.erreurs),
+        ...(biographie.ok ? [] : biographie.erreurs),
+      ];
+      return { erreurs: erreursPar(erreurs), message: t('forms.fixFields'), valeurs };
+    }
+    ecritureTentee = true;
     await modifierProfil(usager.id, {
       pseudo: pseudo.valeur,
       prenom: prenom.valeur,
@@ -162,10 +165,12 @@ export async function sauverProfil(_etat: EtatForm, formData: FormData): Promise
       profilPublic: caseCochee(formData, 'profilPublic'),
     });
   } catch (erreur) {
-    if (erreur instanceof ErreurMetier) {
+    if (ecritureTentee && erreur instanceof ErreurMetier) {
       return { erreurs: { pseudo: erreur.dans(langue) }, message: erreur.dans(langue), valeurs };
     }
-    throw erreur;
+    if (ecritureTentee && stockageIndisponible(erreur))
+      return { message: t('forms.profileStorageOutcomeUnknown'), valeurs };
+    return etatPanneStockage(erreur, false, valeurs, t);
   }
   // La page montre un lien vers la page publique du profil, à son pseudo : elle est recalculée avec ce qui vient d'être
   // enregistré, sinon le lien manquerait, ou mènerait à l'ancien pseudo, jusqu'au prochain chargement.
