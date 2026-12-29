@@ -2,11 +2,11 @@
 
 Les méthodes déjà enregistrées restent dans `lib/performance-lab/methodes.ts` : Riegel 1981, charge RPE, monotonie de Foster, ACWR du journal, passages à allure constante.
 
-## Score de progression, version 1
+## Score de progression, version 5
 
 Pondération : régularité 25 %, progression 20 %, performance 20 %, endurance 15 %, qualité 10 %, tolérance 10 %. Ce sont des choix d’ingénierie documentés dans `lib/intelligence/performance-score.ts`, pas une validation clinique.
 
-## Indice de récupération, version 1
+## Indice de récupération, version 6
 
 Comparaison à la moyenne personnelle des bilans précédents. Sans historique, la confiance reste insuffisante.
 

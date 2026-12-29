@@ -1,6 +1,6 @@
 # Validation scientifique des moteurs BENEX ATHLETIC
 
-Date : 26 décembre 2026.  
+Date : 26 décembre 2026. Versions et règles remises à jour le 29 décembre 2026.  
 Périmètre : les huit moteurs propriétaires assemblés dans `lib/intelligence/`.  
 Nature : estimation d’entraînement. **Aucun de ces calculs n’est un avis médical, un diagnostic, ni une prédiction de blessure.**
 
@@ -20,6 +20,8 @@ Les données Strava n’entrent jamais dans ces calculs (`usageIaAutorise`). La 
 6. Une formule qui change incrémente la version du moteur (`lib/intelligence/version.ts`).
 
 Cette validation est une vérification d’ingénierie et de cohérence avec des méthodes publiées. Ce n’est pas une étude clinique, ni une validation sur une cohorte BENEX.
+
+Un test technique n’est pas une validation scientifique. `tests/unit/references-moteurs.test.ts` compare cinq moteurs (récupération, adaptation, risque, athlète numérique, hub) à des calculs faits à la main et à une seconde écriture de la règle. Il prouve que le code applique la règle écrite, pas que la règle est juste pour une personne.
 
 ## Hypothèses communes
 
@@ -45,47 +47,47 @@ Les pondérations du Performance Score (régularité 25 %, progression 20 %, per
 
 ## Les huit moteurs
 
-### 1. BENEX Intelligence Engine (`lib/intelligence/moteur.ts`, version 3)
+### 1. BENEX Intelligence Engine (`lib/intelligence/moteur.ts`, version 6)
 
 Agrège les sept autres moteurs. Exclut Strava avant tout calcul. Produit un instantané déterministe, les versions, les charges, l’ACWR lorsqu’il est calculable, et l’avertissement non médical. Un bilan futur n’entre ni dans l’indice, ni dans l’adaptation, ni dans les signaux. Un jour d’entraînement sans charge calculable empêche la monotonie : ce jour n’est pas traité comme un zéro.
 
-### 2. BENEX Performance Score (`lib/intelligence/performance-score.ts`, version 4)
+### 2. BENEX Performance Score (`lib/intelligence/performance-score.ts`, version 5)
 
 Sans trois courses autorisées sur 28 jours, le score reste vide. Le score est borné entre 0 et 100. Les six composantes sont exigées : aucune renormalisation. Un RPE ou une durée manquants rendent le score `null` et la confiance `insuffisante`. Le niveau `debutant` / `regulier` / `avance` est descriptif : volume des 28 jours et allure médiane. Il ne classe pas la santé.
 
 Cas limites : journal trop court ; Strava et doublons ignorés ; débutant sans sortie de 15 km (l’endurance reste partielle, sans en faire un défaut) ; hausse de charge de plus de 30 % (tolérance 0,3) ; durée absente (score incomparable, jamais un score plus haut).
 
-### 3. BENEX Recovery Index (`lib/intelligence/recovery-index.ts`, version 3)
+### 3. BENEX Recovery Index (`lib/intelligence/recovery-index.ts`, version 6)
 
-Sans accord, l’indice reste vide, même si des bilans existent. Avec accord, le dernier bilan est comparé à la moyenne personnelle. Sans historique, la confiance est insuffisante. L’indice est borné entre 0 et 100. Si le dernier bilan n’a aucun champ utilisable, l’indice reste vide : aucune valeur n’est inventée.
+Sans accord, l’indice reste vide, même si des bilans existent. Avec accord, le dernier bilan est comparé à la moyenne personnelle. Sans historique, la confiance est insuffisante. L’indice va de 5 à 72. S’il manque la fatigue, la durée ou la qualité du sommeil au dernier bilan, l’indice reste vide : aucune valeur n’est inventée. Un bilan sans mesure valide ne compte pas dans la confiance.
 
 Cas limites : bilan futur ignoré ; champs manquants signalés ; fatigue au-dessus de la référence ; sommeil sous la référence ; charge en hausse.
 
-### 4. BENEX Adaptive Training (`lib/intelligence/adaptatif.ts`, version 2)
+### 4. BENEX Adaptive Training (`lib/intelligence/adaptatif.ts`, version 4)
 
-Produit une proposition (`aucune`, `alleger`, `recuperer`, `reprendre`). `appliquee` reste toujours faux. Priorité : interruption ≥ 10 jours, puis fatigue déclarée ≥ 4, puis hausse de charge > 30 %, puis au moins deux séances manquées.
+Produit une proposition (`aucune`, `alleger`, `recuperer`, `reprendre`), ou `indisponible` si une donnée nécessaire n’est pas connue. `appliquee` reste toujours faux. Priorité : interruption ≥ 10 jours, puis fatigue déclarée ≥ 4, puis hausse de charge > 30 %, puis au moins deux séances manquées en 14 jours.
 
 La reprise après interruption ou après blessure n’est pas une promesse médicale.
 
-### 5. BENEX Digital Athlete (`lib/intelligence/athlete-numerique.ts`, version 2)
+### 5. BENEX Digital Athlete (`lib/intelligence/athlete-numerique.ts`, version 5)
 
 Représentation statistique : séances, mètres, volumes 7 et 28 jours, allure médiane, niveau descriptif, dernier test validé par un humain. Ce n’est pas un double biologique.
 
-### 6. BENEX Race Predictor (`lib/intelligence/prediction-course.ts`, version 2)
+### 6. BENEX Race Predictor (`lib/intelligence/prediction-course.ts`, version 4)
 
 Un test validé est préféré à un effort du journal. Sinon, l’effort autorisé dont l’équivalent Riegel sur 10 km est le plus rapide est retenu. L’estimation est refusée si la distance source est inférieure à 1 500 m, si l’allure sort de 2:30 à 12:00 par km, ou si les données viennent de Strava.
 
-Fourchette : 3 % si le rapport des distances est entre 0,5 et 2 ; 6 % sinon ; 8 % si l’effort a plus de 90 jours. Après dix jours sans séance, la confiance ne peut pas être `elevee`.
+Fourchette : 3 % si le rapport des distances est entre 0,5 et 2 ; 6 % sinon ; 8 % si l’effort a plus de 90 jours. Chaque raison qui baisse la confiance est donnée : effort de plus de 90 jours, distance éloignée, effort de moins de 3 km, dénivelé, dernière course inconnue ou vieille de dix jours. Ces bornes sont un choix du projet.
 
 Invariant : sur la même distance, Riegel rend le temps source.
 
-### 7. BENEX Risk Monitor (`lib/intelligence/risque.ts`, version 2)
+### 7. BENEX Risk Monitor (`lib/intelligence/risque.ts`, version 3)
 
-Signaux prudents : historique court, hausse de charge, RPE élevé, fatigue déclarée, ACWR > 1,5, reprise après interruption, monotonie ≥ 2. Chaque signal porte `diagnostic: false`. L’absence de signal n’est pas une assurance.
+Signaux prudents : historique court, hausse de charge, RPE élevé, fatigue déclarée, ACWR > 1,5, reprise après interruption, monotonie ≥ 2, allure ralentie de plus de 8 %. Une mesure inconnue ou impossible n’allume aucun signal. Chaque signal porte `diagnostic: false`. L’absence de signal n’est pas une assurance.
 
-### 8. BENEX Data Hub (`lib/intelligence/hub.ts`, version 3)
+### 8. BENEX Data Hub (`lib/intelligence/hub.ts`, version 4)
 
-Lit le journal en mètres, secondes, jour civil `America/Montreal`. Compte les sources, les doublons et les séances retenues. Exclut Strava même si l’appelant l’a laissé passer. Une distance ou une durée absente laisse le total correspondant vide, jamais à zéro.
+Lit le journal en mètres, secondes, jour civil `America/Montreal`. Compte les sources, les doublons et les séances retenues. Exclut Strava même si l’appelant l’a laissé passer. Une distance ou une durée absente laisse le total correspondant vide, jamais à zéro. Une sortie datée d’après le jour lu ne compte qu’à partir de sa date.
 
 ## Cas de test vérifiés
 
@@ -95,8 +97,9 @@ Lit le journal en mètres, secondes, jour civil `America/Montreal`. Compte les s
 | Sortie Strava mêlée au journal                                       | Volume, hub, score et prédiction inchangés ; `stravaExclues` incrémenté                       |
 | Même entrée, deux assemblages                                        | Instantanés égaux                                                                             |
 | Accord récupération absent                                           | Indice vide, facteur `accord-recuperation-absent`                                             |
-| Dernier bilan sans fatigue, sommeil ni qualité                       | Indice `null`, facteur `donnees-recuperation-partielles`                                      |
-| Bilan futur avec fatigue forte                                       | Adaptation et signaux suivent le dernier bilan du jour ou d’avant                             |
+| Dernier bilan sans fatigue, sommeil ni qualité                       | Indice `null`, facteur `bilan-sans-mesure`                                                    |
+| Dernier bilan avec une ou deux mesures seulement                     | Indice `null`, facteur `donnees-recuperation-partielles`                                      |
+| Bilan futur avec fatigue forte                                       | Ignoré : adaptation et signaux ne lisent que le bilan du jour                                 |
 | Jour d’entraînement sans RPE                                         | Monotonie non calculée ; le jour n’est pas une charge nulle                                   |
 | Hub sans distance                                                    | `metres` reste `null`                                                                         |
 | Fatigue au-dessus de la moyenne personnelle                          | Facteur `fatigue-au-dessus-de-la-reference`                                                   |
@@ -111,6 +114,7 @@ Lit le journal en mètres, secondes, jour civil `America/Montreal`. Compte les s
 ## Limites
 
 - L’ACWR, la monotonie et la hausse de 30 % décrivent la charge. Ils ne prédisent pas une blessure.
+- Question ouverte : la monotonie divise par 7 pour l’écart type. L’article de Foster (1998) n’a pas été lu en entier : seul un extrait de son résumé l’a été, et il ne précise pas ce calcul. Si l’article divise par 6, la monotonie serait environ 7 % plus basse, et le seuil de 2 ne dirait plus la même chose.
 - Riegel ignore le relief, le vent, la chaleur, le dénivelé et la spécificité de la distance.
 - Le VDOT n’est pas calculé dans cette version ; il est cité comme équivalent documenté.
 - Le modèle de Banister n’est pas ajusté individu par individu.
@@ -121,6 +125,6 @@ Lit le journal en mètres, secondes, jour civil `America/Montreal`. Compte les s
 ## Traçabilité
 
 - Code : `lib/intelligence/`
-- Tests : `tests/unit/intelligence.test.ts`, `tests/unit/intelligence-moteurs.test.ts`
+- Tests : `tests/unit/intelligence.test.ts`, `tests/unit/intelligence-moteurs.test.ts`, `tests/unit/references-moteurs.test.ts`
 - Méthodes déjà enregistrées : `docs/sports-science-methodology.md`, `lib/performance-lab/methodes.ts`
-- Versions : `lib/intelligence/version.ts`
+- Versions : `lib/intelligence/version.ts`, comparées à ce document par `tests/unit/versions-moteurs-documents.test.ts`

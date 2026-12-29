@@ -4,6 +4,21 @@ Relevé : 27 décembre 2026. Branche d’audit : `cursor/phase2-audit-8-moteurs-
 
 Aucun moteur n’est déclaré terminé. `termine: false` reste le contrat (`lib/intelligence/contrat.ts`, lignes 21-26). Une fonctionnalité n’est opérationnelle que si le code et un test exécuté la prouvent.
 
+## Versions d’aujourd’hui
+
+Le reste de ce document décrit les commits audités le 27 décembre : une version citée à côté d’un commit est celle de ce commit. Depuis, les moteurs ont changé. Règles actuelles : [formules](formules-huit-moteurs.md).
+
+| Moteur            | Fichier                | Version |
+| ----------------- | ---------------------- | ------- |
+| Intelligence      | `moteur.ts`            | 6       |
+| Performance Score | `performance-score.ts` | 5       |
+| Recovery Index    | `recovery-index.ts`    | 6       |
+| Adaptive Training | `adaptatif.ts`         | 4       |
+| Digital Athlete   | `athlete-numerique.ts` | 5       |
+| Race Predictor    | `prediction-course.ts` | 4       |
+| Risk Monitor      | `risque.ts`            | 3       |
+| Data Hub          | `hub.ts`               | 4       |
+
 ## Périmètre et non-duplication avec la PR nº 39
 
 Les 23 fichiers en réconciliation n’ont pas été modifiés dans cet audit :
