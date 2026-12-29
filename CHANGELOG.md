@@ -1,5 +1,20 @@
 # Journal des changements
 
+## 29 décembre 2026 — lectures vérifiées, stratégie de course, récupération
+
+- Accès : chaque lecture du serveur est classée et jouée pour chaque type de compte. Trois lectures de l'équipe montraient plus que
+  nécessaire : elles sont resserrées. Un texte retiré du site ne se lit plus dans l'export ni dans les décisions.
+- Stratégie de course : un temps visé se répartit selon les montées, avec deux bornes publiées. Sans dénivelé, la page le dit.
+- Récupération : la personne relit ses bilans sur 7 ou 28 jours, sous son accord. Un jour sans bilan reste vide ; aucun score, aucun conseil.
+- Estimation de course : chaque raison qui baisse la confiance est écrite sous le résultat. Le laboratoire et la page Intelligence
+  montrent les mêmes signaux pour un même journal.
+- Coach et accueil : une course notée à la main puis importée ne compte plus deux fois.
+- Courriels : chaque message est vérifié tel que la personne le reçoit, et `npm run courriels:apercu` les montre tous sans rien envoyer.
+- En production, le serveur refuse de démarrer sans adresse de contact ni personne responsable des renseignements personnels.
+- Transfert vers PostgreSQL : une sortie avec son dessin ou ses tours passe.
+- Tableaux larges : chacun se fait défiler au clavier et porte un nom. Le contrôle couvre toutes les pages de l'équipe.
+- Journal des révocations : une reprise interrompue pendant un changement de clé ne reste plus bloquée. Toujours pas activé.
+
 ## 28 décembre 2026 — RUNAX : identité, cinq espaces, objectifs, stages
 
 Rien n'est en ligne ni fusionné dans `main` : tout est sur la branche du candidat rapproché.
