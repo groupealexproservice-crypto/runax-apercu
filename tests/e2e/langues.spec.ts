@@ -1489,6 +1489,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         'Export my data',
         'Health data',
         'Recovery check-ins',
+        'Performance Lab measurements',
         'History of my consents',
         'What other members see',
         'Delete my account',
@@ -1498,9 +1499,10 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(principal.getByText('No consent.', { exact: true })).toBeVisible();
       await expect(principal.getByText('No specific consent yet.', { exact: true })).toBeVisible();
       await expect(
-        principal.getByText('No health data: not your heart rate, your recovery check-ins or your alerts.', {
-          exact: true,
-        }),
+        principal.getByText(
+          'No health data: not your heart rate, your measurements, your recovery check-ins or your alerts.',
+          { exact: true },
+        ),
       ).toBeVisible();
       // Le téléchargement passe par la même route dans les deux langues ; la politique s'ouvre en anglais.
       const telecharger = principal.getByRole('link', { name: 'Download my data (JSON)', exact: true });

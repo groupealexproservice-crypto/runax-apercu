@@ -215,6 +215,18 @@ export function libelleRappel(motif: string, langue: Locale): string {
   return jours === undefined ? motif : motifRappel(Number(jours), langue);
 }
 
+/** Au-delà, une alerte que personne n'a traitée ne retient plus rien : sans coach, aucune décision ne la ferme. */
+export const JOURS_ALERTE_EN_ATTENTE = 14;
+
+/** Une alerte récente attend encore une décision : ni effort maximal, ni allure plus rapide d'ici là. */
+export function alerteEnAttente(
+  alertes: readonly { statut: StatutAlerte; fenetreFin: string }[],
+  aujourdhui: string,
+): boolean {
+  const depuis = ajouterJoursIso(aujourdhui, -JOURS_ALERTE_EN_ATTENTE);
+  return alertes.some(({ statut, fenetreFin }) => alerteOuverte(statut) && fenetreFin > depuis);
+}
+
 export function alerteOuverte(statut: StatutAlerte): boolean {
   return STATUTS_ALERTE_OUVERTS.includes(statut);
 }

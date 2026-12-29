@@ -2,6 +2,7 @@
  * Lignes des tables décrites (./depots/decrites.ts) : une interface par table, et la liste de toutes les tables. Une
  * table ajoutée ici sans description ne compile pas.
  */
+import type { AccesLab, RoleAcces } from '@/lib/domain/acces-lab';
 import type { ReglagesAvis, TypeAvis } from '@/lib/domain/avis';
 import type { StatutCampagne } from '@/lib/domain/campagnes';
 import type { FournisseurConnecteur, GesteSource, RaisonReception, StatutReception } from '@/lib/domain/connecteurs';
@@ -10,6 +11,9 @@ import type { RaisonExclusion, StatutContribution } from '@/lib/domain/contribut
 import type { Vent } from '@/lib/domain/comparateur';
 import type { Indicateur, Mesure, NatureMesure, SourceMesure } from '@/lib/domain/mesures';
 import type { AccesAvantage, StatutMarque, StatutPartenariat } from '@/lib/domain/partenaires';
+import type { CodeProtocole, ProtocoleDuSite } from '@/lib/domain/protocoles';
+import type { OrigineReference, StatutReference } from '@/lib/domain/references-allure';
+import type { AvisRevue } from '@/lib/domain/revues';
 import type { Locale } from '@/lib/i18n/locales';
 
 /** Challenge collectif de l'équipe. Textes dans les deux langues ; dates civiles dans son fuseau. */
@@ -375,6 +379,35 @@ export interface GagnantStocke {
   modifieLe: string;
 }
 
+/** Approbation d'un protocole de test par un professionnel, notée par l'équipe. Elle vaut pour une version. */
+export interface ApprobationProtocoleStockee {
+  id: string;
+  protocole: ProtocoleDuSite;
+  version: number;
+  nom: string;
+  qualite: string;
+  /** Pièce qui le prouve, gardée hors du site. */
+  reference: string;
+  approuveLe: string;
+  consigneParId: string | null;
+  creeLe: string;
+  retireeLe: string | null;
+}
+
+/** Test prévu ou fait. `jour` : celui prévu, puis celui où il s'est fait. */
+export interface TestSportifStocke {
+  id: string;
+  usagerId: string;
+  protocole: CodeProtocole;
+  version: number;
+  statut: 'prevu' | 'fait';
+  jour: string;
+  /** Jeton du coffre : ContenuTest (lib/domain/tests-sportifs.ts). Vide tant que le test est prévu. */
+  contenu: string | null;
+  creeLe: string;
+  modifieLe: string;
+}
+
 /** Mesure du Performance Lab. Elle ne se modifie pas : la corriger en crée une autre et retire celle-ci. */
 export interface MesureStockee {
   id: string;
@@ -389,6 +422,8 @@ export interface MesureStockee {
   retireeLe: string | null;
   motifRetrait: Mesure['motifRetrait'];
   creeLe: string;
+  /** Test d'où elle est tirée : elle part avec lui. */
+  testId: string | null;
 }
 
 /** Météo d'une sortie, notée par la personne ; au moins une des deux valeurs. */
@@ -423,6 +458,51 @@ export interface RapportStocke {
   creeLe: string;
 }
 
+/** Accès d'un coach au Lab d'une personne : une colonne par rubrique ouverte. */
+export interface AccesLabStocke extends AccesLab {
+  id: string;
+  athleteId: string;
+  beneficiaireId: string;
+  role: RoleAcces;
+}
+
+/** Avis d'un coach sur un test, une comparaison ou un rapport : un seul des trois est désigné. */
+export interface RevueStockee {
+  id: string;
+  athleteId: string;
+  auteurId: string;
+  testId: string | null;
+  comparaisonId: string | null;
+  rapportId: string | null;
+  avis: AvisRevue;
+  /** Jeton du coffre. */
+  commentaire: string;
+  creeLe: string;
+  modifieLe: string;
+}
+
+/** Une version de la performance dont se tirent les allures d'une personne. */
+export interface ReferenceAllureStockee {
+  id: string;
+  usagerId: string;
+  version: number;
+  statut: StatutReference;
+  origine: OrigineReference;
+  distanceM: number;
+  dureeS: number;
+  realiseeLe: string;
+  sortieId: string | null;
+  testId: string | null;
+  /** Version reprise par un retour en arrière. */
+  retourVers: number | null;
+  /** Coach qui propose, ou qui a décidé. */
+  coachId: string | null;
+  /** Jeton du coffre. */
+  raison: string;
+  creeLe: string;
+  decideeLe: string | null;
+}
+
 /** Toutes les tables décrites, dans l'ordre d'import : une table ne désigne que des tables d'avant elle. */
 export interface LignesDecrites {
   campagnes: CampagneStockee;
@@ -451,10 +531,15 @@ export interface LignesDecrites {
   concoursValidations: ValidationConcoursStockee;
   tirages: TirageStocke;
   gagnants: GagnantStocke;
+  approbationsProtocoles: ApprobationProtocoleStockee;
+  testsSportifs: TestSportifStocke;
   mesures: MesureStockee;
   conditionsSorties: ConditionsSortieStockees;
   comparaisons: ComparaisonStockee;
   rapports: RapportStocke;
+  accesLab: AccesLabStocke;
+  revues: RevueStockee;
+  referencesAllure: ReferenceAllureStockee;
 }
 
 export type NomDecrit = keyof LignesDecrites;

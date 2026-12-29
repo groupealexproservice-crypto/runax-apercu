@@ -710,7 +710,22 @@
       "blockDate": "Choose a past day.",
       "blockWeeks": "Choose 1 to {max} weeks.",
       "blockOverlap": "The two periods overlap: choose them further apart, or shorter.",
-      "temperature": "Enter a whole temperature, from {min} to {max}."
+      "temperature": "Enter a whole temperature, from {min} to {max}.",
+      "protocol": "Choose a protocol from the list.",
+      "required": "Fill in this field.",
+      "surface": "Choose where the test took place.",
+      "oneResult": "Note at least one result.",
+      "harderIsFaster": "This pace must be faster than the one at which you talked comfortably.",
+      "plannedDate": "Choose a day from today to {max} days ahead.",
+      "section": "Open at least one section.",
+      "purpose": "Choose what this access is for.",
+      "months": "Choose a duration.",
+      "opinion": "Choose your opinion.",
+      "comment": "Explain in a few words what needs another look.",
+      "reason": "Explain in a few words why.",
+      "referenceDistance": "Enter a distance from {min} to {max} km.",
+      "referenceTime": "Enter a time such as 45:30 or 1:45:00.",
+      "referencePace": "This pace is not possible over this distance: check both values."
     },
     "save": {
       "consent": "Tick the Performance Lab consent before recording a measurement.",
@@ -718,7 +733,22 @@
       "notFound": "This item cannot be found.",
       "tooMany": "You already have {max}. Delete some before adding more.",
       "runNotFound": "Choose two runs from your log.",
-      "sameRun": "Choose two different runs."
+      "sameRun": "Choose two different runs.",
+      "fromTest": "This measurement comes from a test: correct or erase the test.",
+      "protocolNotApproved": "This protocol is waiting for a professional’s approval: it is not offered yet.",
+      "protocolCoach": "This test requires a maximal effort: it is done with a coach who follows you.",
+      "protocolAlert": "A follow-up alert is waiting for a decision: this maximal test waits too.",
+      "testExists": "A test with this protocol already exists on that day. Open it to correct it.",
+      "alreadyApproved": "This version is already approved. Withdraw the current approval first.",
+      "accessCoach": "No coach is following you at the moment.",
+      "accessConsent": "Give your Performance Lab consent first to share measurements or tests.",
+      "accessNotOpen": "This person has not opened this section to you, or has closed it.",
+      "referencePending": "A proposal is already waiting for an answer. Answer it first.",
+      "referenceChanged": "The log has changed since the page was opened. Read the proposal again.",
+      "referenceAlert": "A follow-up alert is waiting for a decision: faster paces wait too.",
+      "referenceConfirm": "Confirm that the distance and the time are correct.",
+      "referenceSame": "Your paces already come from this performance.",
+      "referenceTest": "This test does not give a performance to derive paces from."
     },
     "rateLimited": "Too many changes in a short time. Try again in an hour.",
     "done": {
@@ -729,7 +759,23 @@
       "conditionsSaved": "Conditions saved.",
       "comparisonKept": "Comparison kept.",
       "comparisonRemoved": "Comparison removed.",
-      "reportDeleted": "Report deleted."
+      "reportDeleted": "Report deleted.",
+      "testPlanned": "Test planned.",
+      "testSaved": "Results saved.",
+      "testDeleted": "Test erased, with the measurements that came from it.",
+      "accessOpened": "Access opened.",
+      "accessClosed": "Access closed. Your coach no longer sees anything in your Lab.",
+      "reviewSaved": "Opinion saved.",
+      "reviewRemoved": "Opinion removed.",
+      "referenceAdopted": "Paces changed. The previous ones stay in the history.",
+      "referenceSent": "Request sent to your coach. Your paces do not change until they answer.",
+      "referenceKept": "Your paces do not change.",
+      "referenceCancelled": "Request withdrawn.",
+      "referenceProposed": "Proposal sent. It applies only if the athlete agrees.",
+      "referenceValidated": "Paces approved: they are now in force.",
+      "referenceDeclined": "Request declined. The athlete sees your reason.",
+      "approvalSaved": "Approval recorded. The protocol is offered from now on.",
+      "approvalRemoved": "Approval withdrawn. The protocol is no longer offered."
     }
   }
 }

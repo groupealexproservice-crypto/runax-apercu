@@ -16,17 +16,21 @@ import { TABLES_DECRITES, type DepotTable } from './depots/decrites';
 import type { NomDecrit } from './modele-decrit';
 import { chiffrerSecret, secretDuCompte } from './second-facteur';
 
-/** Colonne chiffrée de chaque table. Le contexte de ses jetons est « table:id ». */
+/** Champ chiffré de chaque table, et champ du compte à qui sont ses lignes. Le contexte de ses jetons est « table:id ». */
 export const COLONNES_CHIFFREES = {
-  mesures: 'contenu',
-  comparaisons: 'note',
-  rapports: 'contenu',
-} as const satisfies Partial<Record<NomDecrit, string>>;
+  testsSportifs: { champ: 'contenu', compte: 'usagerId' },
+  mesures: { champ: 'contenu', compte: 'usagerId' },
+  comparaisons: { champ: 'note', compte: 'usagerId' },
+  rapports: { champ: 'contenu', compte: 'usagerId' },
+  revues: { champ: 'commentaire', compte: 'athleteId' },
+  referencesAllure: { champ: 'raison', compte: 'usagerId' },
+} as const satisfies Partial<Record<NomDecrit, { champ: string; compte: string }>>;
 
 /** Empreintes des clés qui ont écrit ce que garde une base PostgreSQL. Les noms viennent du code, jamais d'une saisie. */
 export const REQUETE_CLES_ECRITES = [
   ...Object.entries(COLONNES_CHIFFREES).map(
-    ([nom, colonne]) => `SELECT split_part(${colonne}, '.', 2) AS cle FROM ${TABLES_DECRITES[nom as NomDecrit].table}`,
+    ([nom, { champ }]) =>
+      `SELECT split_part(${champ}, '.', 2) AS cle FROM ${TABLES_DECRITES[nom as NomDecrit].table} WHERE ${champ} IS NOT NULL`,
   ),
   "SELECT split_part(second_facteur_secret, '.', 2) FROM usagers WHERE second_facteur_secret LIKE 'c1.%'",
 ].join(' UNION ');
@@ -78,13 +82,14 @@ async function rechiffrerCompte(
       reecrites += 1;
     }
   }
-  for (const [nom, colonne] of Object.entries(COLONNES_CHIFFREES)) {
+  for (const [nom, { champ, compte }] of Object.entries(COLONNES_CHIFFREES)) {
     const depot = depotDe(d, nom);
-    for (const { id = '', [colonne]: valeur = '' } of await depot.liste({ usagerId }, { verrouiller: true })) {
+    for (const { id = '', [champ]: valeur } of await depot.liste({ [compte]: usagerId }, { verrouiller: true })) {
+      if (!valeur) continue;
       lues += 1;
       if (aJour(valeur)) continue;
       const contexte = `${nom}:${id}`;
-      await depot.modifier({ id }, { [colonne]: chiffrer(dechiffrer(valeur, contexte), contexte) });
+      await depot.modifier({ id }, { [champ]: chiffrer(dechiffrer(valeur, contexte), contexte) });
       reecrites += 1;
     }
   }
@@ -114,10 +119,10 @@ export async function effacerIllisibles(
         await d.jetons.supprimerNonUtilises(usagerId, 'second-facteur');
       }
       let effacees = 0;
-      for (const [nom, colonne] of Object.entries(COLONNES_CHIFFREES)) {
+      for (const [nom, { champ, compte }] of Object.entries(COLONNES_CHIFFREES)) {
         const depot = depotDe(d, nom);
-        for (const { id = '', [colonne]: valeur = '' } of await depot.liste({ usagerId }, { verrouiller: true })) {
-          if (estEcritAvec(cle, valeur)) effacees += await depot.supprimer({ id });
+        for (const { id = '', [champ]: valeur } of await depot.liste({ [compte]: usagerId }, { verrouiller: true })) {
+          if (estEcritAvec(cle, valeur ?? '')) effacees += await depot.supprimer({ id });
         }
       }
       return { valeurs: effacees, facteur: illisible };
@@ -131,4 +136,4 @@ export async function effacerIllisibles(
 const estEcritAvec = (cle: string, valeur: string) => estJeton(valeur) && identifiantDuJeton(valeur) === cle;
 
 const depotDe = (d: Depots, nom: string) =>
-  d[nom as keyof typeof COLONNES_CHIFFREES] as unknown as DepotTable<Record<string, string>>;
+  d[nom as keyof typeof COLONNES_CHIFFREES] as unknown as DepotTable<Record<string, string | null>>;

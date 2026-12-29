@@ -42,7 +42,9 @@ export type ActionAudit =
   | 'tirage.simuler'
   | 'tirage.tirer'
   | 'gagnant.suivre'
-  | 'demande.supprimer';
+  | 'demande.supprimer'
+  | 'protocole.approuver'
+  | 'protocole.retirer';
 
 export type TypeCibleAudit =
   | 'sortie'
@@ -62,7 +64,8 @@ export type TypeCibleAudit =
   | 'marque'
   | 'partenariat'
   | 'tirage'
-  | 'demande';
+  | 'demande'
+  | 'protocole';
 
 export type RoleActeur = 'administrateur' | 'membre';
 
@@ -114,6 +117,8 @@ const LIBELLES_ACTION: Record<ActionAudit, string> = {
   'tirage.tirer': 'Tirage réel',
   'gagnant.suivre': 'Suite donnée à une personne tirée au sort',
   'demande.supprimer': 'Demande de partenariat supprimée',
+  'protocole.approuver': 'Approbation d’un protocole de test notée',
+  'protocole.retirer': 'Approbation d’un protocole de test retirée',
 };
 
 const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
@@ -135,6 +140,7 @@ const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
   partenariat: 'un partenariat',
   tirage: 'un tirage',
   demande: 'une demande de partenariat',
+  protocole: 'un protocole de test',
 };
 
 export function libelleAction(action: ActionAudit): string {

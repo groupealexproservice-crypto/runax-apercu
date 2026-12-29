@@ -129,11 +129,25 @@ async function affectationActive(
   return (await d.affectations.deAthlete(athleteId)).find((a) => a.coachId === coachId && a.statut === 'active');
 }
 
+/** Coach qui suit cette personne en ce moment ; null si elle n'en a pas. */
+export async function coachDe(d: Depots, athleteId: string): Promise<string | null> {
+  return (await d.affectations.deAthlete(athleteId)).find((a) => a.statut === 'active')?.coachId ?? null;
+}
+
 /** Termine une affectation et archive les programmes publiés pour cette athlète : elle ne les voit plus. */
 async function terminerAffectation(d: Depots, affectation: AffectationStockee, maintenant: Date): Promise<void> {
   const instant = maintenant.toISOString();
   await d.affectations.modifier(affectation.id, { statut: 'terminee', termineeLe: instant });
   await d.programmes.archiverPubliesDePaire(affectation.coachId, affectation.athleteId, instant);
+  // Le suivi fini, le coach ne lit plus le Lab de la personne, et aucune allure n'attend plus son avis.
+  await d.accesLab.modifier(
+    { athleteId: affectation.athleteId, beneficiaireId: affectation.coachId, fermeLe: null },
+    { fermeLe: instant },
+  );
+  await d.referencesAllure.modifier(
+    { usagerId: affectation.athleteId, statut: ['proposee', 'a-valider'] },
+    { statut: 'refusee', decideeLe: instant },
+  );
 }
 
 /** Retrouve, verrouillé, un programme du coach dont l'affectation est encore active. Appelée dans la transaction. */

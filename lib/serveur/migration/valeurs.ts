@@ -42,6 +42,8 @@ export const ACTIONS_AUDIT = [
   'tirage.tirer',
   'gagnant.suivre',
   'demande.supprimer',
+  'protocole.approuver',
+  'protocole.retirer',
 ] as const satisfies readonly ActionAudit[];
 
 export const ROLES_ACTEUR = ['administrateur', 'membre'] as const satisfies readonly RoleActeur[];
@@ -65,6 +67,7 @@ export const TYPES_CIBLE_AUDIT = [
   'partenariat',
   'tirage',
   'demande',
+  'protocole',
 ] as const satisfies readonly TypeCibleAudit[];
 
 /** Vrai seulement si la liste couvre toutes les valeurs du type. */

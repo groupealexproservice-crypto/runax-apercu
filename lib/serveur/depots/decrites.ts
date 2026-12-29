@@ -5,6 +5,7 @@
  * de celui du champ : « campagneId » -> « campagne_id ». Pour ajouter une table : sa ligne (../modele-decrit.ts), sa
  * migration SQL, sa description ici, un exemple fictif (scripts/donnees-fictives.ts).
  */
+import { BUTS_ACCES, ROLES_ACCES, RUBRIQUES_LAB } from '@/lib/domain/acces-lab';
 import { AVIS_DE_SEMAINE, TYPES_AVIS } from '@/lib/domain/avis';
 import {
   ACCROCHE_CAMPAGNE_MAX,
@@ -53,6 +54,20 @@ import {
   UTILISATIONS_MAX,
   VALEUR_LOT_MAX_CENTS,
 } from '@/lib/domain/partenaires';
+import {
+  CODES_PROTOCOLE,
+  NOM_APPROBATION_MAX,
+  PROTOCOLES_DU_SITE,
+  QUALITE_APPROBATION_MAX,
+  REFERENCE_APPROBATION_MAX,
+} from '@/lib/domain/protocoles';
+import {
+  ORIGINES_REFERENCE,
+  STATUTS_EN_ATTENTE,
+  STATUTS_REFERENCE,
+  type StatutReference,
+} from '@/lib/domain/references-allure';
+import { AVIS_REVUE } from '@/lib/domain/revues';
 import { locales } from '@/lib/i18n/locales';
 import { estJeton } from '../coffre';
 import type { LignesDecrites, NomDecrit } from '../modele-decrit';
@@ -72,6 +87,8 @@ import {
   texteOuNul,
   type Nature,
 } from './natures';
+
+const enAttente = (statut: StatutReference) => (STATUTS_EN_ATTENTE as readonly string[]).includes(statut);
 
 /** Ce qu'une ligne peut désigner : un compte, une sortie, un club, un événement, ou une autre table décrite. */
 export type Cible = 'usagers' | 'sorties' | 'clubs' | 'evenementsSportifs' | NomDecrit;
@@ -716,6 +733,65 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       { nom: 'gagnants_ecart_check', respecte: (g) => (g.statut === 'ecarte') === (g.raison !== null) },
     ],
   },
+  approbationsProtocoles: {
+    table: 'approbations_protocoles',
+    champs: {
+      id: texte,
+      protocole: liste(PROTOCOLES_DU_SITE),
+      version: entier,
+      nom: texte,
+      qualite: texte,
+      reference: texte,
+      approuveLe: date,
+      consigneParId: texteOuNul,
+      creeLe: horodatage,
+      retireeLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    uniques: [
+      {
+        nom: 'approbations_protocoles_en_vigueur_idx',
+        champs: ['protocole', 'version'],
+        si: (a) => a.retireeLe === null,
+      },
+    ],
+    references: { consigneParId: nul('usagers') },
+    longueurs: { nom: NOM_APPROBATION_MAX, qualite: QUALITE_APPROBATION_MAX, reference: REFERENCE_APPROBATION_MAX },
+    controles: [
+      { nom: 'approbations_protocoles_version_check', respecte: (a) => a.version >= 1 },
+      {
+        nom: 'approbations_protocoles_vide_check',
+        respecte: (a) => a.nom !== '' && a.qualite !== '' && a.reference !== '',
+      },
+    ],
+    export: { absente: 'une décision de l’équipe sur un protocole, sans donnée du compte' },
+  },
+  testsSportifs: {
+    table: 'tests_sportifs',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      protocole: liste(CODES_PROTOCOLE),
+      version: entier,
+      statut: liste(['prevu', 'fait']),
+      jour: date,
+      contenu: texteOuNul,
+      creeLe: horodatage,
+      modifieLe: horodatage,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'tests_sportifs_jour_key', champs: ['usagerId', 'protocole', 'jour'] }],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'performanceLab' },
+    controles: [
+      { nom: 'tests_sportifs_version_check', respecte: (t) => t.version >= 1 },
+      {
+        nom: 'tests_sportifs_statut_contenu_check',
+        respecte: (t) => (t.statut === 'fait') === (t.contenu !== null),
+      },
+      { nom: 'tests_sportifs_chiffre_check', respecte: (t) => t.contenu === null || estJeton(t.contenu, 8000) },
+    ],
+  },
   mesures: {
     table: 'mesures',
     champs: {
@@ -730,6 +806,7 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       retireeLe: horodatageOuNul,
       motifRetrait: listeOuNulle(['corrigee', 'erreur']),
       creeLe: horodatage,
+      testId: texteOuNul,
     },
     cle: ['id'],
     uniques: [
@@ -739,11 +816,15 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
         si: (m) => m.retireeLe === null,
       },
     ],
-    references: { usagerId: cascade('usagers'), remplaceId: nul('mesures') },
+    references: { usagerId: cascade('usagers'), remplaceId: nul('mesures'), testId: cascade('testsSportifs') },
     export: { section: 'performanceLab' },
     controles: [
       { nom: 'mesures_chiffre_check', respecte: (m) => estJeton(m.contenu, 4000) },
       { nom: 'mesures_retrait_check', respecte: (m) => (m.retireeLe === null) === (m.motifRetrait === null) },
+      {
+        nom: 'mesures_test_check',
+        respecte: (m) => (m.testId === null ? m.source !== 'test' : m.source === 'test' || m.source === 'laboratoire'),
+      },
     ],
   },
   conditionsSorties: {
@@ -796,6 +877,115 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
     controles: [
       { nom: 'rapports_dates_check', respecte: (r) => r.fin >= r.debut },
       { nom: 'rapports_chiffre_check', respecte: (r) => estJeton(r.contenu, 60_000) },
+    ],
+  },
+  accesLab: {
+    table: 'acces_lab',
+    champs: {
+      id: texte,
+      athleteId: texte,
+      beneficiaireId: texte,
+      role: liste(ROLES_ACCES),
+      profil: booleen,
+      mesures: booleen,
+      tests: booleen,
+      comparaisons: booleen,
+      rapports: booleen,
+      but: liste(BUTS_ACCES),
+      jusquau: date,
+      ouvertLe: horodatage,
+      derniereLecture: horodatageOuNul,
+      fermeLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    uniques: [
+      { nom: 'acces_lab_ouvert_idx', champs: ['athleteId', 'beneficiaireId'], si: (a) => a.fermeLe === null },
+    ],
+    references: { athleteId: cascade('usagers'), beneficiaireId: cascade('usagers') },
+    export: { section: 'performanceLab' },
+    controles: [
+      { nom: 'acces_lab_personnes_check', respecte: (a) => a.athleteId !== a.beneficiaireId },
+      { nom: 'acces_lab_rubriques_check', respecte: (a) => RUBRIQUES_LAB.some((rubrique) => a[rubrique]) },
+    ],
+  },
+  revues: {
+    table: 'revues',
+    champs: {
+      id: texte,
+      athleteId: texte,
+      auteurId: texte,
+      testId: texteOuNul,
+      comparaisonId: texteOuNul,
+      rapportId: texteOuNul,
+      avis: liste(AVIS_REVUE),
+      commentaire: texte,
+      creeLe: horodatage,
+      modifieLe: horodatage,
+    },
+    cle: ['id'],
+    uniques: [
+      { nom: 'revues_test_idx', champs: ['testId', 'auteurId'], si: (r) => r.testId !== null },
+      { nom: 'revues_comparaison_idx', champs: ['comparaisonId', 'auteurId'], si: (r) => r.comparaisonId !== null },
+      { nom: 'revues_rapport_idx', champs: ['rapportId', 'auteurId'], si: (r) => r.rapportId !== null },
+    ],
+    references: {
+      athleteId: cascade('usagers'),
+      auteurId: cascade('usagers'),
+      testId: cascade('testsSportifs'),
+      comparaisonId: cascade('comparaisons'),
+      rapportId: cascade('rapports'),
+    },
+    export: { section: 'performanceLab' },
+    controles: [
+      { nom: 'revues_personnes_check', respecte: (r) => r.athleteId !== r.auteurId },
+      {
+        nom: 'revues_objet_check',
+        respecte: (r) => [r.testId, r.comparaisonId, r.rapportId].filter((id) => id !== null).length === 1,
+      },
+      { nom: 'revues_chiffre_check', respecte: (r) => estJeton(r.commentaire, 8000) },
+    ],
+  },
+  referencesAllure: {
+    table: 'references_allure',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      version: entier,
+      statut: liste(STATUTS_REFERENCE),
+      origine: liste(ORIGINES_REFERENCE),
+      distanceM: entier,
+      dureeS: entier,
+      realiseeLe: date,
+      sortieId: texteOuNul,
+      testId: texteOuNul,
+      retourVers: entierOuNul,
+      coachId: texteOuNul,
+      raison: texte,
+      creeLe: horodatage,
+      decideeLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    uniques: [
+      { nom: 'references_allure_version_key', champs: ['usagerId', 'version'] },
+      { nom: 'references_allure_en_vigueur_idx', champs: ['usagerId'], si: (r) => r.statut === 'en-vigueur' },
+      { nom: 'references_allure_attente_idx', champs: ['usagerId'], si: (r) => enAttente(r.statut) },
+    ],
+    references: {
+      usagerId: cascade('usagers'),
+      sortieId: nul('sorties'),
+      testId: nul('testsSportifs'),
+      coachId: nul('usagers'),
+    },
+    export: { section: 'performanceLab' },
+    controles: [
+      { nom: 'references_allure_version_check', respecte: (r) => r.version >= 1 },
+      {
+        nom: 'references_allure_performance_check',
+        respecte: (r) => r.distanceM >= 1000 && r.distanceM <= 100_000 && r.dureeS >= 1 && r.dureeS <= 86_400,
+      },
+      { nom: 'references_allure_retour_check', respecte: (r) => (r.origine === 'retour') === (r.retourVers !== null) },
+      { nom: 'references_allure_decision_check', respecte: (r) => enAttente(r.statut) === (r.decideeLe === null) },
+      { nom: 'references_allure_chiffre_check', respecte: (r) => estJeton(r.raison, 4000) },
     ],
   },
 };

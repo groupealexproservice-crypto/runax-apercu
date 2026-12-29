@@ -64,7 +64,7 @@ export const DESCRIPTIONS_INDICATEURS: Readonly<Record<Indicateur, DescriptionIn
 export const METHODE_MAX = 120;
 export const REALISE_PAR_MAX = 120;
 export const NOTE_MESURE_MAX = 300;
-const DATE_PLANCHER = '2000-01-01';
+export const DATE_PLANCHER = '2000-01-01';
 
 /** Au-delà, une valeur est encore montrée, avec le conseil de la refaire. Choix du site, pas une norme. */
 export const MOIS_AVANT_CONFIRMATION = 6;
@@ -130,7 +130,8 @@ export type MesureValidee = Pick<
   'indicateur' | 'nature' | 'source' | 'valeur' | 'methode' | 'realisePar' | 'note' | 'mesureLe'
 >;
 
-function lireValeur(indicateur: Indicateur, brut: string): number | null {
+/** Valeur saisie, dans l'unité de l'indicateur ; null si elle ne se lit pas. Une allure demande ses deux-points. */
+export function lireValeur(indicateur: Indicateur, brut: string): number | null {
   const { unite, decimales } = DESCRIPTIONS_INDICATEURS[indicateur];
   if (unite === 'allure') return brut.includes(':') ? parseTemps(brut) : null;
   const texte = brut.trim().replace(',', '.');

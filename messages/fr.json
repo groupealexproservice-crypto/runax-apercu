@@ -710,7 +710,22 @@
       "blockDate": "Choisissez un jour passé.",
       "blockWeeks": "Choisissez de 1 à {max} semaines.",
       "blockOverlap": "Les deux périodes se chevauchent : choisissez-les plus éloignées, ou plus courtes.",
-      "temperature": "Indiquez une température entière, de {min} à {max}."
+      "temperature": "Indiquez une température entière, de {min} à {max}.",
+      "protocol": "Choisissez un protocole de la liste.",
+      "required": "Remplissez ce champ.",
+      "surface": "Choisissez où le test s’est fait.",
+      "oneResult": "Notez au moins un résultat.",
+      "harderIsFaster": "Cette allure doit être plus rapide que celle où vous parliez à l’aise.",
+      "plannedDate": "Choisissez un jour d’aujourd’hui à {max} jours.",
+      "section": "Ouvrez au moins une rubrique.",
+      "purpose": "Choisissez à quoi sert cet accès.",
+      "months": "Choisissez une durée.",
+      "opinion": "Choisissez votre avis.",
+      "comment": "Expliquez en quelques mots ce qui est à revoir.",
+      "reason": "Expliquez en quelques mots pourquoi.",
+      "referenceDistance": "Indiquez une distance de {min} à {max} km.",
+      "referenceTime": "Indiquez un temps comme 45:30 ou 1:45:00.",
+      "referencePace": "Cette allure n’est pas possible sur cette distance : vérifiez les deux valeurs."
     },
     "save": {
       "consent": "Cochez l’accord du Performance Lab avant d’enregistrer une mesure.",
@@ -718,7 +733,22 @@
       "notFound": "Cet élément est introuvable.",
       "tooMany": "Vous en avez déjà {max}. Effacez-en avant d’en ajouter.",
       "runNotFound": "Choisissez deux sorties de votre journal.",
-      "sameRun": "Choisissez deux sorties différentes."
+      "sameRun": "Choisissez deux sorties différentes.",
+      "fromTest": "Cette mesure vient d’un test : corrigez ou effacez le test.",
+      "protocolNotApproved": "Ce protocole attend l’accord d’un professionnel : il n’est pas encore proposé.",
+      "protocolCoach": "Ce test demande un effort maximal : il se fait avec un coach qui vous suit.",
+      "protocolAlert": "Une alerte de suivi attend une décision : ce test maximal attend aussi.",
+      "testExists": "Un test de ce protocole existe déjà ce jour-là. Ouvrez-le pour le corriger.",
+      "alreadyApproved": "Cette version est déjà approuvée. Retirez d’abord l’approbation en vigueur.",
+      "accessCoach": "Aucun coach ne vous suit en ce moment.",
+      "accessConsent": "Donnez d’abord votre accord du Performance Lab pour partager des mesures ou des tests.",
+      "accessNotOpen": "Cette personne ne vous a pas ouvert cette rubrique, ou l’a refermée.",
+      "referencePending": "Une proposition attend déjà une réponse. Répondez-y d’abord.",
+      "referenceChanged": "Le journal a changé depuis l’ouverture de la page. Relisez la proposition.",
+      "referenceAlert": "Une alerte de suivi attend une décision : des allures plus rapides attendent aussi.",
+      "referenceConfirm": "Confirmez que la distance et le temps sont justes.",
+      "referenceSame": "Cette performance donne déjà vos allures.",
+      "referenceTest": "Ce test ne donne pas une performance dont tirer des allures."
     },
     "rateLimited": "Trop de changements en peu de temps. Réessayez dans une heure.",
     "done": {
@@ -729,7 +759,23 @@
       "conditionsSaved": "Conditions enregistrées.",
       "comparisonKept": "Comparaison gardée.",
       "comparisonRemoved": "Comparaison retirée.",
-      "reportDeleted": "Rapport supprimé."
+      "reportDeleted": "Rapport supprimé.",
+      "testPlanned": "Test prévu.",
+      "testSaved": "Résultats enregistrés.",
+      "testDeleted": "Test effacé, avec les mesures qui en venaient.",
+      "accessOpened": "Accès ouvert.",
+      "accessClosed": "Accès fermé. Votre coach ne voit plus rien de votre Lab.",
+      "reviewSaved": "Avis enregistré.",
+      "reviewRemoved": "Avis retiré.",
+      "referenceAdopted": "Allures changées. Les précédentes restent dans l’historique.",
+      "referenceSent": "Demande envoyée à votre coach. Vos allures ne changent pas d’ici sa réponse.",
+      "referenceKept": "Vos allures ne changent pas.",
+      "referenceCancelled": "Demande retirée.",
+      "referenceProposed": "Proposition envoyée. Elle ne s’applique qu’avec l’accord de l’athlète.",
+      "referenceValidated": "Allures validées : elles sont en vigueur.",
+      "referenceDeclined": "Demande refusée. L’athlète voit votre raison.",
+      "approvalSaved": "Approbation notée. Le protocole est proposé dès maintenant.",
+      "approvalRemoved": "Approbation retirée. Le protocole n’est plus proposé."
     }
   }
 }

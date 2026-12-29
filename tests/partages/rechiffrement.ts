@@ -36,9 +36,9 @@ export function suiteRechiffrement(fabrique: FabriqueStockage): void {
   const clesEcrites = async (): Promise<string[]> => {
     const jetons = await stockage.lire(async (d) => {
       const lus: string[] = [];
-      for (const [nom, colonne] of Object.entries(COLONNES_CHIFFREES)) {
-        const lignes = (await d[nom as 'mesures'].liste({})) as unknown as Record<string, string>[];
-        lus.push(...lignes.map((ligne) => ligne[colonne] ?? ''));
+      for (const [nom, { champ }] of Object.entries(COLONNES_CHIFFREES)) {
+        const lignes = (await d[nom as 'mesures'].liste({})) as unknown as Record<string, string | null>[];
+        lus.push(...lignes.map((ligne) => ligne[champ] ?? '').filter((jeton) => jeton !== ''));
       }
       return lus;
     });

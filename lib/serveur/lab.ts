@@ -55,23 +55,30 @@ export async function accordDuLab(d: Depots, usagerId: string): Promise<boolean>
 }
 
 /** Verrouille le compte : deux gestes d'une même personne passent l'un après l'autre. */
-async function verrouiller(d: Depots, usagerId: string): Promise<void> {
+export async function verrouillerCompte(d: Depots, usagerId: string): Promise<void> {
   if (!(await d.usagers.verrouiller(usagerId, { sansCle: true }))) {
     throw ErreurMetier.traduite('account.errors.accountNotFound');
   }
 }
 
-const introuvable = () => ErreurMetier.traduite('lab.save.notFound');
+export const introuvable = () => ErreurMetier.traduite('lab.save.notFound');
 
 // ————————————————————————————————————————————— Mesures
 
 type ContenuMesure = Pick<Mesure, 'valeur' | 'methode' | 'realisePar' | 'note'>;
 
-function versMesure({ usagerId: _, contenu, ...ligne }: MesureStockee): Mesure {
+export function versMesure({ usagerId: _, contenu, ...ligne }: MesureStockee): Mesure {
   return { ...ligne, ...(JSON.parse(dechiffrer(contenu, `mesures:${ligne.id}`)) as ContenuMesure) };
 }
 
-function versLigne(usagerId: string, valide: MesureValidee, remplaceId: string | null, instant: string): MesureStockee {
+/** Ligne à garder pour une mesure, chiffrée. `testId` : le test d'où elle est tirée. */
+export function versLigneDeMesure(
+  usagerId: string,
+  valide: MesureValidee,
+  remplaceId: string | null,
+  instant: string,
+  testId: string | null = null,
+): MesureStockee {
   const id = randomUUID();
   const { valeur, methode, realisePar, note, ...reste } = valide;
   return {
@@ -83,10 +90,11 @@ function versLigne(usagerId: string, valide: MesureValidee, remplaceId: string |
     retireeLe: null,
     motifRetrait: null,
     creeLe: instant,
+    testId,
   };
 }
 
-async function mesuresLues(d: Depots, usagerId: string): Promise<Mesure[]> {
+export async function mesuresLues(d: Depots, usagerId: string): Promise<Mesure[]> {
   return (await d.mesures.liste({ usagerId }, { recentes: true })).map(versMesure);
 }
 
@@ -103,7 +111,7 @@ export async function ajouterMesure(
 ): Promise<string> {
   const instant = maintenantDe(options).toISOString();
   return stockageDe(options).transaction(async (d) => {
-    await verrouiller(d, usagerId);
+    await verrouillerCompte(d, usagerId);
     if (!(await accordDuLab(d, usagerId))) throw ErreurMetier.traduite('lab.save.consent');
     const { indicateur, mesureLe, source } = valide;
     const existante = await d.mesures.trouver({ usagerId, indicateur, mesureLe, source, retireeLe: null });
@@ -114,7 +122,7 @@ export async function ajouterMesure(
     if ((await d.mesures.compter({ usagerId })) >= MESURES_MAX) {
       throw ErreurMetier.traduite('lab.save.tooMany', { max: MESURES_MAX });
     }
-    const ligne = versLigne(usagerId, valide, null, instant);
+    const ligne = versLigneDeMesure(usagerId, valide, null, instant);
     await d.mesures.inserer(ligne);
     return ligne.id;
   });
@@ -123,6 +131,8 @@ export async function ajouterMesure(
 async function mesureEnVigueur(d: Depots, usagerId: string, id: string): Promise<MesureStockee> {
   const ligne = await d.mesures.trouver({ id, usagerId, retireeLe: null });
   if (!ligne) throw introuvable();
+  // Une mesure tirée d'un test suit ce test : c'est lui qu'on corrige.
+  if (ligne.testId !== null) throw ErreurMetier.traduite('lab.save.fromTest');
   return ligne;
 }
 
@@ -138,14 +148,14 @@ export async function corrigerMesure(
 ): Promise<string> {
   const instant = maintenantDe(options).toISOString();
   return stockageDe(options).transaction(async (d) => {
-    await verrouiller(d, usagerId);
+    await verrouillerCompte(d, usagerId);
     if (!(await accordDuLab(d, usagerId))) throw ErreurMetier.traduite('lab.save.consent');
     const ancienne = await mesureEnVigueur(d, usagerId, id);
     if (ancienne.indicateur !== valide.indicateur) throw introuvable();
     const avant = versMesure(ancienne);
     if (Object.entries(valide).every(([champ, valeur]) => avant[champ as keyof MesureValidee] === valeur)) return id;
     await d.mesures.modifier({ id }, { retireeLe: instant, motifRetrait: 'corrigee' });
-    const ligne = versLigne(usagerId, valide, id, instant);
+    const ligne = versLigneDeMesure(usagerId, valide, id, instant);
     if (!(await d.mesures.insererSiNouveau(ligne))) throw ErreurMetier.traduite('lab.save.duplicate');
     return ligne.id;
   });
@@ -155,7 +165,7 @@ export async function corrigerMesure(
 export async function retirerMesure(usagerId: string, id: string, options?: OptionsStockage): Promise<void> {
   const instant = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
-    await verrouiller(d, usagerId);
+    await verrouillerCompte(d, usagerId);
     await mesureEnVigueur(d, usagerId, id);
     await d.mesures.modifier({ id }, { retireeLe: instant, motifRetrait: 'erreur' });
   });
@@ -164,8 +174,11 @@ export async function retirerMesure(usagerId: string, id: string, options?: Opti
 /** Efface une mesure pour de bon, en vigueur ou non. */
 export async function effacerMesure(usagerId: string, id: string, options?: OptionsStockage): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
-    await verrouiller(d, usagerId);
-    if ((await d.mesures.supprimer({ id, usagerId })) === 0) throw introuvable();
+    await verrouillerCompte(d, usagerId);
+    const ligne = await d.mesures.trouver({ id, usagerId });
+    if (!ligne) throw introuvable();
+    if (ligne.testId !== null) throw ErreurMetier.traduite('lab.save.fromTest');
+    await d.mesures.supprimer({ id });
   });
 }
 
@@ -207,14 +220,21 @@ export async function enregistrerConditions(
   });
 }
 
-/** Journal du Lab : les sorties de la personne, sauf celles venues de Strava, avec leur météo. */
-async function sortiesDuLab(d: Depots, usagerId: string): Promise<{ accord: boolean; sorties: SortieDuLab[] }> {
+/**
+ * Journal du Lab : les sorties de la personne, sauf celles venues de Strava, avec leur météo. `pourCoach` : sans aucune
+ * fréquence cardiaque, que l'accord « sante » réserve à la personne.
+ */
+export async function sortiesDuLab(
+  d: Depots,
+  usagerId: string,
+  { pourCoach = false } = {},
+): Promise<{ accord: boolean; sorties: SortieDuLab[] }> {
   const accord = await accordDuLab(d, usagerId);
   const meteo = new Map((await d.conditionsSorties.liste({ usagerId })).map((ligne) => [ligne.sortieId, ligne]));
   const journal = versJournal((await d.sorties.deAuteur(usagerId)).filter((sortie) => peutPartager(sortie.origine)));
   const sorties = journal.map((sortie) => {
     const { temperatureC, vent } = meteo.get(sortie.id) ?? SANS_CONDITIONS;
-    const frequences = accord ? {} : { fcMoyenne: null, fcMax: null };
+    const frequences = accord && !pourCoach ? {} : { fcMoyenne: null, fcMax: null };
     return { ...sortie, ...frequences, temperatureC, vent };
   });
   return { accord, sorties };
@@ -269,7 +289,7 @@ export async function garderComparaison(
   const creeLe = maintenantDe(options).toISOString();
   if (aId === bId) throw ErreurMetier.traduite('lab.save.sameRun');
   return stockageDe(options).transaction(async (d) => {
-    await verrouiller(d, usagerId);
+    await verrouillerCompte(d, usagerId);
     const [sortieAId, sortieBId] = aId < bId ? [aId, bId] : [bId, aId];
     for (const id of [sortieAId, sortieBId]) {
       const sortie = await d.sorties.parId(id);
@@ -305,14 +325,20 @@ function versGardee(ligne: ComparaisonStockee, sorties: readonly SortieDuLab[]):
   return [{ id: ligne.id, note, creeLe: ligne.creeLe, comparaison: comparerSorties(a, b) }];
 }
 
+export async function comparaisonsLues(
+  d: Depots,
+  usagerId: string,
+  sorties: readonly SortieDuLab[],
+): Promise<ComparaisonGardee[]> {
+  const lignes = await d.comparaisons.liste({ usagerId }, { recentes: true });
+  return lignes.flatMap((ligne) => versGardee(ligne, sorties));
+}
+
 /** Comparaisons gardées, la dernière d'abord. Les écarts suivent les sorties : en corriger une les change. */
 export async function comparaisonsDe(usagerId: string, options?: OptionsStockage): Promise<ComparaisonGardee[]> {
-  return stockageDe(options).lire(async (d) => {
-    const lignes = await d.comparaisons.liste({ usagerId }, { recentes: true });
-    if (lignes.length === 0) return [];
-    const { sorties } = await sortiesDuLab(d, usagerId);
-    return lignes.flatMap((ligne) => versGardee(ligne, sorties));
-  });
+  return stockageDe(options).lire(async (d) =>
+    comparaisonsLues(d, usagerId, (await sortiesDuLab(d, usagerId)).sorties),
+  );
 }
 
 export async function retirerComparaison(usagerId: string, id: string, options?: OptionsStockage): Promise<void> {
@@ -355,7 +381,7 @@ export async function creerRapport(
 ): Promise<string> {
   const maintenant = maintenantDe(options);
   return stockageDe(options).transaction(async (d) => {
-    await verrouiller(d, usagerId);
+    await verrouillerCompte(d, usagerId);
     if ((await d.rapports.compter({ usagerId })) >= RAPPORTS_MAX) {
       throw ErreurMetier.traduite('lab.save.tooMany', { max: RAPPORTS_MAX });
     }
@@ -376,10 +402,12 @@ export async function creerRapport(
   });
 }
 
+export async function rapportsLus(d: Depots, usagerId: string): Promise<RapportLu[]> {
+  return (await d.rapports.liste({ usagerId }, { recentes: true })).map(versRapport);
+}
+
 export async function rapportsDe(usagerId: string, options?: OptionsStockage): Promise<RapportLu[]> {
-  return stockageDe(options).lire(async (d) =>
-    (await d.rapports.liste({ usagerId }, { recentes: true })).map(versRapport),
-  );
+  return stockageDe(options).lire((d) => rapportsLus(d, usagerId));
 }
 
 export async function rapportDe(usagerId: string, id: string, options?: OptionsStockage): Promise<RapportLu | null> {
@@ -416,11 +444,19 @@ export async function profilPerformance(usagerId: string, options?: OptionsStock
     const lues = await sortiesDuLab(d, usagerId);
     return { ...lues, mesures: lues.accord ? await mesuresLues(d, usagerId) : [] };
   });
+  return { accord, ...composerProfil(sorties, mesures, aujourdhui) };
+}
+
+/** Le même profil, à partir de ce que le lecteur a le droit de voir. */
+export function composerProfil(
+  sorties: readonly SortieDuLab[],
+  mesures: readonly Mesure[],
+  aujourdhui: string,
+): Omit<ProfilPerformance, 'accord'> {
   const etats = etatDesMesures(mesures);
   const fcMax = etats.find(({ indicateur }) => indicateur === 'fc-max');
   const plausibles = sorties.filter(({ distanceM, dureeS }) => !allureImpossible(distanceM, dureeS));
   return {
-    accord,
     blocs: comparerBlocs(sorties, blocsParDefaut(aujourdhui), aujourdhui),
     temps: recordsParDistance(plausibles).map(({ id, sortie }) => ({ id, sortie })),
     estimation: estimationsDuJournal(sorties, aujourdhui),
