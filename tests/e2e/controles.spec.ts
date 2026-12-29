@@ -3,6 +3,7 @@ import { CLE_THEME } from '../../lib/theme';
 import {
   REGLES_DES_COULEURS,
   TOUTES_LES_REGLES,
+  defautsAuClavier,
   lireViolations,
   lireViolationsAvecCadres,
   refuserTemoins,
@@ -106,6 +107,29 @@ test('le contrôle d’accessibilité accepte une page conforme et refuse un dé
   }
   // Les défauts retirés, la page est de nouveau conforme : aucun refus ne venait d'autre chose.
   await verifierAccessibilite(page);
+});
+
+test('le contrôle au clavier juge une zone plus haute que l’écran sur sa part visible, et refuse un arrêt caché ou sans cadre', async ({
+  page,
+}) => {
+  const zone = (nom: string, style = '', dessus = '') =>
+    `<div style="position: relative"><div tabindex="0" role="region" aria-label="${nom}" style="${style}">Texte d’essai</div>${dessus}</div>`;
+  const voile = '<div style="position: absolute; inset: -1rem; background: #111"></div>';
+  const essais = [
+    { html: zone('Zone haute', 'height: 400vh'), attendus: [] },
+    { html: zone('Zone couverte', 'height: 400vh', voile), attendus: [/« Zone couverte » : caché ou recouvert$/] },
+    { html: zone('Zone sans cadre', 'outline: none !important'), attendus: [/« Zone sans cadre » : aucun cadre$/] },
+    {
+      html: zone('Zone hors écran', 'position: fixed; left: -300px; width: 200px'),
+      attendus: [/« Zone hors écran » : caché ou recouvert$/],
+    },
+  ];
+  for (const { html, attendus } of essais) {
+    const retirer = await poser(page, html);
+    expect(await defautsAuClavier(page)).toEqual(attendus.map((attendu) => expect.stringMatching(attendu)));
+    await retirer();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  }
 });
 
 test('lue sur place ou par AxeBuilder, une page fautive a exactement les mêmes violations', async ({ page }) => {

@@ -13,19 +13,24 @@ const PAGES = readdirSync('app/administration', { recursive: true, encoding: 'ut
   .filter((fichier) => /(?:^|[\\/])page\.tsx$/.test(fichier) && !fichier.includes('['))
   .map((fichier) => `/administration/${fichier.replaceAll('\\', '/')}`.replace(/\/page\.tsx$/, ''))
   .sort();
+/** Espace fermé dans la configuration livrée : la page n'existe pour personne. organisations-ouvertes.spec.ts la lit ouverte. */
+const FERMEES = ['/administration/organisations'];
 
 test('chaque page de l’équipe se lit et se parcourt au clavier, sur ordinateur et sur téléphone', async ({
   browser,
 }, testInfo) => {
   testInfo.setTimeout(240_000);
   expect(PAGES.length).toBeGreaterThan(15);
+  expect(PAGES).toEqual(expect.arrayContaining(FERMEES));
   const adresse = `admin-acces-${testInfo.project.name}-r${testInfo.retry}@example.test`;
   const { contexte, page, pseudo } = await ouvrirMembre(browser, testInfo, 'acces-eq', {}, adresse);
   await confirmerAdresseMembre(page, pseudo, adresse);
   const fautives: string[] = [];
   for (const chemin of PAGES) {
     const visite = test.step(chemin, async () => {
-      expect((await page.goto(chemin))?.status()).toBe(200);
+      const fermee = FERMEES.includes(chemin);
+      expect((await page.goto(chemin))?.status()).toBe(fermee ? 404 : 200);
+      if (fermee) return;
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await verifierAccessibilite(page);
       expect(await defautsAuClavier(page)).toEqual([]);

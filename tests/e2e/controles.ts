@@ -83,13 +83,19 @@ function defautDeLArret(page: Page): Promise<string> {
     const nom = `${element.tagName.toLowerCase()} « ${texte.trim().slice(0, 40)} »`;
     const { outlineStyle, outlineWidth } = getComputedStyle(element);
     if (outlineStyle === 'none' || parseFloat(outlineWidth) < 2) return `${nom} : aucun cadre`;
-    const { left, top, width, height } = element.getBoundingClientRect();
-    const seVoit = [0.5, 0.1, 0.9].some((x) =>
-      [0.5, 0.1, 0.9].some((y) => {
-        const dessus = document.elementFromPoint(left + width * x, top + height * y);
-        return dessus !== null && (element.contains(dessus) || dessus.contains(element));
-      }),
-    );
+    // Un tableau plus haut que l'écran se juge sur sa part à l'écran ; un élément hors de l'écran n'en a aucune.
+    const { left, top, right, bottom } = element.getBoundingClientRect();
+    const [gauche, haut] = [Math.max(left, 0), Math.max(top, 0)];
+    const [largeur, hauteur] = [Math.min(right, innerWidth) - gauche, Math.min(bottom, innerHeight) - haut];
+    const seVoit =
+      largeur > 0 &&
+      hauteur > 0 &&
+      [0.5, 0.1, 0.9].some((x) =>
+        [0.5, 0.1, 0.9].some((y) => {
+          const dessus = document.elementFromPoint(gauche + largeur * x, haut + hauteur * y);
+          return dessus !== null && (element.contains(dessus) || dessus.contains(element));
+        }),
+      );
     return seVoit ? '' : `${nom} : caché ou recouvert`;
   });
 }
