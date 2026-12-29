@@ -3104,8 +3104,8 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
         'Validé',
         'Valider ce test',
         'Course visée par l’athlète',
-        'Aucune course visée enregistrée.',
-        'Les passages affichés sont une estimation à allure constante, pas un chrono promis.',
+        'Aucune course visée à lire ici : l’athlète n’en a pas noté, ou ne la partage pas avec vous.',
+        'Une seule course se lit ici : celle que suit le laboratoire de performance. Les autres objectifs, s’il y en a, restent à l’athlète. Les passages affichés sont une estimation à allure constante, pas un chrono promis.',
       ]),
     );
     expect(Object.values(formulaire)).toEqual(

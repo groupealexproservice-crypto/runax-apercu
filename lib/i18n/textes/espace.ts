@@ -161,6 +161,7 @@ interface TextesEspace {
       /** Marque « {texte} » : sommeil des 7 derniers jours. */
       resumeSommeil: string;
       reperes: string;
+      lienRecuperation: string;
       sansReponse: string;
       fatigue: string;
       qualite: string;
@@ -376,6 +377,7 @@ const fr: TextesEspace = {
       dureeNotee: 'Durée du sommeil : {duree}.',
       resumeSommeil: 'Sommeil : {texte}.',
       reperes: 'Repères indicatifs d’entraînement : ils ne remplacent pas un avis médical.',
+      lienRecuperation: 'Voir vos bilans jour par jour',
       sansReponse: 'Sans réponse',
       fatigue: 'Fatigue, de 1 à 5',
       qualite: 'Qualité du sommeil, de 1 à 5',
@@ -629,6 +631,7 @@ const en: TextesEspace = {
       dureeNotee: 'Sleep duration: {duree}.',
       resumeSommeil: 'Sleep: {texte}.',
       reperes: 'Training guidance only: it does not replace medical advice.',
+      lienRecuperation: 'See your check-ins day by day',
       sansReponse: 'No answer',
       fatigue: 'Fatigue, from 1 to 5',
       qualite: 'Sleep quality, from 1 to 5',

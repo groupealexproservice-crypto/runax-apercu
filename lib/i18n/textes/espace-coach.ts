@@ -92,6 +92,7 @@ interface TextesEspaceCoach {
     testValide: string;
     validerTest: string;
     courseLab: string;
+    /** Rien à lire : la course n'existe pas, ou n'est pas partagée. Le coach ne sait pas laquelle des deux. */
     aucuneCourseLab: string;
     courseLabLead: string;
   };
@@ -191,8 +192,9 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       testValide: 'Validé',
       validerTest: 'Valider ce test',
       courseLab: 'Course visée par l’athlète',
-      aucuneCourseLab: 'Aucune course visée enregistrée.',
-      courseLabLead: 'Les passages affichés sont une estimation à allure constante, pas un chrono promis.',
+      aucuneCourseLab: 'Aucune course visée à lire ici : l’athlète n’en a pas noté, ou ne la partage pas avec vous.',
+      courseLabLead:
+        'Une seule course se lit ici : celle que suit le laboratoire de performance. Les autres objectifs, s’il y en a, restent à l’athlète. Les passages affichés sont une estimation à allure constante, pas un chrono promis.',
     },
     avisLab: {
       titre: 'Avis du laboratoire',
@@ -293,8 +295,9 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       testValide: 'Validated',
       validerTest: 'Validate this test',
       courseLab: 'Race targeted by the athlete',
-      aucuneCourseLab: 'No target race saved.',
-      courseLabLead: 'The splits shown are a constant-pace estimate, not a promised time.',
+      aucuneCourseLab: 'No target race to read here: the athlete has not entered one, or does not share it with you.',
+      courseLabLead:
+        'Only one race can be read here: the one the performance lab follows. Any other goals stay with the athlete. The splits shown are a constant-pace estimate, not a promised time.',
     },
     avisLab: {
       titre: 'Lab note',
