@@ -4,7 +4,7 @@
  * stockage réels, données fictives.
  */
 import { createElement, type ReactNode } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToReadableStream } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrigineSortie, SortieValidee } from '@/lib/domain/sorties';
 import type { Locale } from '@/lib/i18n/locales';
@@ -22,7 +22,10 @@ vi.mock('@/lib/i18n/serveur', () => ({
   langueDeLaRequete: async () => etat.langue,
   adresseDansLaLangue: async (href: string) => href,
 }));
-vi.mock('@/lib/serveur/vue', () => ({ exigerUsager: async () => ({ id: etat.acteur }) }));
+vi.mock('@/lib/serveur/vue', () => {
+  const usager = async () => ({ id: etat.acteur, prenom: '' });
+  return { exigerUsager: usager, usagerCourant: usager };
+});
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
   usePathname: () => '/',
@@ -33,19 +36,18 @@ vi.mock('@/lib/serveur/depots', async (original) => {
 });
 
 const { FournisseurLangue } = await import('@/components/i18n/Langue');
+const { default: PageAccueil } = await import('@/app/mon-espace/page');
 const { default: PageCoach } = await import('@/app/mon-espace/coach/page');
 const { default: PageJournal } = await import('@/app/mon-espace/sorties/page');
-const { creerSortie, definirSortieDistincte } = await import('@/lib/serveur/journal');
+const { creerSortie, definirPartage, definirSortieDistincte } = await import('@/lib/serveur/journal');
 const { definirPartagesSuivi } = await import('@/lib/serveur/coaching');
 
 async function rendre(acteur: string, langue: Locale, page: () => Promise<ReactNode>): Promise<string> {
   etat.acteur = acteur;
   etat.langue = langue;
-  const contenu = await page();
-  return renderToStaticMarkup(createElement(FournisseurLangue, { langue, langues: ['fr', 'en'] }, contenu)).replace(
-    /[\u00a0\u202f]/g,
-    ' ',
-  );
+  const contenu = createElement(FournisseurLangue, { langue, langues: ['fr', 'en'] }, await page());
+  const html = await new Response(await renderToReadableStream(contenu)).text();
+  return html.replaceAll('<!-- -->', '').replace(/[\u00a0\u202f]/g, ' ');
 }
 
 export function suiteCoachSortiesUneFois(fabrique: FabriqueStockage): void {
@@ -162,6 +164,46 @@ export function suiteCoachSortiesUneFois(fabrique: FabriqueStockage): void {
         expect(cartes(html)).toHaveLength(3);
         expect(textes(html).filter((texte) => texte === marque)).toHaveLength(1);
       }
+    });
+
+    /** Ce que la personne lit sur son accueil : ses sorties, celles qu'elle partage, la dernière et celle du jour. */
+    const accueil = async (langue: Locale = 'fr') => {
+      const html = await rendre(A, langue, () => PageAccueil());
+      const lus = textes(html);
+      const [titre, derniere] =
+        langue === 'fr' ? ['Sorties au journal', 'Dernière sortie'] : ['Runs in your log', 'Latest run'];
+      return {
+        nombre: lus[lus.indexOf(titre) + 1],
+        partagees: lus[lus.indexOf(titre) + 2],
+        derniere: lus[lus.indexOf(derniere) + 1],
+        fiches: liens(html).filter((href) => /\/mon-espace\/sorties\/[0-9a-f-]{36}$/.test(href)),
+      };
+    };
+
+    it('l’accueil compte une fois, et montre la fiche que les totaux gardent', async () => {
+      const montre = await creer('fichier', 'Fichier de la montre');
+      await creer('saisie', 'Notée ensuite à la main');
+      const lu = { nombre: '1', derniere: 'Fichier de la montre' };
+      expect(await accueil()).toEqual({
+        ...{ ...lu, partagees: '0 partagée avec les membres' },
+        fiches: [`/mon-espace/sorties/${montre}`, `/mon-espace/sorties/${montre}`],
+      });
+      expect(await accueil('en')).toMatchObject({ ...lu, partagees: '0 shared with members' });
+    });
+
+    it('une sortie partagée par l’un de ses enregistrements compte comme partagée, une seule fois', async () => {
+      await creer('saisie', 'Mardi, privée', { date: MARDI });
+      const montre = await creer('fichier', 'Fichier de la montre');
+      const saisie = await creer('saisie', 'Notée ensuite à la main');
+      // Seule la fiche répétée est partagée : la sortie n'est pas privée, et l'accueil le dit.
+      await definirPartage(A, saisie, 'membres', true, options());
+      expect(await accueil()).toMatchObject({ nombre: '2', partagees: '1 partagée avec les membres' });
+      await definirPartage(A, montre, 'membres', true, options());
+      expect(await accueil()).toMatchObject({ nombre: '2', partagees: '1 partagée avec les membres' });
+      await definirPartage(A, saisie, 'prive', false, options());
+      expect(await accueil('en')).toMatchObject({ nombre: '2', partagees: '1 shared with members' });
+      await definirPartage(A, montre, 'prive', false, options());
+      expect(await accueil()).toMatchObject({ nombre: '2', partagees: '0 partagée avec les membres' });
     });
   });
 }
