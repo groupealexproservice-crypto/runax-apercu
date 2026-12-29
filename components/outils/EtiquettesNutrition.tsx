@@ -9,6 +9,7 @@ import {
   syntheseNutritionDeclaree,
   type DeclarationNutrition,
 } from '@/lib/domain/nutrition-declaree';
+import { fuseauDeLAppareil, jourDans } from '@/lib/domain/fuseaux';
 import {
   ALIMENTS_MAX,
   ecrireListe,
@@ -68,7 +69,7 @@ export function EtiquettesNutrition() {
     const lien = document.createElement('a');
     lien.href = adresse;
     // Date de l'appareil, année d'abord : les fichiers se rangent dans l'ordre.
-    lien.download = remplir(garde.nomFichier, { date: new Intl.DateTimeFormat('fr-CA').format(new Date()) });
+    lien.download = remplir(garde.nomFichier, { date: jourDans(new Date(), fuseauDeLAppareil()) });
     document.body.append(lien);
     lien.click();
     lien.remove();
