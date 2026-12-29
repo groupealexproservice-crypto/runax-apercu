@@ -9,3 +9,6 @@ export const PORT_LANGUES_E2E = 3101;
  * tests/e2e/organisations-ouvertes.spec.ts. Les deux autres le gardent fermé, comme la configuration livrée.
  */
 export const PORT_ORGANISATIONS_E2E = 3102;
+
+/** Pages de l'équipe que la configuration livrée ferme : elles répondent 404, à l'équipe aussi, sauf sur ce serveur-là. */
+export const PAGES_EQUIPE_FERMEES: readonly string[] = ['/administration/organisations'];

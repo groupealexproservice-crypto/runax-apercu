@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { MARQUE } from '../../lib/ecosysteme/marque';
+import { ANCIENNE_CLE_THEME } from '../../lib/theme';
 import { allerAuClavier, defautsAuClavier, refuserTemoins, verifierAccessibilite } from './controles';
 import { confirmerAdresseMembre, ouvrirMembre } from './membres';
 import { PORT_ORGANISATIONS_E2E } from './serveurs';
@@ -39,6 +41,9 @@ test('une organisation de bout en bout : créer, inviter, lire avant d’accepte
     await equipe.page.getByRole('link', { name: 'Organisations', exact: true }).click();
     await expect(equipe.page.getByRole('heading', { level: 1, name: 'Organisations' })).toBeVisible();
     await expect(equipe.page.getByText('Vous n’y entrez pas')).toBeVisible();
+    // Fermée partout ailleurs, cette page n'est pas dans la liste de marque.spec.ts : son nom public se lit ici.
+    await expect(equipe.page).toHaveTitle(new RegExp(MARQUE));
+    expect((await equipe.page.content()).replaceAll(ANCIENNE_CLE_THEME, '')).not.toMatch(/benex/i);
     await verifierAccessibilite(equipe.page);
     const creation = creationDe(equipe.page);
     await creation.getByLabel('Nom de l’organisation').fill(nom);

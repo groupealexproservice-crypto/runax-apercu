@@ -5,7 +5,7 @@ import { localePath, locales } from '../../lib/i18n/locales';
 import { pagesTraduites, pageTraduite } from '../../lib/i18n/pages';
 import { ANCIENNE_CLE_THEME } from '../../lib/theme';
 import { confirmerAdresseMembre, ouvrirMembre } from './membres';
-import { PORT_LANGUES_E2E } from './serveurs';
+import { PAGES_EQUIPE_FERMEES, PORT_LANGUES_E2E } from './serveurs';
 
 /**
  * Le nom public, relu dans ce que le site envoie : chaque page à adresse fixe, en français et en anglais, pour un visiteur,
@@ -86,6 +86,10 @@ test('l’équipe et un coach lisent le nom RUNAX sur chacune de leurs pages, ja
   await page.getByRole('button', { name: 'Accorder le rôle coach' }).click();
   await expect(page.getByRole('status').filter({ hasText: `Rôle coach accordé à ${pseudo}` })).toBeVisible();
   expect(DE_L_EQUIPE.length).toBeGreaterThan(12);
-  expect(await pagesFautives(contexte.request, [...DE_L_EQUIPE, DU_COACH])).toEqual([]);
+  const ouvertes = DE_L_EQUIPE.filter((adressePage) => !PAGES_EQUIPE_FERMEES.includes(adressePage));
+  expect(ouvertes).toHaveLength(DE_L_EQUIPE.length - PAGES_EQUIPE_FERMEES.length);
+  expect(await pagesFautives(contexte.request, [...ouvertes, DU_COACH])).toEqual([]);
+  // Une page fermée répond 404 et porte le nom ; organisations-ouvertes.spec.ts relit la même, ouverte.
+  expect(await pagesFautives(contexte.request, PAGES_EQUIPE_FERMEES, 404)).toEqual([]);
   await contexte.close();
 });
