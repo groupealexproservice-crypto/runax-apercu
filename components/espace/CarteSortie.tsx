@@ -14,9 +14,10 @@ const EFFORT_ELEVE = 8;
 /**
  * Carte d'une sortie : titre cliquable, chiffres principaux, et une ligne de détails optionnelle. Libellés, date et
  * distance dans la langue de la page (`langue`, le français par défaut) ; le type arrive déjà nommé. Le lien suit la
- * langue de la page (Lien). `niveau` : celui du titre, un de plus que le titre au-dessus de la liste (2 sous le titre de
- * la page, 3 sous un titre de partie). Le dessin de la trace, l'effort et le dénivelé ne s'affichent que si la page les
- * donne : le fil de la communauté ne reçoit ni la trace ni l'effort.
+ * langue de la page (Lien) ; sans `href`, la carte est un aperçu et son titre n'ouvre rien. `niveau` : celui du titre, un
+ * de plus que le titre au-dessus de la liste (2 sous le titre de la page, 3 sous un titre de partie). Le dessin de la
+ * trace, l'effort et le dénivelé ne s'affichent que si la page les donne : le fil de la communauté ne reçoit ni la trace
+ * ni l'effort.
  */
 export function CarteSortie({
   niveau,
@@ -35,7 +36,7 @@ export function CarteSortie({
   langue = 'fr',
 }: {
   niveau: 2 | 3;
-  href: string;
+  href?: string;
   titre: string;
   type: string;
   date: string;
@@ -56,9 +57,7 @@ export function CarteSortie({
       <p className="carte-sortie__meta">
         {type} · <time dateTime={date}>{formaterDateLongue(date, langue)}</time>
       </p>
-      <Titre className="carte-sortie__titre">
-        <Lien href={href}>{titre}</Lien>
-      </Titre>
+      <Titre className="carte-sortie__titre">{href === undefined ? titre : <Lien href={href}>{titre}</Lien>}</Titre>
       {trace ? <TraceSvg trace={trace} titre={t('run.route', { title: titre })} /> : null}
       {traceMasquee ? <p className="small">{t('run.routeHidden')}</p> : null}
       <dl className="carte-sortie__chiffres">

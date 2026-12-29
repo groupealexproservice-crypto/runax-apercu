@@ -33,14 +33,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         kicker={t('account.kicker')}
         title={t('account.signUp.title')}
         lead={t('account.signUp.lead')}
-        crumbs={[
-          { href: '/', label: t('nav.home') },
-          { href: '/communaute', label: t('nav.community') },
-          { label: t('account.signUp.crumb') },
-        ]}
+        crumbs={[{ href: '/', label: t('nav.home') }, { label: t('account.signUp.crumb') }]}
       />
-      <section className="sec">
-        <div className="wrap--narrow pile">
+      <section className="sec sec--compte">
+        <div className="wrap pile">
           <FormulaireInscription pays={paysProposes(langue)} suite={destination} />
           <p className="small">
             {texteRiche(t('account.signUp.alreadyMember'), {
@@ -52,6 +48,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
               privacy: (texte) => <Lien href="/legal/confidentialite">{texte}</Lien>,
             })}
           </p>
+          <aside className="panel" aria-labelledby="bon-a-savoir">
+            <h2 id="bon-a-savoir">{t('account.signUp.know.title')}</h2>
+            <ul>
+              <li>{t('account.signUp.know.free')}</li>
+              <li>{t('account.signUp.know.email')}</li>
+              <li>{t('account.signUp.know.leave')}</li>
+            </ul>
+          </aside>
         </div>
       </section>
     </>

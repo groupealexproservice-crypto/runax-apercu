@@ -31,8 +31,8 @@ export default async function Page() {
           { label: t('account.forgot.title') },
         ]}
       />
-      <section className="sec">
-        <div className="wrap--narrow pile">
+      <section className="sec sec--compte">
+        <div className="wrap pile">
           <FormulaireMotDePasseOublie />
           <p className="small">
             {texteRiche(t('account.forgot.validity', { minutes: VALIDITE_LIEN_MINUTES.reinitialisation }), {

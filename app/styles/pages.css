@@ -37,45 +37,244 @@
 
 /* Accueil */
 .home-hero {
-  position: relative;
-  padding: clamp(56px, 9vw, 120px) 0 clamp(40px, 6vw, 80px);
+  padding: clamp(28px, 4.4vw, 56px) 0 clamp(40px, 5vw, 64px);
   border-bottom: 1px solid var(--line);
-  overflow: hidden;
-}
-.home-hero > .wrap {
-  position: relative;
-  z-index: 3;
 }
 .home-hero__grille {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: clamp(32px, 6vw, 96px);
   align-items: center;
 }
-.home-hero h1 {
-  font-size: clamp(3.25rem, 1.4rem + 7vw, 7.5rem);
-  font-weight: 800;
-  line-height: 0.88;
-  margin: 22px 0 26px;
+/* Une phrase de la signature par ligne, à toute largeur : le titre se mesure à sa colonne, et non à l'écran. */
+.home-hero__texte {
+  container-type: inline-size;
 }
-/* Une phrase de la signature par ligne. */
+.home-hero h1 {
+  font-size: clamp(2rem, 11vw, 6rem);
+  font-size: clamp(2rem, 12.4cqi, 6.4rem);
+  font-weight: 800;
+  line-height: 0.92;
+  margin: 18px 0 20px;
+}
 .home-hero h1 > span {
   display: block;
 }
+.home-hero .btn-row {
+  margin-top: 26px;
+}
 .home-hero__prix {
-  margin-top: 18px;
+  margin-top: 22px;
   max-width: 560px;
   color: var(--muted);
+  font-size: 0.9375rem;
 }
 .home-hero__prix strong {
   color: var(--chalk);
 }
-.home-hero .btn-row {
-  margin-top: 32px;
-}
-@media (max-width: 860px) {
+@media (max-width: 900px) {
   .home-hero__grille {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+.home-suite {
+  gap: 16px 28px;
+}
+.home-rubriques {
+  padding: 0;
+  list-style: none;
+}
+.home-rubriques .card {
+  height: 100%;
+}
+.pile > .kicker + .h1-page {
+  margin-top: var(--sp-3);
+}
+
+/* Un écran de Mon espace en image (components/vitrine/CinqEspaces.tsx). Le fond, les titres en minuscules et les cartes
+   sont ceux des membres (membre.css) ; la classe « espace » elle-même réserverait la place de leur barre. */
+.ecran {
+  --font-display: var(--font-text);
+  display: grid;
+  align-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--graphite-1);
+  font-size: var(--fs-sm);
+  overflow: hidden;
+  user-select: none;
+}
+.ecran h3 {
+  letter-spacing: -0.015em;
+  text-transform: none;
+}
+.ecran :is(.seance-jour, .carte-sortie) {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: 14px;
+}
+.ecran .ecran__seance {
+  border: 2px solid var(--accent-line);
+}
+.ecran__titre {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.16;
+}
+.ecran__soustitre {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.ecran__seance .ecran__soustitre {
+  color: var(--accent-ink);
+}
+.ecran .histo {
+  max-width: none;
+  margin: var(--sp-3) 0 0;
+}
+.ecran .axe--jours text {
+  font-size: 11px;
+  font-weight: 600;
+}
+.ecran__seances {
+  display: grid;
+  gap: var(--sp-2);
+  padding: 0;
+  list-style: none;
+}
+.ecran__seances li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--line);
+}
+.ecran__seances span {
+  flex: none;
+  color: var(--muted);
+}
+
+/* Le téléphone du haut de page : « Aujourd'hui », et la barre des cinq espaces au bas de l'écran. */
+.telephone {
+  display: grid;
+  gap: var(--sp-2);
+  width: min(100%, 320px);
+  margin: 0 auto;
+  text-align: center;
+}
+.telephone .ecran {
+  gap: 0;
+  padding: 0;
+  border-color: var(--line-2);
+  border-radius: 32px;
+  text-align: left;
+  box-shadow: var(--shadow-lg);
+}
+.ecran__page {
+  display: grid;
+  gap: var(--sp-4);
+  padding: 24px 16px 20px;
+}
+.ecran__page .ecran__titre {
+  margin-top: calc(-1 * var(--sp-2));
+}
+.ecran__barre {
+  display: flex;
+  padding: 5px 5px 9px;
+  border-top: 1px solid var(--line);
+  background: var(--graphite-0);
+  list-style: none;
+}
+.ecran__barre li {
+  display: grid;
+  flex: 1 1 auto;
+  justify-items: center;
+  gap: 3px;
+  padding: 7px 2px 6px;
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ecran__barre li[data-actuel] {
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+.ecran__barre svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Deux espaces, puis trois : les plus larges sont ceux qu'on ouvre chaque jour. */
+.cinq-espaces {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 22px);
+  padding: 0;
+  list-style: none;
+}
+.cinq-espaces > li {
+  display: flex;
+  flex-direction: column;
+  grid-column: span 2;
+  gap: var(--sp-3);
+  padding: clamp(18px, 2vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--graphite-2);
+}
+.cinq-espaces > li:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+.cinq-espaces > li > h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.625rem;
+}
+.cinq-espaces > li > h3 svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--accent-ink);
+}
+.cinq-espaces > li > p {
+  max-width: 56ch;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.cinq-espaces .ecran {
+  flex: 1;
+}
+@media (max-width: 1024px) {
+  .cinq-espaces > li,
+  .cinq-espaces > li:nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+  .cinq-espaces > li:first-child {
+    grid-column: 1 / -1;
+  }
+}
+/* Sur un téléphone, l'écran perd son cadre pour garder la largeur, et « Aujourd'hui » est déjà montré en haut de page. */
+@media (max-width: 700px) {
+  .cinq-espaces > li,
+  .cinq-espaces > li:nth-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+  .cinq-espaces .ecran {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .cinq-espaces > li:first-child .ecran {
+    display: none;
   }
 }
 
@@ -124,6 +323,7 @@
     grid-template-columns: 6.5rem minmax(0, 1fr);
     align-items: baseline;
     min-height: 0;
+    padding-block: 10px;
     border-top: 1px solid var(--line);
     border-left: 3px solid var(--accent);
   }
@@ -144,7 +344,7 @@
   border-radius: var(--r-lg);
   padding: var(--sp-5);
 }
-.statut-liste h2 {
+.statut-liste h3 {
   font-size: var(--fs-xl);
   margin-bottom: var(--sp-3);
 }
@@ -152,6 +352,7 @@
   margin: 0;
   padding-left: 1.1em;
   color: var(--muted);
+  font-size: 0.9375rem;
   display: grid;
   gap: 6px;
 }

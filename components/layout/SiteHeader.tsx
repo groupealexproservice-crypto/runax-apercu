@@ -9,19 +9,16 @@ import { seDeconnecter } from '@/lib/actions/compte';
 import { langueDuChemin } from '@/lib/i18n/locales';
 import type { MessageKey } from '@/lib/i18n/messages';
 
+/** La vidéothèque, encore vide, se trouve dans Apprendre et au pied de page. */
 const liens: { href: string; cle: MessageKey }[] = [
   { href: '/espaces', cle: 'nav.spaces' },
   { href: '/apprendre', cle: 'nav.learn' },
-  { href: '/videos', cle: 'nav.videos' },
   { href: '/entrainement', cle: 'nav.train' },
   { href: '/outils', cle: 'nav.tools' },
   { href: '/sante', cle: 'nav.health' },
   { href: '/communaute', cle: 'nav.community' },
   { href: '/abonnement', cle: 'nav.subscription' },
 ];
-
-/** Adresse du coaching : dans la barre, son bouton y mène déjà, et une seconde entrée n'y tiendrait pas. */
-const COACHING = '/abonnement';
 
 /** `chemin` peut porter le préfixe de langue (« /en/outils ») : la comparaison se fait sur la page française. */
 function estActif(chemin: string, href: string): boolean {
@@ -30,43 +27,42 @@ function estActif(chemin: string, href: string): boolean {
   return page === href || page.startsWith(`${href}/`);
 }
 
-/** `connecte` vient du serveur : la session n'est jamais lue dans le navigateur. */
+/**
+ * `connecte` vient du serveur : la session n'est jamais lue dans le navigateur. Un seul bouton plein, l'action utile à
+ * chacun : créer son compte, ou rouvrir son espace.
+ */
 export function SiteHeader({ connecte }: { connecte: boolean }) {
   const chemin = usePathname();
   const menu = useRef<HTMLDialogElement>(null);
   const t = useT();
+  const action: { href: string; cle: MessageKey } = connecte
+    ? { href: '/mon-espace', cle: 'nav.mySpace' }
+    : { href: '/compte/inscription', cle: 'nav.signUp' };
 
   return (
-    <header className={connecte ? 'hdr hdr--connecte' : 'hdr'}>
+    <header className="hdr">
       <div className="wrap hdr__in">
         <Lien href="/" className="hdr__logo" aria-label={t('a11y.home')}>
           <Marque muet />
         </Lien>
 
         <nav className="hdr__nav" aria-label={t('a11y.mainNav')}>
-          {liens
-            .filter((l) => l.href !== COACHING)
-            .map((l) => (
-              <Lien key={l.href} href={l.href} aria-current={estActif(chemin, l.href) ? 'page' : undefined}>
-                {t(l.cle)}
-              </Lien>
-            ))}
+          {liens.map((l) => (
+            <Lien key={l.href} href={l.href} aria-current={estActif(chemin, l.href) ? 'page' : undefined}>
+              {t(l.cle)}
+            </Lien>
+          ))}
         </nav>
 
         <div className="hdr__act">
           <SelecteurLangue />
           <BasculeTheme className="theme-bascule hide-sm" />
           {connecte ? (
-            <>
-              <Lien className="hdr__link hide-tab" href="/mon-espace">
-                {t('nav.mySpace')}
-              </Lien>
-              <form action={seDeconnecter} className="hdr__form">
-                <button type="submit" className="hdr__link hide-tab">
-                  {t('nav.signOut')}
-                </button>
-              </form>
-            </>
+            <form action={seDeconnecter} className="hdr__form">
+              <button type="submit" className="hdr__link hide-tab">
+                {t('nav.signOut')}
+              </button>
+            </form>
           ) : (
             <Lien className="hdr__link hide-tab" href="/compte/connexion">
               {t('nav.signIn')}
@@ -74,10 +70,10 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
           )}
           <Lien
             className="btn btn--primary btn--sm hide-sm"
-            href={COACHING}
-            aria-current={estActif(chemin, COACHING) ? 'page' : undefined}
+            href={action.href}
+            aria-current={estActif(chemin, action.href) ? 'page' : undefined}
           >
-            {t('nav.subscribe')}
+            {t(action.cle)}
           </Lien>
           <button
             type="button"
@@ -120,20 +116,15 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
             </ul>
           </nav>
           <div className="menu-m__foot">
-            <Lien className="btn btn--primary btn--block" href={COACHING} onClick={() => menu.current?.close()}>
-              {t('nav.subscribe')}
+            <Lien className="btn btn--primary btn--block" href={action.href} onClick={() => menu.current?.close()}>
+              {t(action.cle)}
             </Lien>
             {connecte ? (
-              <>
-                <Lien className="btn btn--ghost btn--block" href="/mon-espace" onClick={() => menu.current?.close()}>
-                  {t('nav.mySpace')}
-                </Lien>
-                <form action={seDeconnecter}>
-                  <button type="submit" className="btn btn--ghost btn--block">
-                    {t('nav.signOut')}
-                  </button>
-                </form>
-              </>
+              <form action={seDeconnecter}>
+                <button type="submit" className="btn btn--ghost btn--block">
+                  {t('nav.signOut')}
+                </button>
+              </form>
             ) : (
               <Lien
                 className="btn btn--ghost btn--block"

@@ -24,8 +24,8 @@ export default async function Page() {
         lead={t('account.verify.lead')}
         crumbs={[{ href: '/', label: t('nav.home') }, { label: t('account.verify.metaTitle') }]}
       />
-      <section className="sec">
-        <div className="wrap--narrow pile">
+      <section className="sec sec--compte">
+        <div className="wrap pile">
           <noscript>
             <p className="form-status form-status--error">{t('account.needsJavascript')}</p>
           </noscript>
