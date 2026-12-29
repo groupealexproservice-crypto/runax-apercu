@@ -5,7 +5,7 @@
  * (trace-stockee.ts).
  */
 
-import { FUSEAU_ECRIT, enfants, lireXml, texte } from './xml';
+import { FUSEAU_ECRIT, enfants, lireXml, texte, tous } from './xml';
 
 export interface PointTrace {
   /** Horodatage en millisecondes depuis l'époque Unix, si présent dans le fichier. */
@@ -112,6 +112,8 @@ export function resumer(points: PointTrace[]): ResumeSortie {
   for (let i = 1; i < points.length && kmSuivant * 1000 <= distanceM; i++) {
     const prev = points[i - 1];
     const cur = points[i];
+    // Le temps passé entre deux morceaux n'est pas mesuré : le kilomètre qui le traverse n'a pas de durée.
+    if (cur?.debutSegment) tempsPrecedentS = null;
     const dPrev = cumul[i - 1] ?? 0;
     const dCur = cumul[i] ?? 0;
     if (!prev || !cur || dCur <= dPrev) continue;
@@ -307,7 +309,8 @@ export function totauxTcx(xml: string): { distanceM: number | null; dureeS: numb
 /**
  * Un tour n'est pas une pause : la montre en ouvre un à chaque kilomètre, sans cesser de mesurer. Le tour continue donc
  * la course s'il reprend au rythme du fichier, c'est-à-dire sans attendre plus que le plus long intervalle entre deux
- * points d'une même piste. Sans heure, ou après une attente plus longue, la rupture reste.
+ * points d'une même piste. Sans heure, après une attente plus longue, ou si une piste vide ou un point sans position se
+ * trouve à la frontière, la rupture reste.
  */
 function relierLesTours(points: PointTrace[], tours: readonly number[]): void {
   let rythme = 0;
@@ -328,17 +331,23 @@ function relierLesTours(points: PointTrace[], tours: readonly number[]): void {
 export function parserTcx(xml: string): PointTrace[] {
   const doc = lireXml(xml);
   const points: PointTrace[] = [];
-  /** Premiers points des tours qui suivent un tour de la même activité. */
+  /** Premiers points des tours qui suivent, sans rien entre eux, un tour de la même activité. */
   const tours: number[] = [];
   for (const tcx of enfants(doc, 'TrainingCenterDatabase')) {
     for (const acts of enfants(tcx, 'Activities')) {
       for (const act of enfants(acts, 'Activity')) {
-        const debutActivite = points.length;
-        for (const lap of enfants(act, 'Lap')) {
-          const debutTour = points.length;
-          for (const track of enfants(lap, 'Track')) {
+        /** Vrai quand le dernier élément lu dans l'activité est un point avec sa position. */
+        let suite = false;
+        for (const lap of tous(act, 'Lap')) {
+          let debutDuTour = true;
+          for (const track of tous(lap, 'Track')) {
             let premierDuTrack = true;
-            for (const tp of enfants(track, 'Trackpoint')) {
+            const releves = tous(track, 'Trackpoint');
+            if (releves.length === 0) suite = false;
+            for (const tp of releves) {
+              const continueLeTour = debutDuTour && suite;
+              debutDuTour = false;
+              suite = false;
               const pos = enfants(tp, 'Position')[0];
               if (!pos) continue;
               const lat = nombre(texte(pos, 'LatitudeDegrees'));
@@ -349,7 +358,7 @@ export function parserTcx(xml: string): PointTrace[] {
               const t = horodatage(brut);
               if (brut && t === undefined) throw new ErreurTrace('horodatage');
               const fcNoeud = enfants(tp, 'HeartRateBpm')[0];
-              if (points.length === debutTour && debutTour > debutActivite) tours.push(debutTour);
+              if (continueLeTour) tours.push(points.length);
               points.push({
                 lat,
                 lon,
@@ -360,8 +369,10 @@ export function parserTcx(xml: string): PointTrace[] {
                 ...(points.length > 0 && premierDuTrack ? { debutSegment: true } : {}),
               });
               premierDuTrack = false;
+              suite = true;
             }
           }
+          if (debutDuTour) suite = false;
         }
       }
     }

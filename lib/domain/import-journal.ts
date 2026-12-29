@@ -49,3 +49,10 @@ export function avisActivite({ sport }: ActiviteSource): 'inconnue' | 'marche' |
   if (sport === null) return 'inconnue';
   return sport === 'course' ? null : sport;
 }
+
+/** Dès la sélection, invalider le résumé et l'annonce précédents, même en cas de refus avant lecture. */
+export const TAILLE_MAX_MO = 10;
+export function choisirImport(source: Pick<File, 'size'> | undefined) {
+  if (!source) return null;
+  return { fichier: null, annonce: '', tropGros: source.size > TAILLE_MAX_MO * 1024 * 1024 };
+}

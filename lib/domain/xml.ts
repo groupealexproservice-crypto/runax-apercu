@@ -14,6 +14,12 @@ const parseur = new XMLParser({
   processEntities: false,
 });
 
+/** Tous les éléments de ce nom, même vides : `enfants` écarte un élément sans contenu. */
+export function tous(noeud: unknown, cle: string): unknown[] {
+  const valeur = typeof noeud === 'object' && noeud !== null ? (noeud as Noeud)[cle] : undefined;
+  return valeur === undefined ? [] : [valeur].flat();
+}
+
 /** Refuse un XML qui déclare une DTD ou une entité, avant toute analyse. */
 export function xmlSansEntite(xml: string): boolean {
   return !/<!DOCTYPE/i.test(xml) && !/<!ENTITY/i.test(xml);

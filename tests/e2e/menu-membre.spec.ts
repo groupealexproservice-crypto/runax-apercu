@@ -126,19 +126,24 @@ test('« Plus » range les autres pages par usage, au doigt comme au clavier, et
   const telephone = testInfo.project.name === 'mobile';
   const { contexte, page } = await ouvrirMembre(browser, testInfo, 'plus', { baseURL: SERVEUR_BILINGUE });
   try {
-    for (const { prefixe, menu, plus, fermer, groupes } of LANGUES) {
+    for (const { prefixe, locale, menu, plus, fermer, groupes } of LANGUES) {
       await page.goto(`${prefixe}/mon-espace`);
       const bouton = menuDe(page, menu).getByRole('button', { name: plus, exact: true });
       await expect(bouton).toBeVisible({ visible: telephone });
       const ouvert = await ouvrirPlus(page);
       await expect(ouvert.locator('.menu-plus__titre')).toHaveText(groupes);
-      // Chaque lien mène à une page qui s'ouvre à cette personne.
+      // Chaque lien ouvre directement une page pour cette personne dans la langue du menu.
       const adresses = await ouvert
         .locator('a')
         .evaluateAll((liens) => liens.map((lien) => lien.getAttribute('href')!));
       expect(adresses.length).toBeGreaterThan(20);
-      for (const adresse of prefixe ? [] : adresses) {
-        expect((await contexte.request.get(adresse, { maxRedirects: 0 })).status(), adresse).toBe(200);
+      for (const adresse of adresses) {
+        expect(adresse.startsWith('/en/'), adresse).toBe(locale === 'en-CA');
+        const reponse = await contexte.request.get(adresse, { maxRedirects: 0 });
+        expect(reponse.status(), adresse).toBe(200);
+        const langue = (await reponse.text()).match(/<html\b[^>]*\blang="([^"]+)"/)?.[1];
+        expect(langue, adresse).toBe(locale);
+        await reponse.dispose();
       }
       await verifierAccessibilite(page);
       if (telephone) {

@@ -6,7 +6,7 @@
  * Deux choses à ne pas confondre : ce qui est conservé (lu dans les données brutes de la copie) et ce qui peut être lu
  * (demandé aux services de l'application). Données fictives : le jeu commun, et les deux comptes du scénario.
  */
-import { mkdtemp, rm } from 'node:fs/promises';
+import { cp, mkdtemp, rm, truncate } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -18,7 +18,7 @@ import { lireAncres } from '@/lib/serveur/revocations/ancres';
 import { deriverCles, type ClesRevocations } from '@/lib/serveur/revocations/journal';
 import { evaluerPreuve } from '@/lib/serveur/revocations/preuve';
 import { creerStockageJournalise } from '@/lib/serveur/revocations/stockage';
-import { creerTemoinDossier } from '@/lib/serveur/revocations/temoin';
+import { creerTemoinDossier, nomDEntree } from '@/lib/serveur/revocations/temoin';
 import { fermerAcces } from '@/lib/serveur/sauvegarde/fermeture';
 import { genererDonneesFictives } from '../../scripts/donnees-fictives';
 import { A, COACH, etapesChargeObjectif, MONTREE, RETIREE, SUIVI } from './charge-objectif-partage';
@@ -77,20 +77,27 @@ export function suiteCoexistenceChargeReprise(lancer: () => Promise<EnService>):
       await rm(temoin, { recursive: true, force: true });
     });
 
-    it.each([
-      ['sans changement de clé', false],
-      ['clé du journal changée entre la sauvegarde et le retrait', true],
+    it.each<[string, number]>([
+      ['sans changement de clé', 1],
+      ['clé du journal changée entre la sauvegarde et le retrait', 2],
+      ['rotation K1 → K2 → K3', 3],
     ])(
       'la personne garde ses 520 points partout ; son coach ne les relit ni sur la source, ni dans la copie : %s',
-      async (_, changer) => {
+      async (_, version) => {
         // Le journal des révocations (migration 0036) écrit chaque retrait dans la base et hors d'elle.
         const [k1, k2] = [Buffer.alloc(32, 7), Buffer.alloc(32, 8)];
         const avantChangement = deriverCles(k1);
-        const cles = changer ? deriverCles(k2, [k1]) : avantChangement;
+        const k3 = Buffer.alloc(32, 9);
+        const ouverture = '2026-12-20T10:00:00.000Z';
+        const coupure = '2026-12-20T10:02:00.000Z';
+        let heure = ouverture;
+        const cles = version > 1 ? deriverCles(k2, [k1]) : avantChangement;
+        const finales = version === 3 ? deriverCles(k3, [k2, k1]) : cles;
         const lignes: string[] = [];
         const journaliser = (dessous: Stockage, avec: ClesRevocations = cles) =>
           creerStockageJournalise(dessous, {
             ...{ cles: avec, temoin: creerTemoinDossier(temoin, avec) },
+            horloge: () => new Date(heure),
             journal: { info: (ligne: string) => void lignes.push(ligne), error: () => {} },
           });
         const retraits = async (lu: Stockage) =>
@@ -111,6 +118,9 @@ export function suiteCoexistenceChargeReprise(lancer: () => Promise<EnService>):
         await service.sauvegarder();
         const auMoment = await service.brut();
         expect(await etapes.relever()).toEqual(MONTREE);
+        const anciennes = lireAncres(lignes.join('\n')).ancres;
+        expect(anciennes.at(-1)?.le).toBe(ouverture);
+        heure = '2026-12-20T10:01:00.000Z';
         await etapes.retirer();
         expect(await etapes.relever()).toEqual(RETIREE);
         expect(await retraits(source)).toBe(1);
@@ -121,22 +131,68 @@ export function suiteCoexistenceChargeReprise(lancer: () => Promise<EnService>):
         expect(await retraits(copie.stockage)).toBe(0);
         expect(await journaliser(copie.stockage).controler()).toMatch(/^base plus ancienne que son témoin \(1 entrée/);
 
-        // Ce que la preuve dit de la copie : le retrait est prouvé avec toutes les clés, et rien ne l'est s'il en manque une.
-        await source.battre({ force: true });
+        // La coupure est fixée avant le scénario, indépendamment du battement reçu.
+        heure = '2026-12-20T10:02:00.000Z';
+        const fin = journaliser(service.stockage, finales);
+        expect(await fin.battre({ force: true })).toBe(true);
         const { ancres } = lireAncres(lignes.join('\n'));
-        const juger = async (avec: ClesRevocations) => {
-          const lecture = await creerTemoinDossier(temoin, avec).toutLire();
-          return evaluerPreuve(copie.stockage, lecture, ancres, avec, ancres.at(-1)!.le);
-        };
-        const prouve = await juger(cles);
-        expect(prouve).toMatchObject({ complete: true, motifs: [] });
-        expect(prouve.depuisLaCopie.filter((e) => e.type === 'partage')).toHaveLength(1);
-        for (const incompletes of changer ? [deriverCles(k2), avantChangement] : [deriverCles(k2)]) {
-          // Selon la clé qui manque, le témoin refuse d'être lu, ou se lit en partie : dans les deux cas, rien n'est prouvé.
-          const verdict = await juger(incompletes).catch((erreur: Error) => erreur.message);
-          if (typeof verdict === 'string') expect(verdict).toBe('Confirmation fausse.');
-          else expect(verdict).toMatchObject({ complete: false, prouveJusquA: null, depuisLaCopie: [] });
-          expect(await journaliser(copie.stockage, incompletes).controler()).not.toBeNull();
+        expect(ancres.at(-1)?.le).toBe(coupure);
+        const manquantes =
+          version === 3
+            ? [deriverCles(k3, [k2]), deriverCles(k3, [k1]), deriverCles(k2, [k1])]
+            : version === 2
+              ? [deriverCles(k2), avantChangement]
+              : [deriverCles(k2)];
+        const tronque = await mkdtemp(path.join(os.tmpdir(), 'runax-tronque-'));
+        try {
+          await cp(temoin, tronque, { recursive: true });
+          const numero = ancres.at(-1)!.numero;
+          await truncate(path.join(tronque, nomDEntree(numero)), 1);
+          for (const jeu of [anciennes, ancres]) {
+            for (const dossier of [temoin, tronque]) {
+              const juger = async (avec: ClesRevocations) => {
+                const lecture = await creerTemoinDossier(dossier, avec).toutLire();
+                return evaluerPreuve(copie.stockage, lecture, jeu, avec, coupure);
+              };
+              const support = creerTemoinDossier(dossier, finales);
+              const controle = creerStockageJournalise(copie.stockage, {
+                cles: finales,
+                temoin: support,
+                ancre: jeu.at(-1)!,
+              });
+              expect(await controle.controler()).not.toBeNull();
+              const verdict = await juger(finales);
+              if (dossier === tronque) {
+                expect((await support.toutLire()).illisibles).toEqual([numero]);
+                expect(verdict).toMatchObject({ complete: false, prouveJusquA: null, depuisLaCopie: [] });
+              } else {
+                // Le témoin conserve le retrait même si l'ancre ne garantit pas la fin de la période.
+                expect(verdict.depuisLaCopie.filter((e) => e.type === 'partage').map((e) => e.le)).toEqual([
+                  '2026-12-20T10:01:00.000Z',
+                ]);
+                expect(verdict).toMatchObject(
+                  jeu === ancres
+                    ? { complete: true, motifs: [], prouveJusquA: coupure }
+                    : {
+                        complete: false,
+                        motifs: ['retraits inconnus entre la dernière ancre et la coupure'],
+                        prouveJusquA: ouverture,
+                      },
+                );
+              }
+              for (const incompletes of manquantes) {
+                const refus = await juger(incompletes).catch((erreur: Error) => erreur.message);
+                if (typeof refus === 'string') expect(refus).toBe('Confirmation fausse.');
+                else expect(refus).toMatchObject({ complete: false, prouveJusquA: null, depuisLaCopie: [] });
+              }
+              expect(await copie.servir()).toEqual(QUARANTAINE);
+              expect(await etapes.relever(copie.stockage)).toEqual(RETIREE);
+            }
+          }
+          for (const incompletes of manquantes)
+            expect(await journaliser(copie.stockage, incompletes).controler()).not.toBeNull();
+        } finally {
+          await rm(tronque, { recursive: true, force: true });
         }
         expect(await copie.servir()).toEqual(QUARANTAINE);
 
@@ -172,7 +228,7 @@ export function suiteCoexistenceChargeReprise(lancer: () => Promise<EnService>):
         // 6. Fermer les accès n'ouvre pas la copie à un serveur, et rien de tout cela n'a touché la source.
         expect(await copie.servir()).toEqual(QUARANTAINE);
         expect(await etapes.relever()).toEqual(RETIREE);
-        expect(await retraits(source)).toBe(1);
+        expect(await retraits(fin)).toBe(1);
       },
       120_000,
     );
