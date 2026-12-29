@@ -4,6 +4,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import { commentaireVisible, sortieVisible } from '@/lib/domain/communaute';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { texteAccepte } from '@/lib/domain/consentements-remplaces';
@@ -21,7 +22,7 @@ import { annulerAbonnementStripe } from './stripe-http';
 import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import { calculFictif, hacherMotDePasse, verifierMotDePasse } from './mots-de-passe';
-import type { AvisIncidentStocke, LangueCourriel, SessionStockee, UsagerStocke } from './modele';
+import type { AvisIncidentStocke, LangueCourriel, SessionStockee, SortieStockee, UsagerStocke } from './modele';
 import { quitterClubsAvantSuppression, retirerSocialDe } from './social';
 import { campagnesPourExport } from './campagnes';
 import { coachIaPourExport } from './intelligence';
@@ -319,10 +320,14 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       ],
       'compte supprimé',
     );
+    // D'autrui, l'export ne dit rien de plus que les pages.
+    const vue = { usagerId, estAdmin: false };
+    const enBlocage = await d.blocages.impliquant(usagerId);
+    const auteurVu = (s: SortieStockee) => (sortieVisible(s, vue, enBlocage) ? pseudoDe(s.auteurId) : null);
 
     return {
       exporteLe,
-      portee: `Données de votre compte ${MARQUE}. Le mot de passe, le secret du second facteur, les codes de secours, les jetons de session et les liens envoyés par courriel ne sont jamais inclus.`,
+      portee: `Données de votre compte ${MARQUE}. Le mot de passe, le secret du second facteur, les codes de secours, les jetons de session et les liens envoyés par courriel ne sont jamais inclus. N’y figurent pas non plus : un commentaire reçu que l’équipe a masqué, ou d’une personne qu’un blocage sépare de vous, et le nom de l’auteur d’une sortie que vous ne pouvez plus ouvrir.`,
       compte: {
         pseudo: usager.pseudo,
         prenom: usager.prenom ?? '',
@@ -425,21 +430,23 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         creeLe: s.creeLe,
         modifieLe: s.modifieLe,
         bravosRecus: s.bravos.length,
-        commentairesRecus: s.commentaires.map((c) => ({
-          auteur: pseudoDe(c.auteurId),
-          texte: c.texte,
-          creeLe: c.creeLe,
-          masque: c.masque,
-        })),
+        commentairesRecus: s.commentaires
+          .filter((c) => commentaireVisible(c, vue, enBlocage))
+          .map((c) => ({
+            auteur: pseudoDe(c.auteurId),
+            texte: c.texte,
+            creeLe: c.creeLe,
+            masque: c.masque,
+          })),
       })),
       commentairesEcrits: commentees.flatMap((s) =>
         s.auteurId === usagerId
           ? []
           : s.commentaires
               .filter((c) => c.auteurId === usagerId)
-              .map((c) => ({ sortieAuteur: pseudoDe(s.auteurId), texte: c.texte, creeLe: c.creeLe })),
+              .map((c) => ({ sortieAuteur: auteurVu(s), texte: c.texte, creeLe: c.creeLe })),
       ),
-      bravosDonnes: saluees.map((s) => ({ sortieAuteur: pseudoDe(s.auteurId) })),
+      bravosDonnes: saluees.map((s) => ({ sortieAuteur: auteurVu(s) })),
       blocages: blocages.map((b) => ({ pseudo: pseudoDe(b.cibleId), creeLe: b.creeLe })),
       signalementsEnvoyes: signalements.map((g) => ({
         type: g.cibleType,

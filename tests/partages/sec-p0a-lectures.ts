@@ -46,6 +46,7 @@ import { filCommunautaire, profilPublic, sortieCommunautaire, supprimerCommentai
 import {
   blocagesDe,
   bloquer,
+  exporterDonnees,
   modifierProfil,
   politiqueAcceptee,
   profilDe,
@@ -64,7 +65,7 @@ import {
   sortiePourLecteur,
 } from '@/lib/serveur/journal';
 import { mesuresLabDe } from '@/lib/serveur/mesures-lab';
-import { mesuresSurMonProfil, signalementsDe } from '@/lib/serveur/moderation';
+import { decisionsPourAuteur, mesuresSurMonProfil, signalementsDe } from '@/lib/serveur/moderation';
 import { objectifDe, objectifsDe, objectifsDeLaSortie } from '@/lib/serveur/objectifs';
 import { espacePartenaire, pagePartenaires, partenairesDuChallenge } from '@/lib/serveur/partenaires';
 import {
@@ -207,6 +208,15 @@ function donneesMarquees(): Donnees {
   bilansRecuperation.push({ ...bilansRecuperation[0]!, ...avant, dateBilan: '2026-01-02', sommeilMin: 431 });
   alertesSuivi.push({ ...alertesSuivi[0]!, id: 'alerte-de-sante', code: 'mots-cles' });
 
+  // Deux décisions sur un commentaire : l'une sur une sortie fermée par un blocage, l'autre sur une sortie encore lisible.
+  const surCommentaire = donnees.decisions?.find((x) => x.cibleType === 'commentaire');
+  const deLAthlete = (c: { auteurId: string }) => c.auteurId === suivi?.athleteId;
+  const lisible = sorties.find((s) => s.partage === 'membres' && !s.masquee && s.commentaires.some(deLAthlete));
+  const commente = lisible?.commentaires.find(deLAthlete);
+  if (!surCommentaire || !lisible || !commente) throw new Error('Le jeu fictif a changé.');
+  const vise = { auteurId: commente.auteurId, cibleId: commente.id, sortieId: lisible.id };
+  donnees.decisions?.push({ ...surCommentaire, ...vise, id: 'decision-lisible' });
+
   let numero = 1000;
   for (const [collection, ligne] of rangees(donnees)) {
     for (const champ of TEXTES[collection]!.slice(1)) {
@@ -288,6 +298,7 @@ export const LECTURES: Record<string, Appels> = {
   'communaute.profilPublic': ({ vue, d, o }) => d.usagers.map((u) => () => profilPublic(vue, u.pseudo, o)),
   'communaute.sortieCommunautaire': ({ vue, d, o }) => d.sorties.map((s) => () => sortieCommunautaire(vue, s.id, o)),
   'comptes.blocagesDe': ({ id, o }) => [() => blocagesDe(id, o)],
+  'comptes.exporterDonnees': ({ id, o }) => [() => exporterDonnees(id, o)],
   'comptes.politiqueAcceptee': ({ id, o }) => [() => politiqueAcceptee(id, o)],
   'comptes.profilDe': ({ id, o }) => [() => profilDe(id, o)],
   'connexions.etatConnexions': ({ id, o }) => [() => etatConnexions(id, o)],
@@ -302,6 +313,7 @@ export const LECTURES: Record<string, Appels> = {
   'journal.sortiePourLecteur': ({ vue, id, d, o }) =>
     d.sorties.map((s) => () => sortiePourLecteur({ id, estAdmin: vue.estAdmin }, s.id, o)),
   'mesures-lab.mesuresLabDe': ({ id, o }) => [() => mesuresLabDe(id, o)],
+  'moderation.decisionsPourAuteur': ({ id, o }) => [() => decisionsPourAuteur(id, 'fr', o)],
   'moderation.mesuresSurMonProfil': ({ id, o }) => [() => mesuresSurMonProfil(id, o)],
   'moderation.signalementsDe': ({ id, o }) => [() => signalementsDe(id, 'fr', o)],
   'objectifs.objectifDe': ({ id, d, o }) => (d.objectifsCourse ?? []).map((x) => () => objectifDe(id, x.id, o)),
@@ -495,6 +507,37 @@ const avisRecu: Regle = (l, { ligne }) => ligne.athleteId === l && ligne.statut 
 const journal: Regle = (l, m, x) => m.ligne.origine !== 'strava' && x.duSuivi(l, m, 'journal');
 
 const aBloque: Regle = (l, m, x) => x.d.blocages.some((b) => b.auteurId === l && b.cibleId === m.a);
+/** L'export d'un compte : ses propres lignes, et le nom ou le texte d'autrui que ses pages montrent aussi. */
+const nomDansLExport: Regle = (l, m, x) =>
+  aBloque(l, m, x) ||
+  affectes(l, m.a, x, ['proposee', 'active', 'refusee', 'terminee']).length > 0 ||
+  x.d.sorties.some(
+    (s) =>
+      (s.auteurId === l &&
+        s.commentaires.some(
+          (c) => commentaire(l, { ...m, a: c.auteurId, ligne: { ...c }, parent: { ...s } }, x) && c.auteurId === m.a,
+        )) ||
+      (s.auteurId === m.a &&
+        x.partagee(l, s) &&
+        (s.bravos.includes(l) || s.commentaires.some((c) => c.auteurId === l))),
+  );
+const inscritAuChallenge: Regle = (l, { ligne }, x) =>
+  (x.d.challengeParticipants ?? []).some((p) => p.challengeId === ligne.id && p.usagerId === l);
+const aSaReponse: Regle = (l, { ligne }, x) => reponse(l, ligne.id, x) !== undefined;
+const programmeRecu: Regle = (l, { ligne }) => ligne.athleteId === l && ligne.statut !== 'brouillon';
+/** Le nom d'un club dont une ligne de la personne parle : adhésion, notification, retrait, sortie ou challenge. */
+const clubConnu: Regle = (l, { ligne: { id } }, x) =>
+  x.role(un<string>(id), l) !== undefined ||
+  [...(x.d.avis ?? []), ...(x.d.clubExclusions ?? [])].some((y) => y.clubId === id && y.usagerId === l) ||
+  (x.d.evenementsSportifs ?? []).some(
+    (e) => e.clubId === id && (e.createurId === l || reponse(l, e.id, x) !== undefined),
+  ) ||
+  (x.d.challenges ?? []).some(
+    (c) =>
+      c.clubId === id &&
+      (c.createurId === l || inscritAuChallenge(l, { champ: '', a: null, ligne: { ...c }, parent: null }, x)),
+  );
+
 const choisie: Regle = (l, m, x) =>
   x.suivi(l, m.a) !== undefined &&
   m.ligne.origine !== 'strava' &&
@@ -552,8 +595,21 @@ export const AUTRUI: Record<string, Record<string, Regle>> = {
     'commentaires.texte': commentaire,
   },
   'comptes.blocagesDe': { 'usagers.pseudo': aBloque },
+  'comptes.exporterDonnees': {
+    'usagers.pseudo': nomDansLExport,
+    'commentaires.texte': (l, m, x) => m.parent?.auteurId === l && commentaire(l, m, x),
+    'clubs.nom': clubConnu,
+    'challenges.titre': inscritAuChallenge,
+    'evenementsSportifs.titre': aSaReponse,
+    'evenementsSportifs.lieu': aSaReponse,
+    'messagesCoach.texte': dansLeFil,
+    'programmes.titre': programmeRecu,
+    'programmes.contenu': programmeRecu,
+    'labAvis.texte': avisRecu,
+  },
   'journal.journalPourCoach': { 'sorties.titre': journal, 'sorties.rpe': journal },
   'journal.sortiePourLecteur': { 'sorties.titre': journal, 'sorties.rpe': journal },
+  'moderation.decisionsPourAuteur': { 'sorties.titre': partagee },
   'performance-lab.coursePourCoach': { 'labCourses.objectifS': (l, m, x) => x.duSuivi(l, m, 'objectif') },
   'performance-lab.lireLabDe': { 'labAvis.texte': avisRecu },
   'performance-lab.lireVuePerformanceDe': { 'labAvis.texte': avisRecu },
@@ -686,6 +742,8 @@ const FERMEES: Record<string, string[]> = {
     'communaute.filCommunautaire',
     'communaute.profilPublic',
     'communaute.sortieCommunautaire',
+    'comptes.exporterDonnees',
+    'moderation.decisionsPourAuteur',
   ],
   'profil refermé': ['communaute.profilPublic'],
   'commentaire supprimé': ['communaute.sortieCommunautaire'],
@@ -720,11 +778,12 @@ const FERMEES: Record<string, string[]> = {
     'clubs.gestionClub',
     'clubs.mesClubs',
     'clubs.pageClub',
+    'comptes.exporterDonnees',
     'social.challengesVisibles',
     'social.classementChallenge',
     'social.pageChallenge',
   ],
-  'compte supprimé': ['communaute.filCommunautaire', 'communaute.sortieCommunautaire'],
+  'compte supprimé': ['communaute.filCommunautaire', 'communaute.sortieCommunautaire', 'comptes.exporterDonnees'],
 };
 
 /**
