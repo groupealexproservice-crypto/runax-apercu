@@ -24,7 +24,7 @@ import { seancesAutorisees } from './filtres';
 import { lireHub, type LectureHub } from './hub';
 import { mesurerRisque } from './mesures-risque';
 import { scorePerformance, type ScorePerformance } from './performance-score';
-import { choisirEffortPrediction, predireCourseIntelligence, type PredictionCourse } from './prediction-course';
+import { selectionEffortPrediction, predireCourseIntelligence, type PredictionCourse } from './prediction-course';
 import { fatigueDeclareeDuJour, indiceRecuperation, type BilanIndex, type IndiceRecuperation } from './recovery-index';
 import { signauxPrudents, type SignalPrudent } from './risque';
 import { VERSIONS_MOTEURS } from './version';
@@ -114,13 +114,14 @@ export function assemblerIntelligence(entree: {
     scoreLecture.etat !== 'complete' && scoreNatif.valeur !== null
       ? { ...scoreNatif, valeur: null, etat: scoreLecture.etat, confiance: 'insuffisante' as const }
       : scoreNatif;
-  const choix = choisirEffortPrediction(
+  const { choix, conflit } = selectionEffortPrediction(
     retenues.map((s) => ({ ...s, deniveleM: s.deniveleM })),
     entree.tests,
     entree.aujourdhui,
   );
   const prediction = predireCourseIntelligence(choix?.effort ?? null, entree.distanceCibleM, entree.aujourdhui, {
     source: choix?.source,
+    conflitTest: conflit,
     joursSansSeance,
   });
   const facteursCodes = [

@@ -4,9 +4,10 @@
  *
  * Version 4 : « doublon ignoré » ne regarde plus que les courses autorisées ; une copie Strava n’y change rien.
  * Version 5 : une sortie Strava datée d’après le jour lu n’est plus comptée parmi les exclusions.
+ * Version 6 : le groupe de tests contradictoire de rang maximal est écarté avec sa raison.
  */
 
-import { dernierTestConcordant } from '@/lib/performance-lab/essais';
+import { selectionDernierTest, type ConflitTest } from '@/lib/performance-lab/essais';
 import { dansFenetre, joursAvant } from './dates';
 import { expliquerFacteurs, type FacteurExplique } from './facteurs';
 import { compterStrava, seanceAutorisee, seancesAutorisees } from './filtres';
@@ -22,7 +23,8 @@ export interface SeanceAthlete {
 }
 
 export interface AthleteNumerique {
-  version: 5;
+  version: 6;
+  conflitTest?: ConflitTest;
   nature: 'statistique';
   discipline: string | null;
   objectif: string | null;
@@ -75,7 +77,7 @@ export function assemblerAthleteNumerique(entree: {
   const metres28 = recentes28.reduce((t, s) => t + s.distanceM, 0);
   const allure = allureMediane(recentes28);
   const niveau = niveauPratique(metres28, recentes28.length, allure);
-  const dernier = dernierTestConcordant(
+  const { test: dernier, conflit } = selectionDernierTest(
     entree.tests.filter(
       (test) => test.valideHumain && test.distanceM > 0 && test.dureeS > 0 && test.date <= entree.aujourdhui,
     ),
@@ -84,10 +86,12 @@ export function assemblerAthleteNumerique(entree: {
     `niveau-${niveau}`,
     ...(stravaExclues > 0 ? ['strava-exclu'] : []),
     ...(doublonIgnore ? ['doublon-ignore'] : []),
+    ...(conflit ? ['tests-contradictoires'] : []),
   ];
 
   return {
-    version: 5,
+    ...(conflit ? { conflitTest: conflit } : {}),
+    version: 6,
     nature: 'statistique',
     discipline: entree.discipline,
     objectif: entree.objectif,

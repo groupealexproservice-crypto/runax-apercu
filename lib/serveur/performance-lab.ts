@@ -9,7 +9,7 @@ import { assemblerLab, type SortieLab } from '@/lib/performance-lab/assemblage';
 import { assemblerMoteurs, type MoteursLab } from '@/lib/performance-lab/moteurs';
 import { usageIaAutorise } from '@/lib/domain/sorties';
 import { mesurerRisque } from '@/lib/intelligence/mesures-risque';
-import { choisirEffortPrediction } from '@/lib/intelligence/prediction-course';
+import { selectionEffortPrediction } from '@/lib/intelligence/prediction-course';
 import { seancesAutorisees } from '@/lib/intelligence/filtres';
 import { planApplicable, validerTexteAvis } from '@/lib/performance-lab/coaching';
 import type { LabV1 } from '@/lib/performance-lab/contrat';
@@ -124,6 +124,7 @@ async function lireMoteursDans(
     aujourdhui,
     effort,
     sourcePrediction: choix?.source,
+    conflitTest: conflit,
     distanceCibleM: course?.distanceM ?? null,
     // Les mêmes mesures qu'Intelligence, sauf la fatigue déclarée : une donnée de santé ne sort pas de son usage accepté.
     ...mesurerRisque(retenues, aujourdhui),

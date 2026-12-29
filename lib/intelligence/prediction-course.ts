@@ -1,15 +1,16 @@
 /**
- * RUNAX Race Predictor — estimation chronométrique, version 4.
+ * RUNAX Race Predictor — estimation chronométrique, version 5.
  * Formule de Riegel (1981) : T2 = T1 × (D2 / D1)^1,06.
  * Un test validé est préféré. Un effort trop court ou d’allure invraisemblable est refusé.
  * Un effort ancien élargit la fourchette illustrative, sans prétendre mesurer la forme actuelle.
  * Le résultat est une estimation, jamais un chrono promis.
  *
  * Version 4 : chaque baisse de confiance donne sa raison. Les nombres et les niveaux de confiance n’ont pas changé.
+ * Version 5 : le groupe de tests contradictoire de rang maximal est écarté, avec raison visible.
  */
 
 import { predireRiegel } from '@/lib/domain/riegel';
-import { dernierTestConcordant, PROTOCOLE_VITESSE_CRITIQUE } from '@/lib/performance-lab/essais';
+import { selectionDernierTest, PROTOCOLE_VITESSE_CRITIQUE, type ConflitTest } from '@/lib/performance-lab/essais';
 import { joursEntre } from './dates';
 import { expliquerFacteurs, type FacteurExplique } from './facteurs';
 import { estOrigineStrava } from './filtres';
@@ -19,6 +20,7 @@ export type ConfiancePrediction = 'insuffisante' | 'moyenne' | 'elevee';
 export interface OptionsPrediction {
   source?: 'test-valide' | 'effort-journal';
   joursSansSeance?: number | null;
+  conflitTest?: ConflitTest | null;
 }
 
 export interface EffortSource {
@@ -40,7 +42,8 @@ export interface TestCourse {
 }
 
 export interface PredictionCourse {
-  version: 4;
+  version: 5;
+  conflitTest?: ConflitTest;
   methodeId: 'riegel-1981';
   distanceCibleM: number | null;
   estimeS: number | null;
@@ -60,7 +63,7 @@ export interface PredictionCourse {
 }
 
 /** Codes qui expliquent le calcul sans baisser la confiance. */
-const SANS_EFFET = ['prediction-riegel', 'test-valide-prefere'];
+const SANS_EFFET = ['prediction-riegel', 'test-valide-prefere', 'tests-contradictoires'];
 
 /** Pourquoi la confiance baisse. Vide quand elle est élevée, ou sans estimation. */
 export function raisonsConfiance(prediction: Pick<PredictionCourse, 'estimeS' | 'explications'>): FacteurExplique[] {
@@ -111,12 +114,14 @@ function equivalent10k(effort: EffortSource): number {
   return predireRiegel(effort.dureeS, effort.distanceM / 1000, 10);
 }
 
-export function choisirEffortPrediction(
+type ChoixEffort = { effort: EffortSource; source: 'test-valide' | 'effort-journal' };
+
+export function selectionEffortPrediction(
   efforts: readonly EffortSource[],
   tests: readonly TestCourse[],
   aujourdhui: string,
-): { effort: EffortSource; source: 'test-valide' | 'effort-journal' } | null {
-  const test = dernierTestConcordant(
+): { choix: ChoixEffort | null; conflit: ConflitTest | null } {
+  const { test, conflit } = selectionDernierTest(
     tests.filter(
       (t) =>
         t.valideHumain &&
@@ -128,8 +133,8 @@ export function choisirEffortPrediction(
   );
   if (test) {
     return {
-      effort: { distanceM: test.distanceM, dureeS: test.dureeS, date: test.date },
-      source: 'test-valide',
+      choix: { effort: { distanceM: test.distanceM, dureeS: test.dureeS, date: test.date }, source: 'test-valide' },
+      conflit,
     };
   }
   // Chercher seulement le premier élément du tri historique, sans construire ni trier la liste.
@@ -146,12 +151,22 @@ export function choisirEffortPrediction(
       meilleur = { effort, equivalent };
     }
   }
-  return meilleur ? { effort: meilleur.effort, source: 'effort-journal' } : null;
+  return { choix: meilleur ? { effort: meilleur.effort, source: 'effort-journal' } : null, conflit };
 }
 
-function vide(distanceCibleM: number | null, facteurs: string[]): PredictionCourse {
+export function choisirEffortPrediction(
+  efforts: readonly EffortSource[],
+  tests: readonly TestCourse[],
+  aujourdhui: string,
+): ChoixEffort | null {
+  return selectionEffortPrediction(efforts, tests, aujourdhui).choix;
+}
+
+function vide(distanceCibleM: number | null, facteurs: string[], conflitTest?: ConflitTest | null): PredictionCourse {
+  const codes = conflitTest ? [...facteurs, 'tests-contradictoires'] : facteurs;
   return {
-    version: 4,
+    ...(conflitTest ? { conflitTest } : {}),
+    version: 5,
     methodeId: 'riegel-1981',
     distanceCibleM,
     estimeS: null,
@@ -163,8 +178,8 @@ function vide(distanceCibleM: number | null, facteurs: string[]): PredictionCour
     marge: null,
     hypotheses: HYPOTHESES_FR,
     hypothesesEn: HYPOTHESES_EN,
-    facteurs,
-    explications: expliquerFacteurs(facteurs),
+    facteurs: codes,
+    explications: expliquerFacteurs(codes),
     nature: 'estimation',
     diagnostic: false,
   };
@@ -177,21 +192,21 @@ export function predireCourseIntelligence(
   options: OptionsPrediction = {},
 ): PredictionCourse {
   if (distanceCibleM === null || !Number.isFinite(distanceCibleM) || distanceCibleM <= 0) {
-    return vide(distanceCibleM, ['cible-absente']);
+    return vide(distanceCibleM, ['cible-absente'], options.conflitTest);
   }
-  if (!effort) return vide(distanceCibleM, ['prediction-riegel']);
+  if (!effort) return vide(distanceCibleM, ['prediction-riegel'], options.conflitTest);
   const motifInvalide = effortInvalide(effort, aujourdhui);
-  if (motifInvalide !== null) return vide(distanceCibleM, [motifInvalide]);
+  if (motifInvalide !== null) return vide(distanceCibleM, [motifInvalide], options.conflitTest);
 
   const cibleKm = distanceCibleM / 1000;
-  if (cibleKm <= 0) return vide(distanceCibleM, ['prediction-riegel']);
+  if (cibleKm <= 0) return vide(distanceCibleM, ['prediction-riegel'], options.conflitTest);
   const estimeS = Math.round(predireRiegel(effort.dureeS, effort.distanceM / 1000, cibleKm));
   const age = joursEntre(effort.date, aujourdhui);
   const marge = margePrediction(effort.distanceM, distanceCibleM, age);
   const basS = Math.round(estimeS * (1 - marge));
   const hautS = Math.round(estimeS * (1 + marge));
   if (![estimeS, basS, hautS].every((valeur) => Number.isSafeInteger(valeur) && valeur > 0)) {
-    return vide(distanceCibleM, ['prediction-riegel']);
+    return vide(distanceCibleM, ['prediction-riegel'], options.conflitTest);
   }
   const jours = options.joursSansSeance ?? null;
   const joursConnus = jours !== null && Number.isInteger(jours) && jours >= 0;
@@ -215,10 +230,12 @@ export function predireCourseIntelligence(
     'prediction-riegel',
     ...(options.source === 'test-valide' ? ['test-valide-prefere'] : []),
     ...baisses,
+    ...(options.conflitTest ? ['tests-contradictoires'] : []),
   ];
 
   return {
-    version: 4,
+    ...(options.conflitTest ? { conflitTest: options.conflitTest } : {}),
+    version: 5,
     methodeId: 'riegel-1981',
     distanceCibleM,
     estimeS,

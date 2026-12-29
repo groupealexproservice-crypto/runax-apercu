@@ -3,6 +3,7 @@
  * LabV1 n'est pas modifié.
  */
 
+import type { ConflitTest } from './essais';
 import { assemblerAthleteNumerique, type AthleteNumerique } from './athlete-numerique';
 import { lireHub, type LectureHub } from './hub';
 import { METHODES, type MethodeScientifique } from './methodes';
@@ -24,6 +25,7 @@ export function assemblerMoteurs(entree: {
   aujourdhui: string;
   effort: EffortSource | null;
   sourcePrediction?: 'test-valide' | 'effort-journal';
+  conflitTest?: ConflitTest | null;
   joursSansSeance?: number | null;
   distanceCibleM: number | null;
   chargeRecente: number | null;
@@ -45,6 +47,7 @@ export function assemblerMoteurs(entree: {
     methodes: METHODES,
     prediction: predireCourse(entree.effort, entree.distanceCibleM, entree.aujourdhui, {
       source: entree.sourcePrediction,
+      conflitTest: entree.conflitTest,
       joursSansSeance: entree.joursSansSeance,
     }),
     signaux: signauxPrudents({

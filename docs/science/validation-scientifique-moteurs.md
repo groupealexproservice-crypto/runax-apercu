@@ -69,11 +69,11 @@ Produit une proposition (`aucune`, `alleger`, `recuperer`, `reprendre`), ou `ind
 
 La reprise après interruption ou après blessure n’est pas une promesse médicale.
 
-### 5. BENEX Digital Athlete (`lib/intelligence/athlete-numerique.ts`, version 5)
+### 5. BENEX Digital Athlete (`lib/intelligence/athlete-numerique.ts`, version 6)
 
 Représentation statistique : séances, mètres, volumes 7 et 28 jours, allure médiane, niveau descriptif, dernier test validé par un humain. Ce n’est pas un double biologique.
 
-### 6. BENEX Race Predictor (`lib/intelligence/prediction-course.ts`, version 4)
+### 6. BENEX Race Predictor (`lib/intelligence/prediction-course.ts`, version 5)
 
 Un test validé est préféré à un effort du journal. Sinon, l’effort autorisé dont l’équivalent Riegel sur 10 km est le plus rapide est retenu. L’estimation est refusée si la distance source est inférieure à 1 500 m, si l’allure sort de 2:30 à 12:00 par km, ou si les données viennent de Strava.
 

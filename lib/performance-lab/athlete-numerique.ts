@@ -3,10 +3,11 @@
  * Ce n'est pas un double biologique.
  */
 
-import { dernierTestConcordant } from './essais';
+import { selectionDernierTest, type ConflitTest } from './essais';
 
 export interface AthleteNumerique {
   nature: 'statistique';
+  conflitTest?: ConflitTest;
   discipline: string | null;
   objectif: string | null;
   versionProfil: number | null;
@@ -30,8 +31,9 @@ export function assemblerAthleteNumerique(entree: {
       (seance.sport === undefined || seance.sport === 'course') &&
       seance.origine !== 'strava',
   );
-  const dernier = dernierTestConcordant(entree.tests.filter((test) => test.valideHumain));
+  const { test: dernier, conflit } = selectionDernierTest(entree.tests.filter((test) => test.valideHumain));
   return {
+    ...(conflit ? { conflitTest: conflit } : {}),
     nature: 'statistique',
     discipline: entree.discipline,
     objectif: entree.objectif,

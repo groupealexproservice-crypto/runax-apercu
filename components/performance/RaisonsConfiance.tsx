@@ -1,14 +1,36 @@
+import { formaterDateLongue } from '@/lib/domain/validation';
 import type { Locale } from '@/lib/i18n/locales';
+import { libelleProtocole } from '@/lib/i18n/textes/performance';
 import { raisonsConfiance, type PredictionCourse } from '@/lib/intelligence/prediction-course';
+import type { ConflitTest } from '@/lib/performance-lab/essais';
 
-/** Pourquoi la confiance de l'estimation baisse, juste sous elle. Rien quand elle est élevée. */
+/** Le groupe à corriger reste visible même lorsque le moteur s'abstient. Ce n'est pas une baisse de confiance calculée. */
+export function ExplicationConflitTest({ conflit, langue }: { conflit?: ConflitTest; langue: Locale }) {
+  if (!conflit) return null;
+  const protocole = libelleProtocole(conflit.protocole, langue);
+  const date = formaterDateLongue(conflit.date, langue);
+  return (
+    <p className="small" data-testid="tests-contradictoires">
+      {langue === 'fr'
+        ? `Tests validés contradictoires : ${protocole}, ${date}. Aucun de ces tests n’est retenu. Vérifiez les mesures dans le laboratoire.`
+        : `Conflicting validated tests: ${protocole}, ${date}. None of these tests is used. Check the measurements in the lab.`}
+    </p>
+  );
+}
+
+/** Pourquoi la confiance de l'estimation baisse et, séparément, pourquoi un groupe de tests a été écarté. */
 export function RaisonsConfiance({ prediction, langue }: { prediction: PredictionCourse; langue: Locale }) {
   const raisons = raisonsConfiance(prediction);
-  return raisons.length === 0 ? null : (
-    <ul className="small">
-      {raisons.map((raison) => (
-        <li key={raison.code}>{raison[langue]}</li>
-      ))}
-    </ul>
+  return (
+    <>
+      <ExplicationConflitTest conflit={prediction.conflitTest} langue={langue} />
+      {raisons.length === 0 ? null : (
+        <ul className="small">
+          {raisons.map((raison) => (
+            <li key={raison.code}>{raison[langue]}</li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
