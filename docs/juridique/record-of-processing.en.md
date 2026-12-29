@@ -395,7 +395,7 @@
 
 | Item       | Content                                                                                                                                                                    |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status     | The space is not open: no organisation, no member, no management screen. This processing starts only when it opens, after a legal review                                   |
+| Status     | The space is not open: no organisation, no member; its screens exist and stay closed. This processing starts only when it opens, after a legal review                      |
 | Purpose    | Bring together the people a company, a school or a federation has invited                                                                                                  |
 | People     | People who have an account and a confirmed address, and who accepted an invitation                                                                                         |
 | Data       | Account, role, date of arrival; invitation and its expiry; log of arrivals, departures, roles and invitations. No free text                                                |

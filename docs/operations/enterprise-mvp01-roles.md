@@ -77,5 +77,5 @@ Reproduction : `npx vitest run tests/unit/enterprise-mvp01-roles.test.ts tests/u
 ## Suite du 28 décembre 2026
 
 Les règles réelles sont dans [docs/organisations.md](../organisations.md) : trois rôles, une invitation au nom d'un compte,
-des tables et un service testés en JSON et en PostgreSQL. L'espace reste fermé et n'a aucun écran de gestion. Ce prototype
+des tables et un service testés en JSON et en PostgreSQL. L'espace reste fermé ; ses écrans, ajoutés le 29 décembre 2026, aussi. Ce prototype
 et ses fixtures ne changent pas ; ils ne servent à aucun code de l'application.
