@@ -275,6 +275,10 @@ async function repeter() {
     RUNAX_SMTP_HOTE: 'email-smtp.ca-central-1.amazonaws.com',
     RUNAX_SMTP_UTILISATEUR: 'identifiant-fictif',
     RUNAX_SMTP_MOT_DE_PASSE: 'valeur-fictive',
+    // Exigés en production : quelqu'un à joindre. Personne fictive, domaine réservé aux essais.
+    CONTACT_EMAIL: 'bonjour@runax.example',
+    PRIVACY_OFFICER_NAME: 'Personne fictive',
+    PRIVACY_OFFICER_EMAIL: 'vie-privee@runax.example',
   });
   const migrations = (dossier) =>
     readdirSync(path.join(dossier, 'db', 'migrations')).filter((nom) => nom.endsWith('.sql'));

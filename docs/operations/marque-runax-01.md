@@ -55,6 +55,11 @@ justes, et une nouvelle activation porte RUNAX.
 `tests/unit/nom-et-prix.test.ts` relit le code, les messages, la page hors ligne et le manifeste, et refuse l'ancien nom
 partout ailleurs que dans cette liste.
 
+`tests/e2e/marque.spec.ts` relit ce que le site envoie, sur les deux stockages : chaque page à adresse fixe, en français et en
+anglais, pour un visiteur, un membre, l'équipe et un coach, une adresse inconnue, le manifeste, la page hors ligne et le
+service worker. Le titre de chaque page porte RUNAX ; l'ancien nom n'y est nulle part, sauf la clé `benex-theme` ci-dessus. Les
+pages à adresse variable (une sortie, un club, un challenge) prennent leur nom à la même source, vérifiée dans le code.
+
 ## À confirmer
 
 - Qui détient les droits du logo (auteur, date, cession), pour la page Licences.

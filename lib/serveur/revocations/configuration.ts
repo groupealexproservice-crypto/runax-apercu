@@ -1,5 +1,6 @@
 /** Réglages du journal des révocations : ensemble ou pas du tout. Sans eux, l'application marche comme avant. */
 import path from 'node:path';
+import { lireAncres, type Ancre } from './ancres';
 
 export class ErreurConfigurationRevocations extends Error {}
 
@@ -10,14 +11,19 @@ export interface ConfigurationRevocations {
   dossier: string;
   /** Un journal neuf peut être ouvert. Faux par défaut : une base et un témoin vides peuvent être ce qui reste d'un sinistre. */
   premiereActivation: boolean;
+  /** Ancre gardée dans les réglages, hors de la base et du témoin : le journal doit la contenir. */
+  ancre: Ancre | null;
 }
 
-const ACCORD_PREMIERE_ACTIVATION = 'autorisee';
+/** Une autorisation oubliée dans les réglages ne doit pas ressortir un jour de sinistre : elle vaut deux jours. */
+const DUREE_AUTORISATION_MS = 48 * 60 * 60 * 1000;
+const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
 const BASE64_32_OCTETS = /^[A-Za-z0-9+/]{43}=$/;
 
 export function lireConfigurationRevocations(
   env: Record<string, string | undefined> = process.env,
+  maintenant: Date = new Date(),
 ): ConfigurationRevocations | null {
   const cle = env.RUNAX_REVOCATIONS_CLE?.trim() ?? '';
   const dossier = env.RUNAX_REVOCATIONS_DOSSIER?.trim() ?? '';
@@ -52,15 +58,24 @@ export function lireConfigurationRevocations(
     throw new ErreurConfigurationRevocations('Le témoin ne peut pas être rangé avec les données qu’il doit prouver.');
   }
   const activation = env.RUNAX_REVOCATIONS_PREMIERE_ACTIVATION?.trim() ?? '';
-  if (activation !== '' && activation !== ACCORD_PREMIERE_ACTIVATION) {
+  const depuis = maintenant.getTime() - Date.parse(`${activation}T00:00:00.000Z`);
+  if (activation !== '' && (!JOUR.test(activation) || Number.isNaN(depuis))) {
     throw new ErreurConfigurationRevocations(
-      `RUNAX_REVOCATIONS_PREMIERE_ACTIVATION vaut « ${ACCORD_PREMIERE_ACTIVATION} » ou rien.`,
+      'RUNAX_REVOCATIONS_PREMIERE_ACTIVATION est la date du jour (UTC), comme 2026-12-28, ou rien.',
+    );
+  }
+  const texteAncre = env.RUNAX_REVOCATIONS_ANCRE?.trim() ?? '';
+  const { ancres } = lireAncres(texteAncre);
+  if (texteAncre !== '' && ancres.length !== 1) {
+    throw new ErreurConfigurationRevocations(
+      'RUNAX_REVOCATIONS_ANCRE est une ligne « runax:revocations-ancre … » du journal du serveur, entière, ou rien.',
     );
   }
   return {
+    ancre: ancres[0] ?? null,
     cle: Buffer.from(cle, 'base64'),
     precedentes: precedentes.map((c) => Buffer.from(c, 'base64')),
     dossier: path.resolve(dossier),
-    premiereActivation: activation !== '',
+    premiereActivation: depuis >= 0 && depuis < DUREE_AUTORISATION_MS,
   };
 }

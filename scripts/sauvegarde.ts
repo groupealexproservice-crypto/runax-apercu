@@ -37,7 +37,7 @@ import { ecartSchemaPostgres } from '@/lib/serveur/demarrage';
 import { ErreurConfigurationRevocations, lireConfigurationRevocations } from '@/lib/serveur/revocations/configuration';
 import { deriverCles } from '@/lib/serveur/revocations/journal';
 import { evaluerPreuve, suppressionsProuveesPar } from '@/lib/serveur/revocations/preuve';
-import { lireAncres } from '@/lib/serveur/revocations/stockage';
+import { lireAncres } from '@/lib/serveur/revocations/ancres';
 import { creerTemoinDossier } from '@/lib/serveur/revocations/temoin';
 import { lireSuppressions, type SuppressionCompte } from '@/lib/serveur/journal-suppressions';
 import { creerMagasinDeReprise, ErreurQuarantaineFichier, NOM_FICHIER_REPRISE } from '@/lib/serveur/stockage';

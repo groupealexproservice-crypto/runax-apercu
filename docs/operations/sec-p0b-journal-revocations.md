@@ -57,7 +57,9 @@ vient d'une contre-lecture hostile de la première version : 22 de ses 27 tests 
 Une seconde contre-lecture, sur le protocole refait, a trouvé 12 défauts de plus (`tests/partages/revocations-relecture.ts`) : 11 sont
 corrigés, le douzième est la coupure entre deux écritures décrite plus haut. Un explorateur coupe après chaque appel au témoin et à la
 base, une fois puis deux, et fait agir une seconde instance à chaque point : aucun retrait perdu, aucune base saine refusée. La suite en
-joue un échantillon ; tous les couples de pannes ont été joués une fois sur JSON (`REL_PART=i/12`).
+joue un échantillon ; tous les couples de pannes ont été joués une fois sur JSON (`REL_PART=i/12`), sans puis avec un changement de clé
+entre les deux. Le second passage a trouvé un défaut, corrigé : une écriture lente faite avec l'ancienne clé, arrivée après la nouvelle
+signature de la même entrée, bloquait la reprise.
 
 ## Écrire avant de confirmer : la réponse
 
@@ -98,15 +100,17 @@ journal. Retirée ou fausse, le serveur refuse de démarrer et rien n'est prouv�
 5. **Tout n'y est pas** : mots de passe, blocages, rôles, invitations, connexions, profil public, départ d'un club et avertissement du
    coaching n'ont pas d'entrée. À la reprise, `fermer-acces` ferme la plupart pour tout le monde.
 6. **Les retraits d'avant l'activation** ne sont pas couverts : une copie antérieure à l'ouverture du journal ne prouve rien.
-7. **La fin du témoin effacée avec sa confirmation** ne se voit que par les ancres du journal du serveur. Le démarrage ne les lit pas ;
-   la reprise les compare si on lui donne le journal du serveur.
+7. **La fin du témoin effacée avec sa confirmation** ne se voit que par une ancre. Le démarrage compare celle de
+   `RUNAX_REVOCATIONS_ANCRE`, si elle est réglée : ce qui a suivi cette ancre n'est pas vu. La reprise compare toutes celles du journal
+   du serveur.
 8. **Une horloge en avance** retarde le battement suivant d'autant, et rend la preuve incomplète pour cette période.
-9. **Une base sans journal et un témoin vide** sont refusés, sauf si `RUNAX_REVOCATIONS_PREMIERE_ACTIVATION=autorisee`. Cette autorisation
-   est à retirer après le premier démarrage : laissée en place, elle ne protège plus de ce cas.
+9. **Une base sans journal et un témoin vide** sont refusés, sauf si `RUNAX_REVOCATIONS_PREMIERE_ACTIVATION` porte la date du
+   jour ou de la veille (UTC). Oubliée dans les réglages, elle expire seule. Pendant ces deux jours, ce cas n'est vu
+   que si `RUNAX_REVOCATIONS_ANCRE` est réglée : elle interdit d'ouvrir un second journal.
 10. **« Complet » n'ouvre rien.** Aucun code ne lève une quarantaine. Cette décision reste à prendre.
 
 ## Reste à faire avant toute validation
 
-- Choisir le support du témoin et celui de la copie hors hébergement ; mesurer la garde réelle des journaux du serveur.
-- Fixer la durée de conservation du journal, et l'inscrire au registre des traitements avant l'activation.
+- Choisir le support du témoin et celui de la copie hors hébergement (`sec-p0b-support-et-conservation.md`) ; mesurer la garde réelle des journaux du serveur.
+- Valider la durée de conservation proposée, construire l'échéance des entrées, et l'inscrire au registre des traitements avant l'activation.
 - Répéter le changement de clé sur l'hébergement choisi.

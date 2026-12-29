@@ -16,14 +16,23 @@ import type { SortieStockee } from '@/lib/serveur/modele';
 import type { RevocationStockee } from '@/lib/serveur/modele-decrit';
 import { supprimerSortie } from '@/lib/serveur/journal';
 import { definirSelectionLab, selectionPourCoach } from '@/lib/serveur/performance-lab';
-import { deriverCles, pseudonyme, type EntreeRevocation } from '@/lib/serveur/revocations/journal';
+import {
+  deriverCles,
+  designe,
+  rangDeCle,
+  type ClesRevocations,
+  type EntreeRevocation,
+} from '@/lib/serveur/revocations/journal';
 import { evaluerPreuve } from '@/lib/serveur/revocations/preuve';
-import { creerStockageJournalise, lireAncres, type StockageJournalise } from '@/lib/serveur/revocations/stockage';
+import { lireAncres } from '@/lib/serveur/revocations/ancres';
+import { creerStockageJournalise, type StockageJournalise } from '@/lib/serveur/revocations/stockage';
 import { copierTemoin, creerTemoinDossier, nomDEntree, type Temoin } from '@/lib/serveur/revocations/temoin';
 import { exporterDonneesDe, importerDonnees } from './revocations-copie';
 import { insererUsagers, SAISIE_MAIN, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 export const clesRelecture = deriverCles(Buffer.alloc(32, 7));
+/** Après un changement : la clé d'avant relit seulement. */
+const clesSuivantes = deriverCles(Buffer.alloc(32, 9), [Buffer.alloc(32, 7)]);
 const A = 'rel-a';
 const B = 'rel-b';
 const C = 'rel-c';
@@ -57,7 +66,7 @@ async function preparerComptes(stockage: Stockage): Promise<void> {
 /** Témoin en mémoire : mêmes règles que le dossier (un numéro ne s'écrit qu'une fois), avec un contrôle à l'arrivée. */
 class TemoinMemoire {
   entrees = new Map<number, EntreeRevocation>();
-  confirmees = new Set<number>();
+  confirmees = new Map<number, ClesRevocations>();
   private readonly aLArrivee: (e: EntreeRevocation, fin: number) => Promise<void>;
   constructor(aLArrivee: (e: EntreeRevocation, fin: number) => Promise<void>) {
     this.aLArrivee = aLArrivee;
@@ -69,17 +78,30 @@ class TemoinMemoire {
     await this.aLArrivee(e, this.fin());
     return true;
   }
-  acces(): Temoin {
+  /** Comme le vrai témoin, chiffré : ce qu'une clé inconnue de cette instance a écrit lui est illisible. */
+  acces(cles: ClesRevocations): Temoin {
+    const lisible = <T extends EntreeRevocation | null>(e: T): T => {
+      if (e && rangDeCle(cles, e) < 0) throw new Error('illisible');
+      return e;
+    };
+    const confirmee = () => {
+      const numero = Math.max(0, ...this.confirmees.keys());
+      const par = this.confirmees.get(numero);
+      if (par && par !== cles && !(par === clesRelecture && cles === clesSuivantes)) throw new Error('illisible');
+      return numero;
+    };
     return {
       ajouter: (e) => this.ajouter(e),
-      lire: async (n) => structuredClone(this.entrees.get(n) ?? null),
+      lire: async (n) => structuredClone(lisible(this.entrees.get(n) ?? null)),
       dernier: async () => this.fin(),
-      confirmer: async ({ numero }) => void this.confirmees.add(numero),
-      dernierConfirme: async () => Math.max(0, ...this.confirmees),
+      confirmer: async ({ numero }) => {
+        if (!this.confirmees.has(numero)) this.confirmees.set(numero, cles);
+      },
+      dernierConfirme: async () => confirmee(),
       toutLire: async () => ({
-        entrees: [...this.entrees.values()].sort((a, b) => a.numero - b.numero),
+        entrees: [...this.entrees.values()].map(lisible).sort((a, b) => a.numero - b.numero),
         illisibles: [],
-        confirme: Math.max(0, ...this.confirmees),
+        confirme: confirmee(),
       }),
     };
   }
@@ -112,6 +134,7 @@ function instanceFautive(
     auPoint?: (point: number) => Promise<void>;
     signaler: (ligne: string) => void;
   },
+  cles: ClesRevocations = clesRelecture,
 ) {
   let points = 0;
   let mort = false;
@@ -124,7 +147,8 @@ function instanceFautive(
     if (ici === 'livrer') for (const ecriture of outils.enRetard.splice(0)) await ecriture();
     if (genre === 'temoin') {
       if (ici === 'panne') enPanne = true;
-      if (ici === 'retard') outils.enRetard.push(action);
+      // Une lecture en retard échoue ou réussit sans que personne l'attende encore.
+      if (ici === 'retard') outils.enRetard.push(() => action().catch(() => undefined));
       if (enPanne || ici === 'accroc' || ici === 'retard') throw new Error('témoin');
     }
     const rendu = await action();
@@ -170,7 +194,7 @@ function instanceFautive(
     ]),
   ) as unknown as Temoin;
   const stockage = creerStockageJournalise(dessous, {
-    cles: clesRelecture,
+    cles,
     temoin: t,
     delaiTemoinMs: 20_000,
     reposTemoinMs: 0,
@@ -184,7 +208,7 @@ const MODES: Mode[] = ['mort', 'panne', 'accroc', 'retard'];
 const GESTES: Geste[] = ['partages', 'sante', 'battement'];
 
 /** Le monde d'un scénario : remis à neuf à chaque fois, sur la même base. */
-async function creerMonde(base: Stockage) {
+async function creerMonde(base: Stockage, courantes: ClesRevocations = clesRelecture) {
   await preparerComptes(base);
   let serie = 0;
   let ouverture: RevocationStockee | null = null;
@@ -241,23 +265,34 @@ async function creerMonde(base: Stockage) {
       }
     });
     if (!ouverture) {
-      await instance(null).stockage.battre();
+      await instance(null, false, undefined, clesRelecture).stockage.battre();
       ouverture = (await base.lire((d) => d.revocations.liste()))[0]!;
     } else {
       const entree = { ...ouverture, temoinLe: undefined };
       etat.temoin.entrees.set(1, entree as EntreeRevocation);
-      etat.temoin.confirmees.add(1);
+      etat.temoin.confirmees.set(1, clesRelecture);
     }
   };
-  const instance = (faute: Faute | null, chaqueAppel = false, auPoint?: (point: number) => Promise<void>) =>
-    instanceFautive(base, etat.temoin.acces(), faute, {
-      enRetard: etat.enRetard,
-      base: chaqueAppel,
-      auPoint,
-      signaler: (l) => {
-        if (l.includes('plus ancienne')) signaler('base saine dite ancienne');
+  const instance = (
+    faute: Faute | null,
+    chaqueAppel = false,
+    auPoint?: (point: number) => Promise<void>,
+    cles = courantes,
+  ) =>
+    instanceFautive(
+      base,
+      etat.temoin.acces(cles),
+      faute,
+      {
+        enRetard: etat.enRetard,
+        base: chaqueAppel,
+        auPoint,
+        signaler: (l) => {
+          if (l.includes('plus ancienne')) signaler('base saine dite ancienne');
+        },
       },
-    });
+      cles,
+    );
   /** Vrai si le geste a répondu à la personne. */
   const jouer = async (s: StockageJournalise, geste: Geste): Promise<boolean> => {
     const options = { stockage: s, maintenant: new Date(HEURE) };
@@ -292,7 +327,7 @@ async function creerMonde(base: Stockage) {
       ...sante.map((c) => ['sante', 'sante', c.id, c.retireLe] as const),
       ...partages.map((p) => ['partages', 'partage', p.id, p.retireLe] as const),
     ]) {
-      const inscrites = lignes.filter((l) => l.objet === pseudonyme(clesRelecture, type, id, l.id)).length;
+      const inscrites = lignes.filter((l) => designe(courantes, type, id, l.id, l.objet)).length;
       if (repondus.includes(geste) && retireLe === null) signaler(`${geste} : répondu, puis perdu`);
       // Deux entrées pour un même retrait : possible (lot interrompu, puis même geste témoin en panne), sans effet.
       if (inscrites > 1) etat.doubles += 1;
@@ -305,7 +340,8 @@ async function creerMonde(base: Stockage) {
 /** REL_PART=i/n joue tous les couples de la part i ; sinon un échantillon fixe, qui tient dans le temps de la suite. */
 const PART = /^(\d+)\/(\d+)$/.exec(process.env.REL_PART ?? '');
 
-export function suiteExplorateur(fabrique: FabriqueStockage, pas: number): void {
+/** `changementDeCle` : les cas où la clé change en route, joués à part pour que les deux séries avancent ensemble. */
+export function suiteExplorateur(fabrique: FabriqueStockage, pas: number, changementDeCle = false): void {
   let base: StockageDeTest;
   beforeEach(async () => {
     base = await fabrique();
@@ -315,28 +351,30 @@ export function suiteExplorateur(fabrique: FabriqueStockage, pas: number): void 
     if (process.env.ATT_TRACE) process.stderr.write(`[relecture] ${texte}\n`);
   };
 
-  it('TIENT · une panne après chaque appel au témoin et à la base, puis la reprise', async () => {
-    const monde = await creerMonde(base.stockage);
-    let joues = 0;
-    for (const geste of [...GESTES, 'reprise' as const]) {
-      for (const mode of MODES) {
-        for (let point = 1; ; point += 1) {
-          await monde.neuf(`${geste} ${mode}@${point}`);
-          const i = monde.instance({ point, mode }, true);
-          const repondu = await monde.jouer(i.stockage, geste);
-          if (i.points() < point) break;
-          await monde.conclure(repondu ? [geste] : []);
-          joues += 1;
+  if (!changementDeCle)
+    it('TIENT · une panne après chaque appel au témoin et à la base, puis la reprise', async () => {
+      const monde = await creerMonde(base.stockage);
+      let joues = 0;
+      for (const geste of [...GESTES, 'reprise' as const]) {
+        for (const mode of MODES) {
+          for (let point = 1; ; point += 1) {
+            await monde.neuf(`${geste} ${mode}@${point}`);
+            const i = monde.instance({ point, mode }, true);
+            const repondu = await monde.jouer(i.stockage, geste);
+            if (i.points() < point) break;
+            await monde.conclure(repondu ? [geste] : []);
+            joues += 1;
+          }
         }
       }
-    }
-    tracer(`une panne : ${joues} scénarios`);
-    expect(monde.anomalies).toEqual([]);
-    expect(joues).toBeGreaterThan(100);
-  }, 110_000);
+      tracer(`une panne : ${joues} scénarios`);
+      expect(monde.anomalies).toEqual([]);
+      expect(joues).toBeGreaterThan(100);
+    }, 110_000);
 
-  it('TIENT · deux pannes de suite, écritures en retard comprises, puis la reprise', async () => {
-    const monde = await creerMonde(base.stockage);
+  /** Avec un changement de clé : la première instance a l'ancienne clé, la suivante et la reprise ont la nouvelle. */
+  const deuxPannes = async (courantes: ClesRevocations, pas: number) => {
+    const monde = await creerMonde(base.stockage, courantes);
     let vus = 0;
     let joues = 0;
     const [reste, diviseur] = PART ? [Number(PART[1]), Number(PART[2])] : [0, pas];
@@ -345,7 +383,7 @@ export function suiteExplorateur(fabrique: FabriqueStockage, pas: number): void 
       await monde.neuf(
         `${g1} ${un.mode}@${un.point}, puis ${g2} ${deux ? `${deux.mode}@${deux.point}` : 'sans panne'}`,
       );
-      const premiere = monde.instance(un);
+      const premiere = monde.instance(un, false, undefined, clesRelecture);
       const r1 = await monde.jouer(premiere.stockage, g1);
       const seconde = monde.instance(deux);
       const r2 = await monde.jouer(seconde.stockage, g2);
@@ -379,10 +417,16 @@ export function suiteExplorateur(fabrique: FabriqueStockage, pas: number): void 
     );
     expect(monde.anomalies).toEqual([]);
     expect(joues).toBeGreaterThan(100);
-  }, 600_000);
+  };
+  if (!changementDeCle)
+    it(
+      'TIENT · deux pannes de suite, écritures en retard comprises, puis la reprise',
+      () => deuxPannes(clesRelecture, pas),
+      600_000,
+    );
 
-  it('TIENT · une seconde instance agit à chaque point de la première, avec ou sans lot interrompu avant', async () => {
-    const monde = await creerMonde(base.stockage);
+  const deuxInstances = async (courantes: ClesRevocations, cles1 = courantes, cles2 = courantes) => {
+    const monde = await creerMonde(base.stockage, courantes);
     let joues = 0;
     for (const avant of [null, ...GESTES]) {
       for (const g1 of GESTES) {
@@ -392,17 +436,25 @@ export function suiteExplorateur(fabrique: FabriqueStockage, pas: number): void 
             if (avant) {
               // Interrompu juste avant la validation : tout son lot est au témoin, rien dans la base.
               const point = { sante: 5, partages: 6, battement: 11, reprise: 0 }[avant];
-              await monde.jouer(monde.instance({ point, mode: 'mort' }).stockage, avant);
+              await monde.jouer(
+                monde.instance({ point, mode: 'mort' }, false, undefined, clesRelecture).stockage,
+                avant,
+              );
               expect(monde.etat.temoin.fin()).toBe(avant === 'partages' ? 3 : 2);
             }
             let autre: Promise<boolean> | null = null;
-            const seconde = monde.instance(null);
-            const premiere = monde.instance(null, false, async (ici) => {
-              if (ici !== point) return;
-              autre = monde.jouer(seconde.stockage, g2);
-              // Elle va au bout, ou attend le verrou de la première.
-              await Promise.race([autre, attendre(4)]);
-            });
+            const seconde = monde.instance(null, false, undefined, cles2);
+            const premiere = monde.instance(
+              null,
+              false,
+              async (ici) => {
+                if (ici !== point) return;
+                autre = monde.jouer(seconde.stockage, g2);
+                // Elle va au bout, ou attend le verrou de la première.
+                await Promise.race([autre, attendre(4)]);
+              },
+              cles1,
+            );
             const r1 = await monde.jouer(premiere.stockage, g1);
             if (autre === null) break;
             const r2 = await autre;
@@ -415,7 +467,25 @@ export function suiteExplorateur(fabrique: FabriqueStockage, pas: number): void 
     tracer(`deux instances : ${joues} scénarios`);
     expect(monde.anomalies).toEqual([]);
     expect(joues).toBeGreaterThan(50);
-  }, 110_000);
+  };
+  if (!changementDeCle)
+    it(
+      'TIENT · une seconde instance agit à chaque point de la première, avec ou sans lot interrompu avant',
+      () => deuxInstances(clesRelecture),
+      110_000,
+    );
+  if (!changementDeCle) return;
+  it('TIENT · deux pannes de suite, clé changée entre les deux', () => deuxPannes(clesSuivantes, 2 * pas), 600_000);
+  it(
+    'TIENT · clé changée sur la seconde instance, la première garde l’ancienne',
+    () => deuxInstances(clesSuivantes, clesRelecture),
+    110_000,
+  );
+  it(
+    'TIENT · clé changée sur la première instance, la seconde garde l’ancienne',
+    () => deuxInstances(clesSuivantes, undefined, clesRelecture),
+    110_000,
+  );
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

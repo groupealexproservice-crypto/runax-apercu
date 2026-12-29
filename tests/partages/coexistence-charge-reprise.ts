@@ -14,7 +14,9 @@ import type { Stockage } from '@/lib/serveur/depots';
 import { sortiePourLecteur } from '@/lib/serveur/journal';
 import type { Donnees } from '@/lib/serveur/modele';
 import { objectifDe } from '@/lib/serveur/objectifs';
-import { deriverCles } from '@/lib/serveur/revocations/journal';
+import { lireAncres } from '@/lib/serveur/revocations/ancres';
+import { deriverCles, type ClesRevocations } from '@/lib/serveur/revocations/journal';
+import { evaluerPreuve } from '@/lib/serveur/revocations/preuve';
 import { creerStockageJournalise } from '@/lib/serveur/revocations/stockage';
 import { creerTemoinDossier } from '@/lib/serveur/revocations/temoin';
 import { fermerAcces } from '@/lib/serveur/sauvegarde/fermeture';
@@ -75,72 +77,104 @@ export function suiteCoexistenceChargeReprise(lancer: () => Promise<EnService>):
       await rm(temoin, { recursive: true, force: true });
     });
 
-    it('la personne garde ses 520 points partout ; son coach ne les relit ni sur la source, ni dans la copie', async () => {
-      // Le journal des révocations (migration 0036) écrit chaque retrait dans la base et hors d'elle.
-      const cles = deriverCles(Buffer.alloc(32, 7));
-      const journaliser = (dessous: Stockage) =>
-        creerStockageJournalise(dessous, {
-          ...{ cles, temoin: creerTemoinDossier(temoin, cles) },
-          journal: { info: () => {}, error: () => {} },
-        });
-      const retraits = async (lu: Stockage) =>
-        (await lu.lire((d) => d.revocations.liste())).filter((r) => r.type === 'partage').length;
-      const source = journaliser(service.stockage);
-      await source.battre();
-      const { options, ...etapes } = etapesChargeObjectif(source);
+    it.each([
+      ['sans changement de clé', false],
+      ['clé du journal changée entre la sauvegarde et le retrait', true],
+    ])(
+      'la personne garde ses 520 points partout ; son coach ne les relit ni sur la source, ni dans la copie : %s',
+      async (_, changer) => {
+        // Le journal des révocations (migration 0036) écrit chaque retrait dans la base et hors d'elle.
+        const [k1, k2] = [Buffer.alloc(32, 7), Buffer.alloc(32, 8)];
+        const avantChangement = deriverCles(k1);
+        const cles = changer ? deriverCles(k2, [k1]) : avantChangement;
+        const lignes: string[] = [];
+        const journaliser = (dessous: Stockage, avec: ClesRevocations = cles) =>
+          creerStockageJournalise(dessous, {
+            ...{ cles: avec, temoin: creerTemoinDossier(temoin, avec) },
+            journal: { info: (ligne: string) => void lignes.push(ligne), error: () => {} },
+          });
+        const retraits = async (lu: Stockage) =>
+          (await lu.lire((d) => d.revocations.liste())).filter((r) => r.type === 'partage').length;
+        const source = journaliser(service.stockage);
+        const premiere = journaliser(service.stockage, avantChangement);
+        await premiere.battre();
+        const depart = etapesChargeObjectif(premiere);
+        const { options, ...etapes } = etapesChargeObjectif(source);
 
-      // 1. En service : 520 points avant et après la liaison, pour la personne et pour son coach, sans doublon.
-      const ids = await etapes.preparer();
-      expect(await etapes.relever()).toEqual(MONTREE);
-      await etapes.relier(ids);
-      expect(await etapes.relever()).toEqual(MONTREE);
+        // 1. En service : 520 points avant et après la liaison, pour la personne et pour son coach, sans doublon.
+        const ids = await depart.preparer();
+        expect(await depart.relever()).toEqual(MONTREE);
+        await depart.relier(ids);
+        expect(await depart.relever()).toEqual(MONTREE);
 
-      // 2. La copie est prise ici, partage ouvert ; la personne le reprend ensuite.
-      await service.sauvegarder();
-      const auMoment = await service.brut();
-      await etapes.retirer();
-      expect(await etapes.relever()).toEqual(RETIREE);
-      expect(await retraits(source)).toBe(1);
+        // 2. La copie est prise ici, partage ouvert ; la personne le reprend ensuite.
+        await service.sauvegarder();
+        const auMoment = await service.brut();
+        expect(await etapes.relever()).toEqual(MONTREE);
+        await etapes.retirer();
+        expect(await etapes.relever()).toEqual(RETIREE);
+        expect(await retraits(source)).toBe(1);
 
-      // 3. Restaurée, la copie est fermée à tout serveur, et ignore le retrait. Le témoin gardé hors d'elle le sait.
-      const copie = await service.restaurer();
-      expect(await copie.servir()).toEqual(QUARANTAINE);
-      expect(await retraits(copie.stockage)).toBe(0);
-      expect(await journaliser(copie.stockage).controler()).toMatch(/^base plus ancienne que son témoin \(1 entrée/);
+        // 3. Restaurée, la copie est fermée à tout serveur, et ignore le retrait. Le témoin gardé hors d'elle le sait.
+        const copie = await service.restaurer();
+        expect(await copie.servir()).toEqual(QUARANTAINE);
+        expect(await retraits(copie.stockage)).toBe(0);
+        expect(await journaliser(copie.stockage).controler()).toMatch(/^base plus ancienne que son témoin \(1 entrée/);
 
-      // 4. Conservation : chaque ligne est là. Seul le partage a déjà changé : aucun ne revient ouvert.
-      const avant = await copie.brut();
-      expect(nombres(avant)).toEqual(nombres(auMoment));
-      expect(avant.sorties).toEqual(auMoment.sorties);
-      expect(avant.objectifsCourse).toEqual(auMoment.objectifsCourse);
-      expect(avant.objectifsCourse?.find((o) => o.id === ids.objectif)).toMatchObject({ usagerId: A });
-      expect(auMoment.partagesSuivi?.filter((p) => p.usagerId === A && p.retireLe === null)).toHaveLength(1);
-      expect(avant.partagesSuivi?.filter((p) => p.retireLe === null)).toEqual([]);
-      expect(await etapes.relever(copie.stockage)).toEqual(RETIREE);
+        // Ce que la preuve dit de la copie : le retrait est prouvé avec toutes les clés, et rien ne l'est s'il en manque une.
+        await source.battre({ force: true });
+        const { ancres } = lireAncres(lignes.join('\n'));
+        const juger = async (avec: ClesRevocations) => {
+          const lecture = await creerTemoinDossier(temoin, avec).toutLire();
+          return evaluerPreuve(copie.stockage, lecture, ancres, avec, ancres.at(-1)!.le);
+        };
+        const prouve = await juger(cles);
+        expect(prouve).toMatchObject({ complete: true, motifs: [] });
+        expect(prouve.depuisLaCopie.filter((e) => e.type === 'partage')).toHaveLength(1);
+        for (const incompletes of changer ? [deriverCles(k2), avantChangement] : [deriverCles(k2)]) {
+          // Selon la clé qui manque, le témoin refuse d'être lu, ou se lit en partie : dans les deux cas, rien n'est prouvé.
+          const verdict = await juger(incompletes).catch((erreur: Error) => erreur.message);
+          if (typeof verdict === 'string') expect(verdict).toBe('Confirmation fausse.');
+          else expect(verdict).toMatchObject({ complete: false, prouveJusquA: null, depuisLaCopie: [] });
+          expect(await journaliser(copie.stockage, incompletes).controler()).not.toBeNull();
+        }
+        expect(await copie.servir()).toEqual(QUARANTAINE);
 
-      // 5. Accès fermés : le coach n'a plus rien à lire de cette personne, qui garde sa charge et son résultat.
-      await fermerAcces(copie.stockage, { maintenant: options().maintenant });
-      const apres = await copie.brut();
-      const { sessions, jetons, coachs, clubInvitations, marqueAcces } = nombres(avant);
-      expect(perdues(avant, apres)).toEqual({ sessions, jetons, coachs, clubInvitations, marqueAcces });
-      expect([avant, apres].map((d) => d.affectations?.find((a) => a.id === SUIVI)?.statut)).toEqual([
-        'active',
-        'terminee',
-      ]);
-      expect(apres.sorties.filter((s) => s.auteurId === A)).toEqual(avant.sorties.filter((s) => s.auteurId === A));
-      expect(apres.objectifsCourse).toEqual(avant.objectifsCourse);
-      const lus = options(copie.stockage);
-      expect(await etapes.relever(copie.stockage)).toEqual(RETIREE);
-      expect(await objectifDe(A, ids.objectif, lus)).toMatchObject({ sortie: { id: ids.course } });
-      expect(await sortiePourLecteur({ id: COACH, estAdmin: false }, ids.course, lus)).toBeNull();
-      for (const [nom, lire] of Object.entries(LECTURES_DU_COACH)) {
-        expect(vide(await lire(COACH, A, lus)), nom).toBe(true);
-      }
+        // 4. Conservation : chaque ligne est là. Seul le partage a déjà changé : aucun ne revient ouvert.
+        const avant = await copie.brut();
+        expect(nombres(avant)).toEqual(nombres(auMoment));
+        expect(avant.sorties).toEqual(auMoment.sorties);
+        expect(avant.objectifsCourse).toEqual(auMoment.objectifsCourse);
+        expect(avant.objectifsCourse?.find((o) => o.id === ids.objectif)).toMatchObject({ usagerId: A });
+        expect(auMoment.partagesSuivi?.filter((p) => p.usagerId === A && p.retireLe === null)).toHaveLength(1);
+        expect(avant.partagesSuivi?.filter((p) => p.retireLe === null)).toEqual([]);
+        expect(await etapes.relever(copie.stockage)).toEqual(RETIREE);
 
-      // 6. Fermer les accès n'ouvre pas la copie à un serveur, et rien de tout cela n'a touché la source.
-      expect(await copie.servir()).toEqual(QUARANTAINE);
-      expect(await etapes.relever()).toEqual(RETIREE);
-      expect(await retraits(source)).toBe(1);
-    }, 120_000);
+        // 5. Accès fermés : le coach n'a plus rien à lire de cette personne, qui garde sa charge et son résultat.
+        await fermerAcces(copie.stockage, { maintenant: options().maintenant });
+        const apres = await copie.brut();
+        const { sessions, jetons, coachs, clubInvitations, marqueAcces } = nombres(avant);
+        expect(perdues(avant, apres)).toEqual({ sessions, jetons, coachs, clubInvitations, marqueAcces });
+        expect([avant, apres].map((d) => d.affectations?.find((a) => a.id === SUIVI)?.statut)).toEqual([
+          'active',
+          'terminee',
+        ]);
+        expect(apres.sorties.filter((s) => s.auteurId === A)).toEqual(avant.sorties.filter((s) => s.auteurId === A));
+        expect(apres.objectifsCourse).toEqual(avant.objectifsCourse);
+        const lus = options(copie.stockage);
+        expect(await etapes.relever(copie.stockage)).toEqual(RETIREE);
+        expect(await objectifDe(A, ids.objectif, lus)).toMatchObject({ sortie: { id: ids.course } });
+        expect(await sortiePourLecteur({ id: COACH, estAdmin: false }, ids.course, lus)).toBeNull();
+        for (const [nom, lire] of Object.entries(LECTURES_DU_COACH)) {
+          expect(vide(await lire(COACH, A, lus)), nom).toBe(true);
+        }
+
+        // 6. Fermer les accès n'ouvre pas la copie à un serveur, et rien de tout cela n'a touché la source.
+        expect(await copie.servir()).toEqual(QUARANTAINE);
+        expect(await etapes.relever()).toEqual(RETIREE);
+        expect(await retraits(source)).toBe(1);
+      },
+      120_000,
+    );
   });
 }

@@ -14,7 +14,7 @@ import {
 } from '@/lib/domain/organisations';
 import { espaceCoachPour } from '@/lib/serveur/coaching';
 import { profilPublic, sortieCommunautaire } from '@/lib/serveur/communaute';
-import { exporterDonnees, supprimerCompte } from '@/lib/serveur/comptes';
+import { exporterDonnees, retirerCompte, supprimerCompte } from '@/lib/serveur/comptes';
 import type { Depots, Stockage } from '@/lib/serveur/depots';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { creerSortie, journalPourCoach, sortiePourLecteur } from '@/lib/serveur/journal';
@@ -479,6 +479,47 @@ export function suiteOrganisations(fabrique: FabriqueStockage): void {
     expect(await lire((d) => d.organisationInvitations.liste())).toEqual([]);
     const traces = await lire((d) => d.organisationGestes.liste());
     expect(traces.some(({ acteurId, cibleId }) => acteurId === 'nora' || cibleId === 'nora')).toBe(false);
+  });
+
+  it('viser un compte en cours de suppression donne un refus écrit, jamais une erreur de la base', async () => {
+    const visees = {
+      inviter: (id: string) => inviterDansOrganisation('alix', id, { pseudo: 'test-omar', role: 'membre' }, au(1)),
+      accepter: (id: string) => accepterInvitationOrganisation('nora', id, au(1)),
+      'retirer son invitation': (id: string) => retirerInvitationOrganisation('alix', id, 'zoe', au(1)),
+      'changer son rôle': (id: string) => changerRoleOrganisation('alix', id, 'gina', 'gestion', au(1)),
+      'retirer la personne': (id: string) => retirerDeOrganisation('alix', id, 'maud', au(1)),
+    };
+    const comptes = ['omar', 'nora', 'zoe', 'gina', 'maud'];
+    const id = await organisation('alix', { gina: 'membre', maud: 'membre' });
+    for (const pseudo of ['test-nora', 'test-zoe']) {
+      await inviterDansOrganisation('alix', id, { pseudo, role: 'membre' }, au(0));
+    }
+    const refus: Record<string, string> = {};
+    for (const [index, [nom, geste]] of Object.entries(visees).entries()) {
+      // La suppression tient déjà le compte ; le geste arrive, puis elle se termine.
+      let tenu = () => {};
+      let finir = () => {};
+      const compteTenu = new Promise<void>((suite) => (tenu = suite));
+      const signal = new Promise<void>((suite) => (finir = suite));
+      const suppression = stockage.transaction(async (d) => {
+        await d.usagers.verrouiller(comptes[index]!);
+        tenu();
+        await signal;
+        await retirerCompte(d, comptes[index]!, au(1).maintenant);
+      });
+      await compteTenu;
+      const reponse = issue(geste(id));
+      await new Promise((suite) => setTimeout(suite, 50));
+      finir();
+      await suppression;
+      refus[nom] = await reponse.catch((erreur: Error) => erreur.message);
+    }
+    expect(refus).toEqual({
+      ...{ inviter: 'personne', accepter: 'invitation', 'retirer son invitation': 'invitation' },
+      ...{ 'changer son rôle': 'membre', 'retirer la personne': 'membre' },
+    });
+    expect(await roles(id)).toEqual({ alix: 'administration' });
+    expect(await lire((d) => d.organisationInvitations.liste())).toEqual([]);
   });
 
   it('l’organisation d’autrui se comporte comme une organisation inconnue, pour chaque lecture et chaque geste', async () => {

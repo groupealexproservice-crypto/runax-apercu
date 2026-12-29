@@ -84,6 +84,13 @@ async function pourGerer(d: Depots, organisationId: string, usagerId: string): P
   return moi;
 }
 
+/**
+ * Retient un compte jusqu'à la fin du geste : sa suppression passe avant ou après, jamais pendant. Faux s'il n'existe plus. À
+ * appeler une fois l'organisation verrouillée et avant ses invitations : tous les gestes attendent dans le même ordre.
+ */
+const retenirCompte = (d: Depots, usagerId: string): Promise<boolean> =>
+  d.usagers.verrouiller(usagerId, { sansCle: true });
+
 async function noter(
   d: Depots,
   organisationId: string,
@@ -248,6 +255,7 @@ export async function inviterDansOrganisation(
     const invite = await d.usagers.parPseudoNormalise(normaliserPseudo(saisie.pseudo));
     // Un compte absent et une personne qui a bloqué celle qui invite donnent la même réponse.
     if (!invite || (await idsBloques(d, moiId)).has(invite.id)) throw new ErreurOrganisation('personne');
+    if (!(await retenirCompte(d, invite.id))) throw new ErreurOrganisation('personne');
     if (await d.organisationMembres.trouver({ ...EN_COURS, organisationId, usagerId: invite.id })) {
       throw new ErreurOrganisation('deja');
     }
@@ -272,7 +280,8 @@ export async function retirerInvitationOrganisation(
   await stockageDe(options).transaction(async (d) => {
     const moi = await pourGerer(d, organisationId, moiId);
     const cle = { organisationId, usagerId: inviteId };
-    const invitation = await d.organisationInvitations.trouver(cle);
+    const presente = await retenirCompte(d, inviteId);
+    const invitation = presente && (await d.organisationInvitations.trouver(cle));
     if (!invitation) throw new ErreurOrganisation('invitation');
     if (!agitSur(moi.role, invitation.role)) throw new ErreurOrganisation('droit');
     await d.organisationInvitations.supprimer(cle);
@@ -291,6 +300,7 @@ export async function accepterInvitationOrganisation(
   await stockageDe(options).transaction(async (d) => {
     // L'organisation d'abord : un retrait ou une fermeture au même moment passe avant ou après, jamais pendant.
     const organisation = await d.organisations.trouver({ id: organisationId }, { verrouiller: true });
+    if (!(await retenirCompte(d, usagerId))) throw new ErreurOrganisation('invitation');
     const cle = { organisationId, usagerId };
     const invitation = await d.organisationInvitations.trouver(cle, { verrouiller: true });
     const membre = await d.organisationMembres.trouver(cle);
@@ -331,6 +341,7 @@ export async function changerRoleOrganisation(
   await stockageDe(options).transaction(async (d) => {
     const moi = await pourGerer(d, organisationId, moiId);
     if (!administre(moi.role) || !estRoleOrganisation(role)) throw new ErreurOrganisation('droit');
+    if (!(await retenirCompte(d, cibleId))) throw new ErreurOrganisation('membre');
     const membres = await d.organisationMembres.liste({ ...EN_COURS, organisationId });
     const cible = membres.find(({ usagerId }) => usagerId === cibleId);
     if (!cible) throw new ErreurOrganisation('membre');
@@ -351,7 +362,8 @@ export async function retirerDeOrganisation(
   await stockageDe(options).transaction(async (d) => {
     const moi = await pourGerer(d, organisationId, moiId);
     const cle = { organisationId, usagerId: cibleId };
-    const cible = cibleId === moiId ? null : await d.organisationMembres.trouver({ ...EN_COURS, ...cle });
+    if (cibleId === moiId || !(await retenirCompte(d, cibleId))) throw new ErreurOrganisation('membre');
+    const cible = await d.organisationMembres.trouver({ ...EN_COURS, ...cle });
     if (!cible) throw new ErreurOrganisation('membre');
     if (!agitSur(moi.role, cible.role)) throw new ErreurOrganisation('droit');
     await d.organisationMembres.supprimer(cle);
@@ -405,7 +417,7 @@ const tracer = (d: Depots, action: ActionAudit, acteurId: string, cibleId: strin
 
 async function inviterAdministration(d: Depots, organisationId: string, pseudo: string, options?: OptionsStockage) {
   const compte = await d.usagers.parPseudoNormalise(normaliserPseudo(pseudo));
-  if (!compte) throw new ErreurOrganisation('personne');
+  if (!compte || !(await retenirCompte(d, compte.id))) throw new ErreurOrganisation('personne');
   await ecrireInvitation(d, organisationId, compte.id, 'administration', options);
 }
 

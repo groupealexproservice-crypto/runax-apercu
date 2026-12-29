@@ -21,6 +21,12 @@ Rien n'est en ligne ni fusionné dans `main` : tout est sur la branche du candid
 - Calendrier : il réunit les objectifs, les séances des plans que la personne y place et les événements. Une séance dure la veille d'une course A, ou deux courses le même jour, sont signalées avec la règle ; rien n'est changé à sa place.
 - Compte neuf : chacun des cinq espaces dit ce qui manque, ce qui viendra et quoi faire, sans répéter qu'il n'y a rien.
 - Page introuvable : elle se lit même sans JavaScript, dans la langue de l'adresse. Les quatre périodes d'Analyse tiennent sur une ligne de téléphone.
+- Passeport de carrière : saisons, marques et courses terminées, recalculées du journal et des objectifs. Le document à emporter exclut les données Strava et dit combien de sorties manquent. Rien n'y est certifié.
+- Petit téléphone : la première action d'un compte neuf se voit sans défiler, et le menu du bas tient à 320 px.
+- Étiquettes nutritionnelles : la liste s'enregistre dans un fichier de l'appareil et se reprend plus tard. Le site n'en garde rien.
+- Notifications : la sortie de club d'une personne en blocage ne s'y lit plus, comme sur la page du club.
+- Import : deux pistes séparées ne sont plus reliées par une distance ou un dénivelé inventés. Un tour par kilomètre reste une seule course.
+- Risk Monitor : une mesure impossible, négative ou hors échelle, ne donne plus de signal.
 - Avis d'incident : la liste de l'équipe dit combien de messages ne sont pas arrivés. Après une reprise, les avis arrêtés en cours d'envoi sont comptés, à refaire.
 - Reprise après une sauvegarde : les demandes de stage sont suspendues, jamais effacées. L'équipe ne les lit plus ; chacun confirme la sienne ou la retire. Stages et partenariats restent fermés jusqu'à ce que l'équipe les rouvre.
 - Import : un fichier TCX dont l'heure n'a pas de fuseau est refusé avec la raison, comme un GPX. Un fichier FIT abîmé en cours de route est refusé au lieu d'être gardé à moitié.

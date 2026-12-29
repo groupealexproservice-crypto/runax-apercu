@@ -3,6 +3,7 @@ import { CarteSortie } from '@/components/espace/CarteSortie';
 import { EtatVide } from '@/components/espace/EtatVide';
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
+import { uneFois } from '@/lib/domain/comptage';
 import { libelleNature } from '@/lib/domain/sorties';
 import { getT } from '@/lib/i18n/messages';
 import { accorder } from '@/lib/i18n/remplir';
@@ -43,7 +44,7 @@ export default async function Page() {
       <PageHero
         kicker={textes.fil.espace}
         title={t.titre}
-        lead={accorder(t.lead, sorties.length, langue)}
+        lead={accorder(t.lead, uneFois(sorties).length, langue)}
         crumbs={[
           { href: '/', label: getT(langue)('nav.home') },
           { href: '/mon-espace', label: textes.fil.espace },

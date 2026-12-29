@@ -1,0 +1,59 @@
+--- a/.github/workflows/plateforme-ci.yml
++++ b/.github/workflows/plateforme-ci.yml
+@@ -147,6 +147,41 @@
+         env:
+           RUNAX_REPETITION_DATABASE_URL: postgres://postgres@localhost:5432/postgres
+         run: npm run donnees:repetition
++
++  # La plateforme construite sur PostgreSQL, en deux parties : les mêmes parcours, répartis par Playwright (--shard).
++  # Chaque partie a sa propre base jetable, son serveur et ses courriels. Mêmes garanties que le job postgres.
++  parcours-postgres:
++    name: parcours-postgres (${{ matrix.partie }}/2)
++    runs-on: ubuntu-latest
++    timeout-minutes: 25
++    strategy:
++      # Une partie en échec n'arrête pas l'autre : tous les parcours sont toujours joués.
++      fail-fast: false
++      matrix:
++        partie: [1, 2]
++    services:
++      postgres:
++        image: postgres:16
++        env:
++          POSTGRES_DB: runax_test
++          POSTGRES_HOST_AUTH_METHOD: trust
++        ports:
++          - 5432:5432
++        options: >-
++          --health-cmd "pg_isready -U postgres"
++          --health-interval 5s
++          --health-timeout 5s
++          --health-retries 12
++    env:
++      RUNAX_TEST_DATABASE_URL: postgres://postgres@localhost:5432/runax_test
++      RUNAX_EXIGER_POSTGRES: '1'
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 22
++          cache: npm
++      - run: npm ci
+       # Base séparée pour la plateforme construite : les tests ci-dessus travaillent dans des schémas jetables.
+       - name: Base des parcours (création et migrations)
+         env:
+@@ -179,12 +214,12 @@
+         env:
+           RUNAX_STOCKAGE: postgres
+           RUNAX_DATABASE_URL: postgres://postgres@localhost:5432/runax_e2e
+-        run: npm run e2e
++        run: npm run e2e -- --shard=${{ matrix.partie }}/2
+       - name: Rapport et traces en cas d'échec
+         if: failure()
+         uses: actions/upload-artifact@v4
+         with:
+-          name: rapport-parcours-postgres
++          name: rapport-parcours-postgres-${{ matrix.partie }}
+           path: |
+             playwright-report/
+             test-results/
