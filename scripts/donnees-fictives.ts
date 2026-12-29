@@ -712,6 +712,8 @@ export function genererDonneesFictives(graine = 1): Donnees {
           texte: texte(500) || 'Commentaire fictif.',
           creeLe: new Date(creeLe + (rang + 1) * 30 * MINUTE).toISOString(),
           masque: i === 6 && rang === 0,
+          // Une reprise passée l'a suspendu ; son auteur ne l'a ni remis ni effacé.
+          suspenduLe: i === 27 && rang === 0 ? new Date(creeLe + 10 * JOUR).toISOString() : null,
         }))
       : [];
     const date = i === 0 ? '2024-02-29' : new Date(creeLe).toISOString().slice(0, 10);

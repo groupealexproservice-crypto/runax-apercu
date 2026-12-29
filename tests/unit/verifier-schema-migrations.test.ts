@@ -5,7 +5,7 @@ import {
   versionsDepuisNoms,
 } from '../../scripts/verifier-schema-migrations.mjs';
 
-const COMPLET = Array.from({ length: 37 }, (_, i) => String(i + 1).padStart(4, '0'));
+const COMPLET = Array.from({ length: 38 }, (_, i) => String(i + 1).padStart(4, '0'));
 
 describe('contrôle d’intégrité schema_migrations', () => {
   it('accepte l’ensemble exact des versions du dépôt', async () => {
@@ -20,23 +20,23 @@ describe('contrôle d’intégrité schema_migrations', () => {
     expect(resultat.erreurs.join(' ')).toMatch(/vide/);
   });
 
-  it('refuse un trou même si MAX vaut encore 0037', () => {
+  it('refuse un trou même si MAX vaut encore 0038', () => {
     const trou = COMPLET.filter((version) => version !== '0027');
-    expect(Math.max(...trou.map(Number))).toBe(37);
+    expect(Math.max(...trou.map(Number))).toBe(38);
     const resultat = controlerSchemaMigrations(COMPLET, trou);
     expect(resultat.ok).toBe(false);
     expect(resultat.erreurs.join(' ')).toMatch(/0027/);
   });
 
-  it('refuse une migration finale absente ou un échec avant 0037', () => {
-    const sansDerniere = COMPLET.filter((version) => version !== '0037');
+  it('refuse une migration finale absente ou un échec avant 0038', () => {
+    const sansDerniere = COMPLET.filter((version) => version !== '0038');
     const resultat = controlerSchemaMigrations(COMPLET, sansDerniere);
     expect(resultat.ok).toBe(false);
-    expect(resultat.erreurs.join(' ')).toMatch(/0037/);
+    expect(resultat.erreurs.join(' ')).toMatch(/0038/);
   });
 
   it('refuse une version inconnue et un dossier de migrations troué', () => {
-    expect(controlerSchemaMigrations(COMPLET, [...COMPLET, '0037']).ok).toBe(false);
+    expect(controlerSchemaMigrations(COMPLET, [...COMPLET, '0038']).ok).toBe(false);
     expect(versionsDepuisNoms(['0001_schema_initial.sql', '0003_conformite.sql'])).toEqual(['0001', '0003']);
     expect(controlerSchemaMigrations(['0001', '0003'], ['0001', '0003']).ok).toBe(false);
   });

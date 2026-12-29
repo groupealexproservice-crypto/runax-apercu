@@ -117,6 +117,10 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
   };
 
   const sortie = (id: string) => d.sorties.find((s) => s.id === id);
+  const commentairesDe = (usagerId: string, suspendus: boolean) =>
+    d.sorties
+      .flatMap((s) => s.commentaires)
+      .filter((c) => c.auteurId === usagerId && (c.suspenduLe !== null) === suspendus);
   const sortieExterne = (auteurId: string, source: string, identifiant: string) =>
     d.sorties.find(
       (s) => s.auteurId === auteurId && s.sourceExterne === source && s.identifiantExterne === identifiant,
@@ -416,6 +420,24 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         const c = sortie(sortieId)?.commentaires.find((x) => x.id === commentaireId);
         if (c) c.masque = masque;
       },
+      async compterCommentairesDe(usagerId, suspendus) {
+        return commentairesDe(usagerId, suspendus).length;
+      },
+      async suspendreCommentairesDe(usagerId, suspenduLe) {
+        const trouves = commentairesDe(usagerId, false);
+        for (const c of trouves) c.suspenduLe = suspenduLe;
+        return trouves.length;
+      },
+      async remettreCommentairesDe(usagerId) {
+        const trouves = commentairesDe(usagerId, true);
+        for (const c of trouves) c.suspenduLe = null;
+        return trouves.length;
+      },
+      async supprimerCommentairesSuspendusDe(usagerId) {
+        const effaces = new Set(commentairesDe(usagerId, true));
+        for (const s of d.sorties) s.commentaires = s.commentaires.filter((c) => !effaces.has(c));
+        return [...effaces].map((c) => c.id);
+      },
       async retirerReactionsDe(usagerId) {
         for (const s of d.sorties) {
           s.bravos = s.bravos.filter((id) => id !== usagerId);
@@ -475,6 +497,11 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
           if (visee !== null && voulues.has(visee)) signalees.add(visee);
         }
         return signalees;
+      },
+      async commentairesSignales(commentaireIds) {
+        const voulus = new Set(commentaireIds);
+        const vises = d.signalements.filter((g) => g.statut === 'ouvert' && g.cibleType === 'commentaire');
+        return new Set(vises.map((g) => g.cibleId).filter((id) => voulus.has(id)));
       },
       async insererSiNouveau(signalement) {
         const existant = d.signalements.some(

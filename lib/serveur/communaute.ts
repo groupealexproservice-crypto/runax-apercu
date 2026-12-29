@@ -266,7 +266,14 @@ export async function commenter(vue: Vue, sortieId: string, brut: string, option
     const visibilite = visibiliteDe(s, await d.signalements.sortiesSignalees([s.id]));
     if (!peutCommenter(vue, visibilite, await blocagesVus(d, vue))) throw refus;
     await exigerAdresseConfirmee(d, id);
-    await d.sorties.ajouterCommentaire(s.id, { id: randomUUID(), auteurId: id, texte, creeLe, masque: false });
+    await d.sorties.ajouterCommentaire(s.id, {
+      id: randomUUID(),
+      auteurId: id,
+      texte,
+      creeLe,
+      masque: false,
+      suspenduLe: null,
+    });
   });
 }
 

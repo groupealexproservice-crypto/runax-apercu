@@ -215,6 +215,11 @@ export interface CommentaireStocke {
   texte: string;
   creeLe: string;
   masque: boolean;
+  /**
+   * Suspendu par la reprise d'une sauvegarde, qui ne dit pas s'il a été supprimé depuis : gardé, son auteur seul le lit et
+   * le remet ou l'efface. Null pour un commentaire en place.
+   */
+  suspenduLe: string | null;
 }
 
 export interface SortieStockee {
@@ -656,8 +661,9 @@ export function reprendreAncienFichier(brut: Enregistrement): void {
   }
   completerClubs(brut);
   completerAvis(brut);
-  // Demandes de stage écrites avant la migration 0037 : aucune n'était suspendue.
+  // Demandes de stage écrites avant la migration 0037, commentaires écrits avant la 0038 : aucun n'était suspendu.
   remplisseurDe(brut)('stageInterets', () => ({ suspendueLe: null }));
+  for (const sortie of entrees(brut, 'sorties')) remplisseurDe(sortie)('commentaires', () => ({ suspenduLe: null }));
 }
 
 /** Adresse neutre d'un club créé avant la migration 0023, la même que celle qu'elle calcule. */

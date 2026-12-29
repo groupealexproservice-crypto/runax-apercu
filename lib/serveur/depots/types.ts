@@ -307,6 +307,14 @@ export interface DepotSorties {
   ajouterCommentaire(sortieId: string, commentaire: CommentaireStocke): Promise<void>;
   supprimerCommentaire(sortieId: string, commentaireId: string): Promise<void>;
   definirCommentaireMasque(sortieId: string, commentaireId: string, masque: boolean): Promise<void>;
+  /** Commentaires de cette personne, sur toutes les sorties : ceux qu'une reprise a suspendus, ou les autres. */
+  compterCommentairesDe(usagerId: string, suspendus: boolean): Promise<number>;
+  /** Suspend ceux qui ne le sont pas encore ; les autres gardent leur date. Renvoie leur nombre. */
+  suspendreCommentairesDe(usagerId: string, suspenduLe: string): Promise<number>;
+  /** Remet ceux qui sont suspendus, sans toucher à leur masquage. Renvoie leur nombre. */
+  remettreCommentairesDe(usagerId: string): Promise<number>;
+  /** Efface ceux qui sont suspendus, et eux seuls. Renvoie leurs identifiants. */
+  supprimerCommentairesSuspendusDe(usagerId: string): Promise<string[]>;
   /** Retire les bravos et les commentaires de cette personne, sur toutes les sorties. */
   retirerReactionsDe(usagerId: string): Promise<void>;
   /** Efface la fréquence cardiaque de toutes les sorties de cette personne (retrait de l'accord « sante »). */
@@ -345,6 +353,8 @@ export interface DepotSignalements {
   envoyesPar(usagerId: string): Promise<SignalementStocke[]>;
   /** Parmi ces sorties, celles qui, elles-mêmes ou par un de leurs commentaires, ont un signalement ouvert. */
   sortiesSignalees(sortieIds: readonly string[]): Promise<Set<string>>;
+  /** Parmi ces commentaires, ceux qu'un signalement ouvert vise eux-mêmes. */
+  commentairesSignales(commentaireIds: readonly string[]): Promise<Set<string>>;
   /**
    * Ajoute le signalement, sauf si la même personne a déjà un signalement ouvert sur la même cible.
    * Renvoie faux dans ce cas, sans rien écrire.
