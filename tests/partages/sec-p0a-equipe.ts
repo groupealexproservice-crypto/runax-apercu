@@ -18,6 +18,7 @@ import { lireIndicateurs } from '@/lib/serveur/indicateurs';
 import { sortiePourLecteur } from '@/lib/serveur/journal';
 import type { Donnees, SignalementStocke, SortieStockee } from '@/lib/serveur/modele';
 import { contestationsPourEquipe } from '@/lib/serveur/moderation';
+import { organisationsPourEquipe } from '@/lib/serveur/organisations';
 import { marquePourEquipe, marquesPourEquipe, partenairesDuChallenge } from '@/lib/serveur/partenaires';
 import { receptionsPourEquipe } from '@/lib/serveur/receptions';
 import { demandesDuStage, stagePour, stagePourEquipe, stagesPourEquipe } from '@/lib/serveur/stages';
@@ -57,6 +58,7 @@ export const RESERVEES: Record<string, Appels> = {
     d.usagers.flatMap((u) => [() => chercherCompte(vue, u.pseudo, o), () => chercherCompte(vue, u.courriel, o)]),
   'indicateurs.lireIndicateurs': ({ vue, o }) => [() => lireIndicateurs(vue, o)],
   'moderation.contestationsPourEquipe': ({ vue, o }) => [() => contestationsPourEquipe(vue, o)],
+  'organisations.organisationsPourEquipe': ({ vue, o }) => [() => organisationsPourEquipe(vue, o)],
   'partenaires.marquePourEquipe': ({ vue, d, o }) => (d.marques ?? []).map((m) => () => marquePourEquipe(vue, m.id, o)),
   'partenaires.marquesPourEquipe': ({ vue, o }) => [() => marquesPourEquipe(vue, o)],
   'receptions.receptionsPourEquipe': ({ vue, o }) => [() => receptionsPourEquipe(vue, o)],
@@ -165,6 +167,8 @@ export const EQUIPE: Record<string, Record<string, Regle>> = {
     'sorties.titre': titreRelu,
     'commentaires.texte': relue('commentaire'),
   },
+  // L'équipe crée l'organisation : elle en lit le nom et des nombres, jamais un pseudo.
+  'organisations.organisationsPourEquipe': { 'organisations.nom': toujours },
   'partenaires.marquePourEquipe': { 'usagers.pseudo': (_l, m, x) => estLe(x.d.marqueAcces, 'usagerId', m.a) },
   'partenaires.marquesPourEquipe': {
     'demandesPartenariat.entreprise': toujours,

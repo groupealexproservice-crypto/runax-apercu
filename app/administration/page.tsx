@@ -5,6 +5,7 @@ import { PageHero } from '@/components/ui/PageHero';
 import { config } from '@/lib/config';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import { MATRICE_CONNECTEURS } from '@/lib/performance-lab/connecteurs-matrice';
+import { organisationsOuvertes } from '@/lib/serveur/organisations';
 import { usagerCourant } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -28,6 +29,8 @@ const LIENS = [
   { href: '/administration/journal', label: 'Journal des décisions' },
   { href: '/administration/avis', label: 'Avis d’incident' },
 ];
+/** Montré seulement quand l'espace est ouvert (docs/organisations.md) : fermé, sa page répond 404. */
+const ORGANISATIONS = { href: '/administration/organisations', label: 'Organisations' };
 
 export default async function Page() {
   const usager = await usagerCourant();
@@ -63,7 +66,7 @@ export default async function Page() {
             </p>
           </article>
           <ul className="bande-espaces">
-            {LIENS.map((lien) => (
+            {[...LIENS, ...(organisationsOuvertes() ? [ORGANISATIONS] : [])].map((lien) => (
               <li key={lien.href}>
                 <article className="card">
                   <h2>

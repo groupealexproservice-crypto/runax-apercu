@@ -45,6 +45,9 @@ const GESTES = nommees({
   'mesures-lab': 'ajouterSeuilsLab corrigerSeuilsLab supprimerMesureLab',
   moderation: 'contesterDecision',
   objectifs: 'ajouterObjectif changerEtat modifierObjectif noterResultat supprimerObjectif',
+  organisations:
+    'accepterInvitationOrganisation changerRoleOrganisation inviterDansOrganisation quitterOrganisation ' +
+    'refuserInvitationOrganisation renommerOrganisation retirerDeOrganisation retirerInvitationOrganisation',
   partenaires: 'confirmer lireCode noterUtilisations',
   'performance-lab':
     'definirSelectionLab enregistrerCourseLab enregistrerPrevuLab enregistrerTestLab proposerAvisLab publierAvisLab ' +
@@ -78,6 +81,7 @@ const GESTES_EQUIPE = nommees({
     'noterValidation ouvrirConcours reglerConcours retirerValidation simulerTirage suivreGagnant tirerAuSort verifierTirage',
   equipe: 'supprimerCompteParEquipe',
   moderation: 'repondreContestation',
+  organisations: 'creerOrganisation designerAdministration fermerOrganisation',
   partenaires:
     'approuverPartenariat creerMarque enregistrerAvantage enregistrerLot fermerAcces modifierMarque modifierPartenariat ' +
     'ouvrirAcces proposerPartenariat retirerPartenariat signerAccord supprimerAvantage supprimerDemande supprimerLot ' +
@@ -120,6 +124,7 @@ const OUTILS = nommees({
   'image-partage': 'imagePng texteAffichable',
   limitation: 'autoriser avecDureeMinimale',
   'mesures-lab': 'bornes30 texteDuRefus',
+  organisations: 'ErreurOrganisation organisationsOuvertes',
   partenaires: 'nomsDesManques',
   pilotage: 'lireDecision',
   'rapport-charge-volume-prive': 'compteRapportEssai rapportsEssaiActifs',

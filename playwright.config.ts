@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { defineConfig, devices, type ReporterDescription } from '@playwright/test';
 import { PORT_SMTP_E2E } from './tests/e2e/courriels';
-import { PORT_LANGUES_E2E } from './tests/e2e/serveurs';
+import { PORT_LANGUES_E2E, PORT_ORGANISATIONS_E2E } from './tests/e2e/serveurs';
 
 const PORT = 3100;
 // Données de test, séparées de l'aperçu (.donnees). Le dossier est vidé avant chaque série (global-setup).
@@ -28,6 +28,8 @@ const ADMINISTRATEURS_TEST = ['chromium', 'mobile'].flatMap((gabarit) =>
     `admin-stages-${gabarit}-r${essai}@example.test`,
     `admin-athlete-${gabarit}-r${essai}@example.test`,
     `admin-marque-${gabarit}-r${essai}@example.test`,
+    `admin-organisations-${gabarit}-r${essai}@example.test`,
+    `admin-organisations-en-${gabarit}-r${essai}@example.test`,
     `admin-acces-${gabarit}-r${essai}@example.test`,
   ]),
 );
@@ -100,6 +102,20 @@ export default defineConfig({
         RUNAX_DATA_DIR: `${DOSSIER_DONNEES_TEST}/langues`,
         RUNAX_TACHES_INTERVALLE_S: '0',
         RUNAX_LANGUES: 'fr,en',
+      },
+    },
+    {
+      // Troisième serveur : l'espace des organisations ouvert (docs/organisations.md), pour
+      // tests/e2e/organisations-ouvertes.spec.ts. Il traite ses courriels : accepter demande une adresse confirmée.
+      command: `npx next start -p ${PORT_ORGANISATIONS_E2E}`,
+      url: `http://localhost:${PORT_ORGANISATIONS_E2E}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: {
+        ...ENV_SERVEUR,
+        RUNAX_DATA_DIR: `${DOSSIER_DONNEES_TEST}/organisations`,
+        RUNAX_LANGUES: 'fr,en',
+        RUNAX_ORGANISATIONS: 'true',
       },
     },
   ],

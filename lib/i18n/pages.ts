@@ -163,8 +163,10 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     // accord de la demande dans lib/domain/partenaires.ts, réponses des actions dans messages/*.json (« partners »).
     '/partenaires',
     '/mon-espace/partenaire',
-    // Organisations : espace pas encore ouvert, page hors indexation ; textes dans lib/i18n/textes/organisations.ts.
+    // Organisations : espace fermé par défaut (RUNAX_ORGANISATIONS), pages hors indexation ; textes dans
+    // lib/i18n/textes/organisations.ts. Fermé, la première dit qu'il n'est pas ouvert et la seconde répond 404.
     '/organisations',
+    '/organisations/[id]',
     // Récap de course : textes dans lib/i18n/textes/recap.ts, l'image comprise.
     '/mon-espace/recap',
     '/mon-espace/recap/[periode]',

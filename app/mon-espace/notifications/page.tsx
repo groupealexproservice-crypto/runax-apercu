@@ -10,11 +10,13 @@ import { departEnClair } from '@/lib/domain/clubs';
 import { formaterDateHeure } from '@/lib/domain/validation';
 import type { Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
-import { remplir } from '@/lib/i18n/remplir';
+import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesAvis } from '@/lib/i18n/textes/avis';
 import { textesEspace } from '@/lib/i18n/textes/espace';
+import { textesOrganisations } from '@/lib/i18n/textes/organisations';
 import { avisDe, reglagesDe, type AvisAffiche } from '@/lib/serveur/avis';
+import { mesOrganisations } from '@/lib/serveur/organisations';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
@@ -45,6 +47,9 @@ export default async function Page() {
   const t = textesAvis[langue];
   const avis = await avisDe(usager.id);
   const reglages = await reglagesDe(usager.id);
+  // Espace des organisations fermé (docs/organisations.md) : aucune invitation, rien ne s'affiche.
+  const { invitations } = await mesOrganisations(usager.id);
+  const { rappel } = textesOrganisations[langue].accueil.invitations;
   return (
     <>
       <PageHero
@@ -59,6 +64,13 @@ export default async function Page() {
       />
       <section className="sec">
         <div className="wrap--narrow pile">
+          {invitations.length > 0 ? (
+            <p className="callout">
+              {texteRiche(accorder(rappel, invitations.length, langue), {
+                lien: (contenu) => <Lien href="/organisations">{contenu}</Lien>,
+              })}
+            </p>
+          ) : null}
           <ToutMarquerCommeLu nonLus={avis.some((a) => !a.lu)} />
           {avis.length === 0 ? (
             <div className="callout">
