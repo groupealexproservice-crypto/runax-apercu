@@ -355,7 +355,7 @@
       "know": {
         "title": "Bon à savoir",
         "free": "Le compte est gratuit. Aucune carte n’est demandée.",
-        "email": "Un courriel vous demandera de confirmer votre adresse. C’est nécessaire pour rejoindre un club, et pour créer un club, un challenge ou un événement.",
+        "email": "Un courriel vous demandera de confirmer votre adresse. Il faut le faire pour partager une sortie, commenter ou rejoindre un club.",
         "leave": "Vous pouvez exporter vos données ou supprimer votre compte depuis Mon espace."
       },
       "submit": "Créer mon compte",
