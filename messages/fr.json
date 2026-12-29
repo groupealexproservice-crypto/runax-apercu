@@ -137,6 +137,8 @@
     },
     "save": {
       "signIn": "Connectez-vous pour enregistrer une sortie.",
+      "storageUnavailable": "Le journal est temporairement indisponible. Aucun enregistrement de cette sortie n’a été tenté. Vos saisies restent ici ; réessayez lorsque le service revient.",
+      "storageOutcomeUnknown": "Le journal est temporairement indisponible. Nous ne pouvons pas confirmer l’enregistrement. Vos saisies restent ici ; vérifiez votre journal lorsque le service revient avant de réessayer.",
       "rateLimited": "Vous avez enregistré beaucoup de sorties en peu de temps. Réessayez plus tard.",
       "notFound": "Cette sortie est introuvable."
     },

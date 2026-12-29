@@ -137,6 +137,8 @@
     },
     "save": {
       "signIn": "Sign in to save a run.",
+      "storageUnavailable": "Your log is temporarily unavailable. No attempt was made to save this run. Your entries remain here; try again when the service is back.",
+      "storageOutcomeUnknown": "Your log is temporarily unavailable. We cannot confirm that this run was saved. Your entries remain here; check your log when the service is back before trying again.",
       "rateLimited": "You have saved many runs in a short time. Try again later.",
       "notFound": "This run cannot be found."
     },
