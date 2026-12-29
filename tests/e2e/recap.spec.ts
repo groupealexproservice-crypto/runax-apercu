@@ -135,17 +135,21 @@ test('le récap suit le journal, se lit page par page, et son image se garde san
 });
 
 test('en anglais, le récap et son image se lisent en anglais', async ({ browser }, testInfo) => {
-  test.skip(process.env.RUNAX_STOCKAGE !== 'postgres', 'Le serveur bilingue a ses propres données avec les fichiers.');
   testInfo.setTimeout(120_000);
-  const { contexte, page } = await ouvrirMembre(browser, testInfo, 'recap-en');
-  await ajouterSortie(page, AUJOURDHUI, '7,5', '45:00');
-  const anglais = `http://localhost:${PORT_LANGUES_E2E}/en/mon-espace/recap/${MOIS}`;
-  await page.goto(anglais);
-  await expect(page.getByRole('heading', { level: 2, name: 'In total' })).toBeVisible();
-  await expect(page.getByText('7.5 km', { exact: true })).toBeVisible();
-  await verifierAccessibilite(page);
-  await page.goto(`${anglais}?page=5`);
-  await expect(page.getByRole('img', { name: /^Image preview\. .*7\.5 km\. 1 run\./ })).toBeVisible();
-  await verifierAccessibilite(page);
-  await contexte.close();
+  const { contexte, page } = await ouvrirMembre(browser, testInfo, 'recap-en', {
+    baseURL: `http://localhost:${PORT_LANGUES_E2E}`,
+  });
+  try {
+    await ajouterSortie(page, AUJOURDHUI, '7,5', '45:00');
+    const anglais = `/en/mon-espace/recap/${MOIS}`;
+    await page.goto(anglais);
+    await expect(page.getByRole('heading', { level: 2, name: 'In total' })).toBeVisible();
+    await expect(page.getByText('7.5 km', { exact: true })).toBeVisible();
+    await verifierAccessibilite(page);
+    await page.goto(`${anglais}?page=5`);
+    await expect(page.getByRole('img', { name: /^Image preview\. .*7\.5 km\. 1 run\./ })).toBeVisible();
+    await verifierAccessibilite(page);
+  } finally {
+    await contexte.close();
+  }
 });
