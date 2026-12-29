@@ -295,11 +295,16 @@ async function repeter() {
     });
     let avant;
     await etape('Données fictives importées', async () => {
-      script(dossiers.precedent, 'migrer-donnees.ts', ['fictives', '--cible', path.join(jetable, 'fictives')], outils);
+      const fictives = path.join(jetable, 'fictives');
+      script(dossiers.precedent, 'migrer-donnees.ts', ['fictives', '--cible', fictives], outils);
+      // Le journal des révocations n'est pas activé (SEC-P0-B) : la base du premier jour n'en porte pas. Une base qui en
+      // porte un, sans ses réglages, ne démarre pas.
+      const donnees = path.join(fictives, readdirSync(fictives).find((nom) => nom.endsWith('.json')) ?? '');
+      writeFileSync(donnees, JSON.stringify({ ...JSON.parse(readFileSync(donnees, 'utf8')), revocations: [] }));
       script(
         dossiers.precedent,
         'migrer-donnees.ts',
-        ['importer', '--source', path.join(jetable, 'fictives'), '--base', BASES.service],
+        ['importer', '--source', fictives, '--base', BASES.service],
         outils,
       );
       avant = await compter(production.RUNAX_DATABASE_URL);
