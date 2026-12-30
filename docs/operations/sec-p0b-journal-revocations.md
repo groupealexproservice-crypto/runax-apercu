@@ -132,11 +132,12 @@ journal. Retirée ou fausse, le serveur refuse de démarrer et rien n'est prouv�
 - **Conséquence** : un redémarrage, voulu ou non, plus de 26 heures après la dernière mise à jour de l'ancre laisse le site fermé jusqu'à
   ce qu'une personne la reporte. Une instance en marche, elle, continue : ses retraits partent toujours au témoin, et la fermer
   priverait les membres du site sans rien prouver de plus.
-- **L'échéance se voit avant** : `etat` affiche « Démarrage accepté jusqu’à … ». Avec `--alerter`, à planifier chaque heure à côté du
-  serveur, un courriel part à `RUNAX_SAUVEGARDE_ALERTE_COURRIEL` dans la dernière heure de l'ancre, si elle manque, et tant que le
+- **L'échéance se voit avant** : `etat` affiche « Démarrage accepté jusqu’à … ». Avec `--alerter`, à planifier toutes les 15 minutes à côté
+  du serveur, un courriel part à `RUNAX_SAUVEGARDE_ALERTE_COURRIEL` dans la dernière heure de l'ancre, si elle manque, et tant que le
   démarrage serait refusé. Code 1 si le démarrage est refusé **ou** si le courriel n'est pas parti. La commande lit les réglages du
   prochain démarrage ; un serveur en marche, lui, garde ceux de son démarrage et ne saurait pas que l'ancre a été reportée. Un préavis
   plus long partirait tous les jours : une ancre reportée à heure fixe a déjà 25 heures au report suivant.
+- **Marge de l'avertissement** : voir plus bas. Une fois par heure ne suffit pas.
 - **Première activation et reprise sont deux gestes.** Le premier jour, l'ouverture du journal tient lieu d'ancre. Ensuite, il en faut une.
   Une ancre, même fraîche, n'ouvre jamais un journal ; une date d'activation ne remplace jamais une ancre.
 - **Après un arrêt long** : `npm run revocations -- apres-arret --depuis <instant>`. Une personne déclare l'heure de l'arrêt, lue chez
@@ -150,6 +151,38 @@ journal. Retirée ou fausse, le serveur refuse de démarrer et rien n'est prouv�
 - **L'expiration pendant que ce serveur tourne** est jouée à chaque contrôle (`tests/e2e/revocations-serveur.spec.ts`), sur les deux
   stockages : il sert encore, un accord retiré dans la page part au témoin, `etat` refuse, le redémarrage est refusé, puis accepté avec la
   dernière ligne d'ancre écrite. L'horloge des processus d'essai avance ; la limite reste celle qui est livrée.
+
+## Marge de l'avertissement
+
+Le préavis est d'une heure. Le temps qui reste vraiment à l'équipe est plus court :
+**60 minutes − cadence × (envois perdus + 1) − retard du planificateur**.
+
+| Cadence    | Retard    | Envois perdus d'affilée | Temps qui reste, au pire |
+| ---------- | --------- | ----------------------- | ------------------------ |
+| 60 minutes | aucun     | aucun                   | Rien de garanti          |
+| 15 minutes | 2 minutes | aucun                   | 43 minutes               |
+| 15 minutes | 2 minutes | un                      | 28 minutes               |
+| 15 minutes | 2 minutes | deux                    | 13 minutes               |
+| 15 minutes | 2 minutes | trois                   | Rien de garanti          |
+
+À planifier chez l'hébergeur :
+
+```cron
+*/15 * * * *  cd /chemin/runax && npm run revocations -- etat --alerter --toutes-les 15
+```
+
+- **`--toutes-les` dit la cadence à la commande.** Dans la dernière heure, chaque lancement prévient. Un état qui dure, comme un démarrage
+  refusé, ne se redit qu'environ une fois par heure : quatre courriels par heure pendant des jours ne se liraient plus.
+- **Un envoi perdu** : la commande sort avec le code 1, l'écrit, et essaie de nouveau au lancement suivant. L'hébergeur doit signaler ce code par
+  un autre chemin que le même serveur de courriel.
+- **Un planificateur arrêté n'envoie rien.** La commande ne peut pas le dire : l'hébergeur doit surveiller qu'elle est lancée.
+- **Relais** : une seule adresse, à faire lire par les deux gardiens. Tant que ces deux personnes ne sont pas nommées, personne ne relaie.
+- **Accusé de réception** : aucun. L'ancre reportée en tient lieu, et les courriels cessent au lancement suivant.
+- **Temps de réaction** : non mesuré. À chronométrer pendant l'exercice, du courriel reçu au démarrage accepté.
+- **Personne n'a lu** : le site en marche continue et ses retraits partent au témoin. Arrêté, il ne redémarre qu'une fois l'ancre reportée, ou
+  après `apres-arret --depuis`.
+
+Contrôle : `tests/unit/revocations-avertissement.test.ts` joue tous les décalages entre les lancements et l'échéance.
 
 ## Reste à faire avant toute validation
 

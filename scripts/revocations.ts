@@ -1,9 +1,11 @@
 /**
  * Journal des révocations (SEC-P0-B). Conception et limites : docs/operations/sec-p0b-journal-revocations.md.
  *
- *   npm run revocations -- etat [--alerter]         compare la base et son témoin, et dit jusqu'à quand les retraits sont prouvés
- *                                                   et le démarrage accepté. --alerter, chaque heure à côté du serveur : un courriel à
- *                                                   l'équipe si le prochain démarrage sera refusé, ou dans la dernière heure de l'ancre
+ *   npm run revocations -- etat [--alerter [--toutes-les 15]]
+ *                                                   compare la base et son témoin, et dit jusqu'à quand les retraits sont prouvés
+ *                                                   et le démarrage accepté. --alerter, planifié à côté du serveur : un courriel à
+ *                                                   l'équipe si le prochain démarrage sera refusé, ou dans la dernière heure de
+ *                                                   l'ancre. --toutes-les dit la cadence du planificateur, en minutes
  *   npm run revocations -- copier --vers <dossier>  copie les entrées chiffrées hors de l'hébergement
  *   npm run revocations -- verifier --de <dossier> [--ancre "<ligne>" | --journal <fichier>]
  *                                                   ce qu'une copie prouve, et jusqu'à quand. Sans base, sans rien écrire : la clé suffit.
@@ -30,14 +32,14 @@ import {
 } from '@/lib/serveur/revocations/configuration';
 import { estJournalise, type Examen } from '@/lib/serveur/revocations/stockage';
 import { ligneAncre, lireAncres, type Ancre } from '@/lib/serveur/revocations/ancres';
-import { avertissementDe } from '@/lib/serveur/revocations/avertissement';
+import { avertissementDe, lireCadence } from '@/lib/serveur/revocations/avertissement';
 import { deriverCles } from '@/lib/serveur/revocations/journal';
 import { evaluerCopie } from '@/lib/serveur/revocations/preuve';
 import { copierTemoin, creerTemoinDossier } from '@/lib/serveur/revocations/temoin';
 
 /** Une option qui ne sert pas à la commande est refusée : ignorée, elle ferait croire qu'elle a été vérifiée. */
 const OPTIONS: Readonly<Record<string, readonly string[]>> = {
-  etat: ['alerter'],
+  etat: ['alerter', 'toutes-les'],
   copier: ['vers'],
   verifier: ['de', 'ancre', 'journal'],
   resoudre: [],
@@ -54,7 +56,10 @@ function lireArguments() {
   const texte = { type: 'string' } as const;
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { vers: texte, de: texte, ancre: texte, journal: texte, depuis: texte, alerter: { type: 'boolean' } },
+    options: {
+      ...{ vers: texte, de: texte, ancre: texte, journal: texte, depuis: texte },
+      ...{ alerter: { type: 'boolean' }, 'toutes-les': texte },
+    },
   });
   const [commande = '', ...reste] = positionals;
   const permises = OPTIONS[commande];
@@ -62,7 +67,8 @@ function lireArguments() {
   if (reste.length > 0 || Object.keys(values).some((nom) => !permises.includes(nom))) {
     return refuser('Une option ne va pas avec cette commande.');
   }
-  return { commande, ...values };
+  if (values['toutes-les'] !== undefined && !values.alerter) return refuser('--toutes-les va avec --alerter.');
+  return { commande, ...values, cadence: lireCadence(values['toutes-les']) };
 }
 
 async function copier(configuration: ConfigurationRevocations, vers: string): Promise<void> {
@@ -132,8 +138,8 @@ function lireInstant(texte: string | undefined): Date {
 }
 
 /** Un avertissement qui n'est pas parti ne passe jamais pour envoyé : le code de sortie le dit au planificateur. */
-async function alerter(examen: Examen): Promise<void> {
-  const message = avertissementDe(examen, new Date());
+async function alerter(examen: Examen, cadence: number | undefined): Promise<void> {
+  const message = avertissementDe(examen, new Date(), cadence);
   if (message === null) return;
   const manque = (raison: string) => {
     console.error(`Avertissement non envoyé : ${raison}`);
@@ -154,7 +160,11 @@ async function alerter(examen: Examen): Promise<void> {
 }
 
 /** etat, resoudre, reparer et apres-arret : la base, son témoin, et l'ancre des réglages. */
-async function surLaBase(commande: string, arret: Date | null, avertir = false): Promise<void> {
+async function surLaBase(
+  commande: string,
+  arret: Date | null,
+  { avertir, cadence }: { avertir: boolean; cadence: number | undefined },
+): Promise<void> {
   const stockage = stockageDeInstance();
   if (!estJournalise(stockage)) return refuser('Journal non configuré.');
   try {
@@ -182,23 +192,23 @@ async function surLaBase(commande: string, arret: Date | null, avertir = false):
       );
       if (demarrageJusquA) console.log(`  Démarrage accepté jusqu’à ${demarrageJusquA} avec cette ancre.`);
     }
-    if (avertir) await alerter(examen);
+    if (avertir) await alerter(examen, cadence);
   } finally {
     await stockage.fermer();
   }
 }
 
-let avertir = false;
+let avis: { avertir: boolean; cadence: number | undefined } = { avertir: false, cadence: undefined };
 try {
-  const { commande, vers, de, ancre, journal, depuis, alerter: demande = false } = lireArguments();
-  avertir = demande;
+  const { commande, vers, de, ancre, journal, depuis, alerter: avertir = false, cadence } = lireArguments();
+  avis = { avertir, cadence };
   if (commande === 'verifier') {
     await verifier(de || refuser('Indiquez --de <dossier>.'), ancre, journal);
   } else {
     const configuration =
       lireConfigurationRevocations() ?? refuser('RUNAX_REVOCATIONS_CLE et RUNAX_REVOCATIONS_DOSSIER sont absentes.');
     if (commande === 'copier') await copier(configuration, vers || refuser('Indiquez --vers <dossier>.'));
-    else await surLaBase(commande, commande === 'apres-arret' ? lireInstant(depuis) : null, avertir);
+    else await surLaBase(commande, commande === 'apres-arret' ? lireInstant(depuis) : null, avis);
   }
 } catch (erreur) {
   // Le message d'une erreur quelconque peut citer une valeur : seul son nom est affiché.
@@ -207,5 +217,5 @@ try {
   console.error(`Refus : ${texte}`);
   process.exitCode = 1;
   // Une ligne d'ancre coupée, une base muette : le prochain démarrage échouera aussi.
-  if (avertir) await alerter({ refus: texte, prouveJusquA: null, demarrageJusquA: null });
+  if (avis.avertir) await alerter({ refus: texte, prouveJusquA: null, demarrageJusquA: null }, avis.cadence);
 }

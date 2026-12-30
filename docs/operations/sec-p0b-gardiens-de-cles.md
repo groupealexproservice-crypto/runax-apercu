@@ -46,8 +46,10 @@ Les noms peuvent rester hors de ce dépôt, qui est public. Une clé, un fichier
 Les ancres viennent du journal du serveur, jamais de la copie : une copie qui a perdu sa fin se donnerait raison à elle-même.
 
 **Si un jour est sauté**, l'ancre dépasse 26 heures : elle est périmée. Le site en marche continue, mais **il ne redémarrera pas** tant que
-l'ancre n'est pas reportée. **Un courriel le rappelle** : chaque heure, l'hébergeur lance `npm run revocations -- etat --alerter`, avec les
-réglages du prochain démarrage. L'équipe est prévenue une heure avant l'échéance, puis chaque heure tant que le démarrage serait refusé.
+l'ancre n'est pas reportée. **Un courriel le rappelle** : toutes les 15 minutes, l'hébergeur lance
+`npm run revocations -- etat --alerter --toutes-les 15`, avec les réglages du prochain démarrage. L'équipe est prévenue dans la dernière heure,
+à chaque lancement, puis environ une fois par heure tant que le démarrage serait refusé. Il reste au moins 43 minutes au premier courriel, 13 si deux
+envois se perdent (« Marge de l'avertissement », `sec-p0b-journal-revocations.md`).
 Reportée tous les jours à la même heure, l'ancre ne déclenche rien. Le serveur en marche, lui, ne peut pas prévenir : il ne lit ses
 réglages qu'en démarrant et ignore si l'ancre a été reportée.
 

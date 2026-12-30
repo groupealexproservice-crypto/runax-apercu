@@ -28,7 +28,7 @@ ligne** : le domaine montre encore l'ancienne boutique. Rien n'est fusionné dan
    classée fait échouer les tests. **Reste** : ce qu'un formulaire répond, une relecture par une autre personne, et le passage
    complet rejoué sur le candidat final (`docs/securite/acces-autrui.md`). NO-GO jusque-là.
 2. **SEC-P0-B** : une copie restaurée reste fermée. Le journal qui prouverait les accords retirés depuis est construit et testé,
-   pas activé. Sa dernière ancre a 26 heures au plus, sinon le serveur ne démarre pas ; `etat --alerter`, à planifier chaque heure,
+   pas activé. Sa dernière ancre a 26 heures au plus, sinon le serveur ne démarre pas ; `etat --alerter`, à planifier toutes les 15 minutes,
    prévient l'équipe avant. Il lui faut un support hors de l'hébergeur, deux gardiens de clé et une durée de garde validée
    (`docs/operations/sec-p0b-journal-revocations.md`, `docs/operations/sec-p0b-support-et-conservation.md`). NO-GO.
 3. **Aucun hébergement ouvert** pour Next.js et PostgreSQL. Coûts et choix : `docs/cout-hebergement.md`. C'est une dépense, donc

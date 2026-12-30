@@ -383,7 +383,7 @@ export function suiteFraicheur(fabrique: () => Promise<StockageAttaque>): void {
       return { code, texte };
     };
 
-    it('la vraie commande, chaque heure : le courriel part à l’équipe ; un envoi impossible se voit au code', async () => {
+    it('la vraie commande, planifiée : le courriel part à l’équipe ; un envoi impossible se voit au code', async () => {
       // Il reste une demi-heure à l'ancre.
       await installer(Date.now() - 26.5 * HEURE);
       const ligne = ligneAncre(ancres().at(-1)!);
@@ -400,7 +400,7 @@ export function suiteFraicheur(fabrique: () => Promise<StockageAttaque>): void {
       };
       const heures = (nombre: number) => ({ RUNAX_REVOCATIONS_ANCRE_AGE_MAX_HEURES: String(nombre) });
 
-      const avant = await commande(ligne, ['etat', '--alerter'], smtp);
+      const avant = await commande(ligne, ['etat', '--alerter', '--toutes-les', '15'], smtp);
       expect(avant).toMatchObject({ code: 0, texte: expect.stringContaining('La base et son témoin concordent.') });
       expect(avant.texte).toContain(`Démarrage accepté jusqu’à ${echeance} avec cette ancre.`);
       expect(avant.texte).toContain('Avertissement envoyé à l’équipe.');
@@ -437,6 +437,15 @@ export function suiteFraicheur(fabrique: () => Promise<StockageAttaque>): void {
       ]);
       expect(pendant).toMatchObject({ code: 0, texte: expect.not.stringContaining('Avertissement') });
       expect(seul).toMatchObject({ code: 1, texte: expect.stringContaining('base plus ancienne que son témoin') });
+      expect(capteur.recus).toHaveLength(2);
+
+      // Une cadence impossible ou sans --alerter se refuse à l'installation, au lieu de se taire ensuite.
+      const [impossible, orpheline] = await Promise.all([
+        commande(ligne, ['etat', '--alerter', '--toutes-les', '7'], smtp),
+        commande(ligne, ['etat', '--toutes-les', '15'], smtp),
+      ]);
+      expect(impossible).toMatchObject({ code: 1, texte: expect.stringContaining('Indiquez --toutes-les 5, 10, 15') });
+      expect(orpheline).toMatchObject({ code: 1, texte: expect.stringContaining('--toutes-les va avec --alerter.') });
       expect(capteur.recus).toHaveLength(2);
 
       // Une ligne coupée au collage : le prochain démarrage la refusera aussi.
