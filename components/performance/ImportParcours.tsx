@@ -4,6 +4,7 @@
 import { useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useLangue } from '@/components/i18n/Langue';
 import { ProfilParcours } from '@/components/performance/ProfilParcours';
+import { useDerniereDemande } from '@/components/ui/useDerniereDemande';
 import { formaterEntier } from '@/lib/domain/formats';
 import { TAILLE_MAX_MO } from '@/lib/domain/import-journal';
 import { lireKmLab } from '@/lib/domain/saisie-lab';
@@ -26,6 +27,7 @@ export function ImportParcours() {
     () => false,
   );
   const champ = useRef<HTMLInputElement>(null);
+  const commencerLecture = useDerniereDemande();
   const [lu, setLu] = useState<ParcoursLu | null>(null);
   const [refus, setRefus] = useState<keyof typeof t.refus | null>(null);
   const km = (metres: number) => String(metres / 1000).replace('.', langue === 'fr' ? ',' : '.');
@@ -37,18 +39,22 @@ export function ImportParcours() {
       const element = elements.namedItem(nom);
       return element instanceof HTMLInputElement ? element : null;
     };
+    // Un autre fichier choisi pendant la lecture : celui-ci ne remplit plus rien.
+    const toujoursChoisi = commencerLecture();
     setLu(null);
     setRefus(null);
     if (fichier.size > TAILLE_MAX_MO * 1024 * 1024) return setRefus('tropGros');
     try {
-      const parcours = lireParcours(await fichier.text(), lireKmLab(saisie('distance')?.value ?? ''));
+      const texte = await fichier.text();
+      if (!toujoursChoisi()) return;
+      const parcours = lireParcours(texte, lireKmLab(saisie('distance')?.value ?? ''));
       for (const [nom, valeur] of Object.entries(champsDuParcours(parcours, km))) {
         const element = saisie(nom);
         if (element) element.value = valeur;
       }
       setLu(parcours);
     } catch (erreur) {
-      setRefus(erreur instanceof ErreurParcours ? erreur.raison : 'illisible');
+      if (toujoursChoisi()) setRefus(erreur instanceof ErreurParcours ? erreur.raison : 'illisible');
     }
   };
 

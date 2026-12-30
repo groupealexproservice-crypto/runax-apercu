@@ -4,6 +4,7 @@ import { useId, useMemo, useState, useSyncExternalStore } from 'react';
 import { Lien, useLangue } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
 import { FormulaireSortie } from '@/components/journal/FormulaireSortie';
+import { useDerniereDemande } from '@/components/ui/useDerniereDemande';
 import { enregistrerImport } from '@/lib/actions/journal';
 import {
   activiteFit,
@@ -201,6 +202,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
   const [fichier, setFichier] = useState<Fichier | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [lecture, setLecture] = useState(false);
+  const commencerLecture = useDerniereDemande();
   const [rayon, setRayon] = useState<RayonZone>(RAYON_ZONE_PAR_DEFAUT_M);
   const [annonce, setAnnonce] = useState('');
   /** Instant de la lecture du fichier : la date proposée quand il n'en contient aucune. */
@@ -261,19 +263,25 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
   const charger = async (source: File | undefined) => {
     const choixFichier = choisirImport(source);
     if (!source || !choixFichier) return;
+    // Un autre fichier choisi pendant la lecture : celui-ci ne change plus rien, ni à l'écran ni au journal.
+    const toujoursChoisi = commencerLecture();
     setFichier(choixFichier.fichier);
     setAnnonce(choixFichier.annonce);
+    setLecture(!choixFichier.tropGros);
     if (choixFichier.tropGros) {
       setErreur(remplir(t.fichier.tropGros, { max: TAILLE_MAX_MO }));
       return;
     }
-    setLecture(true);
     setErreur(null);
     setLuLe(new Date());
     try {
       const nom = source.name.toLowerCase();
       const octets = new Uint8Array(await source.arrayBuffer());
       const empreinte = await empreinteSha256(octets);
+      if (!toujoursChoisi()) {
+        octets.fill(0);
+        return;
+      }
       if (nom.endsWith('.fit')) {
         let points;
         let session;
@@ -323,9 +331,9 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
         throw new Error('extension non prise en charge');
       }
     } catch (erreur) {
-      setErreur(erreur instanceof ErreurTrace ? t.fichier[erreur.raison] : t.fichier.erreur);
+      if (toujoursChoisi()) setErreur(erreur instanceof ErreurTrace ? t.fichier[erreur.raison] : t.fichier.erreur);
     } finally {
-      setLecture(false);
+      if (toujoursChoisi()) setLecture(false);
     }
   };
 

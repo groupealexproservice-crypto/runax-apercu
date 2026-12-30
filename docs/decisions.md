@@ -3710,7 +3710,9 @@ Couper une course en tronçons demandait de connaître son relief et de tout éc
 - **Sans altitudes, rien n'est rempli.** Écarté : les demander à un service extérieur, qui recevrait le parcours.
 - **Limites choisies par le site**, à faire relire : 2 % entre la distance écrite et celle du fichier, neuf dixièmes des altitudes, un dixième
   de la variation laissée de côté.
-- **Contrôle** : `tests/unit/parcours-course.test.ts`, `tests/e2e/strategie.spec.ts`.
+- **Seul le dernier fichier choisi compte.** Deux fichiers choisis coup sur coup : le premier, lu en dernier, remplaçait le second (relevé
+  par Dot). L'import d'une sortie avait la même faute, et la mauvaise sortie pouvait partir au journal.
+- **Contrôle** : `tests/unit/parcours-course.test.ts`, `tests/e2e/strategie.spec.ts`, `tests/e2e/fichiers-successifs.spec.ts`.
 
 ## Un coach voit tous ses athlètes, sans classement (30 décembre 2026)
 
