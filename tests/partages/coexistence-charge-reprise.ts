@@ -144,12 +144,13 @@ export function suiteCoexistenceChargeReprise(lancer: () => Promise<EnService>):
               ? [deriverCles(k2), avantChangement]
               : [deriverCles(k2)];
         const tronque = await mkdtemp(path.join(os.tmpdir(), 'runax-tronque-'));
+        const temoinVide = await mkdtemp(path.join(os.tmpdir(), 'runax-vide-'));
         try {
           await cp(temoin, tronque, { recursive: true });
           const numero = ancres.at(-1)!.numero;
           await truncate(path.join(tronque, nomDEntree(numero)), 1);
           for (const jeu of [anciennes, ancres]) {
-            for (const dossier of [temoin, tronque]) {
+            for (const dossier of [temoin, tronque, temoinVide]) {
               const juger = async (avec: ClesRevocations) => {
                 const lecture = await creerTemoinDossier(dossier, avec).toutLire();
                 return evaluerPreuve(copie.stockage, lecture, jeu, avec, coupure);
@@ -164,6 +165,9 @@ export function suiteCoexistenceChargeReprise(lancer: () => Promise<EnService>):
               const verdict = await juger(finales);
               if (dossier === tronque) {
                 expect((await support.toutLire()).illisibles).toEqual([numero]);
+                expect(verdict).toMatchObject({ complete: false, prouveJusquA: null, depuisLaCopie: [] });
+              } else if (dossier === temoinVide) {
+                expect((await support.toutLire()).entrees).toEqual([]);
                 expect(verdict).toMatchObject({ complete: false, prouveJusquA: null, depuisLaCopie: [] });
               } else {
                 // Le témoin conserve le retrait même si l'ancre ne garantit pas la fin de la période.
@@ -191,8 +195,15 @@ export function suiteCoexistenceChargeReprise(lancer: () => Promise<EnService>):
           }
           for (const incompletes of manquantes)
             expect(await journaliser(copie.stockage, incompletes).controler()).not.toBeNull();
+          // Un témoin introuvable ne se lit pas : aucun verdict, et la copie reste refusée.
+          const introuvable = creerTemoinDossier(path.join(temoinVide, 'introuvable'), finales);
+          await expect(introuvable.toutLire()).rejects.toThrow();
+          const sansTemoin = { cles: finales, temoin: introuvable, ancre: ancres.at(-1)! };
+          expect(await creerStockageJournalise(copie.stockage, sansTemoin).controler()).not.toBeNull();
+          expect(await etapes.relever(copie.stockage)).toEqual(RETIREE);
         } finally {
           await rm(tronque, { recursive: true, force: true });
+          await rm(temoinVide, { recursive: true, force: true });
         }
         expect(await copie.servir()).toEqual(QUARANTAINE);
 

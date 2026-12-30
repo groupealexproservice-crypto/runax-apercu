@@ -48,6 +48,8 @@ const LANGUES = [
     parcours: 'Remplir depuis un fichier GPX du parcours (facultatif)',
     distance: 'Distance (km)',
     montee: 'Montée du tronçon 2 (m)',
+    temps: 'Temps visé',
+    calculer: 'Calculer les allures',
     lu: /Parcours lu/,
     sansProfil: /Ce fichier n’a pas de profil d’altitude/,
   },
@@ -63,6 +65,8 @@ const LANGUES = [
     parcours: 'Fill in from a GPX file of the course (optional)',
     distance: 'Distance in km',
     montee: 'Climb in section 2 (m)',
+    temps: 'Goal time',
+    calculer: 'Calculate paces',
     lu: /Course read/,
     sansProfil: /This file has no elevation profile/,
   },
@@ -125,6 +129,8 @@ for (const t of LANGUES) {
   }, testInfo) => {
     testInfo.setTimeout(90_000);
     const { contexte, page } = await ouvrirMembre(browser, testInfo, 'parc-succ', { baseURL: SERVEUR });
+    const envois: string[] = [];
+    page.on('request', (requete) => envois.push(`${requete.url()} ${requete.postData() ?? ''}`));
     const fichier = page.getByLabel(t.parcours);
     const parcours = (monteeM: number) =>
       Buffer.from(gpxDeTest({ metres: 10_000, altitude: cote(4000, 6000, monteeM) }));
@@ -154,7 +160,19 @@ for (const t of LANGUES) {
       await finirLaLecture(page);
       await expect(page.getByLabel(t.montee)).toHaveValue('60');
       await expect(page.getByText(t.lu)).toContainText(/60\sm/);
-      await expect(page.getByRole('img', { name: /\b70\sm/ })).toBeVisible();
+      const profil = page.getByRole('img', { name: /\b70\sm/ });
+      await expect(profil).toBeVisible();
+      // Calculé, puis rouvert à son adresse : c'est toujours le second parcours.
+      await page.getByLabel(t.temps).fill('50:00');
+      await page.getByLabel('Terrain').selectOption('route');
+      await page.getByRole('button', { name: t.calculer }).click();
+      await expect(page.getByRole('region').filter({ hasText: /60\sm/ }).first()).toBeVisible();
+      await page.goto(page.url());
+      await expect(page.getByLabel(t.montee)).toHaveValue('60');
+      await expect(profil).toBeVisible();
+      // Ni un fichier ni une position n'ont quitté le navigateur.
+      expect(envois.length).toBeGreaterThan(0);
+      expect(envois.filter((envoi) => /46\.0|73\.5|trkpt/.test(envoi))).toEqual([]);
     } finally {
       await contexte.close();
     }
