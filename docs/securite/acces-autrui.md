@@ -9,7 +9,7 @@
 - chaque fonction de lecture que le site appelle, à la condition écrite ci-dessous ;
 - chaque page et chaque route, demandées au serveur construit par treize personnes, en français et en anglais, en page HTML et en données de navigation ;
 - les nombres : distances, durées, fréquences, notes de 1 à 10, totaux et alertes ;
-- chaque courriel et chaque image dessinée par le serveur ;
+- chaque courriel, et chaque image dessinée par le serveur (les images sur JSON seulement) ;
 - un accès retiré pendant qu'une autre personne lit.
 
 Aucune donnée n'a été lue sans droit pendant ce travail.
@@ -40,9 +40,9 @@ Une note de 1 à 10 ne se reconnaît pas dans une page, et un total ne dit pas d
 
 ### Toutes les adresses
 
-Les 131 pages et routes de `app/` ont chacune une fiche (`tests/partages/sec-p0a-pages.ts`) : qui l'ouvre, ce que son code lit, ce qu'elle montre d'autrui, et les vrais identifiants d'objets d'autrui à lui demander. Treize personnes les demandent : visiteur, membre sans lien, administration d'un club, ancien coach, coach du suivi actif, athlète suivi, membre d'un club, personne bloquée, personne exclue, auteur commenté, équipe, partenaire, membre d'une autre organisation. Chaque distance, durée, fréquence et sommeil y a une valeur que personne d'autre n'a.
+Les 131 pages et routes de `app/` ont chacune une fiche (`tests/partages/sec-p0a-pages.ts`) : qui l'ouvre, ce que son code lit, ce qu'elle montre d'autrui, et les vrais identifiants d'objets d'autrui à lui demander. Treize personnes les demandent : visiteur, membre sans lien, administration d'un club, membre du club qui gère une organisation, personne bloquée qui administre une organisation, personne exclue du club, auteur d'un commentaire qui bloque l'autre, coach du suivi actif, ancien coach, athlète suivi, équipe, partenaire, membre d'une autre organisation. Chaque distance, durée, fréquence et sommeil y a une valeur que personne d'autre n'a.
 
-À chaque contribution, un objet compte pour ceux que les mêmes personnes lisent, et chaque adresse est lue sous une forme par langue : environ 2 900 réponses et trente secondes par langue. Le passage complet demande tout, sous les deux formes, dans les deux langues.
+À chaque contribution, un objet compte pour ceux que les mêmes personnes lisent, et chaque adresse est lue sous une forme par langue : environ 2 900 réponses et trente secondes par langue sur JSON. PostgreSQL ne rejoue que les adresses dont le code lit autrui. Le passage complet demande tout, sous les deux formes, dans les deux langues.
 
 ### Ces preuves savent échouer
 
@@ -136,15 +136,16 @@ Chaque lecture réservée refuse d'elle-même un membre et un visiteur, sans com
 
 ## Ce que ces tests ne prouvent pas
 
-1. **Le passage court.** Il ne demande pas tout. Le passage complet a été joué une fois sur chaque stockage, le 30 décembre 2026 : à refaire avant une mise en ligne.
+1. **Le passage court.** Il ne demande pas tout. Le passage complet a réussi sur chaque stockage, dans les deux langues, le 30 décembre 2026 : à refaire avant une mise en ligne.
 2. **Les réponses aux formulaires.** Les adresses sont demandées en lecture. Ce qu'une action du serveur répond à un envoi n'est pas relu ici.
 3. **Ce qui est déjà affiché.** Une page reçue avant un retrait reste à l'écran de la personne jusqu'à ce qu'elle la recharge ou change de page.
-4. **Les notes de 1 à 10 dans la page.** Elles sont prouvées dans les fonctions de lecture, que les pages ont pour seule source ; elles ne sont pas cherchées dans le HTML.
-5. **Les compteurs.** Un nombre de membres, d'inscrits ou de sorties n'est pas varié.
-6. **Le rapport privé de charge et de volume.** `lireRapportChargeVolumePrive` est fermé par défaut et réservé à des comptes d'essai. Il a sa propre suite, `tests/partages/reports-mvp02-prive.ts`.
-7. **Un seul jeu et une seule date.** Une combinaison qui n'existe pas chez ces comptes n'est pas jouée.
-8. **PostgreSQL.** Après chaque retrait, seules les lectures qu'il touche y sont relues ; la relecture de toutes les autres se fait sur JSON. Les nombres y sont joués pour le coach, une personne du club et l'équipe ; sur JSON, pour tous.
-9. **Accès direct à la base ou au serveur.** Hors du sujet de cette page.
+4. **Les notes de 1 à 10 dans la page.** Elles sont prouvées dans les fonctions de lecture ; elles ne sont pas cherchées dans le HTML.
+5. **Les images reçues.** Leur texte est relevé au moment du dessin, sur JSON ; l'image envoyée n'est pas relue.
+6. **Les compteurs.** Un nombre de membres, d'inscrits ou de sorties n'est pas varié.
+7. **Le rapport privé de charge et de volume.** `lireRapportChargeVolumePrive` est fermé par défaut et réservé à des comptes d'essai. Il a sa propre suite, `tests/partages/reports-mvp02-prive.ts`.
+8. **Un seul jeu et une seule date.** Une combinaison qui n'existe pas chez ces comptes n'est pas jouée.
+9. **PostgreSQL.** Après chaque retrait, seules les lectures qu'il touche y sont relues ; la relecture de toutes les autres se fait sur JSON. Les nombres y sont joués pour le coach, une personne du club et l'équipe ; sur JSON, pour tous.
+10. **Accès direct à la base ou au serveur.** Hors du sujet de cette page.
 
 ## Pour ajouter une lecture
 
