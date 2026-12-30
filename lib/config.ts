@@ -3,6 +3,7 @@
  * Aucune valeur secrète n'a de défaut : sans clé, le service correspondant reste coupé.
  * Les drapeaux de fonctionnalité sont faux par défaut.
  */
+import { adressePresentationRecette } from '@/lib/domain/adresse-presentation-recette';
 import { languesServies } from '@/lib/i18n/locales';
 
 function flag(name: string): boolean {
@@ -14,9 +15,12 @@ function text(name: string): string | undefined {
   return value ? value : undefined;
 }
 
+const siteUrl = (text('NEXT_PUBLIC_SITE_URL') ?? 'http://localhost:3000').replace(/\/$/, '');
+
 export const config = {
   /** Adresse publique du site, sans barre finale. */
-  siteUrl: (text('NEXT_PUBLIC_SITE_URL') ?? 'http://localhost:3000').replace(/\/$/, ''),
+  siteUrl,
+  siteUrlPresentation: adressePresentationRecette(siteUrl, process.env),
   /** Tant que ce drapeau est faux, tout le site est en `noindex` et le robots.txt ferme l'indexation. */
   indexable: flag('NEXT_PUBLIC_INDEXABLE'),
   /**

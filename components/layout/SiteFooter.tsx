@@ -50,7 +50,7 @@ const colonnes: { titre: MessageKey; liens: { href: string; cle: MessageKey }[] 
 ];
 
 /** `langue` vient de la mise en page racine (lib/i18n/serveur.ts). */
-export function SiteFooter({ langue }: { langue: Locale }) {
+export function SiteFooter({ langue, publicApercu = false }: { langue: Locale; publicApercu?: boolean }) {
   const t = getT(langue);
   // Année en cours à Montréal : à l'heure UTC du serveur, elle changerait dès 19 h le 31 décembre.
   const annee = dateDuJour(new Date()).slice(0, 4);
@@ -63,7 +63,10 @@ export function SiteFooter({ langue }: { langue: Locale }) {
             <p className="ftr__tag">{t('meta.tagline')}</p>
             <p>{t('footer.pitch')}</p>
           </div>
-          {colonnes.map((col) => (
+          {(publicApercu
+            ? [{ titre: 'footer.runax' as const, liens: [{ href: '/espaces', cle: 'footer.links.spaces' as const }] }]
+            : colonnes
+          ).map((col) => (
             <nav className="ftr__col" key={col.titre} aria-label={t(col.titre)}>
               <h2>{t(col.titre)}</h2>
               <ul>
@@ -80,7 +83,7 @@ export function SiteFooter({ langue }: { langue: Locale }) {
           <span>
             © {annee} {t('footer.rights')}
           </span>
-          <CookieSettingsButton />
+          {publicApercu ? null : <CookieSettingsButton />}
           {config.indexable ? null : <span>{t('footer.preview')}</span>}
         </div>
       </div>

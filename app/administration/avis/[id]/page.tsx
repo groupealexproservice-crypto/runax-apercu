@@ -61,7 +61,7 @@ export default async function Page({
   const envoye = avis.statut === 'envoye';
   const responsable = coordonneesResponsable();
   // Mêmes coordonnées que la file d'envoi (lib/serveur/file-courriels.ts).
-  const contact = config.contactEmail ?? `${config.siteUrl}/contact`;
+  const contact = config.contactEmail ?? `${config.siteUrlPresentation}/contact`;
   const apercus = LANGUES_AVIS.map((langue) => ({
     langue,
     ...composerCourriel('avis-incident', langue, {

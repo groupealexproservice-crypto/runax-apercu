@@ -12,6 +12,7 @@ import { phrasesDeLaSignature, positionnementDe } from '@/lib/ecosysteme/marque'
 import { alternatesDe } from '@/lib/i18n/pages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
+import { apercuPublicRecette } from '@/lib/serveur/recette-publique';
 import { usagerConnecte } from '@/lib/serveur/vue';
 import { semaineDExemple } from '@/lib/vitrine/exemple';
 
@@ -44,7 +45,12 @@ export default async function Accueil() {
   const paiementOuvert = paiementPret(process.env);
   const exemple = semaineDExemple(langue, dateDuJour(new Date()));
   const { paiement, anglais, ...fermes } = t.etat.fermes;
-  const actionPrincipale = (await usagerConnecte()) ? (
+  const publicApercu = await apercuPublicRecette();
+  const actionPrincipale = publicApercu ? (
+    <Lien className="btn btn--primary" href="/espaces">
+      {t.espaces.huitEspaces}
+    </Lien>
+  ) : (await usagerConnecte()) ? (
     <Lien className="btn btn--primary" href="/mon-espace">
       {t.ouvrirEspace}
     </Lien>
@@ -55,7 +61,7 @@ export default async function Accueil() {
   );
   return (
     <>
-      <DonneesStructurees donnees={siteEtOrganisationJsonLd(config.siteUrl, langue, paiementOuvert)} />
+      <DonneesStructurees donnees={siteEtOrganisationJsonLd(config.siteUrlPresentation, langue, paiementOuvert)} />
       <section className="home-hero">
         <div className="wrap home-hero__grille">
           <div className="home-hero__texte">
@@ -68,9 +74,11 @@ export default async function Accueil() {
             <p className="lead">{t.lead}</p>
             <div className="btn-row">
               {actionPrincipale}
-              <Lien className="btn btn--ghost" href="/apprendre">
-                {t.sansCompte}
-              </Lien>
+              {publicApercu ? null : (
+                <Lien className="btn btn--ghost" href="/apprendre">
+                  {t.sansCompte}
+                </Lien>
+              )}
             </div>
             <p className="home-hero__prix">
               <strong>{t.prix}</strong> {paiementOuvert ? null : t.paiementCoupe}

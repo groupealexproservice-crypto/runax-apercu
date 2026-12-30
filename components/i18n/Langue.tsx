@@ -21,13 +21,14 @@ interface ValeurLangue {
   langue: Locale;
   /** Langues servies (RUNAX_LANGUES). */
   langues: readonly Locale[];
+  navigationComplete?: boolean;
 }
 
 const ContexteLangue = createContext<ValeurLangue>({ langue: defaultLocale, langues: [defaultLocale] });
 
 /** Posé par la mise en page racine : les composants du navigateur lisent la langue ici, jamais dans un témoin. */
-export function FournisseurLangue({ langue, langues, children }: PropsWithChildren<ValeurLangue>) {
-  const valeur = useMemo(() => ({ langue, langues }), [langue, langues]);
+export function FournisseurLangue({ langue, langues, navigationComplete, children }: PropsWithChildren<ValeurLangue>) {
+  const valeur = useMemo(() => ({ langue, langues, navigationComplete }), [langue, langues, navigationComplete]);
   return <ContexteLangue value={valeur}>{children}</ContexteLangue>;
 }
 
@@ -72,6 +73,7 @@ export function Lien({ href, prefetch, children, ...autres }: ProprietesLien) {
   const langue = useLangue();
   const t = useT();
   const cible = cibleDuLien(langue, href);
+  const { navigationComplete } = useContext(ContexteLangue);
   if (cible.langue !== null && cible.langue !== langue) {
     return (
       <a href={cible.href} hrefLang={intlLocale[cible.langue]} {...autres}>
@@ -83,6 +85,12 @@ export function Lien({ href, prefetch, children, ...autres }: ProprietesLien) {
       </a>
     );
   }
+  if (navigationComplete)
+    return (
+      <a href={cible.href} {...autres}>
+        {children}
+      </a>
+    );
   return (
     <Link href={cible.href} prefetch={prefetch} {...autres}>
       {children}

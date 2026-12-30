@@ -200,7 +200,7 @@ export async function actionCreerInvitation(_etat: EtatLien, formData: FormData)
       return refusDeSaisie(erreur, formData, CHAMPS_INVITATION);
     }
     actualiser(page);
-    const adresse = `${config.siteUrl}${await adresseDansLaLangue(`${CLUBS}/invitation/${invitation.jeton}`)}`;
+    const adresse = `${config.siteUrlPresentation}${await adresseDansLaLangue(`${CLUBS}/invitation/${invitation.jeton}`)}`;
     return { ...(await reussite('clubs.invitationReady')), lien: { adresse, invitationId: invitation.id }, valeurs };
   });
 }

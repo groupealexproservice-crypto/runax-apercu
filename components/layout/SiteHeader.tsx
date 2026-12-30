@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useRef } from 'react';
-import { Lien, SelecteurLangue, useT } from '@/components/i18n/Langue';
+import { Lien, SelecteurLangue, useLangue, useT } from '@/components/i18n/Langue';
 import { BasculeTheme } from '@/components/layout/BasculeTheme';
 import { Marque } from '@/components/ui/Marque';
 import { seDeconnecter } from '@/lib/actions/compte';
@@ -31,13 +31,16 @@ function estActif(chemin: string, href: string): boolean {
  * `connecte` vient du serveur : la session n'est jamais lue dans le navigateur. Un seul bouton plein, l'action utile à
  * chacun : créer son compte, ou rouvrir son espace.
  */
-export function SiteHeader({ connecte }: { connecte: boolean }) {
+export function SiteHeader({ connecte, publicApercu = false }: { connecte: boolean; publicApercu?: boolean }) {
   const chemin = usePathname();
   const menu = useRef<HTMLDialogElement>(null);
   const t = useT();
-  const action: { href: string; cle: MessageKey } = connecte
-    ? { href: '/mon-espace', cle: 'nav.mySpace' }
-    : { href: '/compte/inscription', cle: 'nav.signUp' };
+  const langue = useLangue();
+  const action: { href: string; cle: MessageKey } = publicApercu
+    ? { href: '/espaces', cle: 'nav.spaces' }
+    : connecte
+      ? { href: '/mon-espace', cle: 'nav.mySpace' }
+      : { href: '/compte/inscription', cle: 'nav.signUp' };
 
   return (
     <header className="hdr">
@@ -47,11 +50,13 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
         </Lien>
 
         <nav className="hdr__nav" aria-label={t('a11y.mainNav')}>
-          {liens.map((l) => (
-            <Lien key={l.href} href={l.href} aria-current={estActif(chemin, l.href) ? 'page' : undefined}>
-              {t(l.cle)}
-            </Lien>
-          ))}
+          {liens
+            .filter((l) => !publicApercu || l.href === '/espaces')
+            .map((l) => (
+              <Lien key={l.href} href={l.href} aria-current={estActif(chemin, l.href) ? 'page' : undefined}>
+                {t(l.cle)}
+              </Lien>
+            ))}
         </nav>
 
         <div className="hdr__act">
@@ -65,7 +70,7 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
             </form>
           ) : (
             <Lien className="hdr__link hide-tab" href="/compte/connexion">
-              {t('nav.signIn')}
+              {publicApercu ? (langue === 'fr' ? 'Accès privé' : 'Private access') : t('nav.signIn')}
             </Lien>
           )}
           <Lien
@@ -102,7 +107,10 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
           </div>
           <nav aria-label={t('a11y.mainNav')}>
             <ul>
-              {[{ href: '/', cle: 'nav.home' } as const, ...liens].map((l) => (
+              {[
+                { href: '/', cle: 'nav.home' } as const,
+                ...liens.filter((l) => !publicApercu || l.href === '/espaces'),
+              ].map((l) => (
                 <li key={l.href}>
                   <Lien
                     href={l.href}
@@ -132,7 +140,7 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
                 href="/compte/connexion"
                 onClick={() => menu.current?.close()}
               >
-                {t('nav.signIn')}
+                {publicApercu ? (langue === 'fr' ? 'Accès privé' : 'Private access') : t('nav.signIn')}
               </Lien>
             )}
             <BasculeTheme texte className="theme-bascule theme-bascule--texte" />

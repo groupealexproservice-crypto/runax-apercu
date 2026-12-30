@@ -37,7 +37,7 @@ function totalApi(total: CarteCampagne['total']) {
 export function carteApi(challenge: CarteCampagne, langues: readonly Locale[] = config.langues) {
   return {
     slug: challenge.slug,
-    page: `${config.siteUrl}/challenges/${challenge.slug}`,
+    page: `${config.siteUrlPresentation}/challenges/${challenge.slug}`,
     phase: challenge.phase,
     demonstration: challenge.demonstration,
     titre: parLangue({ fr: challenge.titreFr, en: challenge.titreEn }, langues),

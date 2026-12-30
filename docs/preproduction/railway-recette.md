@@ -140,7 +140,7 @@ preuve, manuelle et jetable, utilise un vrai PostgreSQL 16 vierge (sur `127.0.0.
 RUNAX_COMMIT="$SHA" NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_INDEXABLE=false npm run build
 # Les deux variables suivantes doivent être définies hors dépôt :
 # RUNAX_TEST_SHA=<sha complet>
-# RUNAX_TEST_PG_LOCAL_URL=postgresql://runax:<mot-de-passe-du-PG-jetable>@127.0.0.1:<port>/postgres
+# RUNAX_TEST_PG_LOCAL_URL : construire localement avec le pilote, l'utilisateur runax, le mot de passe jetable, 127.0.0.1 et le port PostgreSQL de test.
 umask 077
 node infra/preproduction/railway/verifier-recette-postgres.mjs > preuve-privee.log 2>&1
 grep '^PREUVE:' preuve-privee.log

@@ -26,8 +26,8 @@ export default async function Page({
   searchParams: Promise<Partial<Record<'suite' | 'reinitialise' | 'retabli' | 'deconnexion', string | string[]>>>;
 }) {
   const { suite, reinitialise, retabli, deconnexion } = await searchParams;
-  const destination = suiteSure(typeof suite === 'string' ? suite : '');
-  if (await usagerConnecte()) redirect(await adresseDansLaLangue(destination));
+  const destination = await adresseDansLaLangue(suiteSure(typeof suite === 'string' ? suite : ''));
+  if (await usagerConnecte()) redirect(destination);
   const langue = await langueDeLaRequete();
   const t = getT(langue);
   return (

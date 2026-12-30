@@ -96,7 +96,7 @@ export default async function Page({ params }: Parametres) {
   return (
     <>
       {brouillon || challenge.demonstration ? null : (
-        <DonneesStructurees donnees={challengeJsonLd(challenge, config.siteUrl, langue)} />
+        <DonneesStructurees donnees={challengeJsonLd(challenge, config.siteUrlPresentation, langue)} />
       )}
       <PageHero
         title={titre}

@@ -294,3 +294,132 @@ test('redirection de recette vers un tiers ou runax.ca refusée', async (t) => {
   assert.equal(r.entetes.location, undefined);
   assert.equal(r.entetes['x-robots-tag'], 'noindex, nofollow');
 });
+
+test('aperçu public seulement avec alias explicite, marqueurs internes réservés', () => {
+  assert.throws(() => configurerRecette({ ...env, RUNAX_RECETTE_ACCUEIL_PUBLIC: 'true' }, sha), /aperçu public/);
+  const c = configurerRecette(
+    {
+      ...env,
+      RUNAX_RECETTE_ALIAS_HOTE: 'runax.ca',
+      RUNAX_RECETTE_DOMAINE_TECHNIQUE: domaine,
+      RUNAX_RECETTE_ACCUEIL_PUBLIC: 'true',
+    },
+    sha,
+  );
+  assert.equal(c.publicApercu, true);
+  assert.equal(c.environnement.RUNAX_RECETTE_PUBLIC_APERCU, 'true');
+  assert.equal(c.environnement.NEXT_PUBLIC_SITE_URL, 'https://' + domaine);
+  assert.throws(() => configurerRecette({ ...env, RUNAX_RECETTE_PUBLIC_APERCU: 'true' }, sha), /marqueurs internes/);
+  assert.throws(
+    () =>
+      configurerRecette(
+        { ...env, RUNAX_RECETTE_ALIAS_HOTE: 'www.runax.ca', RUNAX_RECETTE_DOMAINE_TECHNIQUE: domaine },
+        sha,
+      ),
+    /alias exact/,
+  );
+});
+
+test('aperçu : liste positive, absence de cookies et de marqueurs forgés, aucune API ni écriture', async (t) => {
+  const vus = [];
+  const amont = createServer((req, res) => {
+    vus.push(req.headers);
+    res.writeHead(200, { 'Set-Cookie': 'autre=secret' });
+    res.end('fixture');
+  });
+  const backendPort = await ecouter(amont);
+  const portail = creerPortail({
+    domaine,
+    alias: 'runax.ca',
+    digest,
+    backendPort,
+    publicApercu: true,
+    actifsPublics: new Set(['/_next/static/vrai.js']),
+  });
+  const port = await ecouter(portail);
+  t.after(() => {
+    portail.closeAllConnections();
+    amont.closeAllConnections();
+    portail.close();
+    amont.close();
+  });
+  const entetes = { host: 'runax.ca', cookie: 'runax-session=faux', 'x-runax-recette-public': 'forged' };
+  for (const chemin of ['/', '/fr', '/en', '/espaces', '/en/espaces', '/_next/static/vrai.js']) {
+    const r = await appel(port, chemin, { entetes });
+    assert.equal(r.statut, 200, chemin);
+    assert.equal(r.entetes['set-cookie'], undefined);
+    assert.equal(r.entetes['cache-control'], 'private, no-store');
+  }
+  for (const chemin of [
+    '/api/sante',
+    '/mon-espace',
+    '/compte/inscription',
+    '/?a=1',
+    '/en?_rsc=1',
+    '/%65n',
+    '/_next/static/faux.js',
+    '/sw.js',
+  ])
+    assert.equal((await appel(port, chemin, { entetes })).statut, 401, chemin);
+  for (const h of [
+    { rsc: '1' },
+    { 'next-action': 'faux' },
+    { 'next-router-prefetch': '1' },
+    { 'x-middleware-subrequest': 'faux' },
+  ])
+    assert.equal((await appel(port, '/', { entetes: { ...entetes, ...h } })).statut, 403);
+  assert.equal((await appel(port, '/', { entetes, methode: 'POST' })).statut, 401);
+  assert.equal(vus.length, 6);
+  for (const h of vus) {
+    assert.equal(h.cookie, undefined);
+    assert.equal(h.authorization, undefined);
+    assert.equal(h['x-runax-recette-public'], '1');
+  }
+  assert.equal((await appel(port, '/', { entetes: { ...entetes, authorization: authentification } })).statut, 200);
+  assert.equal(vus.at(-1)['x-runax-recette-public'], undefined);
+});
+
+test('alias : écritures sans origine publique exacte refusées, redirections et cookies sûrs', async (t) => {
+  const vus = [];
+  const amont = createServer((req, res) => {
+    vus.push(req.headers);
+    res.writeHead(303, {
+      Location: 'https://' + domaine + '/en',
+      'Set-Cookie': 'runax-session=fictif; Secure; HttpOnly; SameSite=Lax',
+      'Strict-Transport-Security': 'max-age=63072000',
+    });
+    res.end();
+  });
+  const backendPort = await ecouter(amont);
+  const portail = creerPortail({ domaine, alias: 'runax.ca', digest, backendPort });
+  const port = await ecouter(portail);
+  t.after(() => {
+    portail.closeAllConnections();
+    amont.closeAllConnections();
+    portail.close();
+    amont.close();
+  });
+  const entetes = { host: 'runax.ca', authorization: authentification };
+  for (const origin of [undefined, 'https://tiers.example.test', 'https://' + domaine]) {
+    assert.equal(
+      (
+        await appel(port, '/compte/connexion', {
+          entetes: { ...entetes, ...(origin ? { origin } : {}) },
+          methode: 'POST',
+        })
+      ).statut,
+      403,
+    );
+  }
+  assert.equal(vus.length, 0);
+  const r = await appel(port, '/compte/connexion', {
+    entetes: { ...entetes, origin: 'https://runax.ca' },
+    methode: 'POST',
+  });
+  assert.equal(r.statut, 303);
+  assert.equal(r.entetes.location, 'https://runax.ca/en');
+  assert.equal(r.entetes['strict-transport-security'], undefined);
+  assert.equal(vus[0].host, domaine);
+  assert.equal(vus[0].origin, 'https://' + domaine);
+  assert.equal((await appel(port, '/', { entetes: { ...entetes, host: domaine } })).statut, 421);
+});

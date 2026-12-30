@@ -5,7 +5,7 @@
  */
 import { spawn } from 'node:child_process';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createServer, request } from 'node:http';
 import { pathToFileURL } from 'node:url';
 
@@ -17,6 +17,7 @@ const BASE_NOM = 'runax_preprod';
 const BASE_USAGER = 'runax';
 const MARQUE_BASE = 'runax-recette-synthetique-v1';
 const BACKEND_PORT = 3000;
+const ALIAS = 'runax.ca';
 const HOP = [
   'connection',
   'keep-alive',
@@ -62,8 +63,24 @@ export function configurerRecette(env, buildId) {
     !!env.RUNAX_RECETTE_ENV_ID && env.RUNAX_RECETTE_ENV_ID === env.RAILWAY_ENVIRONMENT_ID,
     'identifiant de l’environnement dédié',
   );
-  const domaine = env.RAILWAY_PUBLIC_DOMAIN;
+  const alias = env.RUNAX_RECETTE_ALIAS_HOTE || undefined;
+  exiger(!alias || alias === ALIAS, 'alias exact de recette');
+  const publicApercu = env.RUNAX_RECETTE_ACCUEIL_PUBLIC === 'true';
+  exiger(
+    [undefined, '', 'false', 'true'].includes(env.RUNAX_RECETTE_ACCUEIL_PUBLIC) && (!publicApercu || alias === ALIAS),
+    'aperçu public réservé à l’alias',
+  );
+  const domaine = env.RUNAX_RECETTE_DOMAINE_TECHNIQUE ?? env.RAILWAY_PUBLIC_DOMAIN;
   exiger(FORMES.domaine.test(domaine ?? ''), 'domaine temporaire Railway');
+  if (alias) exiger(env.RUNAX_RECETTE_DOMAINE_TECHNIQUE === domaine, 'domaine technique explicite');
+  exiger(
+    env.RAILWAY_PUBLIC_DOMAIN === domaine || (!!alias && env.RAILWAY_PUBLIC_DOMAIN === alias),
+    'domaine Railway attendu',
+  );
+  exiger(
+    !env.RUNAX_RECETTE_ORIGINE_PRESENTATION && !env.RUNAX_RECETTE_PORTAIL && !env.RUNAX_RECETTE_PUBLIC_APERCU,
+    'marqueurs internes réservés',
+  );
   exiger(FORMES.sha.test(buildId) && buildId === env.RUNAX_RECETTE_SHA_ATTENDU, 'SHA construit et SHA attendu');
   if (env.RAILWAY_GIT_COMMIT_SHA) exiger(buildId === env.RAILWAY_GIT_COMMIT_SHA, 'SHA Railway égal au build');
   exiger(FORMES.digest.test(env.RUNAX_RECETTE_ACCES_SHA256 ?? ''), 'empreinte du mot de passe');
@@ -102,7 +119,20 @@ export function configurerRecette(env, buildId) {
     RUNAX_PWA_DESACTIVEE: 'true',
     ...Object.fromEntries(FERMES.map((nom) => [nom, 'false'])),
   });
-  return { domaine, port, digest: Buffer.from(env.RUNAX_RECETTE_ACCES_SHA256, 'hex'), environnement };
+  if (alias)
+    Object.assign(environnement, {
+      RUNAX_RECETTE_ORIGINE_PRESENTATION: 'https://' + alias,
+      RUNAX_RECETTE_PORTAIL: 'alias-authentifie-v1',
+    });
+  if (publicApercu) environnement.RUNAX_RECETTE_PUBLIC_APERCU = 'true';
+  return {
+    domaine,
+    alias,
+    publicApercu,
+    port,
+    digest: Buffer.from(env.RUNAX_RECETTE_ACCES_SHA256, 'hex'),
+    environnement,
+  };
 }
 
 function autorise(entete, digest) {
@@ -138,14 +168,59 @@ function refuser(res, statut, message, extras = {}) {
 }
 
 /** Testable avec un serveur factice local ; en service, le port de Next est toujours 3000 en boucle locale. */
-export function creerPortail({ domaine, digest, backendPort = BACKEND_PORT }) {
+export function actifsDuBuild() {
+  const actifs = new Set();
+  for (const nom of readdirSync('.next/static', { recursive: true, encoding: 'utf8' })) {
+    if (!/^[a-zA-Z0-9_./-]+$/.test(nom) || !/\.(?:js|css|woff2?|png|svg|webp|ico|avif)$/.test(nom)) continue;
+    actifs.add('/_next/static/' + nom);
+    if (/^media\/icon\.[a-zA-Z0-9_-]+\.svg$/.test(nom)) actifs.add('/icon.svg?' + nom.slice(6));
+    if (/^media\/apple-icon\.[a-zA-Z0-9_-]+\.png$/.test(nom)) actifs.add('/apple-icon.png?' + nom.slice(6));
+  }
+  return actifs;
+}
+
+const PAGES_PUBLIQUES = new Set(['/', '/fr', '/en', '/espaces', '/en/espaces']);
+export function creerPortail({
+  domaine,
+  alias,
+  digest,
+  backendPort = BACKEND_PORT,
+  publicApercu = false,
+  actifsPublics,
+}) {
+  exiger(!alias || alias === ALIAS, 'alias du portail');
+  exiger(!publicApercu || alias === ALIAS, 'accueil public réservé à la racine');
+  const actifs = publicApercu ? (actifsPublics ?? actifsDuBuild()) : new Set();
+  const hote = alias || domaine;
+  const originePublique = 'https://' + hote;
+  const origineTechnique = 'https://' + domaine;
   const serveur = createServer({ headersTimeout: 15_000, requestTimeout: 30_000 }, (req, res) => {
-    if (req.headers.host !== domaine || req.headers['x-forwarded-proto'] !== 'https') {
+    if (req.headers.host !== hote || req.headers['x-forwarded-proto'] !== 'https') {
       return refuser(res, 421, 'Adresse de recette HTTPS attendue.');
     }
     const autorisations = req.rawHeaders.filter((valeur, i) => i % 2 === 0 && valeur.toLowerCase() === 'authorization');
-    if (autorisations.length !== 1 || !autorise(req.headers.authorization, digest)) {
-      return refuser(res, 401, 'Recette privée RUNAX.', { 'WWW-Authenticate': 'Basic realm="Recette RUNAX"' });
+    const anonyme =
+      publicApercu &&
+      autorisations.length === 0 &&
+      ['GET', 'HEAD'].includes(req.method) &&
+      (PAGES_PUBLIQUES.has(req.url) || actifs.has(req.url));
+    if (!anonyme && (autorisations.length !== 1 || !autorise(req.headers.authorization, digest))) {
+      return refuser(res, 401, 'Espace privé RUNAX / Private RUNAX preview.', {
+        'WWW-Authenticate': 'Basic realm="Recette RUNAX"',
+      });
+    }
+    if (
+      anonyme &&
+      (Number(req.headers['content-length'] || 0) !== 0 ||
+        req.headers['transfer-encoding'] ||
+        Object.keys(req.headers).some(
+          (nom) =>
+            ['rsc', 'next-action', 'next-url', 'x-nextjs-data'].includes(nom) ||
+            nom.startsWith('next-router-') ||
+            nom.startsWith('x-middleware-'),
+        ))
+    ) {
+      return refuser(res, 403, 'Navigation publique complète uniquement.');
     }
     if (!['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'].includes(req.method)) {
       return refuser(res, 405, 'Méthode non admise.');
@@ -153,15 +228,40 @@ export function creerPortail({ domaine, digest, backendPort = BACKEND_PORT }) {
     if (!req.url?.startsWith('/') || req.url.startsWith('//') || req.url.includes('\\')) {
       return refuser(res, 400, 'Chemin non admis.');
     }
-    const entetes = entetesSansSaut(req.headers);
+    const origine = req.headers.origin;
+    const ecriture = !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
+    if (alias && ((origine !== undefined && origine !== originePublique) || (ecriture && origine !== originePublique)))
+      return refuser(res, 403, 'Origine de recette refusée.');
+    if (alias && (req.url.split('?')[0] === '/sw.js' || req.headers['service-worker'] !== undefined))
+      return refuser(res, 404, 'Application installable fermée.');
+    const entetes = anonyme
+      ? Object.fromEntries(
+          Object.entries(req.headers).filter(([nom]) =>
+            ['accept', 'accept-language', 'accept-encoding', 'user-agent'].includes(nom),
+          ),
+        )
+      : entetesSansSaut(req.headers);
     for (const nom of Object.keys(entetes)) {
       if (
         nom === 'authorization' ||
+        nom === 'x-runax-recette-public' ||
+        (alias && ['origin', 'referer'].includes(nom)) ||
         nom === 'forwarded' ||
         nom.startsWith('x-forwarded-') ||
         nom.startsWith('x-middleware-')
       )
         delete entetes[nom];
+    }
+    if (anonyme) entetes['x-runax-recette-public'] = '1';
+    if (!anonyme && alias && origine === originePublique) entetes.origin = origineTechnique;
+    if (!anonyme && alias && typeof req.headers.referer === 'string') {
+      try {
+        const referent = new URL(req.headers.referer);
+        if (referent.origin === originePublique)
+          entetes.referer = origineTechnique + referent.pathname + referent.search;
+      } catch {
+        /* pas de référent non reconnu */
+      }
     }
     Object.assign(entetes, {
       host: domaine,
@@ -179,22 +279,45 @@ export function creerPortail({ domaine, digest, backendPort = BACKEND_PORT }) {
         const renvoyees = entetesSansSaut(reponse.headers);
         delete renvoyees['cache-control'];
         delete renvoyees['x-robots-tag'];
-        if (renvoyees.location !== undefined) {
-          try {
-            const origine = `https://${domaine}`;
-            const destination = new URL(renvoyees.location, new URL(req.url, origine));
-            const publique = destination.protocol.match(/^https?:$/) && destination.host === domaine;
-            const locale =
-              destination.protocol === 'http:' &&
-              ['localhost', '127.0.0.1'].includes(destination.hostname) &&
-              destination.port === String(backendPort);
-            if ((!publique && !locale) || destination.username || destination.password) throw new Error();
-            // Ne jamais publier de lien vers le serveur interne ni de renvoi HTTP/non autorisé.
-            renvoyees.location = origine + destination.pathname + destination.search + destination.hash;
-          } catch {
-            reponse.resume();
-            return refuser(res, 502, 'Redirection de recette refusée.');
+        if (anonyme) delete renvoyees['set-cookie'];
+        if (alias) delete renvoyees['strict-transport-security'];
+        function redirection(valeur) {
+          const destination = new URL(valeur, new URL(req.url, originePublique));
+          const publique = /^https?:$/.test(destination.protocol) && [domaine, hote].includes(destination.host);
+          const locale =
+            destination.protocol === 'http:' &&
+            ['localhost', '127.0.0.1'].includes(destination.hostname) &&
+            destination.port === String(backendPort);
+          if ((!publique && !locale) || destination.username || destination.password) throw new Error();
+          return originePublique + destination.pathname + destination.search + destination.hash;
+        }
+        try {
+          for (const nom of ['location', 'x-nextjs-redirect']) {
+            if (renvoyees[nom] !== undefined) renvoyees[nom] = redirection(renvoyees[nom]);
           }
+          if (renvoyees['x-action-redirect'] !== undefined) {
+            const valeur = renvoyees['x-action-redirect'];
+            const separateur = valeur.lastIndexOf(';');
+            const geste = valeur.slice(separateur + 1);
+            if (separateur < 1 || !['push', 'replace'].includes(geste)) throw new Error();
+            renvoyees['x-action-redirect'] = redirection(valeur.slice(0, separateur)) + ';' + geste;
+          }
+          if (alias && renvoyees['set-cookie']) {
+            for (const cookie of renvoyees['set-cookie']) {
+              if (/;\s*domain\s*=/i.test(cookie)) throw new Error();
+              const session = /^(?:runax-session|runax-second-facteur)=([^;]*)/i.exec(cookie);
+              if (
+                session?.[1] &&
+                (!/;\s*secure(?:;|$)/i.test(cookie) ||
+                  !/;\s*httponly(?:;|$)/i.test(cookie) ||
+                  !/;\s*samesite=lax(?:;|$)/i.test(cookie))
+              )
+                throw new Error();
+            }
+          }
+        } catch {
+          reponse.resume();
+          return refuser(res, 502, 'Réponse de recette refusée.');
         }
         res.writeHead(reponse.statusCode ?? 502, { ...renvoyees, ...DISCRETS });
         reponse.on('error', () => res.destroy());
@@ -338,7 +461,7 @@ async function principal() {
       serveur.once('error', reject);
       serveur.listen(recette.port, '0.0.0.0', resolve);
     });
-    console.log(`Recette privée prête, SHA ${buildId}. Accès authentifié seulement, aucun courriel réel.`);
+    console.log(`Recette prête, SHA ${buildId}. Comptes protégés, aucun courriel réel.`);
   } catch (erreur) {
     next.kill('SIGTERM');
     throw erreur;

@@ -35,6 +35,7 @@ import { getT } from '@/lib/i18n/messages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import { apercuDePartage, descriptionSite } from '@/lib/seo';
+import { apercuPublicRecette } from '@/lib/serveur/recette-publique';
 import { usagerConnecte } from '@/lib/serveur/vue';
 import { COULEUR_BARRE, THEME_PAR_DEFAUT } from '@/lib/theme';
 
@@ -58,7 +59,7 @@ const inter = localFont({
 export async function generateMetadata(): Promise<Metadata> {
   const langue = await langueDeLaRequete();
   return {
-    metadataBase: new URL(config.siteUrl),
+    metadataBase: new URL(config.siteUrlPresentation),
     title: {
       default: getT(langue)('meta.defaultTitle'),
       template: `%s · ${MARQUE}`,
@@ -83,7 +84,8 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   await connection();
   // Connecté, même sans accord à la version en vigueur de la politique : l'avis ci-dessous le lui demande.
-  const usager = await usagerConnecte();
+  const publicApercu = await apercuPublicRecette();
+  const usager = publicApercu ? null : await usagerConnecte();
   const langue = await langueDeLaRequete();
   return (
     // ThemeInitial remplace data-theme avant l'affichage si ce navigateur a gardé un autre choix.
@@ -94,24 +96,41 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       suppressHydrationWarning
     >
       <body>
-        <ThemeInitial />
-        <FournisseurLangue langue={langue} langues={config.langues}>
+        {publicApercu ? null : <ThemeInitial />}
+        <FournisseurLangue langue={langue} langues={config.langues} navigationComplete={publicApercu}>
           <a className="skip-link" href="#contenu">
             {getT(langue)('a11y.skip')}
           </a>
           {/* Avant la page, dont il couvre le bas : au clavier et au lecteur d'écran, la question vient en premier. */}
-          <CookieBanner />
-          <ScriptTemoins />
-          <SiteHeader connecte={usager !== null} />
+          {publicApercu ? null : (
+            <>
+              <CookieBanner />
+              <ScriptTemoins />
+            </>
+          )}
+          <SiteHeader connecte={usager !== null} publicApercu={publicApercu} />
           <main id="contenu" tabIndex={-1}>
+            {publicApercu ? (
+              <aside className="wrap callout" role="status">
+                {langue === 'fr'
+                  ? 'Aperçu public RUNAX — plateforme en construction. Les comptes, données personnelles et paiements restent fermés au public. Les exemples sont fictifs.'
+                  : 'Public RUNAX preview — platform under development. Accounts, personal data and payments remain closed to the public. Examples are fictional.'}
+              </aside>
+            ) : null}
             {usager && !usager.politiqueAJour ? <AvisPolitique /> : null}
             {children}
           </main>
-          <SiteFooter langue={langue} />
-          <Assistant actif={config.assistantActif} />
-          <GardienLangue />
+          <SiteFooter langue={langue} publicApercu={publicApercu} />
+          {publicApercu ? null : (
+            <>
+              <Assistant actif={config.assistantActif} />
+              <GardienLangue />
+            </>
+          )}
           {/* Application installable (A5) : en production seulement ; jamais en développement, où les fichiers changent. */}
-          <ServiceWorker actif={process.env.NODE_ENV === 'production' && !config.pwaDesactivee} />
+          {config.siteUrlPresentation === config.siteUrl ? (
+            <ServiceWorker actif={process.env.NODE_ENV === 'production' && !config.pwaDesactivee} />
+          ) : null}
         </FournisseurLangue>
       </body>
     </html>
