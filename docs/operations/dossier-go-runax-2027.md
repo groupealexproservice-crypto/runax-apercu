@@ -47,8 +47,7 @@ des deux est ouvert, la réponse reste NON.
 
 Une réponse courte suffit, par exemple « 1 oui, 2 non ».
 
-1. **Contrôle GitHub coupé en deux** sur la branche de travail (accord). Sans lui, un contrôle lent est arrêté à 25 minutes et doit être
-   relancé. Gratuit tant que le dépôt est public.
+1. **Contrôle GitHub coupé en deux** : plus rien à décider. Le contrôle finit à temps depuis le 30 décembre 2026, sans changer le workflow.
 2. **Site d'essai privé** sur le serveur déjà payé, comptes fictifs, mot de passe à l'entrée, jamais à l'adresse runax.ca (accord).
 3. **Hébergeur et dépense** : Amazon Web Services à Montréal est conseillé (accord). Autres choix chiffrés :
    `docs/operations/infrastructure-runax-ca.md`.

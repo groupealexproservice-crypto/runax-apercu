@@ -3756,3 +3756,10 @@ cardiaque n'y sont jamais. **Écarté** : un partage de tous les rapports d'un c
 Le comparateur ne donne aucun écart tant qu'une différence connue ou une information manquante peut l'expliquer (`docs/performance-lab.md`). Sous
 2 % d'allure, il ne parle ni de progrès ni de recul. **Écarté** : conclure « avec réserve » malgré un terrain ou une météo inconnus, corriger
 l'allure selon la pente ou la chaleur, se servir de la fréquence cardiaque, que l'accord de santé ne prévoit pas ici.
+
+## La base jetable de la CI n'attend plus le disque (30 décembre 2026)
+
+La tâche PostgreSQL de GitHub était coupée à 25 minutes avant la fin de ses parcours. Son conteneur est jeté après chaque contrôle : pendant les
+tests, il n'attend plus que le disque confirme chaque écriture. La tâche finit en 20 minutes, avec les mêmes tests et les mêmes parcours. Le
+réglage ne s'applique que dans GitHub Actions et sur `localhost`, jamais sur un poste ni sur une vraie base (`tests/unit/disque-de-la-ci.test.ts`).
+**Écarté** : allonger la limite, retirer des parcours, changer le workflow sans l'accord du dirigeant.

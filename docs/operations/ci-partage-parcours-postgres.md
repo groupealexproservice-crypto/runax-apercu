@@ -1,9 +1,25 @@
 # Partager les parcours PostgreSQL sur deux machines
 
-**Dossier préparé, non appliqué.** Le fichier `.github/workflows/plateforme-ci.yml` n'a pas changé. L'appliquer demande l'accord écrit
-du dirigeant.
+**Dossier gardé en réserve, non appliqué.** Le fichier `.github/workflows/plateforme-ci.yml` n'a pas changé. L'appliquer demanderait
+l'accord écrit du dirigeant.
 
-## Pourquoi maintenant
+## Le problème s'est réglé sans toucher au workflow (30 décembre 2026)
+
+Chaque test PostgreSQL reçoit une copie de la base, supprimée ensuite, et chaque suppression fait écrire tout le serveur sur le disque. Or le
+conteneur de la CI est jeté à la fin : cette attente ne protégeait rien. Pendant les tests et les parcours, `sansAttendreLeDisque`
+(`tests/postgres/connexion.ts`) la coupe, dans GitHub Actions et sur `localhost` seulement, puis la remet : l'exercice de restauration garde un
+vrai disque.
+
+| Commit     | Contrôle    | Tâche `postgres`     | dont tests | dont parcours                                     |
+| ---------- | ----------- | -------------------- | ---------- | ------------------------------------------------- |
+| `0788f06c` | 3/4         | 25 min, **coupée**   | 5 min 42 s | 17 min 12 s sans finir : 522 sur 656, aucun échec |
+| `339e7a49` | 52846859055 | 20 min 17 s, réussie | 3 min 24 s | 15 min 08 s : 639 réussis, 17 ignorés, sur 656    |
+
+`339e7a49` est `0788f06c` plus ce seul changement. Aucun test, aucune attente, aucune liste de parcours n'a changé. Ce que cela ne prouve pas :
+la tenue des données après une coupure de courant, qui n'était pas essayée avant non plus. La vitesse dépend toujours de la machine reçue : si la
+marge de cinq minutes disparaît, le partage ci-dessous reste prêt.
+
+## Pourquoi ce partage avait été préparé
 
 La tâche `postgres` est coupée à 25 minutes. Trois fois de suite, elle l'a été avant la fin, sans un seul échec : les derniers parcours
 n'ont pas été joués, donc le commit n'est pas prouvé.
