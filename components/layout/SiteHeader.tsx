@@ -120,7 +120,8 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
               {t(action.cle)}
             </Lien>
             {connecte ? (
-              <form action={seDeconnecter}>
+              // Le menu se referme avec le geste : la page qui suit resterait cachée dessous.
+              <form action={seDeconnecter} onSubmit={() => menu.current?.close()}>
                 <button type="submit" className="btn btn--ghost btn--block">
                   {t('nav.signOut')}
                 </button>
