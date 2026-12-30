@@ -25,7 +25,7 @@ import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 import { athletesDeCoach, estCoach, type AthleteDeCoach } from '@/lib/serveur/coaching';
 import { ensemblePourCoach, journalPourCoach } from '@/lib/serveur/journal';
 import { alertesDesAthletes } from '@/lib/serveur/pilotage';
-import { empreinteAcces } from '@/lib/serveur/acces-coach';
+import { empreinteDesAcces } from '@/lib/serveur/acces-coach';
 import { bilansPourCoach } from '@/lib/serveur/recuperation';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -58,23 +58,21 @@ export default async function Page({
   const parametres = await searchParams;
   const langue = await langueDeLaRequete();
   const { espace, athletes: t } = textesEspaceCoach[langue];
+  // Avant la première lecture : la page montre tous les athlètes, le choix de chacun compte jusqu'à la réponse.
+  const acces = await empreinteDesAcces(usager.id);
   const listeInitiale = await athletesDeCoach(usager.id);
   const recherche = unSeul(parametres.q).trim();
   const suivis = listeInitiale.filter(
     (a) => a.statut === 'active' && a.athletePseudo.toLowerCase().includes(recherche.toLowerCase()),
   );
   const choixInitial = suivis.find((a) => a.affectationId === unSeul(parametres.athlete)) ?? suivis[0];
-  const acces = choixInitial ? await empreinteAcces(usager.id, choixInitial.affectationId) : null;
   const sorties = choixInitial ? ((await journalPourCoach(usager.id, choixInitial.athleteId)) ?? []) : [];
   // Le coach ne lit que la durée du sommeil, et rien sans l'accord « recuperation » de l'athlète.
   const bilans = choixInitial ? await bilansPourCoach(usager.id, choixInitial.athleteId) : [];
-  // Une lecture chacune, faites en dernier : elles disent ce que chaque athlète autorise à ce moment.
   const ensemble = await ensemblePourCoach(usager.id);
   const alertes = await alertesDesAthletes(usager.id);
-  // Partage, accord ou suivi changé pendant la collecte : rien n'est rendu, tout est relu.
-  if (choixInitial && (await empreinteAcces(usager.id, choixInitial.affectationId)) !== acces) {
-    redirect(await adresseDansLaLangue('/mon-espace/coach'));
-  }
+  // Partage, accord ou suivi d'un seul athlète changé pendant la collecte : rien n'est rendu, tout est relu.
+  if ((await empreinteDesAcces(usager.id)) !== acces) redirect(await adresseDansLaLangue('/mon-espace/coach'));
   // Nouvelle projection de la liste après collecte : ne pas rendre un choix révoqué pendant la requête.
   if (!(await estCoach(usager.id))) notFound();
   const athletes = await athletesDeCoach(usager.id);

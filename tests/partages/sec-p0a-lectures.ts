@@ -16,7 +16,7 @@ import type { Stockage } from '@/lib/serveur/depots';
 import type { Donnees } from '@/lib/serveur/modele';
 import { abonnementDe } from '@/lib/serveur/abonnement';
 import { bilansDesQuiz, quizPour } from '@/lib/serveur/academie';
-import { empreinteAcces } from '@/lib/serveur/acces-coach';
+import { empreinteAcces, empreinteDesAcces } from '@/lib/serveur/acces-coach';
 import { avisDe, reglagesDe } from '@/lib/serveur/avis';
 import { calendrierDe } from '@/lib/serveur/calendrier';
 import { campagneParAdresse, catalogueCampagnes, mesCampagnes } from '@/lib/serveur/campagnes';
@@ -122,6 +122,7 @@ export const LECTURES: Record<string, Appels> = {
   ],
   'academie.quizPour': ({ id, o }) => MODULES.map((m) => () => quizPour(id, m.id, 'fr', o)),
   'acces-coach.empreinteAcces': ({ id, d, o }) => (d.affectations ?? []).map((a) => () => empreinteAcces(id, a.id, o)),
+  'acces-coach.empreinteDesAcces': ({ id, o }) => [() => empreinteDesAcces(id, o)],
   'avis.avisDe': ({ id, o }) => [() => avisDe(id, o)],
   'avis.reglagesDe': ({ id, o }) => [() => reglagesDe(id, o)],
   'calendrier.calendrierDe': ({ id, o }) => [() => calendrierDe(id, o)],

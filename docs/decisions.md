@@ -3719,7 +3719,10 @@ Un coach devait ouvrir chaque journal pour savoir qui avait couru.
 - **Des totaux seulement**, sous les mêmes règles que chaque journal lu à part. Une semaine lue en partie le dit.
 - **Les alertes à examiner d'abord, puis l'ordre alphabétique.** Écarté : un rang, une note, une couleur de risque ; aucun n'est validé.
 - **Une pastille verte accompagnait « Données insuffisantes »** : elle est devenue neutre.
-- **Contrôle** : `tests/partages/ensemble-coach.ts`, `tests/unit/ensemble-coach.test.ts`, `tests/e2e/coaching.spec.ts`.
+- **Le choix de chaque athlète compte jusqu'à la réponse.** La page ne surveillait que la personne ouverte : le partage retiré par une autre
+  pendant sa préparation s'affichait encore une fois (relevé par Dot). Un seul changement fait maintenant tout relire.
+- **Contrôle** : `tests/partages/ensemble-coach.ts`, `tests/partages/sec-p1c-coach-revocation.ts`, `tests/unit/ensemble-coach.test.ts`,
+  `tests/e2e/coaching.spec.ts`.
 
 ## Le coach compare deux périodes sans rien garder (30 décembre 2026)
 

@@ -30,6 +30,8 @@ const etat = vi.hoisted(() => ({
   apresBilans: null as (() => Promise<void>) | null,
   apresPoste: null as (() => Promise<void>) | null,
   apresCourse: null as (() => Promise<void>) | null,
+  apresEnsemble: null as (() => Promise<void>) | null,
+  apresAlertes: null as (() => Promise<void>) | null,
 }));
 
 // Les lectures et écritures métier restent réelles. Seuls le contexte de requête et les deux barrières sont injectés.
@@ -95,10 +97,30 @@ vi.mock('@/lib/serveur/recuperation', async (original) => {
     },
   };
 });
+vi.mock('@/lib/serveur/journal', async (original) => {
+  const reel = await original<typeof import('@/lib/serveur/journal')>();
+  return {
+    ...reel,
+    ensemblePourCoach: async (...args: Parameters<typeof reel.ensemblePourCoach>) => {
+      const resultat = await reel.ensemblePourCoach(...args);
+      const suite = etat.apresEnsemble;
+      etat.apresEnsemble = null;
+      if (suite) await suite();
+      return resultat;
+    },
+  };
+});
 vi.mock('@/lib/serveur/pilotage', async (original) => {
   const reel = await original<typeof import('@/lib/serveur/pilotage')>();
   return {
     ...reel,
+    alertesDesAthletes: async (...args: Parameters<typeof reel.alertesDesAthletes>) => {
+      const resultat = await reel.alertesDesAthletes(...args);
+      const suite = etat.apresAlertes;
+      etat.apresAlertes = null;
+      if (suite) await suite();
+      return resultat;
+    },
     postePourCoach: async (...args: Parameters<typeof reel.postePourCoach>) => {
       const resultat = await reel.postePourCoach(...args);
       const suite = etat.apresPoste;
@@ -172,6 +194,7 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
       jour = dateDuJour(new Date());
       etat.maintenant = new Date(jour + 'T17:00:00.000Z');
       etat.apresListe = etat.apresDetail = etat.apresBilans = etat.apresPoste = etat.apresCourse = null;
+      etat.apresEnsemble = etat.apresAlertes = null;
       await insererUsagers(stockage, ...[A, B, C, D, E].map((id) => usagerDeTest(id)));
       const avant = ajouterJoursIso(jour, -4) + 'T17:00:00.000Z';
       await stockage.transaction(async (d) => {
@@ -227,6 +250,7 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
     afterEach(async () => {
       etat.stockage = null;
       etat.apresListe = etat.apresDetail = etat.apresBilans = etat.apresPoste = etat.apresCourse = null;
+      etat.apresEnsemble = etat.apresAlertes = null;
       await base.fermer();
     });
 
@@ -365,6 +389,82 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
         await partager('journal', 'tests');
         expect(await dashboard()).toContain(ANCIENNE);
         expect(await detail()).toContain('55:33');
+      });
+    });
+    describe('la vue d’ensemble : un autre athlète que la personne ouverte change ses choix pendant la consultation', () => {
+      const [F, AFF_F, TOTAL] = ['p1c-athlete-f', 'p1c-aff-f', '43,21 km'];
+      const partager = (...categories: string[]) => definirPartagesSuivi(F, AFF_F, categories, opts());
+      /** La ligne de cette personne dans le tableau de la vue d'ensemble, sans balises. */
+      const ligne = async (): Promise<string> => {
+        const html = await dashboard();
+        const [rangee = html] = html.match(/<tr>(?:(?!<\/tr>).)*test-p1c-athlete-f.*?<\/tr>/) ?? [];
+        return rangee.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+      };
+      /** Suivi par le même coach. Une longue sortie d'avant ce suivi, lisible seulement si elle est partagée, et une alerte. */
+      beforeEach(async () => {
+        await insererUsagers(stockage, usagerDeTest(F));
+        const avant = ajouterJoursIso(jour, -4) + 'T17:00:00.000Z';
+        await stockage.transaction(async (d) => {
+          const suivi = (await d.affectations.parId(AFF))!;
+          await d.affectations.inserer({ ...suivi, id: AFF_F, athleteId: F });
+          const modele = (await d.sorties.deAuteur(A))[0]!;
+          const ancienne = { id: 'p1c-ancienne-f', auteurId: F, distanceM: 43_210, date: ajouterJoursIso(jour, -5) };
+          await d.sorties.inserer({ ...modele, ...ancienne, notes: '', affectationId: null });
+        });
+        await accorderConsentement(F, 'recuperation', 'fr', { stockage, maintenant: new Date(avant) });
+        const course = { ...{ date: jour, type: 'facile', sport: 'course', terrain: 'route' }, titre: 'Fictive P1C F' };
+        const effort = {
+          distanceM: 1000,
+          dureeS: 400,
+          deniveleM: null,
+          notes: 'Douleur fictive.',
+          ressenti: '',
+          rpe: 8,
+        };
+        await creerSortie(F, { ...course, ...effort } as SortieValidee, 'saisie', opts());
+        await posteDe(F, opts());
+        await partager('journal');
+        expect(await ligne()).toMatch(/^\|test-p1c-athlete-f\|1\|44,21 km\|/);
+      });
+      const retirerAccord = async () => void (await retirerConsentement(F, 'recuperation', opts()));
+      const RETRAITS = [
+        ['journal', 'apresEnsemble', () => partager()],
+        ['accord de récupération', 'apresAlertes', retirerAccord],
+        ['suivi', 'apresAlertes', () => terminerMonCoaching(F, AFF_F, opts())],
+      ] as const;
+      it.each(RETRAITS)(
+        '%s retiré après sa lecture, avant la réponse : tout est relu',
+        async (_quoi, moment, retrait) => {
+          const barriere = vi.fn(retrait);
+          etat[moment] = barriere;
+          expect(await dashboard()).toBe(RECHARGE);
+          expect(barriere).toHaveBeenCalledOnce();
+          expect(await ligne()).not.toMatch(/^\|test-p1c-athlete-f\|1\|44,21 km\|/);
+        },
+      );
+      it('partage donné puis retiré pendant la même consultation : rien n’en reste', async () => {
+        await partager();
+        etat.apresListe = () => partager('journal');
+        etat.apresAlertes = () => partager();
+        expect(await dashboard()).toBe(RECHARGE);
+        expect(await dashboard()).not.toContain(TOTAL);
+      });
+      it('un suivi sans aucun partage, fini pendant la consultation : tout est relu', async () => {
+        await partager();
+        etat.apresAlertes = () => terminerMonCoaching(F, AFF_F, opts());
+        expect(await dashboard()).toBe(RECHARGE);
+        expect(await dashboard()).not.toContain('test-p1c-athlete-f');
+      });
+      it('le choix d’une personne que ce coach ne suit pas ne recharge rien', async () => {
+        etat.apresAlertes = async () => void (await retirerConsentement(B, 'recuperation', opts()));
+        expect(await ligne()).toContain('44,21 km');
+        expect(etat.apresAlertes).toBeNull();
+      });
+      it('sans personne choisie, la vue d’ensemble est gardée de la même façon', async () => {
+        const sansChoix = () => rendre(() => Dashboard({ searchParams: Promise.resolve({ q: 'personne' }) }));
+        expect(await sansChoix()).toContain('44,21 km');
+        etat.apresAlertes = () => partager();
+        expect(await sansChoix()).toBe(RECHARGE);
       });
     });
     it('acteur courant : sommeil minimal, poste autorisé, décision positive ; témoin et acteur croisé', async () => {

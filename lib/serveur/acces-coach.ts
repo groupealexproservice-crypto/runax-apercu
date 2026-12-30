@@ -1,7 +1,7 @@
 import type { Depots, OptionsStockage } from './depots';
 import { stockageDe } from './depots';
 import type { Filtre } from './depots/decrites';
-import type { AffectationStockee } from './modele';
+import type { AffectationStockee, ConsentementStocke } from './modele';
 import type { LabRapportPartageStocke } from './modele-decrit';
 import { noterRevocation } from './revocations/noter';
 import { dateDuJour } from '@/lib/domain/validation';
@@ -111,6 +111,12 @@ export async function suiviActifDe(d: Depots, coachId: string, athleteId: string
   );
 }
 
+const accordDeRecuperation = (accords: readonly ConsentementStocke[]) =>
+  accords
+    .filter((c) => c.type === 'recuperation')
+    .map((c) => `${c.id} ${c.retireLe}`)
+    .sort();
+
 /**
  * Tout ce qui autorise une réponse au coach de ce suivi : son rôle, le suivi, les partages, l'accord « recuperation »,
  * les séances choisies pour le laboratoire et les rapports partagés. Null si le suivi n'est pas le sien ou n'est plus en cours.
@@ -134,12 +140,25 @@ export async function empreinteAcces(
     const rapports = await d.labRapportsPartages.liste({ affectationId });
     return JSON.stringify([
       partages.map((p) => `${p.id} ${p.retireLe}`).sort(),
-      accords
-        .filter((c) => c.type === 'recuperation')
-        .map((c) => `${c.id} ${c.retireLe}`)
-        .sort(),
+      accordDeRecuperation(accords),
       seances.map((s) => s.sortieId).sort(),
       rapports.map((p) => `${p.id} ${p.retireLe}`).sort(),
     ]);
+  });
+}
+
+/**
+ * La même garde pour une page qui montre tous les athlètes d'un coach : ses suivis en cours, leurs partages et leurs accords
+ * « recuperation ». Le choix d'une seule personne la change, qu'elle soit ouverte à l'écran ou non. Null sans le rôle.
+ */
+export async function empreinteDesAcces(coachId: string, options?: OptionsStockage): Promise<string | null> {
+  return stockageDe(options).lire(async (d) => {
+    if (!(await d.coachs.parUsager(coachId))) return null;
+    const suivis = (await d.affectations.deCoach(coachId)).filter((suivi) => suivi.statut === 'active');
+    const partages = await d.partagesSuivi.liste({ affectationId: suivis.map((suivi) => suivi.id) });
+    const accords: string[][] = [];
+    for (const { id, athleteId } of suivis)
+      accords.push([id, ...accordDeRecuperation(await d.consentements.de(athleteId))]);
+    return JSON.stringify([partages.map((p) => `${p.id} ${p.retireLe}`).sort(), accords.map(String).sort()]);
   });
 }

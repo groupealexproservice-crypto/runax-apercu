@@ -77,7 +77,10 @@ vi.mock('@/lib/serveur/pilotage', () => ({
     rappels: [],
   })),
 }));
-vi.mock('@/lib/serveur/acces-coach', () => ({ empreinteAcces: serveur('acces', () => 'fixe') }));
+vi.mock('@/lib/serveur/acces-coach', () => ({
+  empreinteAcces: serveur('acces', () => 'fixe'),
+  empreinteDesAcces: serveur('accesDeTous', () => 'fixe'),
+}));
 vi.mock('@/lib/serveur/journal', () => ({
   ensemblePourCoach: serveur('ensemble', () => etat.ensemble),
   journalPourCoach: serveur('journal', () => etat.sorties),
@@ -851,13 +854,13 @@ describe('espace coach, dans chaque langue', () => {
       expect(etat.appels).toEqual([
         ['exiger', '/mon-espace/coach'],
         ['estCoach', 'compte-test'],
+        ['accesDeTous', 'compte-test'],
         ['athletes', 'compte-test'],
-        ['acces', 'compte-test', 'affectation-deux'],
         ['journal', 'compte-test', 'compte-athlete'],
         ['bilans', 'compte-test', 'compte-athlete'],
         ['ensemble', 'compte-test'],
         ['alertes', 'compte-test'],
-        ['acces', 'compte-test', 'affectation-deux'],
+        ['accesDeTous', 'compte-test'],
         ['estCoach', 'compte-test'],
         ['athletes', 'compte-test'],
       ]);
@@ -897,9 +900,11 @@ describe('espace coach, dans chaque langue', () => {
       expect(etat.appels.map(([nom]) => nom)).toEqual([
         'exiger',
         'estCoach',
+        'accesDeTous',
         'athletes',
         'ensemble',
         'alertes',
+        'accesDeTous',
         'estCoach',
         'athletes',
       ]);

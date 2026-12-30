@@ -144,13 +144,14 @@ Chaque lecture réservée refuse d'elle-même un membre et un visiteur, sans com
 1. **Le passage court.** Il ne demande pas tout. Le passage complet a réussi sur chaque stockage, dans les deux langues, le 30 décembre 2026 : à refaire avant une mise en ligne.
 2. **Les réponses aux formulaires.** Les adresses sont demandées en lecture. Ce qu'une action du serveur répond à un envoi n'est pas relu ici.
 3. **Ce qui est déjà affiché.** Une page reçue avant un retrait reste à l'écran de la personne jusqu'à ce qu'elle la recharge ou change de page.
-4. **Les notes de 1 à 10 dans la page.** Elles sont prouvées dans les fonctions de lecture ; elles ne sont pas cherchées dans le HTML.
-5. **Les images reçues.** Leur texte est relevé au moment du dessin, sur JSON ; l'image envoyée n'est pas relue.
-6. **Les compteurs.** Un nombre de membres, d'inscrits ou de sorties n'est pas varié.
-7. **Le rapport privé de charge et de volume.** `lireRapportChargeVolumePrive` est fermé par défaut et réservé à des comptes d'essai. Il a sa propre suite, `tests/partages/reports-mvp02-prive.ts`.
-8. **Un seul jeu et une seule date.** Une combinaison qui n'existe pas chez ces comptes n'est pas jouée.
-9. **PostgreSQL.** Après chaque retrait, seules les lectures qu'il touche y sont relues ; la relecture de toutes les autres se fait sur JSON. Les nombres y sont joués pour le coach, une personne du club et l'équipe ; sur JSON, pour tous.
-10. **Accès direct à la base ou au serveur.** Hors du sujet de cette page.
+4. **Un retrait pendant la préparation d'une page.** Les deux pages du coach faites de plusieurs lectures, la liste et un suivi, comparent les autorisations avant la première et après la dernière, et se relisent si elles ont changé (`sec-p1c-coach-revocation`). La liste compare celles de tous ses athlètes. Ailleurs, chaque lecture s'autorise elle-même quand elle se fait : un retrait entre deux lectures d'une même page se voit à la suivante.
+5. **Les notes de 1 à 10 dans la page.** Elles sont prouvées dans les fonctions de lecture ; elles ne sont pas cherchées dans le HTML.
+6. **Les images reçues.** Leur texte est relevé au moment du dessin, sur JSON ; l'image envoyée n'est pas relue.
+7. **Les compteurs.** Un nombre de membres, d'inscrits ou de sorties n'est pas varié.
+8. **Le rapport privé de charge et de volume.** `lireRapportChargeVolumePrive` est fermé par défaut et réservé à des comptes d'essai. Il a sa propre suite, `tests/partages/reports-mvp02-prive.ts`.
+9. **Un seul jeu et une seule date.** Une combinaison qui n'existe pas chez ces comptes n'est pas jouée.
+10. **PostgreSQL.** Après chaque retrait, seules les lectures qu'il touche y sont relues ; la relecture de toutes les autres se fait sur JSON. Les nombres y sont joués pour le coach, une personne du club et l'équipe ; sur JSON, pour tous.
+11. **Accès direct à la base ou au serveur.** Hors du sujet de cette page.
 
 ## Pour ajouter une lecture
 
