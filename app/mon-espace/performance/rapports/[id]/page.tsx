@@ -79,23 +79,23 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                     date: formaterJour(rapport.partageLe, langue),
                   })}
                 </p>
-                <BoutonCoaching
+                <div className="btn-row"><BoutonCoaching
                   key="reprendre"
                   action={reprendreMonRapport}
                   champs={{ rapportId: id, affectationId: suivi.id }}
                   libelle={partage.reprendre}
                   variante="secondaire"
-                />
+                /></div>
               </>
             ) : (
               <>
                 <p>{remplir(partage.texte, { pseudo: suivi.coachPseudo })}</p>
-                <BoutonCoaching
+                <div className="btn-row"><BoutonCoaching
                   key="partager"
                   action={partagerMonRapport}
                   champs={{ rapportId: id, affectationId: suivi.id }}
                   libelle={partage.partager}
-                />
+                /></div>
               </>
             )}
           </section>

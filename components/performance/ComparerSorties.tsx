@@ -112,12 +112,14 @@ export function ComparerSorties({
                     {remplir(textes.gardees.paire, { premiere: nommer(une, langue), seconde: nommer(autre, langue) })}
                   </Lien>
                   {note ? <p className="texte-libre">{note}</p> : null}
-                  <BoutonCoaching
-                    action={retirerMaComparaison}
-                    champs={{ comparaisonId: id }}
-                    libelle={textes.gardees.retirer}
-                    variante="secondaire"
-                  />
+                  <div className="btn-row">
+                    <BoutonCoaching
+                      action={retirerMaComparaison}
+                      champs={{ comparaisonId: id }}
+                      libelle={textes.gardees.retirer}
+                      variante="secondaire"
+                    />
+                  </div>
                 </li>
               );
             })}

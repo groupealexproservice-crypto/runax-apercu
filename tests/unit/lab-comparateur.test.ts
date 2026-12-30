@@ -13,7 +13,7 @@ import {
 const sortie = (champs: Partial<SortieComparee> = {}): SortieComparee => ({
   id: 'b',
   date: '2026-12-10',
-  type: 'endurance',
+  type: 'facile',
   sport: 'course',
   terrain: 'route',
   distanceM: 10_000,

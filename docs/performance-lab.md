@@ -1,0 +1,65 @@
+# Laboratoire : comparer, garder, partager
+
+Ce que font `/mon-espace/performance/comparer` et `/mon-espace/performance/rapports`, et ce qu'elles ne font pas. Les règles sont dans
+`lib/performance-lab/{comparateur,blocs,rapports}.ts`, les écritures dans `lib/serveur/{lab-comparer,lab-rapports}.ts`.
+
+## Ce qui n'y entre jamais
+
+- **Strava.** Ces sorties sont écartées avant la recherche des doublons : une sortie autorisée n'est jamais remplacée par la leur.
+- **La fréquence cardiaque.** L'accord sur les données de santé ne prévoit pas cet usage.
+- **Une valeur inventée.** Une mesure absente reste absente : ni zéro, ni estimation. La page dit ce qui manque.
+
+Chaque nombre dit d'où il vient : mesuré par un appareil, déclaré par la personne, ou estimé (la charge).
+
+## Deux sorties
+
+| Ce qui compte                  | Elles se comparent si                                              | D'où vient la limite                                 |
+| ------------------------------ | ------------------------------------------------------------------ | ---------------------------------------------------- |
+| Sport, type de séance, terrain | Ce sont les mêmes                                                  | Choix du site                                        |
+| Distance                       | 2 % d'écart au plus                                                | Limite déjà admise par le laboratoire, `analyse.ts`  |
+| Dénivelé                       | 10 m d'écart par kilomètre au plus ; sans objet sur piste ou tapis | Choix du site                                        |
+| Température                    | 8 °C d'écart au plus ; sans objet sur tapis                        | Choix du site                                        |
+| Vent                           | Pas l'une par vent fort et l'autre non ; sans objet sur tapis      | Choix du site                                        |
+| Effort ressenti                | Il est noté pour les deux                                          | Sans lui, l'allure seule ne dit pas ce qu'elle coûte |
+
+Une différence trop grande : « Ces deux sorties ne se comparent pas », avec chaque raison. Une information manquante : la page dit laquelle. Dans
+les deux cas, elle montre les valeurs notées et **aucun écart**.
+
+Un écart n'est annoncé qu'à partir de 2 % d'allure ou de deux points d'effort. En dessous, l'écran dit que l'écart reste dans ce qu'une même
+personne montre d'un jour à l'autre.
+
+| Écart         | Source                                                                                                                                                                                                                                                                  | Ce que l'écran en fait             |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Allure, temps | [Hopkins et Hewson, 2001](https://pubmed.ncbi.nlm.nih.gov/11528349/) : de 1,2 à 4,2 % d'une course à l'autre chez les plus rapides, davantage chez les autres. [Laursen et coll., 2007](https://pubmed.ncbi.nlm.nih.gov/17762371/) : 2,0 % sur un 5 km contre la montre | Sous 2 %, aucun écart annoncé      |
+| Effort        | Aucune : choix du site                                                                                                                                                                                                                                                  | Sous 2 points, aucun écart annoncé |
+
+Aucune de ces études ne porte sur les membres du site. La page ne parle ni de progrès ni de forme, et rappelle que deux sorties ne font pas une
+tendance.
+
+## Deux tests
+
+Même protocole, et même distance ou même durée à 2 % près. Un protocole libre ne se compare jamais : rien ne montre que c'est deux fois la même
+chose. Le site ne connaît ni le terrain, ni la météo, ni la forme du jour : il met côte à côte ce qui a été noté, et le dit. Un test que le coach
+n'a pas encore validé est signalé.
+
+## Deux périodes
+
+Même nombre de semaines, sans chevauchement. Une période en cours ou vide ne se compare pas : la raison est dite et la colonne des écarts
+disparaît. La charge ne se compare que si toutes les séances ont un effort noté. Garder une période, c'est en faire un rapport.
+
+## Rapports
+
+Un rapport fige les chiffres du journal le jour où il est créé. Corriger, ajouter ou supprimer une sortie ensuite ne le change pas. Son contenu n'a
+que des nombres, des dates et des codes : ni titre de sortie, ni note, ni ressenti écrit, ni fréquence cardiaque. Il s'imprime, se télécharge en
+CSV et se supprime.
+
+**Partage.** Un rapport se montre au coach du suivi en cours, un à la fois, par un geste. L'écran dit avant ce que le coach lira. La note n'est
+jamais envoyée. Le partage se ferme par le geste contraire, la suppression du rapport, la fin du suivi, un blocage, la perte du rôle de coach, la
+suppression d'un des deux comptes et la restauration d'une sauvegarde ; le journal des révocations garde chaque retrait. Un nouveau suivi ou un
+déblocage ne rouvre rien.
+
+## Ce qui reste
+
+- Les limites marquées « choix du site » n'ont été relues par aucune personne qualifiée en sciences du sport.
+- La page ne sait pas si une sortie comprend des pauses : elle compare la durée du journal.
+- Température et vent se notent à la main. Aucune météo n'est demandée à un service extérieur.

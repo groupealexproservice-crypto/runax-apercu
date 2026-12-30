@@ -29,7 +29,7 @@ export function RapportFige({ contenu, langue }: { contenu: ContenuRapport | nul
         <h2 id="resume-titre">{t.resume}</h2>
         <BlocsCompares blocs={blocs} langue={langue} />
       </section>
-      <section aria-labelledby="semaines-titre">
+      <div className="pile">
         <h2 id="semaines-titre">{t.semaines}</h2>
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="semaines-titre">
           <table className="table table--dates">
@@ -56,7 +56,7 @@ export function RapportFige({ contenu, langue }: { contenu: ContenuRapport | nul
             </tbody>
           </table>
         </div>
-      </section>
+      </div>
       <section aria-labelledby="temps-titre">
         <h2 id="temps-titre">{t.temps}</h2>
         {temps.length === 0 ? (
