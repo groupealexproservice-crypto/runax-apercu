@@ -229,7 +229,11 @@ async function arreter(processus: ChildProcess) {
   }
 }
 
-export async function demarrer(dossier: string, env: Record<string, string>) {
+export async function demarrer(
+  dossier: string,
+  env: Record<string, string>,
+  essais = 3,
+): Promise<{ baseURL: string; fermer: () => Promise<void> }> {
   const sonde = createServer();
   const port = await ecouter(sonde, 0, 'localhost');
   await fermerEcoute(sonde);
@@ -261,6 +265,8 @@ export async function demarrer(dossier: string, env: Record<string, string>) {
   processus.once('error', () => (lancementImpossible = true));
   try {
     for (let i = 0; i < 120; i++) {
+      // Le port trouvé libre a pu être pris avant que le serveur ne l'ouvre : on en cherche un autre.
+      if (processus.exitCode !== null && essais > 1) return await demarrer(dossier, env, essais - 1);
       if (lancementImpossible || processus.exitCode !== null || processus.signalCode !== null) break;
       try {
         const r = await fetch(baseURL + '/mon-espace/export', { redirect: 'manual', signal: AbortSignal.timeout(500) });
