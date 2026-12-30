@@ -32,12 +32,14 @@ export function EnvoiAvis({ avisId, nombre }: { avisId: string; nombre: number }
           id={`${id}-registre`}
           nom="registre"
           label="L’incident est inscrit au registre des incidents, et son évaluation conclut à un risque de préjudice sérieux pour les personnes visées."
+          defaut={etat.valeurs?.registre === 'on'}
           erreur={e.registre}
         />
         <ChampTexte
           id={`${id}-confirmation`}
           nom="confirmation"
           label={`Écrivez ${MOT_CONFIRMATION_AVIS} pour confirmer`}
+          defaut={etat.valeurs?.confirmation}
           requis
           maxLength={20}
           autoComplete="off"

@@ -270,7 +270,13 @@ export function EtapeSuivante({
         <input type="hidden" name="campagneId" value={campagneId} />
         <input type="hidden" name="tirageId" value={tirageId} />
         <input type="hidden" name="rang" value={rang} />
-        <ChampChoix id={`${id}-suite`} nom="suite" label="Ce qui s’est passé" options={etapes} />
+        <ChampChoix
+          id={`${id}-suite`}
+          nom="suite"
+          label="Ce qui s’est passé"
+          defaut={etat.valeurs?.suite}
+          options={etapes}
+        />
         <MessageForm etat={etat} id={`${id}-message`} />
         <div className="btn-row">
           <button className="btn btn--ghost btn--sm" type="submit" disabled={enCours}>

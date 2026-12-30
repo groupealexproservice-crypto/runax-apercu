@@ -216,7 +216,13 @@ export function RelierChallenge({
   return (
     <form action={envoyer} className="form">
       <Cache marqueId={marqueId} />
-      <ChampChoix id={`${id}-challenge`} nom="campagneId" label="Relier un challenge" options={challenges} />
+      <ChampChoix
+        id={`${id}-challenge`}
+        nom="campagneId"
+        label="Relier un challenge"
+        defaut={etat.valeurs?.campagneId}
+        options={challenges}
+      />
       <MessageForm etat={etat} id={`${id}-message`} />
       <div className="btn-row">
         <button className="btn btn--ghost" type="submit" name="geste" value="relier" disabled={enCours}>

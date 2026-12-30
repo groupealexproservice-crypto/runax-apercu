@@ -38,6 +38,7 @@ import {
 } from '@/lib/serveur/partenaires';
 import { equipe, GESTE_INCONNU, MESSAGE_EQUIPE, refus } from './aides-equipe';
 import { caseCochee, erreursPar, MESSAGE_CORRIGER, texteDe, valeursDe, type EtatForm } from './formulaire';
+import { sousPanne } from './panne-stockage';
 
 /** Gestes de l'équipe sur les marques partenaires (/administration/partenaires). Pages et réponses en français. */
 const LISTE = '/administration/partenaires';
@@ -71,19 +72,21 @@ async function enregistrer<T extends object>(
   valider: (saisie: T) => Resultat<unknown>,
   garder: (vue: Vue, saisie: T) => Promise<{ message: string; vider?: boolean }>,
 ): Promise<EtatForm> {
-  const vue = await equipe();
-  if (!vue) return { message: MESSAGE_EQUIPE };
   const valeurs = valeursDe(formData, champs);
-  const saisie = valeurs as unknown as T;
-  const validation = valider(saisie);
-  if (!validation.ok) return { message: MESSAGE_CORRIGER, erreurs: erreursPar(validation.erreurs), valeurs };
-  try {
-    const { message, vider } = await garder(vue, saisie);
-    rafraichir(texteDe(formData, 'marqueId'));
-    return { reussi: true, message, ...(vider ? {} : { valeurs }) };
-  } catch (erreur) {
-    return refus(erreur, valeurs);
-  }
+  return sousPanne({ sujet: 'equipe', valeurs }, async (ecrire) => {
+    const vue = await equipe();
+    if (!vue) return { message: MESSAGE_EQUIPE };
+    const saisie = valeurs as unknown as T;
+    const validation = valider(saisie);
+    if (!validation.ok) return { message: MESSAGE_CORRIGER, erreurs: erreursPar(validation.erreurs), valeurs };
+    try {
+      const { message, vider } = await ecrire(() => garder(vue, saisie));
+      rafraichir(texteDe(formData, 'marqueId'));
+      return { reussi: true, message, ...(vider ? {} : { valeurs }) };
+    } catch (erreur) {
+      return refus(erreur, valeurs);
+    }
+  });
 }
 
 /** Crée la fiche d'une marque, ou la corrige si son identifiant est donné. */
@@ -149,77 +152,83 @@ export async function enregistrerCodeDeMarque(_etat: EtatForm, formData: FormDat
 
 /** Un geste sans formulaire à remplir. `terminer` rouvre la fiche en haut : tout son contenu change d'état. */
 export async function gererMarque(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
-  const vue = await equipe();
-  if (!vue) return { message: MESSAGE_EQUIPE };
-  const marqueId = texteDe(formData, 'marqueId');
-  const id = texteDe(formData, 'id');
-  const geste = texteDe(formData, 'geste');
-  let message: string;
-  try {
-    switch (geste) {
-      case 'terminer':
-        await terminerAccord(vue, marqueId);
-        message = '';
-        break;
-      case 'ouvrir-acces':
-        await ouvrirAcces(vue, marqueId, texteDe(formData, 'pseudo'));
-        message = 'Accès ouvert : la personne trouve l’espace partenaire dans Mon espace.';
-        break;
-      case 'fermer-acces':
-        await fermerAcces(vue, marqueId, id);
-        message = 'Accès fermé.';
-        break;
-      case 'relier':
-        await proposerPartenariat(vue, marqueId, texteDe(formData, 'campagneId'));
-        message = 'Challenge relié. Écrivez ses textes plus bas, puis approuvez le partenariat.';
-        break;
-      case 'approuver':
-        await approuverPartenariat(vue, id);
-        message = 'Partenariat approuvé : la marque s’affiche sur la page du challenge.';
-        break;
-      case 'retirer':
-        await retirerPartenariat(vue, id);
-        message = 'Partenariat retiré : la page du challenge ne le montre plus.';
-        break;
-      case 'supprimer-lot':
-        await supprimerLot(vue, id);
-        message = 'Lot supprimé.';
-        break;
-      case 'supprimer-code':
-        await supprimerAvantage(vue, id);
-        message = 'Code supprimé.';
-        break;
-      case 'confirmer':
-      case 'deconfirmer': {
-        const confirme = geste === 'confirmer';
-        await confirmer(vue, { type: texteDe(formData, 'type') === 'lot' ? 'lot' : 'avantage', id, confirme });
-        message = confirme ? 'Confirmation notée, d’après l’écrit de la marque.' : 'Confirmation retirée.';
-        break;
+  return sousPanne({ sujet: 'equipe', valeurs: valeursDe(formData, ['pseudo', 'campagneId']) }, async (ecrire) => {
+    const vue = await equipe();
+    if (!vue) return { message: MESSAGE_EQUIPE };
+    const marqueId = texteDe(formData, 'marqueId');
+    const id = texteDe(formData, 'id');
+    const geste = texteDe(formData, 'geste');
+    let message: string;
+    try {
+      switch (geste) {
+        case 'terminer':
+          await ecrire(() => terminerAccord(vue, marqueId));
+          message = '';
+          break;
+        case 'ouvrir-acces':
+          await ecrire(() => ouvrirAcces(vue, marqueId, texteDe(formData, 'pseudo')));
+          message = 'Accès ouvert : la personne trouve l’espace partenaire dans Mon espace.';
+          break;
+        case 'fermer-acces':
+          await ecrire(() => fermerAcces(vue, marqueId, id));
+          message = 'Accès fermé.';
+          break;
+        case 'relier':
+          await ecrire(() => proposerPartenariat(vue, marqueId, texteDe(formData, 'campagneId')));
+          message = 'Challenge relié. Écrivez ses textes plus bas, puis approuvez le partenariat.';
+          break;
+        case 'approuver':
+          await ecrire(() => approuverPartenariat(vue, id));
+          message = 'Partenariat approuvé : la marque s’affiche sur la page du challenge.';
+          break;
+        case 'retirer':
+          await ecrire(() => retirerPartenariat(vue, id));
+          message = 'Partenariat retiré : la page du challenge ne le montre plus.';
+          break;
+        case 'supprimer-lot':
+          await ecrire(() => supprimerLot(vue, id));
+          message = 'Lot supprimé.';
+          break;
+        case 'supprimer-code':
+          await ecrire(() => supprimerAvantage(vue, id));
+          message = 'Code supprimé.';
+          break;
+        case 'confirmer':
+        case 'deconfirmer': {
+          const confirme = geste === 'confirmer';
+          await ecrire(() =>
+            confirmer(vue, { type: texteDe(formData, 'type') === 'lot' ? 'lot' : 'avantage', id, confirme }),
+          );
+          message = confirme ? 'Confirmation notée, d’après l’écrit de la marque.' : 'Confirmation retirée.';
+          break;
+        }
+        default:
+          return { message: GESTE_INCONNU };
       }
-      default:
-        return { message: GESTE_INCONNU };
+    } catch (erreur) {
+      return refus(erreur, geste === 'ouvrir-acces' ? valeursDe(formData, ['pseudo']) : undefined);
     }
-  } catch (erreur) {
-    return refus(erreur, geste === 'ouvrir-acces' ? valeursDe(formData, ['pseudo']) : undefined);
-  }
-  rafraichir(marqueId);
-  if (geste === 'terminer') redirect(`${LISTE}/${encodeURIComponent(marqueId)}?avis=termine`);
-  return { reussi: true, message };
+    rafraichir(marqueId);
+    if (geste === 'terminer') redirect(`${LISTE}/${encodeURIComponent(marqueId)}?avis=termine`);
+    return { reussi: true, message };
+  });
 }
 
 /** Une demande reçue par le formulaire public : traitée, ou supprimée. */
 export async function gererDemande(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
-  const vue = await equipe();
-  if (!vue) return { message: MESSAGE_EQUIPE };
-  const id = texteDe(formData, 'id');
-  const geste = texteDe(formData, 'geste');
-  try {
-    if (geste === 'traiter') await traiterDemande(vue, id);
-    else if (geste === 'supprimer') await supprimerDemande(vue, id);
-    else return { message: GESTE_INCONNU };
-  } catch (erreur) {
-    return refus(erreur);
-  }
-  rafraichir();
-  return { reussi: true, message: geste === 'traiter' ? 'Demande marquée comme traitée.' : 'Demande supprimée.' };
+  return sousPanne({ sujet: 'equipe' }, async (ecrire) => {
+    const vue = await equipe();
+    if (!vue) return { message: MESSAGE_EQUIPE };
+    const id = texteDe(formData, 'id');
+    const geste = texteDe(formData, 'geste');
+    try {
+      if (geste === 'traiter') await ecrire(() => traiterDemande(vue, id));
+      else if (geste === 'supprimer') await ecrire(() => supprimerDemande(vue, id));
+      else return { message: GESTE_INCONNU };
+    } catch (erreur) {
+      return refus(erreur);
+    }
+    rafraichir();
+    return { reussi: true, message: geste === 'traiter' ? 'Demande marquée comme traitée.' : 'Demande supprimée.' };
+  });
 }
