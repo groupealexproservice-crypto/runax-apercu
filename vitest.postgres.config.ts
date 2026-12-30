@@ -1,5 +1,3 @@
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
@@ -17,8 +15,7 @@ export default defineConfig({
     // Migrations appliquées une fois à une base modèle, recopiée pour chaque test (tests/postgres/aide.ts).
     globalSetup: ['tests/postgres/base-modele.ts'],
     environment: 'node',
-    // Un test qui oublierait de choisir son dossier n'écrit jamais dans les données locales (.donnees).
-    env: { RUNAX_DATA_DIR: join(tmpdir(), `runax-tests-${process.pid}`) },
+    setupFiles: ['tests/isolement-vitest.ts'],
     testTimeout: 30_000,
     hookTimeout: 30_000,
   },
