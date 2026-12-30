@@ -73,6 +73,7 @@ import {
 } from '@/lib/serveur/social';
 import { pageSortieClub, prochainesSortiesDe } from '@/lib/serveur/sorties-club';
 import { catalogueStages, mesDemandes, stagePour } from '@/lib/serveur/stages';
+import { repetitionsDe } from '@/lib/serveur/repetitions-course';
 import { strategieDe, strategiesDe } from '@/lib/serveur/strategies-course';
 import { correspondantsDe, filPour, profilCoureurDe } from '@/lib/serveur/suivi';
 import { lireTendance } from '@/lib/serveur/tendance-recuperation';
@@ -190,6 +191,8 @@ export const LECTURES: Record<string, Appels> = {
   'recuperation.bilansDe': ({ id, o }) => [() => bilansDe(id, o)],
   'recuperation.bilansPourCoach': ({ id, d, o }) => d.usagers.map((u) => () => bilansPourCoach(id, u.id, o)),
   'second-facteur.etatSecondFacteur': ({ id, o }) => [() => etatSecondFacteur(id, o)],
+  'repetitions-course.repetitionsDe': ({ id, d, o }) =>
+    (d.objectifsCourse ?? []).map((x) => () => repetitionsDe(id, x.id, o)),
   'social.challengesVisibles': ({ id, o }) => [() => challengesVisibles(id, o)],
   'social.classementChallenge': ({ id, d, o }) =>
     (d.challenges ?? []).map((c) => () => classementChallenge(c.id, id, o)),

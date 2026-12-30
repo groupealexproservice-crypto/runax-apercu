@@ -16,6 +16,7 @@ import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
 import { noterEvenement } from './audit';
 import { ligneSuppression } from './journal-suppressions';
 import { referencesPourExport } from './references-allure';
+import { repetitionsPourExport } from './repetitions-course';
 import { strategiesPourExport } from './strategies-course';
 import { ecartsProposesPourExport, plansPourExport, retirerPlansDe } from './plans-enregistres';
 import { fermerPartagesRapports } from './acces-coach';
@@ -504,6 +505,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       // La performance dont se tirent vos allures : chaque version, et ce qu'elle est devenue.
       referencesAllure: await referencesPourExport(d, usagerId),
       strategiesCourse: await strategiesPourExport(d, usagerId),
+      repetitionsCourse: await repetitionsPourExport(d, usagerId),
       // Comme coach, ce que vous avez proposé et la réponse ; les allures de l'athlète sont à lui.
       coaching: { ...coaching, ecartsProposes: await ecartsProposesPourExport(d, usagerId) },
       profilCoureur: await profilCoureurExporte(d, usagerId),

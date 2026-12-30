@@ -3687,6 +3687,18 @@ Le calcul des allures selon le dénivelé ne gardait rien : la saisie restait da
 - **Écarté** : montrer une stratégie au coach. C'est une décision du fondateur.
 - **Contrôle** : `tests/partages/strategies-course.ts`, `tests/unit/strategies-ecrans.test.ts`, `tests/e2e/strategie.spec.ts`.
 
+## Une répétition est une vraie sortie (30 décembre 2026)
+
+Rien ne reliait une course à ce que la personne avait essayé avant elle.
+
+- **Une répétition désigne une sortie du journal**, jamais une séance prévue : une course à pied, faite avant le jour de la course.
+- **La page compte les kilomètres à l'allure visée, à 2 % près**, et dit que le relief n'est pas pris en compte. C'est le seuil du
+  comparateur. Sans temps par kilomètre ou sans temps visé, elle dit ce qui manque.
+- **Les notes sont les mots de la personne.** Aucun jugement, aucun conseil d'aliment ou de quantité. Le formulaire demande de ne rien
+  écrire sur la santé.
+- **Écarté** : montrer les répétitions au coach (décision du fondateur) ; conclure qu'une personne est « prête ».
+- **Contrôle** : `tests/partages/repetitions-course.ts`, `tests/unit/pages-objectifs.test.ts`, `tests/e2e/repetitions.spec.ts`.
+
 ## Le parcours d'une course se lit dans l'appareil (30 décembre 2026)
 
 Couper une course en tronçons demandait de connaître son relief et de tout écrire à la main.

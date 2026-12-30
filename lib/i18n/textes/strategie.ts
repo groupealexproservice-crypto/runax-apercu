@@ -100,6 +100,8 @@ interface TextesStrategie {
     course: string;
     objectif: string;
     autres: string;
+    /** Sur la page de l'objectif, avant puis après la course. */
+    gardees: { titre: string; avant: string; apres: string };
     realise: {
       titre: string;
       attente: string;
@@ -256,6 +258,12 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
       course: 'Pour {course}, le {date}.',
       objectif: 'Ouvrir cet objectif',
       autres: 'Autres scénarios de cette course',
+      gardees: {
+        titre: 'Stratégies de cette course',
+        avant: 'Le parcours découpé et le temps visé, à relire avant le départ.',
+        apres:
+          'Chacune met le temps prévu à côté du temps réalisé, et ce que vous comptiez prendre à côté de ce que vous avez pris.',
+      },
       realise: {
         titre: 'Prévu et réalisé',
         attente:
@@ -422,6 +430,12 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
       course: 'For {course}, on {date}.',
       objectif: 'Open this goal',
       autres: 'Other scenarios for this race',
+      gardees: {
+        titre: 'Strategies for this race',
+        avant: 'The course in sections and the target time, to read again before the start.',
+        apres:
+          'Each one puts the planned time beside the time you ran, and what you meant to take beside what you took.',
+      },
       realise: {
         titre: 'Planned and actual',
         attente:

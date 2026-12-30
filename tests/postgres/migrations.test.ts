@@ -96,6 +96,7 @@ const TABLES = [
   'stage_jours',
   'stages',
   'strategies_course',
+  'repetitions_course',
   'syntheses_hebdo',
   'tirages',
   'usagers',
@@ -143,6 +144,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0039_renouvellement_accord.sql',
   '0040_laboratoire_rapports.sql',
   '0041_allures_expliquees.sql',
+  '0042_repetitions_course.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

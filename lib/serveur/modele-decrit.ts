@@ -15,6 +15,7 @@ import type { AccesAvantage, StatutMarque, StatutPartenariat } from '@/lib/domai
 import type { StatutAjustement } from '@/lib/domain/plans-enregistres';
 import type { OrigineReference, StatutReference } from '@/lib/domain/references-allure';
 import type { Locale } from '@/lib/i18n/locales';
+import type { Essai } from '@/lib/performance-lab/repetitions-bornes';
 import type { TerrainStrategie, Troncon } from '@/lib/performance-lab/strategie';
 import type { Ravitaillement } from '@/lib/performance-lab/strategies-gardees';
 import type { SourceLab } from '@/lib/performance-lab/contrat';
@@ -731,6 +732,19 @@ export interface StrategieCourseStockee {
   modifieLe: string;
 }
 
+/** Sortie du journal notée comme répétition d'une course (0042). Ses mesures restent dans le journal. */
+export interface RepetitionCourseStockee {
+  id: string;
+  usagerId: string;
+  objectifId: string;
+  sortieId: string;
+  essais: { v: 1; items: Essai[] };
+  ravitaillement: string;
+  bilan: string;
+  creeLe: string;
+  modifieLe: string;
+}
+
 /** Toutes les tables décrites, dans l'ordre d'import : une table ne désigne que des tables d'avant elle. */
 export interface LignesDecrites {
   campagnes: CampagneStockee;
@@ -787,6 +801,7 @@ export interface LignesDecrites {
   ajustementsAllure: AjustementAllureStocke;
   referencesAllure: ReferenceAllureStockee;
   strategiesCourse: StrategieCourseStockee;
+  repetitionsCourse: RepetitionCourseStockee;
 }
 
 export type NomDecrit = keyof LignesDecrites;

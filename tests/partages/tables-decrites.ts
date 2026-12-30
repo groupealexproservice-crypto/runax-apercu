@@ -108,6 +108,8 @@ const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
   strategies_course_nom_check: { nom: 'strategiesCourse', champs: { nom: '' } },
   strategies_course_distance_m_check: { nom: 'strategiesCourse', champs: { distanceM: 0 } },
   strategies_course_temps_s_check: { nom: 'strategiesCourse', champs: { tempsS: 0 } },
+  repetitions_course_ravitaillement_check: { nom: 'repetitionsCourse', champs: { ravitaillement: 'a'.repeat(301) } },
+  repetitions_course_bilan_check: { nom: 'repetitionsCourse', champs: { bilan: 'a'.repeat(301) } },
   chaussures_distance_initiale_m_check: { nom: 'chaussures', champs: { distanceInitialeM: -1 } },
   revocations_numero_check: { nom: 'revocations', champs: { numero: 0 } },
   revocations_fin_lot_check: { nom: 'revocations', champs: { finLot: 0 } },

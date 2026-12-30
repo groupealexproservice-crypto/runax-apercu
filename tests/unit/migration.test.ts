@@ -135,6 +135,7 @@ describe('schéma de migration', () => {
       'ajustementsAllure',
       'referencesAllure',
       'strategiesCourse',
+      'repetitionsCourse',
       'coachs',
       'affectations',
       'programmes',

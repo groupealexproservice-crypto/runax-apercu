@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Lien } from '@/components/i18n/Langue';
+import { RavitaillementsEssayes } from '@/components/objectifs/Repetitions';
 import { PrevuRealise, Repartition } from '@/components/performance/StrategieCourse';
 import { RavitaillementsStrategie, RenommerStrategie } from '@/components/performance/StrategiesGardees';
 import { GesteConfirme } from '@/components/ui/GesteConfirme';
@@ -17,6 +18,7 @@ import { textesPerformance } from '@/lib/i18n/textes/performance';
 import { textesStrategie } from '@/lib/i18n/textes/strategie';
 import { adresseStrategie, PAGE_STRATEGIE } from '@/lib/performance-lab/strategie';
 import { saisieDepuis } from '@/lib/performance-lab/strategies-gardees';
+import { repetitionsDe } from '@/lib/serveur/repetitions-course';
 import { strategieDe } from '@/lib/serveur/strategies-course';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -36,6 +38,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const gardee = await strategieDe(usager.id, id);
   if (!gardee) notFound();
   const { strategie, objectif, comparaison, autres } = gardee;
+  const repetitions = (await repetitionsDe(usager.id, objectif.id))?.repetitions ?? [];
   const textes = textesStrategie[langue];
   const t = textes.fiche;
   const cible = { id: strategie.id, version: strategie.version };
@@ -75,6 +78,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <section aria-labelledby="ravitaillements-titre" className="pile">
             <h2 id="ravitaillements-titre">{t.ravitaillements.titre}</h2>
             <p>{t.ravitaillements.aide}</p>
+            <RavitaillementsEssayes objectifId={objectif.id} repetitions={repetitions} langue={langue} />
             <RavitaillementsStrategie
               cible={cible}
               items={strategie.ravitaillements.map(({ placeM, prevu, pris }) => ({ lieu: km(placeM), prevu, pris }))}

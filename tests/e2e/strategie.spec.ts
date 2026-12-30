@@ -196,6 +196,9 @@ test('un fichier du parcours remplit la stratégie, qui se garde avec sa course 
     await page.getByLabel('Temps officiel').fill('50:55');
     await page.getByRole('button', { name: 'Enregistrer le résultat' }).click();
     await expect(page.getByText('Résultat enregistré.')).toBeVisible();
+    const deLaCourse = page.getByRole('region', { name: 'Stratégies de cette course' });
+    await expect(deLaCourse).toContainText('Chacune met le temps prévu à côté du temps réalisé');
+    await expect(deLaCourse.getByRole('link', { name: 'Départ prudent' })).toHaveAttribute('href', fiche);
     await page.goto(`/en${fiche}`);
     const comparaison = page.getByRole('region', { name: 'Planned and actual', exact: true });
     await expect(comparaison.getByRole('row').nth(1)).toHaveText(/At the finish\s*50:00\s*50:55/);
@@ -211,6 +214,7 @@ test('un fichier du parcours remplit la stratégie, qui se garde avec sa course 
     await expect(page.getByRole('heading', { name: 'Kept strategies' })).toHaveCount(0);
     await page.goto(objectif);
     await expect(page.getByText('50:55').first()).toBeVisible();
+    await expect(deLaCourse).toHaveCount(0);
   } finally {
     await contexte.close();
   }

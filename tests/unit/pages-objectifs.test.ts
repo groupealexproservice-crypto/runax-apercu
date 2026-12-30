@@ -5,6 +5,7 @@ import type { Objectif } from '@/lib/domain/objectifs';
 import type { Locale } from '@/lib/i18n/locales';
 import type { SortieJournal } from '@/lib/serveur/journal';
 import type { FicheObjectif, ObjectifsDe, ObjectifVu } from '@/lib/serveur/objectifs';
+import type { Repetition, SortieRepetee } from '@/lib/serveur/repetitions-course';
 import { liens, textes, verifierAnglais } from '../partages/pages-rendues';
 
 /**
@@ -15,6 +16,8 @@ const etat = vi.hoisted(() => ({
   langue: 'fr' as Locale,
   liste: null as unknown as ObjectifsDe,
   fiche: null as FicheObjectif | null,
+  repetees: null as { repetitions: Repetition[]; candidates: SortieRepetee[] } | null,
+  strategies: [] as { strategie: { id: string; nom: string; tempsS: number }; objectif: { id: string } }[],
 }));
 
 vi.mock('server-only', () => ({}));
@@ -32,6 +35,8 @@ vi.mock('@/lib/serveur/objectifs', () => ({
   objectifsDe: async () => etat.liste,
   objectifDe: async () => etat.fiche,
 }));
+vi.mock('@/lib/serveur/repetitions-course', () => ({ repetitionsDe: async () => etat.repetees }));
+vi.mock('@/lib/serveur/strategies-course', () => ({ strategiesDe: async () => ({ strategies: etat.strategies }) }));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   usePathname: () => '/',
@@ -75,6 +80,8 @@ afterAll(() => void vi.useRealTimers());
 beforeEach(() => {
   etat.liste = { objectifs: [], sorties: {}, laboratoireId: null, coach: null };
   etat.fiche = null;
+  etat.repetees = null;
+  etat.strategies = [];
 });
 
 describe('liste', () => {
@@ -199,4 +206,66 @@ it('la carte de l’accueil montre la prochaine course, ou propose d’en ajoute
   expect(html).toContain('Temps visé · 45:00 · 4:30 /km');
   expect(liens(html)).toEqual(['/mon-espace/objectifs/o', '/mon-espace/objectifs']);
   await rendre('en', carte('en'));
+});
+
+describe('répétitions d’une course', () => {
+  const page = avecId(fiche);
+  const sortie: SortieRepetee = { id: 's1', titre: 'LONGUE-1', date: '2027-02-21', distanceM: 18_000, dureeS: 5400 };
+  const repetition = (change: Partial<Repetition> = {}): Repetition => ({
+    ...{ id: 'r1', version: 'v', sortie, allure: 'sansPassages', essais: ['allure', 'materiel'] },
+    ...{ ravitaillement: 'EAU-1', bilan: '', ...change },
+  });
+
+  it('une course sans répétition le dit et propose une sortie ; un but personnel n’en parle pas', async () => {
+    surLaFiche({});
+    etat.repetees = { repetitions: [], candidates: [sortie] };
+    const texte = await lire('fr', page);
+    expect(texte).toContain('Aucune répétition notée pour cette course.');
+    expect(texte).toContain('21 février 2027 · LONGUE-1 · 18 km');
+    expect(await lire('en', page)).toContain('No rehearsal noted for this race.');
+    etat.repetees = { repetitions: [], candidates: [] };
+    expect(await lire('fr', page)).toContain('Votre journal n’a aucune course à pied à proposer');
+    surLaFiche({ nature: 'personnel', titre: 'But X' });
+    etat.repetees = null;
+    expect(await lire('fr', page)).not.toMatch(/Répétitions|Noter une répétition/);
+  });
+
+  it.each([
+    ['sansPassages', 'n’a pas de temps par kilomètre', 'has no time per kilometre'],
+    ['sansTemps', 'Ajoutez un temps visé à cette course', 'Add a target time to this race'],
+    [
+      { tenus: 1, mesures: 18, viseeSKm: 270 },
+      '1 kilomètre sur 18 à l’allure visée de 4:30 /km',
+      '1 kilometre out of 18',
+    ],
+    [{ tenus: 6, mesures: 18, viseeSKm: 270 }, '6 kilomètres sur 18 à l’allure visée', '6 kilometres out of 18'],
+  ] as const)('dit ce que la sortie permet de compter : %j', async (allure, francais, anglais) => {
+    surLaFiche({});
+    etat.repetees = { repetitions: [repetition({ allure })], candidates: [] };
+    const texte = await lire('fr', page);
+    for (const attendu of ['LONGUE-1', '18 km en 1:30:00, soit 5:00 /km', francais, 'Allure, Matériel', 'EAU-1']) {
+      expect(texte).toContain(attendu);
+    }
+    expect(texte).not.toContain('À retenir');
+    expect(await lire('en', page)).toContain(anglais);
+    expect(liens(await rendre('fr', page))).toContain('/mon-espace/sorties/s1');
+  });
+
+  it('la page de la course donne ses stratégies, et ce qu’on y lit avant puis après', async () => {
+    const strategie = (id: string, course: string) => ({
+      strategie: { id, nom: `PLAN-${id}`, tempsS: 2700 },
+      objectif: { id: course },
+    });
+    etat.repetees = { repetitions: [], candidates: [] };
+    surLaFiche({});
+    expect(await lire('fr', page)).not.toContain('Stratégies de cette course');
+    etat.strategies = [strategie('1', 'o'), strategie('2', 'autre-course')];
+    const html = await rendre('fr', page);
+    expect(liens(html)).toContain('/mon-espace/performance/strategie/1');
+    expect(textes(html).join(' | ')).toMatch(/à relire avant le départ.*PLAN-1/);
+    expect(html).not.toContain('PLAN-2');
+    surLaFiche({ etat: 'couru', resultatS: 2650 });
+    expect(await lire('fr', page)).toContain('Chacune met le temps prévu à côté du temps réalisé');
+    expect(await lire('en', page)).toContain('Each one puts the planned time beside the time you ran');
+  });
 });

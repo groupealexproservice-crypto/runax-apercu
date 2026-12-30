@@ -1003,5 +1003,6 @@ export function donneesVides(): Donnees {
     ajustementsAllure: [],
     referencesAllure: [],
     strategiesCourse: [],
+    repetitionsCourse: [],
   };
 }

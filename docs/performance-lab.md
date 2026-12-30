@@ -73,6 +73,18 @@ La page de stratégie lit un fichier GPX **dans le navigateur**. Aucune position
 - De deux à six tronçons, qui finissent à un kilomètre entier : la page prend le plus petit nombre qui laisse au plus un dixième de la
   variation de la montée au kilomètre. Chacun se corrige à la main.
 
+## Répétitions d'une course
+
+Sur la page d'une course, une sortie à pied du journal devient une répétition. La personne coche ce qu'elle a essayé (allure, ravitaillement,
+matériel, parcours), écrit ce qu'elle a pris et ce qu'elle en retient. Règles dans `lib/performance-lab/repetitions.ts`.
+
+- La page compte les kilomètres courus à moins de 2 % de l'allure visée, sans tenir compte du relief, et le dit.
+- Sans temps visé, sans temps par kilomètre, ou si ces temps ne sont pas ceux de la sortie, elle ne compte rien et dit pourquoi.
+- Vingt répétitions par course ; une sortie Strava n'est jamais proposée.
+- La page d'une stratégie rappelle ce qui a été pris en répétition, à côté de ce qui est prévu.
+
+Après la course, la même page réunit le résultat, l'écart au temps visé, les stratégies (prévu et réalisé) et les répétitions.
+
 ## Vue d'ensemble du coach
 
 L'espace coach montre ses athlètes dans un même tableau : alertes à examiner, volume des sept derniers jours et des sept d'avant, charge,
@@ -82,6 +94,6 @@ alphabétique : le site ne classe pas les personnes et ne leur donne ni note ni 
 
 ## Ce qui reste
 
-- Les limites marquées « choix du site », et celles de la lecture d'un parcours, n'ont été relues par aucune personne qualifiée en sciences du sport.
+- Les limites marquées « choix du site », celles de la lecture d'un parcours et celles d'une répétition n'ont été relues par aucune personne qualifiée en sciences du sport.
 - La page ne sait pas si une sortie comprend des pauses : elle compare la durée du journal.
 - Température et vent se notent à la main. Aucune météo n'est demandée à un service extérieur.
