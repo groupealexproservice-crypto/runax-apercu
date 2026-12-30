@@ -5,6 +5,7 @@ import { cote, gpxDeTest, type ParcoursDeTest } from '../partages/parcours-gpx';
 import { defautsAuClavier, verifierAccessibilite } from './controles';
 import { ouvrirMembre, pseudoDeTest, remplirInscription } from './membres';
 import { PORT_LANGUES_E2E } from './serveurs';
+import { controlerEcran } from './ecrans';
 
 // Le second serveur publie les deux langues.
 const SERVEUR = `http://localhost:${PORT_LANGUES_E2E}`;
@@ -158,6 +159,7 @@ test('un fichier du parcours remplit la stratégie, qui se garde avec sa course 
       '10 km en 50:00, 120 m de montée. Route.',
     );
     await expect(profil).toBeVisible();
+    await controlerEcran(page, 'strategie-parcours');
     const calcul = page.url();
     // Ni le fichier ni une position n'ont quitté le navigateur.
     expect(envois.filter((envoi) => /46\.0|73\.5|trkpt/.test(envoi))).toEqual([]);
@@ -176,6 +178,7 @@ test('un fichier du parcours remplit la stratégie, qui se garde avec sa course 
     await expect(page.getByRole('heading', { level: 1, name: 'Départ prudent' })).toBeVisible();
     await expect(page.getByText('Après la course, notez votre résultat dans l’objectif.')).toBeVisible();
     await expect(profil).toBeVisible();
+    await controlerEcran(page, 'strategie-gardee');
     const fiche = new URL(page.url()).pathname;
 
     // 3. Un ravitaillement placé après l'arrivée est refusé sans rien perdre ; corrigé, il reste.
