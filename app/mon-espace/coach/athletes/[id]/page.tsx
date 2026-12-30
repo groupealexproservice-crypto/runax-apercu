@@ -29,7 +29,9 @@ import { espaceCoachPour } from '@/lib/serveur/coaching';
 import { postePourCoach } from '@/lib/serveur/pilotage';
 import { empreinteAcces } from '@/lib/serveur/acces-coach';
 import { AvisLabCoach } from '@/components/performance/AvisLabCoach';
+import { RapportsPartages } from '@/components/performance/RapportsPartages';
 import { TestsLabCoach } from '@/components/performance/TestsLabCoach';
+import { rapportsPourCoach } from '@/lib/serveur/lab-rapports';
 import { avisLabPourCoach, coursePourCoach, selectionPourCoach, testsPourCoach } from '@/lib/serveur/performance-lab';
 import { lirePassagesStockes } from '@/lib/performance-lab/race';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
@@ -69,6 +71,7 @@ export default async function Page({
   const avisLab = await avisLabPourCoach(usager.id, suivi.athleteId);
   const testsLab = await testsPourCoach(usager.id, suivi.athleteId);
   const courseLab = await coursePourCoach(usager.id, suivi.athleteId);
+  const rapports = await rapportsPourCoach(usager.id, id);
   const passagesCourse = courseLab ? lirePassagesStockes(courseLab.passages) : [];
   const aujourdhui = dateDuJour(new Date());
   // Dernière lecture, avant de répondre : suivi fini, refus ; partage ou accord changé entre-temps, tout est relu.
@@ -164,6 +167,8 @@ export default async function Page({
           ) : (
             <p>{t.aucuneCourseLab}</p>
           )}
+
+          <RapportsPartages rapports={rapports} langue={langue} />
 
           <TestsLabCoach
             affectationId={id}

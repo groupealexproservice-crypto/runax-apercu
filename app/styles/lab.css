@@ -1,0 +1,43 @@
+/* Rapports et comparaisons du laboratoire */
+
+/* D'où vient le nombre d'une ligne : mesuré, déclaré ou estimé. */
+.nature-lab {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+
+/* À l'impression, un rapport part seul et en clair : ni le site autour, ni les boutons. */
+@media print {
+  html:has(.rapport-lab),
+  html[data-theme]:has(.rapport-lab) {
+    color-scheme: light;
+    --graphite-0: #ffffff;
+    --graphite-2: #ffffff;
+    --graphite-3: #ffffff;
+    --chalk: #000000;
+    --ink: #000000;
+    --texte-doux: #000000;
+    --muted: #444444;
+    --muted-2: #444444;
+    --accent-ink: #9a3412;
+    --accent-soft: #ffffff;
+    --line: #bbbbbb;
+    --line-2: #888888;
+  }
+  body:has(.rapport-lab) :is(.hdr, .ftr, .espace__menu, .espace-plus-mobile, .assistant-fab, .cookie, nav:has(.crumbs)),
+  .rapport-lab .hors-impression {
+    display: none;
+  }
+  .rapport-lab .table-wrap {
+    overflow: visible;
+    border: 0;
+  }
+  .rapport-lab :is(tr, li) {
+    break-inside: avoid;
+  }
+  .rapport-lab h2 {
+    break-after: avoid;
+  }
+}

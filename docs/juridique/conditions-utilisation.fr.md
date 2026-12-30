@@ -91,6 +91,7 @@ Aucun paiement n'est demandé aujourd'hui, et aucune carte n'est enregistrée.
   - Vos sorties : titre, date, distance, durée, allure, dénivelé, effort noté et dessin du tracé (sans positions GPS), sans la fréquence cardiaque ni vos notes personnelles. Les sorties importées de Strava n’y figurent pas.
   - Vos plans enregistrés.
   - Vos saisies au laboratoire de performance : vos tests chronométrés (protocole, date, distance et temps), votre course visée (date, distance et temps saisis) et les séances que vous cochez pour lui (date, distance et durée).
+  - Les rapports du laboratoire que vous partagez, un par un : titre, période et chiffres, sans votre note. Vous les reprenez quand vous voulez.
   - Vos alertes d’entraînement : charge en hausse, effort élevé plusieurs fois, aucune séance en 7 jours.
   - La durée moyenne de votre sommeil et vos alertes de santé, seulement si vous avez donné l’accord « récupération ». Une alerte de santé vient de vos bilans, ou d’un mot comme « douleur » dans le ressenti ou les notes d’une sortie : il lit l’alerte, pas votre texte.
   - Les messages que vous échangez avec lui.

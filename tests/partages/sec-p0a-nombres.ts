@@ -167,6 +167,10 @@ const MONTRES: Record<string, string[]> = {
   'communaute.sortieCommunautaire': [...SEANCE, 'deniveleM'],
   'journal.journalPourCoach': CHEZ_LE_COACH,
   'journal.sortiePourLecteur': [...CHEZ_LE_COACH, 'deniveleM'],
+  'lab-rapports.rapportPourCoach': [
+    ...['charge', 'courses', 'declarees', 'distanceM', 'dureeCourseS', 'dureeS', 'plusLongueM', 'seances'],
+    ...['facile', 'joursSansSeance', 'sansTerrain'],
+  ],
   'performance-lab.coursePourCoach': ['distanceM', 'objectifS'],
   'performance-lab.selectionPourCoach': ['dureeS', 'metres'],
   'performance-lab.testsPourCoach': ['distanceM', 'dureeS'],

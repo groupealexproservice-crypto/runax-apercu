@@ -127,6 +127,7 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/moderation',
     '/mon-espace/coach',
     '/mon-espace/coach/athletes/[id]',
+    '/mon-espace/coach/rapports/[id]',
     // Mon espace, 6e partie (#141, docs/decisions.md, « Pages refaites dans les deux langues ») : performance ; textes
     // dans lib/i18n/textes/performance.ts, nombres et dates dans la langue de la page.
     '/mon-espace/performance',
@@ -157,6 +158,10 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/zones',
     // Temps visé réparti selon le dénivelé : textes dans lib/i18n/textes/strategie.ts.
     '/mon-espace/performance/strategie',
+    // Rapports du laboratoire : textes dans lib/i18n/textes/lab-rapports.ts ; titre et note montrés tels qu'écrits.
+    '/mon-espace/performance/rapports',
+    '/mon-espace/performance/rapports/[id]',
+    '/mon-espace/performance/rapports/[id]/export',
     // Notifications : textes dans lib/i18n/textes/avis.ts.
     '/mon-espace/notifications',
     // Partenaires des challenges : la page publique et l'espace d'une marque ; textes dans lib/i18n/textes/partenaires.ts,

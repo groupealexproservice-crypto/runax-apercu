@@ -43,6 +43,7 @@ const GESTES = nommees({
   equipement: 'ajouterChaussure attribuerChaussure rangerChaussure supprimerChaussure',
   intelligence: 'effacerMemoireCoach poserQuestionCoach',
   journal: 'creerSortie definirPartage definirSortieDistincte modifierSortie supprimerSortie supprimerTrace',
+  'lab-rapports': 'creerRapport partagerRapport retirerPartageRapport supprimerRapport',
   'mesures-lab': 'ajouterSeuilsLab corrigerSeuilsLab supprimerMesureLab',
   moderation: 'contesterDecision',
   objectifs: 'ajouterObjectif changerEtat modifierObjectif noterResultat supprimerObjectif',

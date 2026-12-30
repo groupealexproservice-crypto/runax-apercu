@@ -184,6 +184,18 @@ const choisie: Regle = (l, m, x) =>
   m.ligne.origine !== 'strava' &&
   (x.d.labSelection ?? []).some((s) => s.sortieId === m.ligne.id && s.usagerId === m.a);
 
+/** Un rapport du laboratoire : montré à ce coach, pour ce suivi, et pas repris. */
+const rapportMontre: Regle = (l, m, x) => {
+  const suivi = x.suivi(l, m.a);
+  return (
+    suivi !== undefined &&
+    !x.bloques(l, m.a) &&
+    (x.d.labRapportsPartages ?? []).some(
+      (p) => p.rapportId === m.ligne.id && p.affectationId === suivi.id && p.retireLe === null,
+    )
+  );
+};
+
 /** Ses membres en lisent le nom, même suspendus ou après sa fermeture : ils peuvent la quitter. Une invitation en cours aussi. */
 const sonOrganisation: Regle = (l, { ligne: { id, fermeeLe } }, x) =>
   (x.d.organisationMembres ?? []).some((y) => y.organisationId === id && y.usagerId === l) ||
@@ -280,6 +292,8 @@ export const AUTRUI: Record<string, Record<string, Regle>> = {
   },
   'journal.journalPourCoach': JOURNAL,
   'journal.sortiePourLecteur': JOURNAL,
+  'lab-rapports.rapportPourCoach': { 'labRapports.titre': rapportMontre, 'usagers.pseudo': suiviActif },
+  'lab-rapports.rapportsPourCoach': { 'labRapports.titre': rapportMontre },
   'moderation.decisionsPourAuteur': { 'sorties.titre': partagee },
   'organisations.mesOrganisations': { 'organisations.nom': sonOrganisation },
   'organisations.pageOrganisation': { 'organisations.nom': membreActif, 'usagers.pseudo': dansLOrganisation },
