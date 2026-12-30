@@ -6,7 +6,7 @@ import type { Stockage } from '../depots/types';
 import type { RevocationStockee } from '../modele-decrit';
 import { compteDe } from './effets';
 import { defautsDeSuite, designe, type ClesRevocations, type EntreeRevocation } from './journal';
-import type { Ancre } from './ancres';
+import { fraicheurAncre, type Ancre } from './ancres';
 import { departValide, type Depart } from './echeance';
 import type { LectureTemoin } from './temoin';
 
@@ -18,6 +18,55 @@ export interface VerdictPreuve {
   prouveJusquA: string | null;
   /** Entrées postérieures à la copie. Vide si rien n'est prouvé. */
   depuisLaCopie: EntreeRevocation[];
+}
+
+/** L'entrée signée que l'ancre désigne est-elle là, à la même date ? */
+function defautAncre(parNumero: ReadonlyMap<number, EntreeRevocation>, ancre: Ancre): string | null {
+  const entree = parNumero.get(ancre.numero);
+  if (entree?.empreinte !== ancre.empreinte) return `ancre ${ancre.numero} : non retrouvée`;
+  return entree.le === ancre.le ? null : `ancre ${ancre.numero} : date changée`;
+}
+
+const finPerdue = (temoin: LectureTemoin) => temoin.confirme > (temoin.entrees.at(-1)?.numero ?? 0);
+
+/** Ce qu'une copie du témoin prouve à elle seule, sans la base. */
+export interface VerdictCopie {
+  /** Un seul motif, et la copie ne prouve rien. */
+  motifs: string[];
+  /** Date signée de la dernière ancre retrouvée. Null : copie en défaut, ou aucune ancre fournie. */
+  prouveJusquA: string | null;
+  /** 'douteuse' : une date du futur, donc une horloge fausse. Null quand rien n'est prouvé. */
+  fraicheur: 'fraiche' | 'perimee' | 'douteuse' | null;
+  /** Entrées qui suivent l'ancre : connues, peut-être pas toutes. */
+  apresLAncre: number;
+}
+
+export function evaluerCopie(
+  temoin: LectureTemoin,
+  ancres: readonly Ancre[],
+  cles: ClesRevocations,
+  maintenant: Date,
+  ageMaxAncreMs?: number,
+): VerdictCopie {
+  const parNumero = new Map(temoin.entrees.map((e) => [e.numero, e]));
+  const fin = temoin.entrees.at(-1);
+  const motifs = [
+    ...temoin.illisibles.map((n) => `entrée ${n} : illisible`),
+    ...defautsDeSuite(cles, temoin.entrees),
+    ...(finPerdue(temoin) ? ['dernières entrées confirmées disparues'] : []),
+    ...(fin ? [] : ['copie vide']),
+    ...ancres.flatMap((ancre) => defautAncre(parNumero, ancre) ?? []),
+  ];
+  const numero = Math.max(0, ...ancres.map((ancre) => ancre.numero));
+  const prouvee = motifs.length === 0 ? parNumero.get(numero) : undefined;
+  if (!fin || !prouvee) return { motifs, prouveJusquA: null, fraicheur: null, apresLAncre: 0 };
+  const age = (entree: EntreeRevocation) => maintenant.getTime() - Date.parse(entree.le);
+  return {
+    motifs,
+    prouveJusquA: prouvee.le,
+    fraicheur: age(fin) >= 0 ? fraicheurAncre(age(prouvee), ageMaxAncreMs) : 'douteuse',
+    apresLAncre: temoin.entrees.filter((e) => e.numero > numero).length,
+  };
 }
 
 export async function evaluerPreuve(
@@ -41,13 +90,12 @@ export async function evaluerPreuve(
     motifs.push('aucune ancre : une fin effacée ne se verrait pas');
   for (const ancre of ancres) {
     if (retiree(ancre.numero)) continue;
-    if (parNumero.get(ancre.numero)?.empreinte !== ancre.empreinte)
-      motifs.push(`ancre ${ancre.numero} : non retrouvée`);
-    else if (parNumero.get(ancre.numero)?.le !== ancre.le) motifs.push(`ancre ${ancre.numero} : date changée`);
+    const defaut = defautAncre(parNumero, ancre);
+    if (defaut) motifs.push(defaut);
     // Une horloge en avance daterait la preuve plus loin que ce qu'elle a vu.
     if (Date.parse(ancre.le) > Date.parse(coupureLe)) motifs.push(`ancre ${ancre.numero} : postérieure à la coupure`);
   }
-  if (temoin.confirme > (temoin.entrees.at(-1)?.numero ?? 0)) motifs.push('dernières entrées confirmées disparues');
+  if (finPerdue(temoin)) motifs.push('dernières entrées confirmées disparues');
   const locales = await copie.lire((d) => d.revocations.liste());
   if (locales.length === 0) motifs.push('copie antérieure à l’ouverture du journal');
   // Elle seule sait ce qui a été retiré du journal : sans la dernière entrée retirée, des retraits lui manqueraient.

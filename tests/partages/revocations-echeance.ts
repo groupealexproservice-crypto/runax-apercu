@@ -54,8 +54,16 @@ export function suiteEcheance(fabrique: FabriqueStockage): void {
     const situation = async (autres: Partial<SituationJournal> = {}): Promise<SituationJournal> => ({
       entrees: (await creerTemoinDossier(dossier, CLES).toutLire()).entrees,
       enAttente: 0,
-      copies: copies.map((c): CopieRestaurable => ({ nom: `j${c.jour}`, tete: c.tete })),
+      copies: copies.map((c): CopieRestaurable => ({
+        nom: `j${c.jour}`,
+        tete: c.tete,
+        priseLe: new Date(DEBUT + c.jour * JOUR).toISOString(),
+        finRestaurabilite: null,
+        horsSite: false,
+      })),
       inventaireAtteste: true,
+      sauvegardesInterrompues: false,
+      finaliteJuridiqueLevee: true,
       gel: null,
       ancre: lireAncres(lignes.join('\n')).ancres.at(-1)!,
       maintenant: maintenant(),
@@ -112,7 +120,37 @@ export function suiteEcheance(fabrique: FabriqueStockage): void {
       // Le retrait B a 40 jours et la seule copie restante le contient déjà. C est trop récent.
       expect(calculerEcheance(CLES, await situation())).toEqual({ jusqua: 3, motifs: [] });
       jour = 200;
+      // L'ancre a 140 jours : elle ne dit rien des retraits faits depuis. Rien ne peut expirer sur cette preuve.
+      expect(calculerEcheance(CLES, await situation())).toEqual({ jusqua: 0, motifs: ['intervalle non couvert'] });
+      await source().battre();
       expect(calculerEcheance(CLES, await situation()).jusqua).toBe(3);
+    });
+
+    it('une copie détruite cesse de retenir après sa fin et sa marge, pas avant ; sans fin connue, jamais', async () => {
+      const [premiere, ...suivantes] = (await situation()).copies;
+      const avecFin = async (jours: number | null, change: Partial<CopieRestaurable> = {}) => {
+        const finRestaurabilite = jours === null ? null : new Date(DEBUT + jours * JOUR).toISOString();
+        return calculerEcheance(
+          CLES,
+          await situation({ copies: [{ ...premiere!, finRestaurabilite, ...change }, ...suivantes] }),
+        );
+      };
+      // Au jour 60 : la copie du jour 0 retient le retrait A (2) tant que sa fin et cinq jours ne sont pas passés.
+      expect((await avecFin(null)).jusqua).toBe(1);
+      expect((await avecFin(55)).jusqua).toBe(1);
+      expect((await avecFin(54)).jusqua).toBe(2);
+      // Une fin avant la prise, une prise future, une date absente, ou une copie qui contiendrait plus jeune qu'elle.
+      for (const [jours, change] of [
+        [-3, {}],
+        [null, { priseLe: new Date(DEBUT + 90 * JOUR).toISOString() }],
+        [54, { priseLe: '' }],
+        [54, { tete: 2 }],
+      ] as const) {
+        expect(await avecFin(jours, change)).toEqual({
+          jusqua: 0,
+          motifs: ['chronologie de copie incohérente : j0'],
+        });
+      }
     });
 
     it('le journal raccourci prouve la même chose à chaque copie de l’inventaire, et rien à une copie oubliée', async () => {
@@ -149,16 +187,23 @@ export function suiteEcheance(fabrique: FabriqueStockage): void {
       const doutes: Partial<SituationJournal>[] = [
         { inventaireAtteste: false },
         { copies: [] },
-        { copies: [...sain.copies, { nom: 'cle-usb', tete: null }] },
+        { copies: [...sain.copies, { ...sain.copies[0]!, nom: 'cle-usb', tete: null }] },
         { gel: 'enquête' },
         { enAttente: 1 },
+        { sauvegardesInterrompues: true },
+        { finaliteJuridiqueLevee: false },
         { ancre: null },
         { ancre: { ...s.ancre!, empreinte: 'f'.repeat(64) } },
+        // La bonne entrée, avec une autre date : le texte de l'ancre ne fait pas foi.
+        { ancre: { ...s.ancre!, le: new Date(DEBUT + 60 * JOUR + 1).toISOString() } },
+        { maintenant: new Date(DEBUT + 62 * JOUR) },
         { entrees: s.entrees.filter((e) => e.numero !== 2) },
         { maintenant: new Date(DEBUT + 30 * JOUR) },
         { maintenant: new Date(Number.NaN) },
         { dureeJours: 1 },
         { dureeJours: Number.NaN },
+        { margeJours: 0 },
+        { margeJours: Number.NaN },
       ];
       for (const doute of doutes) {
         const { jusqua, motifs } = calculerEcheance(CLES, { ...sain, ...doute });
@@ -166,7 +211,7 @@ export function suiteEcheance(fabrique: FabriqueStockage): void {
       }
     });
 
-    it('fin du témoin effacée avec ses confirmations : l’ancre à jour le voit, l’ancre périmée non', async () => {
+    it('fin du témoin effacée avec ses confirmations : l’ancre à jour le voit, l’ancre périmée ferme aussi', async () => {
       const { ancres } = lireAncres(lignes.join('\n'));
       const [perimee, aJour] = [ancres[0]!, ancres.at(-1)!];
       expect([perimee.numero, aJour.numero]).toEqual([1, 5]);
@@ -189,8 +234,8 @@ export function suiteEcheance(fabrique: FabriqueStockage): void {
           temoin: { ...creerTemoinDossier(dossier, CLES), toutLire: async () => tronque },
         }).controler();
       expect(await demarrer(aJour)).toContain('des réglages manque à la base');
-      // LIMITE connue : une base ramenée en arrière sans mise en quarantaine s'ouvrirait ici.
-      expect(await demarrer(perimee)).toBeNull();
+      // Jusqu'au 29 décembre 2026, cette base ramenée en arrière s'ouvrait. Ce qui reste : tests/partages/revocations-fraicheur.ts.
+      expect(await demarrer(perimee)).toBe(`ancre périmée : les retraits faits après ${perimee.le} sont inconnus.`);
     });
 
     it('point de départ retouché, déplacé ou d’une autre clé : rien n’est prouvé', async () => {

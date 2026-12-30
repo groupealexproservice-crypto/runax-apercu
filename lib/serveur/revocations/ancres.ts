@@ -8,6 +8,21 @@ export interface Ancre {
   le: string;
 }
 
+/**
+ * Âge au-delà duquel une ancre ne prouve plus que le journal est à jour : un jour, et deux heures pour la relever. C'est
+ * aussi l'alerte des sauvegardes. Hypothèse, à valider (docs/operations/sec-p0b-gardiens-de-cles.md).
+ */
+export const AGE_MAX_ANCRE_MS = 26 * 60 * 60 * 1000;
+
+/**
+ * `ageMs` : âge de l'entrée signée que l'ancre désigne, jamais celui du texte de l'ancre. Négatif ou illisible : l'horloge
+ * a reculé, ou l'ancre vient d'ailleurs. Un doute ferme, comme une ancre périmée.
+ */
+export function fraicheurAncre(ageMs: number, ageMaxMs = AGE_MAX_ANCRE_MS): 'fraiche' | 'perimee' | 'douteuse' {
+  if (!(ageMs >= 0)) return 'douteuse';
+  return ageMs <= ageMaxMs ? 'fraiche' : 'perimee';
+}
+
 export const MARQUE_ANCRE = 'runax:revocations-ancre';
 const LIGNE_ANCRE = new RegExp(
   `${MARQUE_ANCRE} numero=(\\d{1,10}) empreinte=([a-f0-9]{64}) le=(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)`,

@@ -1,5 +1,5 @@
 /**
- * QA-RETENTION-ORACLE-P0B. Recette fictive, jours entiers relatifs au retrait J0.
+ * QA-RETENTION-ORACLE-P0B. Recette fictive, jours entiers relatifs au retrait J0. La règle est celle de conservation.ts.
  * Aucune décision d'exploitation. La conservation des copies et des clés suit
  * ses propres obligations, même si une entrée devient candidate à réexamen.
  *
@@ -11,6 +11,10 @@
  * dernière borne vérifiée et toutes les clés requises par cette preuve.
  * Aucun calcul de signature ni accès au journal réel dans cet oracle.
  */
+import { INTERVALLE_NON_COUVERT, motifsDeGarder } from './conservation';
+
+const JOUR_MS = 24 * 60 * 60 * 1000;
+
 export interface CasConservation {
   jour: number;
   margeJours: number;
@@ -19,6 +23,7 @@ export interface CasConservation {
   sauvegardesInterrompues: boolean;
   repriseEnCours: boolean;
   finaliteJuridiqueLevee: boolean;
+  preuvesEnAttente: boolean;
   pointSigneValide: boolean;
   suiteComplete: boolean;
   ancre: { jour: number; authentifiee: boolean } | null;
@@ -32,43 +37,48 @@ type Verdict = {
   raison: string;
 };
 
+const enMs = (jour: number) => (Number.isSafeInteger(jour) ? jour * JOUR_MS : Number.NaN);
+
 export function simulerConservation(cas: CasConservation): Verdict {
-  const refuser = (raison: string, borneIndependante: number | null = null): Verdict => ({
-    resultat: 'refuser preuve',
-    borneIndependante,
-    raison,
+  const { jour, ancre } = cas;
+  const depuisLAncre = ancre === null ? Number.NaN : enMs(jour) - enMs(ancre.jour);
+  const [premier] = motifsDeGarder({
+    maintenant: enMs(jour),
+    retraitLe: 0,
+    margeJours: cas.margeJours,
+    // En jours entiers, l'ancre de la veille peut avoir presque deux jours : l'âge retenu est le plus grand possible.
+    ancre: ancre && {
+      ageMs: depuisLAncre >= 0 ? depuisLAncre + JOUR_MS - 1 : Number.NaN,
+      authentifiee: ancre.authentifiee,
+    },
+    suiteVerifiee: cas.pointSigneValide && cas.suiteComplete,
+    clesPresentes:
+      cas.clesRequises.length > 0 && cas.clesRequises.every((cle) => cle.trim() && cas.clesDisponibles.includes(cle)),
+    copies: cas.copies.map(({ prise, finRestaurabilite: fin, horsSite }) => ({
+      // À J0, l'ordre intra-journalier est inconnu. Inclure la copie par prudence.
+      anterieure: !(prise > 0),
+      prise: enMs(prise),
+      fin: fin === null ? null : enMs(fin),
+      horsSite,
+    })),
+    inventaireAtteste: cas.inventaireComplet,
+    sauvegardesInterrompues: cas.sauvegardesInterrompues,
+    repriseEnCours: cas.repriseEnCours,
+    finaliteJuridiqueLevee: cas.finaliteJuridiqueLevee,
+    preuvesEnAttente: cas.preuvesEnAttente,
   });
-  const { jour, margeJours, ancre } = cas;
-  if (!Number.isSafeInteger(jour) || jour < 0 || !Number.isSafeInteger(margeJours) || margeJours < 0) {
-    return refuser('horloge ou marge incohérente');
+  if (premier === undefined) {
+    return {
+      resultat: 'échéance envisageable (simulation seulement)',
+      borneIndependante: ancre?.jour ?? null,
+      raison: 'réexamen humain uniquement',
+    };
   }
-  if (!ancre?.authentifiee || !Number.isSafeInteger(ancre.jour) || ancre.jour > jour) {
-    return refuser('ancre absente, altérée ou future');
-  }
-  if (!cas.pointSigneValide || !cas.suiteComplete) return refuser('attestation ou suite non vérifiable');
-  if (!cas.clesRequises.length || !cas.clesRequises.every((cle) => cle.trim() && cas.clesDisponibles.includes(cle))) {
-    return refuser('clé nécessaire indisponible');
-  }
-  if (ancre.jour < jour) return refuser('intervalle non couvert', ancre.jour);
-  const conserver = (raison: string): Verdict => ({ resultat: 'conserver', borneIndependante: ancre.jour, raison });
-  let derniereFin = 0;
-  for (const { prise, finRestaurabilite: fin, horsSite } of cas.copies) {
-    if (!Number.isSafeInteger(prise) || prise > jour || (fin !== null && (!Number.isSafeInteger(fin) || fin < prise))) {
-      return refuser('chronologie de copie incohérente');
-    }
-    // À J0, l'ordre intra-journalier est inconnu. Inclure la copie par prudence.
-    if (prise > 0) continue;
-    if (fin === null || fin >= jour) return conserver(horsSite ? 'copie externe restaurable' : 'copie restaurable');
-    derniereFin = Math.max(derniereFin, fin);
-  }
-  if (!cas.inventaireComplet) return conserver('inventaire incomplet');
-  if (cas.sauvegardesInterrompues) return conserver('sauvegardes interrompues');
-  if (cas.repriseEnCours) return conserver('reprise en cours');
-  if (!cas.finaliteJuridiqueLevee) return conserver('finalité juridique à valider');
-  if (jour - derniereFin <= margeJours) return conserver('marge non écoulée');
+  const { nature, raison } = premier;
+  const etablie = nature === 'garder' || raison === INTERVALLE_NON_COUVERT;
   return {
-    resultat: 'échéance envisageable (simulation seulement)',
-    borneIndependante: ancre.jour,
-    raison: 'réexamen humain uniquement',
+    resultat: nature === 'garder' ? 'conserver' : 'refuser preuve',
+    borneIndependante: etablie ? (ancre?.jour ?? null) : null,
+    raison,
   };
 }

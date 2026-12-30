@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { AGE_MAX_ANCRE_MS } from '@/lib/serveur/revocations/ancres';
 import { calculerEcheance, simulerEcheance } from '@/lib/serveur/revocations/echeance';
 import { defautsDeSuite, deriverCles, empreinteEntree, type EntreeRevocation } from '@/lib/serveur/revocations/journal';
 import { suiteEcheance } from '../partages/revocations-echeance';
@@ -19,6 +20,7 @@ describe('échéance : règles', () => {
       return Math.floor((graine / 2 ** 32) * n);
     };
     let expirees = 0;
+    let perimees = 0;
     for (let histoire = 0; histoire < 2000; histoire += 1) {
       const entrees: EntreeRevocation[] = [];
       let quand = Date.parse('2026-01-01T00:00:00.000Z');
@@ -43,21 +45,52 @@ describe('échéance : règles', () => {
         }
       }
       const maintenant = new Date(quand + tirer(80) * JOUR);
-      const copies = Array.from({ length: 1 + tirer(4) }, (_, i) => ({ nom: `${i}`, tete: tirer(entrees.length + 1) }));
-      const ancre = entrees[tirer(entrees.length)]!;
-      const echeance = calculerEcheance(cles, {
-        ...{ entrees, copies, ancre, maintenant, enAttente: 0, inventaireAtteste: true, gel: null },
+      const copies = Array.from({ length: 1 + tirer(4) }, (_, i) => {
+        const tete = tirer(entrees.length + 1);
+        // Prise aussitôt après la dernière entrée qu'elle contient. Fin inconnue, une fois sur deux déjà passée ou non.
+        const prise = Date.parse(entrees[Math.max(0, tete - 1)]!.le);
+        const fin = tirer(2) === 0 ? null : new Date(prise + tirer(60) * JOUR).toISOString();
+        return { nom: `${i}`, tete, priseLe: new Date(prise).toISOString(), finRestaurabilite: fin, horsSite: false };
       });
-      const { depart, gardees } = simulerEcheance(cles, entrees, echeance, maintenant);
-      const { jusqua } = echeance;
-      expirees += jusqua;
-      expect(copies.every((c) => c.tete >= jusqua)).toBe(true);
-      expect(ancre.numero).toBeGreaterThan(jusqua);
-      expect(gardees.length).toBeGreaterThan(0);
-      expect(entrees.slice(0, jusqua).every((e) => maintenant.getTime() - Date.parse(e.le) > 35 * JOUR)).toBe(true);
-      if (jusqua > 0) expect(entrees[jusqua - 1]!.finLot).toBe(jusqua);
-      expect(defautsDeSuite(cles, gardees, depart)).toEqual([]);
+      const calculer = (suite: readonly EntreeRevocation[], ancre: EntreeRevocation) => {
+        const echeance = calculerEcheance(cles, {
+          ...{ entrees: suite, copies, ancre, maintenant, enAttente: 0, inventaireAtteste: true, gel: null },
+          ...{ sauvegardesInterrompues: false, finaliteJuridiqueLevee: true },
+        });
+        const { depart, gardees } = simulerEcheance(cles, suite, echeance, maintenant);
+        const { jusqua } = echeance;
+        const retient = (c: (typeof copies)[number]) =>
+          c.finRestaurabilite === null || maintenant.getTime() - Date.parse(c.finRestaurabilite) <= 5 * JOUR;
+        expect(copies.filter(retient).every((c) => c.tete >= jusqua)).toBe(true);
+        expect(ancre.numero).toBeGreaterThan(jusqua);
+        expect(gardees.length).toBeGreaterThan(0);
+        expect(suite.slice(0, jusqua).every((e) => maintenant.getTime() - Date.parse(e.le) > 35 * JOUR)).toBe(true);
+        if (jusqua > 0) expect(suite[jusqua - 1]!.finLot).toBe(jusqua);
+        expect(defautsDeSuite(cles, gardees, depart)).toEqual([]);
+        return jusqua;
+      };
+      // Une ancre au hasard, presque toujours ancienne : au-delà de la limite, rien n'expire.
+      const ancre = entrees[tirer(entrees.length)]!;
+      const surAncienne = calculer(entrees, ancre);
+      if (maintenant.getTime() - Date.parse(ancre.le) > AGE_MAX_ANCRE_MS) {
+        perimees += 1;
+        expect(surAncienne).toBe(0);
+      }
+      // Le même journal, daté aujourd'hui.
+      const corps = {
+        ...entrees.at(-1)!,
+        ...{
+          id: `h${histoire}-ancre`,
+          numero: entrees.length + 1,
+          finLot: entrees.length + 1,
+          type: 'battement' as const,
+        },
+        ...{ le: maintenant.toISOString(), precedente: entrees.at(-1)!.empreinte },
+      };
+      const battement = { ...corps, empreinte: empreinteEntree(cles, corps) };
+      expirees += calculer([...entrees, battement], battement);
     }
+    expect(perimees).toBeGreaterThan(1000);
     expect(expirees).toBeGreaterThan(500);
   });
 

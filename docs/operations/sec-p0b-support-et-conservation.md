@@ -37,7 +37,8 @@ Aucun compte n'est créé.
 2. **Copie** : poste de l'équipe au début, une fois par jour, par `npm run revocations -- copier --vers <dossier>`. Puis stockage
    verrouillé, quand un budget sera accordé.
 3. **Clés** : deux gardiens désignés par la direction (`sec-p0b-gardiens-de-cles.md`). Jamais avec les sauvegardes, le témoin ou sa copie.
-4. **Ancre** : après chaque copie, la dernière ligne `runax:revocations-ancre` va dans `RUNAX_REVOCATIONS_ANCRE`, chez l'hébergeur, et
+4. **Ancre** : une fois par jour au moins, sans quoi le serveur ne redémarre plus (limite de 26 heures). Après chaque copie, la dernière
+   ligne `runax:revocations-ancre` va dans `RUNAX_REVOCATIONS_ANCRE`, chez l'hébergeur, et
    dans le registre de l'équipe. Une base qui ne la contient pas ne s'ouvre plus.
 
 Avec une copie par jour, jusqu'à 24 heures de retraits peuvent rester inconnus si l'hébergeur perd tout. Dans ce cas, les accès restent
@@ -82,9 +83,9 @@ La preuve qu'une personne a donné puis retiré son accord n'est pas ici : elle 
 
 ### Ce qui manque
 
-- **Aucune entrée n'expire aujourd'hui.** Le calcul et le point de départ signé existent en simulation
-  (`lib/serveur/revocations/echeance.ts`) : aucune commande ne les appelle, et rien n'est effacé. L'effacement lui-même, en base, au
-  témoin et dans ses copies, n'est pas construit. Il attend une durée validée.
+- **Aucune entrée n'expire aujourd'hui.** La règle (`lib/serveur/revocations/conservation.ts`), le calcul sur le journal et le point de
+  départ signé (`echeance.ts`) existent en simulation : aucune commande ne les appelle, et rien n'est effacé. L'effacement lui-même, en
+  base, au témoin et dans ses copies, n'est pas construit. Il attend une durée validée.
 - **Le journal contient des renseignements personnels**, même sans nom : il dit qu'un compte a retiré un accord de santé. Il faut donc
   l'inscrire au registre des traitements et à la politique de confidentialité.
 - **Validation** : responsable de la protection des renseignements personnels, puis revue juridique.
@@ -103,16 +104,38 @@ est-elle une « décision » sur la personne ?
 [cai]: https://www.cai.gouv.qc.ca/protection-renseignements-personnels/information-entreprises-privees/conservation-destruction-renseignements-personnels
 [cpvp]: https://www.priv.gc.ca/fr/sujets-lies-a-la-protection-de-la-vie-privee/lois-sur-la-protection-des-renseignements-personnels-au-canada/la-loi-sur-la-protection-des-renseignements-personnels-et-les-documents-electroniques-lprpde/p_principle/principles/p_utilisation/
 
-### Ce que montre la simulation
+### Une seule règle, la plus prudente des deux (29 décembre 2026)
 
-- Une entrée n'expire que si elle a plus de 35 jours **et** que chaque copie de l'inventaire la contient déjà. Une vieille copie retient
-  donc tout ce qui la suit, sans limite de temps.
-- Tout est gardé au moindre doute : inventaire non attesté, copie inconnue, gel, preuve en attente, suite altérée, ancre absente, horloge
-  incohérente, durée plus courte que l'hypothèse.
+Deux fichiers disaient quand une entrée pourrait expirer, et se contredisaient : le calcul sur le journal (`echeance.ts`) et la recette en
+jours (`simulation-conservation.ts`). Un même test joue 26 situations dans les deux (`tests/unit/revocations-conservation.test.ts`). Avant la
+règle commune, 15 donnaient un verdict différent de celui attendu ici. « Laissait partir » : l'entrée pouvait expirer.
+
+| Situation                                                    | Calcul sur le journal             | Recette en jours | Règle commune                                             |
+| ------------------------------------------------------------ | --------------------------------- | ---------------- | --------------------------------------------------------- |
+| Ancre de la veille, ou de trente jours                       | Laissait partir                   | Gardait          | Garde : au-delà de 26 h, l'ancre ne prouve plus rien      |
+| Ancre dont le texte ne porte pas la date signée              | Laissait partir                   | Gardait          | Garde : seule l'entrée signée donne la date               |
+| Sauvegardes arrêtées                                         | Laissait partir                   | Gardait          | Garde                                                     |
+| Finalité juridique non levée                                 | Laissait partir                   | Gardait          | Garde, jusqu'à un écrit d'une personne qualifiée          |
+| Copie sans date, datée du futur, ou finie avant d'être prise | Laissait partir                   | Gardait          | Garde                                                     |
+| Marge illisible                                              | Ne la connaissait pas             | Gardait          | Garde                                                     |
+| Copie détruite depuis plus que la marge                      | Gardait tant qu'elle était listée | Laissait partir  | Fin écrite, plus la marge ; sans fin connue, sans limite  |
+| Aucune copie connue                                          | Gardait                           | Laissait partir  | Garde : une liste vide ressemble à un oubli               |
+| Preuves encore en attente en base                            | Gardait                           | Laissait partir  | Garde                                                     |
+| Retrait de dix jours, copie déjà finie                       | Gardait                           | Laissait partir  | Garde : 35 jours au moins, et la marge après chaque copie |
+| Marge ramenée à zéro                                         | Gardait (35 jours)                | Laissait partir  | Garde : cinq jours au moins                               |
+| Trente-cinquième jour, quelques heures après                 | Laissait partir                   | Laissait partir  | Garde : le dernier jour compte en entier                  |
+| Inventaire non attesté, reprise en cours, suite trouée       | Gardait                           | Gardait          | Garde                                                     |
+
+Ce que la règle donne :
+
+- Une entrée n'est candidate que si elle a plus de 35 jours **et** qu'aucune copie plus ancienne qu'elle ne peut encore être restaurée, marge
+  comprise. Une copie dont la fin est inconnue retient tout ce qui la suit, sans limite de temps, où qu'elle soit.
+- Tout est gardé au moindre doute. Un geste ne se coupe pas en deux, et l'entrée que l'ancre désigne reste.
 - Le journal raccourci donne exactement le même verdict pour chaque copie de l'inventaire. Une copie oubliée, plus ancienne que le point
   de départ, est déclarée non prouvée : elle reste fermée.
-- Une copie détruite reste dans l'inventaire 5 jours de plus : la marge court aussi après sa disparition.
-- **Limite** : l'inventaire est attesté par une personne. Une copie oubliée ne rouvre rien, mais elle ne pourra plus servir.
+- « Candidate » veut dire « à réexaminer par une personne », jamais « à effacer ».
+- **Limite** : l'inventaire, la fin de chaque copie et la levée juridique sont attestés par une personne. Le calcul ne les vérifie pas. Une
+  copie oubliée ne rouvre rien, mais elle ne pourra plus servir.
 
 ## 3. Décisions demandées
 

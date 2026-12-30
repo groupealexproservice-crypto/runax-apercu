@@ -14,6 +14,12 @@ Tests : `npm test -- tests/unit/accord-orphelin-parite.test.ts tests/unit/protec
 
 ## SEC-P0-B — limite de l'ancre périmée au vrai point d'entrée de démarrage
 
+**Suite donnée le 29 décembre 2026 : fermé au-delà de la limite, ouvert à l'intérieur.** Une ancre trop vieille ferme maintenant le
+démarrage. Le test ci-dessous est joué sur JSON et PostgreSQL (`tests/partages/revocations-fraicheur.ts`), avec ses assertions inchangées :
+rouge avant (attendu `[1]`, obtenu `[]`), vert après. Son ancre n'a que deux minutes ; la limite y est donc réglée à une minute. Avec les 26
+heures par défaut, **ce scénario précis s'ouvre encore** : un second test (« LIMITE ») le montre. Ce qui reste demande un support
+extérieur : `sec-p0b-journal-revocations.md`, « Ce qu'il ne garantit pas », n° 7. Le texte qui suit est celui de l'audit.
+
 Ce constat est indépendant du correctif précédent et **n'est pas résolu**. Sur JSON de test, la preuve indépendante n°1 date de 10 h. Un retrait est confirmé à 10 h 01 (n°2), puis le battement n°3 est ancré à 10 h 02. La base est ramenée à l'état n°1 hors procédure de restauration marquée ; le témoin et ses confirmations sont aussi tronqués au n°1. Le contrôle de preuve annonce correctement `complete: false` et une borne de 10 h. Au point d'entrée `verifierRevocationsAuDemarrage`, l'ancre n°3 actuelle produit un arrêt de code 1 ; l'ancre n°1 périmée laisse passer (aucun code d'arrêt). Cela ne prouve aucun rétablissement effectif en environnement réel, mais interdit de prétendre à un démarrage sûr dans cette situation.
 
 Le contrôle existant `revocations-echeance` documente déjà la limite de `controler`. Cette recette supplémentaire passe par le véritable point d'entrée de contrôle de démarrage, avec une vraie écriture et troncature de fichiers de témoin temporaires. L'échec est attendu **pour caractériser le risque**, pas pour déclarer une réussite ni pour être intégré en permanence aux suites en CI.

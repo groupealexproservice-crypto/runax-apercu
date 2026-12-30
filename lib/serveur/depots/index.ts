@@ -38,6 +38,8 @@ export function stockageDeInstance(): Stockage {
         temoin: creerTemoinDossier(revocations.dossier, cles),
         premiereActivation: revocations.premiereActivation,
         ancre: revocations.ancre,
+        ancreExigee: true,
+        ageMaxAncreMs: revocations.ageMaxAncreMs,
       });
     }
   }
