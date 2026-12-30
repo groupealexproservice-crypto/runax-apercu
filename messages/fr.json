@@ -218,7 +218,19 @@
       "delta": "Indiquez un écart d’allure entre -{max} et {max} secondes par kilomètre, différent de zéro.",
       "none": "L’athlète n’a pas encore de séance à répétitions sur ce plan.",
       "noProposal": "Aucune proposition en attente.",
-      "outdated": "Cette proposition ne correspond plus à la version du plan."
+      "outdated": "Cette proposition ne correspond plus à la version du plan.",
+      "signInUndo": "Connectez-vous pour revenir aux allures d’avant.",
+      "reason": "Écrivez la raison de cet écart, en {max} caractères au plus.",
+      "changed": "Ce plan a changé depuis l’ouverture de la page. Rechargez-la pour voir ses allures.",
+      "noReason": "Cette proposition n’a plus de raison écrite. Vous pouvez seulement la refuser.",
+      "ended": "Le suivi avec ce coach est terminé. Vous pouvez seulement refuser cet écart.",
+      "tooFast": "Cet écart donnerait une allure impossible à une séance au moins.",
+      "noneAhead": "Aucune séance à répétitions n’est prévue après aujourd’hui dans ce plan.",
+      "alertCoach": "Une alerte de suivi attend votre décision. Traitez-la avant de proposer une allure plus rapide.",
+      "alertAthlete": "Une alerte de suivi attend la décision de votre coach. D’ici là, vos allures ne peuvent pas devenir plus rapides.",
+      "undone": "Les séances prévues après aujourd’hui ont repris leurs allures d’avant.",
+      "undoNone": "Aucune séance à venir ne porte encore les allures de cet écart.",
+      "undoNotLast": "Un écart plus récent est en vigueur, ou celui-ci est déjà annulé. Rechargez la page."
     }
   },
   "assistant": {

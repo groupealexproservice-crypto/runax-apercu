@@ -88,6 +88,15 @@ const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
   lab_tests_duree_s_check: { nom: 'labTests', champs: { dureeS: 0 } },
   lab_avis_publication_check: { nom: 'labAvis', champs: { statut: 'publie', publieLe: null } },
   lab_avis_texte_check: { nom: 'labAvis', champs: { texte: '' } },
+  ajustements_allure_delta_sec_km_check: { nom: 'ajustementsAllure', champs: { deltaSecKm: 0 } },
+  ajustements_allure_raison_check: { nom: 'ajustementsAllure', champs: { raison: '' } },
+  ajustements_allure_auteur_check: { nom: 'ajustementsAllure', champs: { raison: null } },
+  ajustements_allure_versions_check: { nom: 'ajustementsAllure', champs: { versionAvant: 0 } },
+  ajustements_allure_decision_check: { nom: 'ajustementsAllure', champs: { decideeLe: null } },
+  ajustements_allure_retour_check: {
+    nom: 'ajustementsAllure',
+    champs: { annuleeLe: '2026-12-28T15:00:00.000Z' },
+  },
   chaussures_distance_initiale_m_check: { nom: 'chaussures', champs: { distanceInitialeM: -1 } },
   revocations_numero_check: { nom: 'revocations', champs: { numero: 0 } },
   revocations_fin_lot_check: { nom: 'revocations', champs: { finLot: 0 } },
@@ -223,6 +232,7 @@ export function suiteTablesDecrites(fabrique: FabriqueStockage): void {
         const retirer = async (d: Depots) => {
           if (reference.vers === 'usagers') await d.usagers.supprimer(cible);
           else if (reference.vers === 'sorties') await d.sorties.supprimer(cible);
+          else if (reference.vers === 'plans') await d.plans.supprimer(cible);
           else if (reference.vers === 'clubs') await d.social.supprimerClub(cible);
           else if (reference.vers === 'evenementsSportifs') await d.social.supprimerEvenement(cible);
           else await depot(d, reference.vers).supprimer({ id: cible });

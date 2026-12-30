@@ -16,7 +16,7 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
 import { journalDe } from '@/lib/serveur/journal';
-import { planDe, plansDe } from '@/lib/serveur/plans-enregistres';
+import { alluresDe, planDe, plansDe } from '@/lib/serveur/plans-enregistres';
 import { profilCoureurDe } from '@/lib/serveur/suivi';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -39,7 +39,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const niveau = (await profilCoureurDe(usager.id))?.niveau ?? null;
   const reference = referenceDuJournal(await journalDe(usager.id));
   const allures = reference ? alluresDepuisReference(reference, enregistre.plan.parametres.objectif, langue) : null;
-  const { proposition } = enregistre.plan;
+  const alluresDuPlan = (await alluresDe(usager.id)).find(({ planId }) => planId === enregistre.id);
 
   return (
     <>
@@ -104,7 +104,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             planId={enregistre.id}
             version={enregistre.plan.version ?? 1}
             seances={enregistre.plan.seancesStructurees ?? []}
-            proposition={proposition?.statut === 'proposee' ? { deltaSecKm: proposition.deltaSecKm } : null}
+            allures={alluresDuPlan}
           />
           {nombre < LIMITE_PLANS_PAR_COMPTE ? (
             <form action={dupliquerMonPlan} className="form">

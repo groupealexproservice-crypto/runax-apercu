@@ -5,34 +5,37 @@ import { useLangue, useT } from '@/components/i18n/Langue';
 import { ChampTexte, MessageForm } from '@/components/ui/Champs';
 import { ajouterSeanceAuPlan, comparerSeance, deciderProposition } from '@/lib/actions/plans';
 import type { SeanceFusion } from '@/lib/domain/entrainement-fusion';
+import type { AlluresDuPlan } from '@/lib/domain/plans-enregistres';
 import { formaterAllure } from '@/lib/domain/temps';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { textesSeances } from '@/lib/i18n/textes/seances';
+import { AlluresChangees, HistoriqueAllures, RaisonDuCoach, secondes } from './HistoriqueAllures';
 
 /**
- * Séances à répétitions d'un plan enregistré : la décision sur l'écart d'allure proposé par un coach, la liste, la
- * comparaison des temps saisis avec le prévu (rien n'est gardé) et l'ajout. Textes dans la langue de la page
+ * Séances à répétitions d'un plan enregistré : la décision sur l'écart d'allure proposé par un coach, l'historique des
+ * allures et le retour à celles d'avant, la liste, la comparaison des temps saisis avec le prévu (rien n'est gardé) et l'ajout. Textes dans la langue de la page
  * (lib/i18n/textes/seances.ts) ; les réponses des actions suivent la même langue.
  */
 export function SeancesStructurees({
   planId,
   version,
   seances,
-  proposition,
+  allures,
 }: {
   planId: string;
   version: number;
   seances: SeanceFusion[];
-  proposition: { deltaSecKm: number } | null;
+  allures: AlluresDuPlan | undefined;
 }) {
   const id = useId();
   const t = textesSeances[useLangue()].seances;
   return (
     <section aria-labelledby={`${id}-titre`}>
       <h2 id={`${id}-titre`}>{t.titre}</h2>
-      <DecisionAllure planId={planId} proposition={proposition} />
+      <DecisionAllure allures={allures} />
       <p>{remplir(t.version, { n: version })}</p>
+      {allures ? <HistoriqueAllures allures={allures} /> : null}
       {seances.length === 0 ? (
         <p>{t.aucune}</p>
       ) : (
@@ -50,32 +53,40 @@ export function SeancesStructurees({
 }
 
 /**
- * Accepter ou refuser l'écart proposé. Le composant reste en place après la décision : la réponse du serveur s'affiche
+ * Accepter ou refuser l'écart proposé, avec sa raison et les allures avant et après de chaque séance qu'il touche. Ce qui
+ * empêche d'accepter se lit à la place du bouton ; refuser reste possible. Le composant reste en place après la décision : la réponse du serveur s'affiche
  * encore quand la proposition a disparu.
  */
-export function DecisionAllure({
-  planId,
-  proposition,
-}: {
-  planId: string;
-  proposition: { deltaSecKm: number } | null;
-}) {
+export function DecisionAllure({ allures }: { allures: AlluresDuPlan | undefined }) {
   const [etat, action, enCours] = useActionState(deciderProposition, {});
   const id = useId();
-  const t = textesSeances[useLangue()].decision;
-  const ecart = proposition?.deltaSecKm ?? 0;
+  const langue = useLangue();
+  const t = textesSeances[langue].decision;
+  const tr = useT();
+  const proposition = allures?.proposition;
   return (
     <>
-      {proposition ? (
+      {allures && proposition ? (
         <div className="callout">
           <p>
-            <strong>{remplir(ecart > 0 ? t.ralentir : t.accelerer, { n: Math.abs(ecart) })}</strong> {t.rappel}
+            <strong>
+              {remplir(proposition.deltaSecKm > 0 ? t.ralentir : t.accelerer, {
+                n: secondes(proposition.deltaSecKm, langue),
+              })}
+            </strong>{' '}
+            {t.rappel}
           </p>
+          <RaisonDuCoach raison={proposition.raison} pseudo={proposition.coachPseudo} />
+          <AlluresChangees seances={proposition.seances} />
+          {proposition.empechement ? <p>{tr(`plan.sessions.${proposition.empechement}`)}</p> : null}
           <form action={action} className="btn-row">
-            <input type="hidden" name="planId" value={planId} />
-            <button className="btn btn--primary" type="submit" name="decision" value="accepter" disabled={enCours}>
-              {t.accepter}
-            </button>
+            <input type="hidden" name="planId" value={allures.planId} />
+            <input type="hidden" name="vu" value={allures.vu} />
+            {proposition.empechement ? null : (
+              <button className="btn btn--primary" type="submit" name="decision" value="accepter" disabled={enCours}>
+                {t.accepter}
+              </button>
+            )}
             <button className="btn btn--ghost" type="submit" name="decision" value="refuser" disabled={enCours}>
               {t.refuser}
             </button>

@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { genererPlan, type ParametresPlan } from '@/lib/domain/plan';
-import { LIMITE_PLANS_PAR_COMPTE, planDansLaLangue } from '@/lib/domain/plans-enregistres';
+import { LIMITE_PLANS_PAR_COMPTE, planDansLaLangue, repereDuPlan } from '@/lib/domain/plans-enregistres';
 import type { Stockage } from '@/lib/serveur/depots';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import {
@@ -32,6 +32,12 @@ export const PARAMETRES: ParametresPlan = {
 };
 
 export const LUNDI = '2026-01-12T09:00:00Z';
+
+/** Ce que la page montrait d'un plan, renvoyé avec chaque geste sur ses allures. Vide si le plan est introuvable. */
+export async function repereLu(usagerId: string, planId: string, stockage: Stockage): Promise<string> {
+  const lu = await planDe(usagerId, planId, { stockage });
+  return lu ? repereDuPlan(lu.plan) : '';
+}
 
 export function suitePlansEnregistres(fabrique: FabriqueStockage): void {
   let base: StockageDeTest;
@@ -178,19 +184,28 @@ export function suitePlansEnregistres(fabrique: FabriqueStockage): void {
         { localDay: '2026-01-20', count: '2', metres: '1000', recoverySeconds: '90', target: '5:00' },
         options('2026-01-12T15:00:00Z'),
       );
-      await proposerAllure('coach', 'aff-allure', enregistre.id, 3, options('2026-01-12T15:00:00Z'));
-      const refuse = await deciderAllure('a', enregistre.id, false, options('2026-01-12T15:00:00Z'));
+      const vu = () => repereLu('a', enregistre.id, stockage);
+      const proposer = async () =>
+        proposerAllure(
+          'coach',
+          'aff-allure',
+          enregistre.id,
+          { deltaSecKm: 3, raison: 'Raison fictive.', vu: await vu() },
+          options('2026-01-12T15:00:00Z'),
+        );
+      const decider = async (usagerId: string, accepter: boolean) =>
+        deciderAllure(usagerId, enregistre.id, { accepter, vu: await vu() }, options('2026-01-12T15:00:00Z'));
+      await proposer();
+      const refuse = await decider('a', false);
       const cibleRefuse = refuse.plan.seancesStructurees?.[1]?.blocks[0];
       expect(cibleRefuse?.phase === 'work' ? cibleRefuse.targetSecKm : null).toBe(300);
-      await proposerAllure('coach', 'aff-allure', enregistre.id, 3, options('2026-01-12T15:00:00Z'));
-      const accepte = await deciderAllure('a', enregistre.id, true, options('2026-01-12T15:00:00Z'));
+      await proposer();
+      const accepte = await decider('a', true);
       const passee = accepte.plan.seancesStructurees?.[0]?.blocks[0];
       const future = accepte.plan.seancesStructurees?.[1]?.blocks[0];
       expect(passee?.phase === 'work' ? passee.targetSecKm : null).toBe(300);
       expect(future?.phase === 'work' ? future.targetSecKm : null).toBe(303);
-      await expect(deciderAllure('b', enregistre.id, true, options('2026-01-12T15:00:00Z'))).rejects.toBeInstanceOf(
-        ErreurMetier,
-      );
+      await expect(decider('b', true)).rejects.toBeInstanceOf(ErreurMetier);
     });
 
     it('ne modifie pas le plan d’une autre personne', async () => {
@@ -254,7 +269,14 @@ export function suitePlansEnregistres(fabrique: FabriqueStockage): void {
         { localDay: '2026-01-20', count: '2', metres: '1000', recoverySeconds: '90', target: '5:00' },
         options('2026-01-12T15:00:00Z'),
       );
-      await proposerAllure('coach', 'aff-copie', original.id, 3, options('2026-01-12T15:00:00Z'));
+      const vu = await repereLu('a', original.id, stockage);
+      await proposerAllure(
+        'coach',
+        'aff-copie',
+        original.id,
+        { deltaSecKm: 3, raison: 'Raison fictive.', vu },
+        options('2026-01-12T15:00:00Z'),
+      );
       const copie = await dupliquerPlanDe('a', original.id, { stockage });
       expect(copie.plan.proposition).toBeNull();
       expect((await planDe('a', original.id, { stockage }))?.plan.proposition?.deltaSecKm).toBe(3);

@@ -145,6 +145,7 @@ const alerte: Regle = (l, m, x) => {
   return x.duSuivi(l, m) && (!sante || m.ligne.consentementId === x.accord(m.a)?.id);
 };
 const avisRecu: Regle = (l, { ligne }) => ligne.athleteId === l && ligne.statut === 'publie';
+const ecartRecu: Regle = (l, { ligne }) => ligne.usagerId === l;
 const journal: Regle = (l, m, x) => m.ligne.origine !== 'strava' && x.duSuivi(l, m, 'journal');
 
 const aBloque: Regle = (l, m, x) => x.d.blocages.some((b) => b.auteurId === l && b.cibleId === m.a);
@@ -277,6 +278,7 @@ export const AUTRUI: Record<string, Record<string, Regle>> = {
     'programmes.titre': programmeRecu,
     'programmes.contenu': programmeRecu,
     'labAvis.texte': avisRecu,
+    'ajustementsAllure.raison': ecartRecu,
   },
   'journal.journalPourCoach': JOURNAL,
   'journal.sortiePourLecteur': JOURNAL,
@@ -290,6 +292,7 @@ export const AUTRUI: Record<string, Record<string, Regle>> = {
   'performance-lab.testsPourCoach': { 'labTests.contexte': (l, m, x) => x.duSuivi(l, m, 'tests') },
   'pilotage.alertesDesAthletes': { 'alertesSuivi.detail': alerte },
   'pilotage.postePourCoach': { 'alertesSuivi.detail': alerte },
+  'plans-enregistres.alluresDe': { 'usagers.pseudo': suiviAccepte, 'ajustementsAllure.raison': ecartRecu },
   'plans-enregistres.plansPourCoach': { 'plans.titre': (l, m, x) => x.duSuivi(l, m, 'plans') },
   'recuperation.bilansPourCoach': {
     'bilansRecuperation.sommeilMin': (l, m, x) =>

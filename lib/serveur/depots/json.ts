@@ -604,11 +604,14 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
       async supprimer(id) {
         const index = plans.findIndex((p) => p.id === id);
         if (index >= 0) plans.splice(index, 1);
+        retirerLignesLiees(d, 'plans', new Set([id]));
       },
       async supprimerDe(usagerId) {
         const gardes = plans.filter((p) => p.usagerId !== usagerId);
+        const retires = new Set(plans.filter((p) => p.usagerId === usagerId).map((p) => p.id));
         plans.length = 0;
         plans.push(...gardes);
+        retirerLignesLiees(d, 'plans', retires);
       },
     },
 

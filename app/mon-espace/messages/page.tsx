@@ -7,7 +7,7 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesMessagesCoach } from '@/lib/i18n/textes/messages-coach';
 import { estCoach } from '@/lib/serveur/coaching';
-import { plansDe } from '@/lib/serveur/plans-enregistres';
+import { alluresDe, plansDe } from '@/lib/serveur/plans-enregistres';
 import { correspondantsDe } from '@/lib/serveur/suivi';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -26,7 +26,9 @@ export default async function Page() {
   const correspondants = await correspondantsDe(usager.id);
   const coach = await estCoach(usager.id);
   const plans = await plansDe(usager.id);
-  const propositionsAllure = plans.filter((enregistre) => enregistre.plan.proposition?.statut === 'proposee');
+  const allures = await alluresDe(usager.id);
+  const alluresDuPlan = (id: string) => allures.find(({ planId }) => planId === id);
+  const propositionsAllure = plans.filter(({ id }) => alluresDuPlan(id)?.proposition);
   return (
     <>
       <PageHero
@@ -64,11 +66,7 @@ export default async function Page() {
               planId={enregistre.id}
               version={enregistre.plan.version ?? 1}
               seances={enregistre.plan.seancesStructurees ?? []}
-              proposition={
-                enregistre.plan.proposition?.statut === 'proposee'
-                  ? { deltaSecKm: enregistre.plan.proposition.deltaSecKm }
-                  : null
-              }
+              allures={alluresDuPlan(enregistre.id)}
             />
           ))}
           {correspondants.length === 0 ? (

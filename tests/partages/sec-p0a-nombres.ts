@@ -30,6 +30,7 @@ const PROPRIETAIRES: Record<string, string> = {
   chaussures: 'usagerId',
   objectifsCourse: 'usagerId',
   academieEssais: 'usagerId',
+  ajustementsAllure: 'usagerId',
 };
 /** Celles dont les nombres sont à l'équipe, à un club, à une marque ou à tout un challenge, ou ne font que ranger des lignes. */
 const DE_PERSONNE = [
@@ -162,6 +163,8 @@ const CHEZ_LE_COACH = [...SEANCE_LUE, 'charge', 'rpe'];
 const MONTRES: Record<string, string[]> = {
   'communaute.filCommunautaire': SEANCE,
   'communaute.profilPublic': SEANCE,
+  // Au coach, l'écart d'allure qu'il a proposé.
+  'comptes.exporterDonnees': ['deltaSecKm'],
   'communaute.sortieCommunautaire': [...SEANCE, 'deniveleM'],
   'journal.journalPourCoach': CHEZ_LE_COACH,
   'journal.sortiePourLecteur': [...CHEZ_LE_COACH, 'deniveleM'],
@@ -170,6 +173,8 @@ const MONTRES: Record<string, string[]> = {
   'performance-lab.testsPourCoach': ['distanceM', 'dureeS'],
   'plans-enregistres.plansPourCoach': [
     ...['dureeMin', 'dureeTotaleMin', 'jour', 'joursDisponibles', 'semaines', 'sortieLongueJour'],
+    // Les séances à répétitions, et l'écart d'allure qu'il a proposé.
+    ...['deltaSecKm', 'index', 'metres', 'rep', 'seconds', 'targetSecKm'],
   ],
   // Une alerte tirée des séances du suivi : celles d'à côté, privées ou de Strava, n'y changent rien.
   'pilotage.postePourCoach': ['alertes'],

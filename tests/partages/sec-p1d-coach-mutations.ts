@@ -19,6 +19,7 @@ import {
   planDe,
   proposerAllure,
 } from '@/lib/serveur/plans-enregistres';
+import { repereLu } from './plans-enregistres';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const A = 'p1d-athlete-a';
@@ -116,7 +117,13 @@ export function suiteSecP1dCoachMutations(fabrique: FabriqueStockage, testerCour
         case 'edition':
           return modifierProgramme(acteur, programmeId, { ...MODIF, versionLue }, options(T1, autre));
         case 'allure':
-          return proposerAllure(acteur, AFF, planId, 7, options(T1, autre));
+          return proposerAllure(
+            acteur,
+            AFF,
+            planId,
+            { deltaSecKm: 7, raison: 'Raison fictive.', vu: await repereLu(A, planId, stockage) },
+            options(T1, autre),
+          );
       }
     }
 
@@ -188,8 +195,9 @@ export function suiteSecP1dCoachMutations(fabrique: FabriqueStockage, testerCour
       await executer('allure');
       const avant = await plan();
       expect(avant?.plan.proposition).toMatchObject({ coachId: C, deltaSecKm: 7, statut: 'proposee' });
-      await expect(deciderAllure(B, planId, true, options())).rejects.toBeInstanceOf(ErreurMetier);
-      const accepte = await deciderAllure(A, planId, true, options());
+      const decision = { accepter: true, vu: await repereLu(A, planId, stockage) };
+      await expect(deciderAllure(B, planId, decision, options())).rejects.toBeInstanceOf(ErreurMetier);
+      const accepte = await deciderAllure(A, planId, decision, options());
       const passee = accepte.plan.seancesStructurees?.[0]?.blocks[0];
       const future = accepte.plan.seancesStructurees?.[1]?.blocks[0];
       expect(passee?.phase === 'work' ? passee.targetSecKm : null).toBe(300);

@@ -17,7 +17,7 @@ import {
   statutsAccessibles,
 } from '@/lib/domain/coaching';
 import { alerteOuverte, libelleAlerte } from '@/lib/domain/pilotage';
-import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
+import { planDansLaLangue, repereDuPlan } from '@/lib/domain/plans-enregistres';
 import { formaterKm } from '@/lib/domain/formats';
 import { formaterTemps } from '@/lib/domain/temps';
 import { dateDuJour, formaterDateLongue, formaterJour } from '@/lib/domain/validation';
@@ -123,6 +123,8 @@ export default async function Page({
               titre: planDansLaLangue(plan, langue).titre,
               seances: plan.plan.seancesStructurees?.length ?? 0,
               proposition: plan.plan.proposition?.statut === 'proposee',
+              vu: repereDuPlan(plan.plan),
+              ecarts: plan.ecarts,
             }))}
           />
 

@@ -56,7 +56,7 @@ const GESTES = nommees({
   pilotage: 'deciderAlerte definirPreferenceRappel marquerRappelLu',
   'plans-enregistres':
     'ajouterSeanceStructuree deciderAllure dupliquerPlanDe enregistrerPlanPour modifierPlanDe placerPlanDe proposerAllure ' +
-    'supprimerPlanDe',
+    'revenirAllure supprimerPlanDe',
   recuperation: 'enregistrerBilanDuJour',
   'second-facteur': 'activerSecondFacteur preparerSecondFacteur retirerSecondFacteur',
   'securite-compte':
@@ -166,7 +166,7 @@ const RENDENT: Record<string, 'état' | 'à la personne' | 'au suivi'> = {
       intelligence: 'poserQuestionCoach',
       'performance-lab': 'enregistrerCourseLab enregistrerPrevuLab enregistrerTestLab proposerAvisLab publierAvisLab',
       'plans-enregistres':
-        'ajouterSeanceStructuree deciderAllure dupliquerPlanDe enregistrerPlanPour modifierPlanDe placerPlanDe',
+        'ajouterSeanceStructuree deciderAllure dupliquerPlanDe enregistrerPlanPour modifierPlanDe placerPlanDe revenirAllure',
       'second-facteur': 'preparerSecondFacteur',
       'securite-compte': 'changerMotDePasse',
     }).map((nom) => [nom, 'à la personne' as const]),

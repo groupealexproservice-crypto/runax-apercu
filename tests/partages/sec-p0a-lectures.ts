@@ -56,7 +56,7 @@ import {
   testsPourCoach,
 } from '@/lib/serveur/performance-lab';
 import { alertesDesAthletes, posteDe, postePourCoach } from '@/lib/serveur/pilotage';
-import { planDe, plansDe, plansPourCoach } from '@/lib/serveur/plans-enregistres';
+import { alluresDe, planDe, plansDe, plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { lirePeriodes, lireRecap, lireRecapPropose } from '@/lib/serveur/recap';
 import { bilansDe, bilansPourCoach } from '@/lib/serveur/recuperation';
 import { etatSecondFacteur } from '@/lib/serveur/second-facteur';
@@ -163,6 +163,7 @@ export const LECTURES: Record<string, Appels> = {
   'pilotage.alertesDesAthletes': ({ id, o }) => [() => alertesDesAthletes(id, o)],
   'pilotage.posteDe': ({ id, o }) => [() => posteDe(id, o)],
   'pilotage.postePourCoach': ({ id, d, o }) => d.usagers.map((u) => () => postePourCoach(id, u.id, o)),
+  'plans-enregistres.alluresDe': ({ id, o }) => [() => alluresDe(id, o)],
   'plans-enregistres.planDe': ({ id, d, o }) => (d.plans ?? []).map((p) => () => planDe(id, p.id, o)),
   'plans-enregistres.plansDe': ({ id, o }) => [() => plansDe(id, o)],
   'plans-enregistres.plansPourCoach': ({ id, d, o }) =>

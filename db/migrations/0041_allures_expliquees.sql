@@ -1,0 +1,42 @@
+-- 0041 · Allures expliquées et réversibles.
+--
+-- - Une ligne par écart d'allure qu'un coach propose sur un plan : sa raison, la version du plan, la réponse de l'athlète et,
+--   s'il est accepté, les allures avant et après de chaque séance changée. Le retour les remet telles qu'elles étaient.
+-- - Un seul écart attend par plan. Le plan continue de porter cette proposition, sans sa raison, avec l'identifiant de sa ligne.
+-- - Supprimer le plan ou le compte de l'athlète efface ses lignes. Supprimer le compte du coach en retire son nom et sa raison :
+--   l'athlète garde ses allures et le retour.
+-- - Comme sur les plans, `affectation_id` nomme le suivi sans référence : un suivi effacé ne doit pas effacer l'historique.
+
+CREATE TABLE ajustements_allure (
+  id text PRIMARY KEY,
+  ordre bigint GENERATED ALWAYS AS IDENTITY,
+  usager_id text NOT NULL REFERENCES usagers (id) ON DELETE CASCADE,
+  plan_id text NOT NULL REFERENCES plans_enregistres (id) ON DELETE CASCADE,
+  affectation_id text NOT NULL,
+  coach_id text REFERENCES usagers (id) ON DELETE SET NULL,
+  statut text NOT NULL CHECK (statut IN ('proposee', 'acceptee', 'refusee', 'remplacee', 'perimee')),
+  delta_sec_km double precision NOT NULL CHECK (delta_sec_km <> 0 AND abs(delta_sec_km) <= 60),
+  raison text CHECK (char_length(raison) BETWEEN 1 AND 300),
+  version_avant integer NOT NULL,
+  version_apres integer,
+  seances json NOT NULL,
+  proposee_le timestamptz NOT NULL,
+  decidee_le timestamptz,
+  annulee_le timestamptz,
+  version_retour integer,
+  CONSTRAINT ajustements_allure_auteur_check CHECK (raison IS NOT NULL OR coach_id IS NULL),
+  CONSTRAINT ajustements_allure_versions_check CHECK (
+    version_avant > 0 AND version_apres > version_avant AND version_retour > version_apres
+  ),
+  CONSTRAINT ajustements_allure_decision_check CHECK (
+    (statut = 'proposee') = (decidee_le IS NULL) AND (statut = 'acceptee') = (version_apres IS NOT NULL)
+  ),
+  CONSTRAINT ajustements_allure_retour_check CHECK (
+    (annulee_le IS NULL) = (version_retour IS NULL) AND (annulee_le IS NULL OR statut = 'acceptee')
+  )
+);
+CREATE INDEX ajustements_allure_usager_idx ON ajustements_allure (usager_id);
+CREATE INDEX ajustements_allure_plan_idx ON ajustements_allure (plan_id);
+CREATE INDEX ajustements_allure_affectation_idx ON ajustements_allure (affectation_id);
+CREATE INDEX ajustements_allure_coach_idx ON ajustements_allure (coach_id) WHERE coach_id IS NOT NULL;
+CREATE UNIQUE INDEX ajustements_allure_en_attente_key ON ajustements_allure (plan_id) WHERE statut = 'proposee';

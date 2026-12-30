@@ -218,7 +218,19 @@
       "delta": "Enter a pace change between -{max} and {max} seconds per kilometre, other than zero.",
       "none": "The athlete has no interval session on this plan yet.",
       "noProposal": "No suggestion is waiting.",
-      "outdated": "This suggestion no longer matches the version of the plan."
+      "outdated": "This suggestion no longer matches the version of the plan.",
+      "signInUndo": "Sign in to go back to the previous paces.",
+      "reason": "Write the reason for this change, in {max} characters at most.",
+      "changed": "This plan has changed since the page was opened. Reload it to see its paces.",
+      "noReason": "This suggestion no longer has a written reason. You can only decline it.",
+      "ended": "Your coaching with this coach has ended. You can only decline this change.",
+      "tooFast": "This change would give at least one session an impossible pace.",
+      "noneAhead": "No interval session is planned after today in this plan.",
+      "alertCoach": "A coaching alert is waiting for your decision. Handle it before suggesting a faster pace.",
+      "alertAthlete": "A coaching alert is waiting for your coach’s decision. Until then, your paces cannot get faster.",
+      "undone": "The sessions planned after today are back to their previous paces.",
+      "undoNone": "No upcoming session still has the paces of this change.",
+      "undoNotLast": "A more recent change is in effect, or this one is already undone. Reload the page."
     }
   },
   "assistant": {

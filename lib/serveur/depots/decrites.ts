@@ -66,10 +66,12 @@ import {
   UTILISATIONS_MAX,
   VALEUR_LOT_MAX_CENTS,
 } from '@/lib/domain/partenaires';
+import { STATUTS_AJUSTEMENT } from '@/lib/domain/plans-enregistres';
 import { TERRAINS_SORTIE } from '@/lib/domain/sorties';
 import { locales } from '@/lib/i18n/locales';
 import { AVIS_MAX, STATUTS_AVIS_LAB } from '@/lib/performance-lab/coaching';
 import { CONTEXTE_MAX, PROTOCOLE_MAX } from '@/lib/performance-lab/essais';
+import { ECART_ALLURE_MAX, RAISON_ECART_MAX } from '@/lib/domain/entrainement-fusion';
 import { TYPES_REVOCATION, type LignesDecrites, type NomDecrit } from '../modele-decrit';
 import {
   booleen,
@@ -108,8 +110,8 @@ import { courrielValide } from '@/lib/domain/comptes';
 import { ESSAIS_QUIZ_MAX } from '@/lib/domain/academie';
 import { ajouterJoursIso } from '@/lib/domain/validation';
 
-/** Ce qu'une ligne peut désigner : un compte, une sortie, un club, un événement, ou une autre table décrite. */
-export type Cible = 'usagers' | 'sorties' | 'clubs' | 'evenementsSportifs' | NomDecrit;
+/** Ce qu'une ligne peut désigner : un compte, une sortie, un plan, un club, un événement, ou une autre table décrite. */
+export type Cible = 'usagers' | 'sorties' | 'plans' | 'clubs' | 'evenementsSportifs' | NomDecrit;
 
 export interface Reference {
   vers: Cible;
@@ -1179,6 +1181,57 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
     cle: ['id'],
     references: { organisationId: cascade('organisations'), acteurId: nul('usagers'), cibleId: nul('usagers') },
     export: { section: 'organisations' },
+  },
+  ajustementsAllure: {
+    table: 'ajustements_allure',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      planId: texte,
+      affectationId: texte,
+      coachId: texteOuNul,
+      statut: liste(STATUTS_AJUSTEMENT),
+      deltaSecKm: nombre,
+      raison: texteOuNul,
+      versionAvant: entier,
+      versionApres: entierOuNul,
+      seances: objet,
+      proposeeLe: horodatage,
+      decideeLe: horodatageOuNul,
+      annuleeLe: horodatageOuNul,
+      versionRetour: entierOuNul,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'ajustements_allure_en_attente_key', champs: ['planId'], si: (a) => a.statut === 'proposee' }],
+    references: { usagerId: cascade('usagers'), planId: cascade('plans'), coachId: nul('usagers') },
+    export: { section: 'plansEnregistres' },
+    longueurs: { raison: RAISON_ECART_MAX },
+    controles: [
+      {
+        nom: 'ajustements_allure_delta_sec_km_check',
+        respecte: (a) => a.deltaSecKm !== 0 && Math.abs(a.deltaSecKm) <= ECART_ALLURE_MAX,
+      },
+      { nom: 'ajustements_allure_raison_check', respecte: (a) => a.raison !== '' },
+      { nom: 'ajustements_allure_auteur_check', respecte: (a) => a.raison !== null || a.coachId === null },
+      {
+        nom: 'ajustements_allure_versions_check',
+        respecte: (a) =>
+          a.versionAvant > 0 &&
+          (a.versionApres === null || a.versionApres > a.versionAvant) &&
+          (a.versionApres === null || a.versionRetour === null || a.versionRetour > a.versionApres),
+      },
+      {
+        nom: 'ajustements_allure_decision_check',
+        respecte: (a) =>
+          (a.statut === 'proposee') === (a.decideeLe === null) &&
+          (a.statut === 'acceptee') === (a.versionApres !== null),
+      },
+      {
+        nom: 'ajustements_allure_retour_check',
+        respecte: (a) =>
+          (a.annuleeLe === null) === (a.versionRetour === null) && (a.annuleeLe === null || a.statut === 'acceptee'),
+      },
+    ],
   },
 };
 

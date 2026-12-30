@@ -40,6 +40,7 @@ import { ACCORD_DEMANDE } from '@/lib/domain/partenaires';
 import { ACCORD_INTERET } from '@/lib/domain/stages';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { genererPlan, type Discipline, type Jour, type Niveau } from '@/lib/domain/plan';
+import { intervals } from '@/lib/domain/entrainement-fusion';
 import { titreDuPlan } from '@/lib/domain/plans-enregistres';
 import { TERRAINS_SORTIE, TYPES_SORTIE } from '@/lib/domain/sorties';
 import type {
@@ -1468,10 +1469,64 @@ export function genererDonneesFictives(graine = 1): Donnees {
     ...stagesFictifs(u(0), [u(3), u(4)]),
     academieEssais: essaisFictifs(u(3)),
     ...organisationFictive(u(1), u(2), u(3), u(4)),
+    ajustementsAllure: ecartsFictifs(affectations, plans),
   };
   // Comme après la migration 0029 : chaque ligne porte son suivi et son accord, ou null.
   rattacherAuxSuivis(donnees);
   return donnees;
+}
+
+/**
+ * Écarts d'allure proposés sur un plan de la personne suivie (migration 0041) : un accepté et en vigueur, un annulé, un
+ * refusé et un en attente. Le plan porte la version et les allures que cette histoire lui donne.
+ */
+function ecartsFictifs(
+  affectations: readonly AffectationStockee[],
+  plans: readonly PlanStocke[],
+): Required<CollectionsDecrites>['ajustementsAllure'] {
+  const suivi = affectations.find((a) => a.statut === 'active');
+  const support = plans.find((p) => p.usagerId === suivi?.athleteId);
+  if (!suivi || !support) throw new Error('Le jeu fictif n’a plus de suivi actif avec un plan.');
+  const le = (jours: number) => new Date(Date.parse(suivi.proposeeLe) + jours * JOUR).toISOString();
+  const [faite, prevue] = [le(9).slice(0, 10), '2027-01-12'];
+  const touchee = (index: number, localDay: string, avant: number, ecart: number) => ({
+    ...{ index, localDay },
+    ...{ avant: [avant, avant], apres: [avant + ecart, avant + ecart] },
+  });
+  const ecart = {
+    ...{ usagerId: suivi.athleteId, planId: support.id, affectationId: suivi.id, coachId: suivi.coachId },
+    ...{ versionApres: null, seances: { v: 1 as const, items: [] }, annuleeLe: null, versionRetour: null },
+  };
+  const attente = { id: 'ecart-fictif-4', deltaSecKm: 6, proposeeLe: le(40) };
+  const blocks = intervals({ count: 2, metres: 1000, recoverySeconds: 90, targetSecKm: 305 });
+  Object.assign(support.plan, {
+    version: 6,
+    seancesStructurees: [
+      { status: 'done', localDay: faite, blocks, index: 0 },
+      { status: 'planned', localDay: prevue, blocks: structuredClone(blocks), index: 1 },
+    ],
+    proposition: {
+      ...{ id: attente.id, affectationId: suivi.id, coachId: suivi.coachId, deltaSecKm: attente.deltaSecKm },
+      ...{ version: 6, statut: 'proposee', creeLe: attente.proposeeLe },
+    },
+  } satisfies Partial<PlanStocke['plan']>);
+  return [
+    {
+      ...{ ...ecart, id: 'ecart-fictif-1', statut: 'acceptee', deltaSecKm: 5, raison: 'Raison fictive : fatigue.' },
+      ...{ versionAvant: 3, versionApres: 4, proposeeLe: le(2), decideeLe: le(3) },
+      seances: { v: 1, items: [touchee(0, faite, 300, 5), touchee(1, prevue, 300, 5)] },
+    },
+    {
+      ...{ ...ecart, id: 'ecart-fictif-2', statut: 'acceptee', deltaSecKm: -2.5, raison: 'Raison fictive : test.' },
+      ...{ versionAvant: 4, versionApres: 5, proposeeLe: le(10), decideeLe: le(11) },
+      ...{ seances: { v: 1, items: [touchee(1, prevue, 305, -2.5)] }, annuleeLe: le(12), versionRetour: 6 },
+    },
+    {
+      ...{ ...ecart, id: 'ecart-fictif-3', statut: 'refusee', deltaSecKm: -4, raison: 'Raison fictive : progrès.' },
+      ...{ versionAvant: 6, proposeeLe: le(20), decideeLe: le(21) },
+    },
+    { ...ecart, ...attente, statut: 'proposee', raison: 'Raison fictive : reprise.', versionAvant: 6, decideeLe: null },
+  ];
 }
 
 /** Stages fictifs dans leurs quatre états, et ce que deux personnes en ont demandé. */

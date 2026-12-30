@@ -103,6 +103,7 @@ export const EFFET_REPRISE: Record<Exclude<keyof Donnees, 'version' | 'reprise'>
   organisationMembres: 'fermee',
   organisationInvitations: 'fermee',
   organisationGestes: 'sans-acces',
+  ajustementsAllure: 'sans-acces',
 };
 
 const ACCORDS_FERMES = ['sante', 'recuperation'] as const;

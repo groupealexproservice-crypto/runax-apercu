@@ -438,8 +438,8 @@ export const PAGES: Record<string, Fiche> = {
   },
   'app/mon-espace/coaching/page.tsx': {
     acces: 'membre',
-    lectures: ['coaching.coachingDeAthlete', 'coaching.programmesPubliesPour'],
-    montre: ['programmes.contenu', 'programmes.titre', 'usagers.pseudo'],
+    lectures: ['coaching.coachingDeAthlete', 'coaching.programmesPubliesPour', 'plans-enregistres.alluresDe'],
+    montre: ['ajustementsAllure.raison', 'programmes.contenu', 'programmes.titre', 'usagers.pseudo'],
   },
   'app/mon-espace/confidentialite/page.tsx': { acces: 'membre', lectures: [], montre: [] },
   'app/mon-espace/connexions/page.tsx': { acces: 'membre', lectures: [], montre: [] },
@@ -448,6 +448,7 @@ export const PAGES: Record<string, Fiche> = {
     acces: 'membre',
     lectures: ['comptes.exporterDonnees'],
     montre: [
+      'ajustementsAllure.raison',
       'campagnes.titre',
       'challenges.titre',
       'clubs.nom',
@@ -470,6 +471,7 @@ export const PAGES: Record<string, Fiche> = {
     acces: 'membre',
     lectures: ['comptes.exporterDonnees'],
     montre: [
+      'ajustementsAllure.raison',
       'campagnes.titre',
       'challenges.titre',
       'clubs.nom',
@@ -497,8 +499,8 @@ export const PAGES: Record<string, Fiche> = {
   },
   'app/mon-espace/messages/page.tsx': {
     acces: 'membre',
-    lectures: ['suivi.correspondantsDe'],
-    montre: ['usagers.pseudo'],
+    lectures: ['plans-enregistres.alluresDe', 'suivi.correspondantsDe'],
+    montre: ['ajustementsAllure.raison', 'usagers.pseudo'],
   },
   'app/mon-espace/moderation/page.tsx': {
     acces: 'membre',
@@ -555,7 +557,12 @@ export const PAGES: Record<string, Fiche> = {
     objets: plans,
     sansTemoin: true,
   },
-  'app/mon-espace/plans/[id]/page.tsx': { acces: 'membre', lectures: [], montre: [], objets: plans },
+  'app/mon-espace/plans/[id]/page.tsx': {
+    acces: 'membre',
+    lectures: ['plans-enregistres.alluresDe'],
+    montre: ['ajustementsAllure.raison', 'usagers.pseudo'],
+    objets: plans,
+  },
   'app/mon-espace/plans/page.tsx': { acces: 'membre', lectures: [], montre: [] },
   'app/mon-espace/profil/page.tsx': { acces: 'membre', lectures: ['comptes.blocagesDe'], montre: ['usagers.pseudo'] },
   'app/mon-espace/recap/[periode]/page.tsx': {

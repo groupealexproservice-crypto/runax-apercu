@@ -45,6 +45,7 @@ decrireSiPostgres('tables décrites et schéma de la base', () => {
     const tables: Record<string, string> = {
       usagers: 'usagers',
       sorties: 'sorties',
+      plans: 'plans_enregistres',
       clubs: 'clubs',
       evenementsSportifs: 'evenements_sportifs',
       ...Object.fromEntries(NOMS_DECRITS.map((nom) => [nom, TABLES_DECRITES[nom].table])),

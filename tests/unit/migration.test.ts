@@ -129,7 +129,8 @@ describe('schéma de migration', () => {
   it('accepte un fichier vide et un fichier sans les collections facultatives', () => {
     expect(analyserDonnees(donneesVides()).problemes).toEqual([]);
     const ancien = copie() as Brutes;
-    for (const nom of ['audit', 'plans', 'coachs', 'affectations', 'programmes']) delete ancien[nom];
+    for (const nom of ['audit', 'plans', 'ajustementsAllure', 'coachs', 'affectations', 'programmes'])
+      delete ancien[nom];
     expect(analyserDonnees(ancien).problemes).toEqual([]);
   });
 

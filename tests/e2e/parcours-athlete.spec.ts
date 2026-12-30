@@ -207,16 +207,29 @@ test('de l’inscription au coach : ce que la personne note compte partout, et s
     await expect(coach.page.getByText(/· 10 km · 55:00$/)).toBeVisible();
     await expect(coach.page.getByText('Course fictive du parcours')).toHaveCount(0);
     await coach.page.getByLabel('Écart, en secondes par kilomètre').fill('10');
+    await coach.page.getByLabel('Raison de l’écart').fill('Deux semaines chargées.');
     await coach.page.getByRole('button', { name: 'Proposer l’écart' }).click();
     await expect(coach.page.getByRole('status').filter({ hasText: 'Proposition envoyée.' })).toBeVisible();
     await page.goto(plan);
     await expect(page.getByText(/Votre coach propose de ralentir de 10\ss par kilomètre/)).toBeVisible();
+    await expect(page.getByText('Deux semaines chargées.')).toBeVisible();
+    await expect(page.getByText(/\s: de 5:00\s\/km à 5:10\s\/km$/)).toBeVisible();
     await expect(seance(demain)).toContainText('allure visée 5:00');
     await controlerEcran(page, 'plan-proposition');
     await page.getByRole('button', { name: 'Accepter l’écart' }).click();
     await expect(page.getByText('Écart appliqué aux séances prévues après aujourd’hui.')).toBeVisible();
     await expect(seance(demain)).toContainText('allure visée 5:10');
     await expect(seance(dateDuJour(new Date()))).toContainText('allure visée 5:00');
+    // Le changement reste expliqué dans l'historique, et se défait : la séance retrouve son allure d'avant.
+    await page.getByText('Historique des allures').click();
+    await expect(page.getByRole('listitem').filter({ hasText: 'Accepté le' })).toContainText('Deux semaines chargées.');
+    await page.getByText('Revenir aux allures d’avant').click();
+    await controlerEcran(page, 'plan-retour-allures');
+    await page.getByRole('button', { name: 'Remettre les allures d’avant' }).click();
+    await expect(
+      page.getByText('Les séances prévues après aujourd’hui ont repris leurs allures d’avant.'),
+    ).toBeVisible();
+    await expect(seance(demain)).toContainText('allure visée 5:00');
     await choisirPartages({ 'Mes plans enregistrés plus anciens': false, 'Ma course visée': false });
     await coach.page.goto(suivi);
     await expect(

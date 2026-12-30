@@ -1044,6 +1044,7 @@ describe('espace coach, dans chaque langue', () => {
         seancesStructurees: Array.from({ length: seances }, () => ({})),
         proposition: proposition ? { statut: proposition } : null,
       },
+      ecarts: [],
     });
     for (const [langue, titres, alertes, sansAlerte, ecart, sansSeance] of [
       [

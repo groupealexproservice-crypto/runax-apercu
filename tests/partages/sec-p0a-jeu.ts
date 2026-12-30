@@ -50,6 +50,7 @@ const TEXTES: Record<string, readonly [proprietaire: string, ...champs: string[]
   demandesPartenariat: ['compte', 'entreprise', 'nom', 'courriel', 'message'],
   // Créée par l'équipe : son nom n'est à personne non plus.
   organisations: ['compte', 'nom'],
+  ajustementsAllure: ['coachId', 'raison'],
 };
 const ADRESSES = ['courriel', 'courrielEnAttente', 'courrielARetablir', 'destinataire'];
 /** Dix chiffres : assez pour qu'aucun identifiant tiré au hasard par le site ne ressemble à une marque. */
@@ -320,7 +321,8 @@ export function donneesDans(
   const textes = Object.values(valeur).filter((contenu) => typeof contenu === 'string');
   const voisines = [...textes.flatMap((texte) => donneesDans(texte, marques)), ...autour];
   return Object.entries(valeur).flatMap(([cle, contenu]) => {
-    const [collection, champ] = VALEURS[cle] ?? [];
+    // Les mètres d'une répétition sont ceux d'un plan (sec-p0a-nombres.ts les suit), pas la distance d'une sortie.
+    const [collection, champ] = 'phase' in valeur ? [] : (VALEURS[cle] ?? []);
     const present = contenu !== null && contenu !== undefined && contenu !== '';
     if (!collection || !champ || !present) return donneesDans(contenu, marques, sujet, voisines);
     const voisine = voisines.find((donnee) => donnee.champ.startsWith(`${collection}.`));
