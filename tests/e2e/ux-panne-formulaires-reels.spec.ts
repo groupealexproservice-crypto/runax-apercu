@@ -7,6 +7,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext, type Locator, type Request } from '@playwright/test';
 import { getT } from '../../lib/i18n/messages';
 import { textesConfidentialite } from '../../lib/i18n/textes/confidentialite';
@@ -158,6 +159,25 @@ test('UX panne réelle : cinq formulaires gardent la saisie et disent vrai, puis
       }
       await expect(page.locator('.liste-sorties').getByText(texte)).toBeVisible();
       expect(await recus()).toEqual([texte]);
+
+      // Téléchargements : une page qui se lit, dans sa langue, jamais une erreur brute ni un fichier à moitié fait.
+      const onglet = await contexte.newPage();
+      const adresses = ['/mon-espace/export', `/mon-espace/export/lisible?lang=${langue}`];
+      await pendantLaPanne(async () => {
+        for (const adresse of [...adresses, `${prefixe}/mon-espace/carriere/document`]) {
+          const reponse = await onglet.goto(adresse);
+          expect(reponse?.status(), adresse).toBe(503);
+          await expect(onglet.getByRole('heading', { name: pannes.telechargement.titre })).toBeVisible();
+          await expect(onglet.getByText(pannes.telechargement.texte)).toBeVisible();
+          // Page seule, sans les styles du site : elle suit le thème de l'appareil.
+          for (const colorScheme of ['light', 'dark'] as const) {
+            await onglet.emulateMedia({ colorScheme });
+            expect((await new AxeBuilder({ page: onglet }).analyze()).violations).toEqual([]);
+          }
+        }
+      });
+      for (const adresse of adresses) expect((await onglet.request.get(adresse)).status(), adresse).toBe(200);
+      await onglet.close();
 
       // Déconnexion : faite sur l'appareil même sans stockage, et la page dit ce qui reste incertain.
       const jeton = await session();

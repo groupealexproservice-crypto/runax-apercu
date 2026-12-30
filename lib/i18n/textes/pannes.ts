@@ -62,6 +62,8 @@ export interface TextesPannes {
   saisieGardee: string;
   /** Page de connexion, après une déconnexion que le service n'a pas confirmée. */
   deconnexion: string;
+  /** Page courte, à la place d'un fichier qui n'a pas pu se préparer. */
+  telechargement: { titre: string; texte: string };
 }
 
 const verifier = (quoi: string, ou: string) =>
@@ -151,6 +153,11 @@ export const textesPannes = textesParLangue<TextesPannes>({
         'Nous ne pouvons pas confirmer la suppression de ce compte. Lorsque le service revient, vérifiez en cherchant de nouveau le compte, avant de recommencer.',
     },
     saisieGardee: 'Votre saisie est toujours ici.',
+    telechargement: {
+      titre: 'Téléchargement impossible pour le moment',
+      texte:
+        'Le service est momentanément indisponible. Aucun fichier n’a été préparé et rien n’a changé dans votre compte. Revenez à la page précédente, puis réessayez dans quelques minutes.',
+    },
     deconnexion:
       'Vous êtes déconnecté sur cet appareil, mais le service ne répondait pas : la session n’est peut-être pas fermée de son côté. Dans le doute, changez votre mot de passe lorsqu’il revient : toutes vos sessions seront fermées.',
   },
@@ -235,6 +242,11 @@ export const textesPannes = textesParLangue<TextesPannes>({
         'We cannot confirm that this account was deleted. When the service is back, check by searching for the account again, before trying again.',
     },
     saisieGardee: 'Your entries are still here.',
+    telechargement: {
+      titre: 'Download unavailable right now',
+      texte:
+        'The service is temporarily unavailable. No file was prepared and nothing changed in your account. Go back to the previous page, then try again in a few minutes.',
+    },
     deconnexion:
       'You are signed out on this device, but the service was not responding: the session may not be closed on its side. If in doubt, change your password when it is back: all your sessions will be closed.',
   },

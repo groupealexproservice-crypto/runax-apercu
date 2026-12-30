@@ -3794,3 +3794,9 @@ la demande dans les essais, ce qui aurait caché le défaut. Un répartiteur ré
 La liste du coach vérifiait les accès de tous ses athlètes, puis relisait la liste : un partage retiré entre les deux restait dans la réponse. La
 vérification vient maintenant en dernier. L'essai n'a pas deviné l'instant fautif : un serveur d'essai arrête la requête avant chacune de ses
 lectures, l'une après l'autre, et le retrait s'y place. **Écarté** : deux ou trois instants choisis à la main, qui avaient laissé passer ce défaut.
+
+## Un téléchargement empêché par une panne se lit, lui aussi (30 décembre 2026)
+
+Les quatre téléchargements de l'espace membre répondaient par une erreur brute quand le stockage tombait. Ils ouvrent maintenant une page courte,
+dans la langue de la demande : aucun fichier préparé, rien de changé, réessayer dans quelques minutes. Elle ne porte rien de la personne et
+part avec le code 503, pour qu'aucun outil ne la prenne pour le fichier. **Écarté** : un fichier vide ou à moitié fait, une page mise en cache.
