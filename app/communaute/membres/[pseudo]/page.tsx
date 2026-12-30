@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { CarteSortie } from '@/components/espace/CarteSortie';
 import { FormulaireSignalement } from '@/components/communaute/FormulaireSignalement';
 import { Lien } from '@/components/i18n/Langue';
+import { BoutonDeGeste } from '@/components/ui/BoutonDeGeste';
 import { PageHero } from '@/components/ui/PageHero';
 import { bloquerMembre } from '@/lib/actions/communaute';
 import { libelleNature } from '@/lib/domain/sorties';
@@ -87,12 +88,14 @@ export default async function Page({ params }: { params: Promise<{ pseudo: strin
             <section aria-labelledby="actions-titre">
               <h2 id="actions-titre">{blocage.titre}</h2>
               <FormulaireSignalement cibleType="membre" cibleId={profil.id} />
-              <form action={bloquerMembre} className="ligne-formulaire">
-                <input type="hidden" name="cibleId" value={profil.id} />
-                <button type="submit" className="btn btn--ghost btn--sm">
-                  {remplir(blocage.bouton, { pseudo: profil.pseudo })}
-                </button>
-              </form>
+              <BoutonDeGeste
+                action={bloquerMembre}
+                champs={{ cibleId: profil.id }}
+                className="btn btn--ghost btn--sm"
+                enLigne
+              >
+                {remplir(blocage.bouton, { pseudo: profil.pseudo })}
+              </BoutonDeGeste>
               <p className="small">{blocage.effet}</p>
             </section>
           ) : null}

@@ -4,6 +4,7 @@ import { FormulaireCommentaire } from '@/components/communaute/FormulaireComment
 import { FormulaireSignalement } from '@/components/communaute/FormulaireSignalement';
 import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
+import { BoutonDeGeste } from '@/components/ui/BoutonDeGeste';
 import { PageHero } from '@/components/ui/PageHero';
 import { basculerBravo, bloquerMembre, supprimerCommentaire } from '@/lib/actions/communaute';
 import { formaterKm } from '@/lib/domain/formats';
@@ -87,12 +88,15 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <p>{accorder(t.bravosRecus, sortie.nbBravos, langue)}</p>
             {usager ? (
               sortie.peutBravo ? (
-                <form action={basculerBravo} className="ligne-formulaire">
-                  <input type="hidden" name="sortieId" value={sortie.id} />
-                  <button type="submit" className="btn btn--ghost bravo" aria-pressed={sortie.aBravo}>
-                    {t.direBravo}
-                  </button>
-                </form>
+                <BoutonDeGeste
+                  action={basculerBravo}
+                  champs={{ sortieId: sortie.id }}
+                  className="btn btn--ghost bravo"
+                  aria-pressed={sortie.aBravo}
+                  enLigne
+                >
+                  {t.direBravo}
+                </BoutonDeGeste>
               ) : null
             ) : (
               <p className="small">
@@ -132,13 +136,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   <p className="texte-libre">{c.texte}</p>
                   <div className="commentaire__actions">
                     {c.peutSupprimer ? (
-                      <form action={supprimerCommentaire} className="ligne-formulaire">
-                        <input type="hidden" name="sortieId" value={sortie.id} />
-                        <input type="hidden" name="commentaireId" value={c.id} />
-                        <button type="submit" className="btn btn--ghost btn--sm">
-                          {t.supprimer}
-                        </button>
-                      </form>
+                      <BoutonDeGeste
+                        action={supprimerCommentaire}
+                        champs={{ sortieId: sortie.id, commentaireId: c.id }}
+                        className="btn btn--ghost btn--sm"
+                        enLigne
+                      >
+                        {t.supprimer}
+                      </BoutonDeGeste>
                     ) : null}
                     {usager && !c.estMoi ? (
                       <FormulaireSignalement cibleType="commentaire" cibleId={c.id} sortieId={sortie.id} />
@@ -154,12 +159,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <section aria-labelledby="signaler-titre">
               <h2 id="signaler-titre">{blocage.titre}</h2>
               <FormulaireSignalement cibleType="sortie" cibleId={sortie.id} />
-              <form action={bloquerMembre} className="ligne-formulaire">
-                <input type="hidden" name="cibleId" value={sortie.auteur.id} />
-                <button type="submit" className="btn btn--ghost btn--sm">
-                  {remplir(blocage.bouton, { pseudo: sortie.auteur.pseudo })}
-                </button>
-              </form>
+              <BoutonDeGeste
+                action={bloquerMembre}
+                champs={{ cibleId: sortie.auteur.id }}
+                className="btn btn--ghost btn--sm"
+                enLigne
+              >
+                {remplir(blocage.bouton, { pseudo: sortie.auteur.pseudo })}
+              </BoutonDeGeste>
               <p className="small">{blocage.effet}</p>
             </section>
           ) : null}

@@ -37,16 +37,13 @@ export function ReglagesDesAvis({ reglages }: { reglages: ReglagesAvis }) {
   const [etat, envoyer, enCours] = useActionState(actionReglagesAvis, {});
   const id = useId();
   const t = textesAvis[useLangue()].reglages;
-  const caseDe = (choix: keyof ReglagesAvis) => (
-    // La clé recrée la case avec le choix enregistré : React remet un formulaire envoyé à ses valeurs de départ.
-    <ChampCase
-      key={`${choix}-${reglages[choix]}`}
-      id={`${id}-${choix}`}
-      nom={choix}
-      label={t.choix[choix]}
-      defaut={reglages[choix]}
-    />
-  );
+  const caseDe = (choix: keyof ReglagesAvis) => {
+    const coche = etat.valeurs ? etat.valeurs[choix] === 'on' : reglages[choix];
+    return (
+      // La clé recrée la case avec le choix enregistré : React remet un formulaire envoyé à ses valeurs de départ.
+      <ChampCase key={`${choix}-${coche}`} id={`${id}-${choix}`} nom={choix} label={t.choix[choix]} defaut={coche} />
+    );
+  };
   return (
     <form action={envoyer} className="form">
       <GroupeDeCases id={`${id}-clubs`} legende={t.clubs}>

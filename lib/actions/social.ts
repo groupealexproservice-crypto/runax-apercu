@@ -19,6 +19,7 @@ import {
 } from '@/lib/serveur/social';
 import { compteOuConnexion, ouvrir, refusDeLimite, refusDeSaisie, refusTraduit, sousLaLimite } from './aides-social';
 import { texteDe, valeursDe, type EtatForm } from './formulaire';
+import { sousPanne } from './panne-stockage';
 
 /**
  * Challenges et événements entre membres ; les clubs ont leurs actions (./clubs.ts). Aucun refus silencieux, et le texte
@@ -39,18 +40,21 @@ const CHAMPS = {
 const revenir = (liste: Liste, avis: CodeAvisSocial) => ouvrir(`${liste}?avis=${avis}`);
 
 async function creation(liste: Liste, formData: FormData, creer: (usagerId: string) => Promise<string>) {
-  const usager = await compteOuConnexion(liste);
-  if (!(await sousLaLimite('social-creation', usager.id))) {
-    return { message: await refusDeLimite('social-creation'), valeurs: valeursDe(formData, CHAMPS[liste]) };
-  }
-  let id: string;
-  try {
-    id = await creer(usager.id);
-  } catch (erreur) {
-    return refusDeSaisie(erreur, formData, CHAMPS[liste]);
-  }
-  revalidatePath(liste);
-  return ouvrir(`${liste}/${id}`);
+  const valeurs = valeursDe(formData, CHAMPS[liste]);
+  return sousPanne({ sujet: 'creation', valeurs }, async (ecrire) => {
+    const usager = await compteOuConnexion(liste);
+    if (!(await sousLaLimite('social-creation', usager.id))) {
+      return { message: await refusDeLimite('social-creation'), valeurs };
+    }
+    let id: string;
+    try {
+      id = await ecrire(() => creer(usager.id));
+    } catch (erreur) {
+      return refusDeSaisie(erreur, formData, CHAMPS[liste]);
+    }
+    revalidatePath(liste);
+    return ouvrir(`${liste}/${id}`);
+  });
 }
 
 async function adhesion(
@@ -60,21 +64,23 @@ async function adhesion(
   rejoindre: (usagerId: string) => Promise<void>,
   quitter: (usagerId: string) => Promise<PageApresDepart>,
 ): Promise<EtatForm> {
-  const usager = await compteOuConnexion(liste);
-  const t = getT(await langueDeLaRequete());
-  if (geste !== 'rejoindre' && geste !== 'quitter') return { message: t('forms.fixFields') };
-  if (!(await sousLaLimite('social-adhesion', usager.id))) return { message: await refusDeLimite('social-adhesion') };
-  let page: PageApresDepart = 'ouverte';
-  try {
-    if (geste === 'rejoindre') await rejoindre(usager.id);
-    else page = await quitter(usager.id);
-  } catch (erreur) {
-    return refusTraduit(erreur);
-  }
-  revalidatePath(liste);
-  if (page !== 'ouverte') return revenir(liste, page === 'supprimee' ? 'club-supprime' : 'parti');
-  revalidatePath(`${liste}/${id}`);
-  return { reussi: true, message: t(geste === 'rejoindre' ? 'social.joined' : 'social.left') };
+  return sousPanne({ sujet: 'geste' }, async (ecrire) => {
+    const usager = await compteOuConnexion(liste);
+    const t = getT(await langueDeLaRequete());
+    if (geste !== 'rejoindre' && geste !== 'quitter') return { message: t('forms.fixFields') };
+    if (!(await sousLaLimite('social-adhesion', usager.id))) return { message: await refusDeLimite('social-adhesion') };
+    let page: PageApresDepart = 'ouverte';
+    try {
+      if (geste === 'rejoindre') await ecrire(() => rejoindre(usager.id));
+      else page = await ecrire(() => quitter(usager.id));
+    } catch (erreur) {
+      return refusTraduit(erreur);
+    }
+    revalidatePath(liste);
+    if (page !== 'ouverte') return revenir(liste, page === 'supprimee' ? 'club-supprime' : 'parti');
+    revalidatePath(`${liste}/${id}`);
+    return { reussi: true, message: t(geste === 'rejoindre' ? 'social.joined' : 'social.left') };
+  });
 }
 
 export async function actionCreerChallenge(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
@@ -129,27 +135,31 @@ async function modification(
   formData: FormData,
   modifier: (usagerId: string) => Promise<void>,
 ): Promise<EtatForm> {
-  const usager = await compteOuConnexion(liste);
-  try {
-    await modifier(usager.id);
-  } catch (erreur) {
-    return refusDeSaisie(erreur, formData, CHAMPS[liste]);
-  }
-  revalidatePath(liste);
-  revalidatePath(`${liste}/${id}`);
-  return { reussi: true, message: getT(await langueDeLaRequete())('social.saved') };
+  return sousPanne({ sujet: 'saisie', valeurs: valeursDe(formData, CHAMPS[liste]) }, async (ecrire) => {
+    const usager = await compteOuConnexion(liste);
+    try {
+      await ecrire(() => modifier(usager.id));
+    } catch (erreur) {
+      return refusDeSaisie(erreur, formData, CHAMPS[liste]);
+    }
+    revalidatePath(liste);
+    revalidatePath(`${liste}/${id}`);
+    return { reussi: true, message: getT(await langueDeLaRequete())('social.saved') };
+  });
 }
 
 /** Suppression par la personne qui a créé le contenu, puis retour à la liste, qui le confirme. */
 async function suppression(liste: Liste, supprimer: (usagerId: string) => Promise<void>): Promise<EtatForm> {
-  const usager = await compteOuConnexion(liste);
-  try {
-    await supprimer(usager.id);
-  } catch (erreur) {
-    return refusTraduit(erreur);
-  }
-  revalidatePath(liste);
-  return revenir(liste, 'supprime');
+  return sousPanne({ sujet: 'suppression' }, async (ecrire) => {
+    const usager = await compteOuConnexion(liste);
+    try {
+      await ecrire(() => supprimer(usager.id));
+    } catch (erreur) {
+      return refusTraduit(erreur);
+    }
+    revalidatePath(liste);
+    return revenir(liste, 'supprime');
+  });
 }
 
 export async function actionModifierChallenge(_etat: EtatForm, formData: FormData): Promise<EtatForm> {

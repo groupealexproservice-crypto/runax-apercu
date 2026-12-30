@@ -171,7 +171,7 @@ function GestesDuMembre({
       {roles.length > 0 ? (
         <form action={changer} className="form">
           {cible}
-          <ChoixDuRole id={`${id}-role`} label={t.role} roles={roles} defaut={membre.role} />
+          <ChoixDuRole id={`${id}-role`} label={t.role} roles={roles} defaut={etat.valeurs?.role ?? membre.role} />
           <MessageForm etat={etat} id={`${id}-message`} />
           <div className="btn-row">
             <button className="btn btn--ghost btn--sm" type="submit" disabled={enCours}>
