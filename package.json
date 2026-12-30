@@ -22,6 +22,7 @@
     "verif": "node scripts/verif-marque.mjs",
     "verif:demarrage": "node scripts/verifier-demarrage.mjs",
     "preprod:verifier": "node scripts/preproduction.mjs verifier",
+    "preprod:reglages": "node scripts/preproduction.mjs reglages",
     "preprod:sauvegarder": "node scripts/preproduction.mjs sauvegarder",
     "preprod:restaurer": "node scripts/preproduction.mjs restaurer",
     "preprod:retour": "node scripts/preproduction.mjs retour",

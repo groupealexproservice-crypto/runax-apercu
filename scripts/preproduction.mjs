@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { controlerPile, PILE_SERVEUR, reglagesServeur } from './preproduction-serveur.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
 const commande = process.argv[2] ?? '';
@@ -49,10 +50,12 @@ function fichiersAttendus() {
   return [
     'infra/preproduction/Dockerfile',
     'infra/preproduction/compose.yml',
+    PILE_SERVEUR,
     'infra/preproduction/env.example',
     '.github/workflows/preproduction-compose.yml',
     'docs/preproduction/README.md',
     'docs/preproduction/hebergement.md',
+    'docs/preproduction/serveur-existant.md',
     'docs/preproduction/commercialisation.md',
     'docs/preproduction/registre-decisions.md',
     'docs/preproduction/sante.md',
@@ -88,6 +91,11 @@ function verifier() {
     "SHOPIFY_PLAN_MENSUEL_VERIFIE: 'false'",
   ]) {
     if (!compose.includes(drapeauFerme)) erreurs.push(`compose.yml doit garder ${drapeauFerme}.`);
+  }
+  if (existsSync(join(racine, PILE_SERVEUR))) {
+    for (const erreur of controlerPile(readFileSync(join(racine, PILE_SERVEUR), 'utf8'))) {
+      erreurs.push(`${PILE_SERVEUR} : ${erreur}`);
+    }
   }
   const workflow = readFileSync(join(racine, '.github/workflows/preproduction-compose.yml'), 'utf8');
   if (!workflow.includes('infra/preproduction/compose.yml')) {
@@ -168,7 +176,33 @@ function retour() {
   console.log('4. Vérifier /api/sante. Ne pas toucher runax.ca, le DNS ni la boutique Shopify.');
 }
 
+function option(nom) {
+  const rang = process.argv.indexOf(`--${nom}`);
+  return rang === -1 ? undefined : process.argv[rang + 1];
+}
+
+/** Écrit les réglages de la pile sur un serveur existant. Les secrets ne vont qu'à l'écran : ne pas les enregistrer ici. */
+function reglages() {
+  const { erreurs, variables, utilisateur, motDePasse } = reglagesServeur({
+    commit: option('commit'),
+    hote: option('hote'),
+    reseau: option('reseau'),
+    resolveur: option('resolveur'),
+    utilisateur: option('utilisateur'),
+  });
+  if (variables === null) {
+    for (const erreur of erreurs) console.error(erreur);
+    process.exit(1);
+  }
+  for (const [nom, valeur] of Object.entries(variables)) console.log(`${nom}=${valeur}`);
+  console.error(
+    `\nMot de passe du site, à garder dans un gestionnaire de mots de passe : ${utilisateur} / ${motDePasse}`,
+  );
+  console.error('Il n’est écrit nulle part ailleurs. Rien n’a été installé.');
+}
+
 if (commande === 'verifier') verifier();
+else if (commande === 'reglages') reglages();
 else if (commande === 'sauvegarder') sauvegarder();
 else if (commande === 'restaurer') restaurer();
 else if (commande === 'retour') retour();
@@ -191,6 +225,8 @@ else if (commande === 'surveillance') {
   });
   process.exit(resultat.status ?? 1);
 } else {
-  console.error('Usage : node scripts/preproduction.mjs verifier|sauvegarder|restaurer|retour|sante|surveillance');
+  console.error(
+    'Usage : node scripts/preproduction.mjs verifier|reglages|sauvegarder|restaurer|retour|sante|surveillance',
+  );
   process.exit(1);
 }

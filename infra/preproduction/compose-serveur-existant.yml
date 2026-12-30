@@ -1,0 +1,178 @@
+# Préproduction privée sur un serveur Docker où Traefik sert déjà une autre application.
+# Mode d'emploi, essai et retrait : docs/preproduction/serveur-existant.md. Rien ne s'installe sans l'accord écrit du fondateur.
+# Rien à construire d'avance, aucun port ouvert, données fictives seulement. 8 192 caractères au plus (limite de l'hébergeur).
+name: runax-preprod
+
+x-node: &node
+  image: node:22-bookworm
+  user: node
+  init: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  pids_limit: 256
+  mem_limit: 384m
+  cpus: 1
+  logging: &journal { driver: json-file, options: { max-size: 5m, max-file: '2' } }
+  labels: &cache { traefik.enable: 'false' }
+
+x-essai: &essai
+  RUNAX_COMMIT: ${RUNAX_PREPROD_COMMIT:?SHA complet du commit publié à servir}
+  RUNAX_ENVIRONNEMENT: essai
+  RUNAX_PREPRODUCTION: 'true'
+  NEXT_PUBLIC_INDEXABLE: 'false'
+  STRIPE_PAYMENTS_ENABLED: 'false'
+  SHOPIFY_CHECKOUT_ENABLED: 'false'
+  SHOPIFY_PRODUIT_PUBLIE: 'false'
+  SHOPIFY_PLAN_MENSUEL_VERIFIE: 'false'
+  NEXT_PUBLIC_SITE_URL: https://${RUNAX_PREPROD_HOTE:?nom d’hôte de la préproduction}
+  RUNAX_LANGUES: fr,en
+  RUNAX_STOCKAGE: postgres
+  RUNAX_DATABASE_URL: postgresql://runax:${RUNAX_PREPROD_MOT_DE_PASSE_BASE:?mot de passe de la base}@runax-base:5432/runax_preprod
+  RUNAX_DATA_DIR: /tmp/donnees
+  RUNAX_ADMIN_EMAILS: demo-equipe@example.test
+  RUNAX_COURRIEL_MODE: smtp
+  RUNAX_COURRIEL_DOMAINES_AUTORISES: example.test
+  RUNAX_SMTP_HOTE: runax-courriels
+  RUNAX_SMTP_PORT: '1025'
+  RUNAX_SMTP_SECURITE: aucune
+  NEXT_TELEMETRY_DISABLED: '1'
+
+services:
+  # Construit une seule fois le commit demandé, depuis le dépôt public, puis s'arrête. Git vérifie que la source est ce commit.
+  runax-construction:
+    <<: *node
+    mem_limit: 3g
+    cpus: 1.5
+    environment:
+      RUNAX_COMMIT: ${RUNAX_PREPROD_COMMIT}
+      NEXT_TELEMETRY_DISABLED: '1'
+    command:
+      - bash
+      - -euc
+      - |
+        cd /home/node
+        [[ $$RUNAX_COMMIT =~ ^[0-9a-f]{40}$$ ]] || { echo 'SHA complet attendu.'; exit 1; }
+        if [ -f $$RUNAX_COMMIT/.prete ]; then echo "Version $$RUNAX_COMMIT déjà construite."; exit 0; fi
+        rm -rf $$RUNAX_COMMIT; mkdir $$RUNAX_COMMIT; cd $$RUNAX_COMMIT
+        git init -q
+        git fetch -q --depth 1 https://github.com/groupealexproservice-crypto/runax-apercu.git $$RUNAX_COMMIT
+        git -c advice.detachedHead=false checkout -q $$RUNAX_COMMIT
+        npm ci --no-audit --no-fund
+        npm run build
+        touch .prete
+        cd ..; rm -rf .npm
+        for v in *; do [ $$v = $$RUNAX_COMMIT ] || rm -rf $$v; done
+        echo "Version $$RUNAX_COMMIT construite en $$SECONDS s."
+    networks: [sortie]
+    volumes: [versions:/home/node]
+    restart: 'no'
+
+  runax-base:
+    image: postgres:16
+    user: postgres
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    pids_limit: 256
+    mem_limit: 512m
+    cpus: 1
+    logging: *journal
+    labels: *cache
+    environment:
+      POSTGRES_USER: runax
+      POSTGRES_PASSWORD: ${RUNAX_PREPROD_MOT_DE_PASSE_BASE}
+      POSTGRES_DB: runax_preprod
+    networks: [interne]
+    volumes: [base:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -U, runax, -d, runax_preprod]
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+
+  # Schéma, puis comptes fictifs. Le mot de passe commun des comptes s'écrit une fois, dans le journal de ce service.
+  runax-donnees:
+    <<: *node
+    environment: *essai
+    command:
+      - bash
+      - -euc
+      - |
+        cd /home/node/$$RUNAX_COMMIT
+        npm run -s db:migrer -- --sans-sauvegarde
+        npm run -s demonstration || echo 'Comptes fictifs déjà présents, ou refus expliqué au-dessus.'
+    networks: [interne]
+    volumes: [versions:/home/node:ro]
+    depends_on:
+      runax-construction: { condition: service_completed_successfully }
+      runax-base: { condition: service_healthy }
+    restart: 'no'
+
+  runax-app:
+    <<: *node
+    mem_limit: 1g
+    environment: *essai
+    command: [bash, -euc, 'cd /home/node/$$RUNAX_COMMIT && exec node_modules/.bin/next start']
+    networks: [interne, traefik]
+    volumes: [versions:/home/node:ro]
+    tmpfs: ['/home/node/${RUNAX_PREPROD_COMMIT}/.next/cache']
+    depends_on:
+      runax-donnees: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3000/api/sante').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 10s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: ${RUNAX_PREPROD_RESEAU:?réseau Docker de Traefik}
+      traefik.http.services.runax-preprod.loadbalancer.server.port: '3000'
+      traefik.http.routers.runax-preprod.rule: 'Host(`${RUNAX_PREPROD_HOTE}`)'
+      traefik.http.routers.runax-preprod.entrypoints: ${RUNAX_PREPROD_ENTREE:-websecure}
+      traefik.http.routers.runax-preprod.tls.certresolver: ${RUNAX_PREPROD_RESOLVEUR:?résolveur de certificats de Traefik}
+      traefik.http.routers.runax-preprod.middlewares: runax-preprod-discret,runax-preprod-acces
+      traefik.http.middlewares.runax-preprod-discret.headers.customresponseheaders.X-Robots-Tag: noindex, nofollow
+      traefik.http.middlewares.runax-preprod-acces.basicauth.users: ${RUNAX_PREPROD_ACCES:?utilisateur et empreinte du mot de passe}
+      traefik.http.middlewares.runax-preprod-acces.basicauth.removeheader: 'true'
+
+  # Tous les courriels du site arrivent ici et n'en sortent pas. Même mot de passe que le site, sous /courriels/.
+  runax-courriels:
+    image: axllent/mailpit:v1.35.1
+    user: '1000'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    pids_limit: 64
+    mem_limit: 128m
+    cpus: 0.5
+    logging: *journal
+    environment: { MP_WEBROOT: /courriels, MP_MAX_MESSAGES: '500' }
+    tmpfs: [/tmp]
+    networks: [interne, traefik]
+    restart: unless-stopped
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: ${RUNAX_PREPROD_RESEAU}
+      traefik.http.services.runax-preprod-courriels.loadbalancer.server.port: '8025'
+      traefik.http.routers.runax-preprod-courriels.rule: 'Host(`${RUNAX_PREPROD_HOTE}`) && PathPrefix(`/courriels`)'
+      traefik.http.routers.runax-preprod-courriels.entrypoints: ${RUNAX_PREPROD_ENTREE:-websecure}
+      traefik.http.routers.runax-preprod-courriels.tls.certresolver: ${RUNAX_PREPROD_RESOLVEUR}
+      traefik.http.routers.runax-preprod-courriels.middlewares: runax-preprod-discret@docker,runax-preprod-acces@docker
+
+networks:
+  interne: { internal: true }
+  sortie: {}
+  # Le réseau où Traefik joint déjà ses applications. Si Traefik utilise le réseau du serveur : RUNAX_PREPROD_RESEAU_EXISTANT=false.
+  traefik:
+    name: ${RUNAX_PREPROD_RESEAU}
+    external: ${RUNAX_PREPROD_RESEAU_EXISTANT:-true}
+
+volumes:
+  versions: {}
+  base: {}
