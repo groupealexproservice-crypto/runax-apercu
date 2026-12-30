@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ChampsObjectif } from '@/lib/domain/objectifs';
-import { lireStrategie, type StrategieLue } from '@/lib/performance-lab/strategie';
+import { ecrireProfil, lireStrategie, POINTS_PROFIL, type StrategieLue } from '@/lib/performance-lab/strategie';
 import { STRATEGIES_MAX } from '@/lib/performance-lab/strategies-gardees';
 import { exporterDonnees, supprimerCompte } from '@/lib/serveur/comptes';
 import type { Stockage } from '@/lib/serveur/depots';
@@ -65,6 +65,27 @@ export function suiteStrategiesCourse(fabrique: FabriqueStockage): void {
       await insererUsagers(stockage, usagerDeTest(A), usagerDeTest(B));
     });
     afterEach(() => base.fermer());
+
+    it('garde le profil d’un parcours lu dans un fichier, l’exporte, et ne l’invente jamais', async () => {
+      const objectif = await course(A);
+      const altitudes = Array.from({ length: POINTS_PROFIL }, (_, i) => 40 - (i % 50));
+      const avecProfil = await garder(A, objectif, 'Relevé', { profil: ecrireProfil(10_000, altitudes) });
+      const sansProfil = await garder(A, objectif, 'À la main');
+      expect((await fiche(A, avecProfil))?.strategie.profil).toEqual(altitudes);
+      expect((await fiche(A, sansProfil))?.strategie).not.toHaveProperty('profil');
+      // Noter un ravitaillement ne perd pas le profil ; le même parcours sans profil est un autre envoi.
+      await noterRavitaillements(A, await cible(A, avecProfil), [{ placeM: 5000, prevu: 'Eau', pris: '' }], options());
+      expect((await fiche(A, avecProfil))?.strategie).toMatchObject({ profil: altitudes });
+      expect(await garder(A, objectif, 'Relevé')).not.toBe(avecProfil);
+      const { strategiesCourse } = JSON.parse(JSON.stringify(await exporterDonnees(A, options()))) as {
+        strategiesCourse: { nom: string; profilAltitude: number[] | null }[];
+      };
+      expect(strategiesCourse.map(({ nom, profilAltitude }) => [nom, profilAltitude?.length ?? null])).toEqual([
+        ['Relevé', POINTS_PROFIL],
+        ['À la main', null],
+        ['Relevé', null],
+      ]);
+    });
 
     it('garde plusieurs scénarios pour une course à venir, les renomme et les supprime', async () => {
       const objectif = await course(A);
@@ -224,7 +245,7 @@ export function suiteStrategiesCourse(fabrique: FabriqueStockage): void {
       expect(exporte.strategiesCourse).toEqual([
         {
           ...{ id, objectifId: deA, nom: 'Stratégie-de-A', distanceM: 10_000, tempsS: 3000, terrain: 'route' },
-          ...{ troncons: strategieDeTest().troncons, ravitaillements: [gel] },
+          ...{ troncons: strategieDeTest().troncons, profilAltitude: null, ravitaillements: [gel] },
           ...{ creeLe: maintenant.toISOString(), modifieLe: maintenant.toISOString() },
         },
       ]);

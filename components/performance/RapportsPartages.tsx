@@ -5,7 +5,15 @@ import { textesRapports } from '@/lib/i18n/textes/lab-rapports';
 import type { ResumeRapport } from '@/lib/serveur/lab-rapports';
 
 /** Dans l'espace de l'athlète suivi : les rapports qu'il montre à ce coach, et eux seuls. */
-export function RapportsPartages({ rapports, langue }: { rapports: readonly ResumeRapport[]; langue: Locale }) {
+export function RapportsPartages({
+  affectationId,
+  rapports,
+  langue,
+}: {
+  affectationId: string;
+  rapports: readonly ResumeRapport[];
+  langue: Locale;
+}) {
   const { coach: t, liste } = textesRapports[langue];
   return (
     <section className="pile" aria-labelledby="rapports-partages-titre">
@@ -24,6 +32,11 @@ export function RapportsPartages({ rapports, langue }: { rapports: readonly Resu
           ))}
         </ul>
       )}
+      <p>
+        <Lien className="btn btn--ghost" href={`/mon-espace/coach/athletes/${affectationId}/periodes`}>
+          {t.periodes.titre}
+        </Lien>
+      </p>
     </section>
   );
 }

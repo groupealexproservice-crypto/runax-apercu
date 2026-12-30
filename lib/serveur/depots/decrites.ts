@@ -117,6 +117,7 @@ import {
 import { courrielValide } from '@/lib/domain/comptes';
 import { ESSAIS_QUIZ_MAX } from '@/lib/domain/academie';
 import { ajouterJoursIso } from '@/lib/domain/validation';
+import { REPETITION_TEXTE_MAX } from '@/lib/performance-lab/repetitions-bornes';
 import { TERRAINS_STRATEGIE } from '@/lib/performance-lab/strategie';
 import { NOM_STRATEGIE_MAX } from '@/lib/performance-lab/strategies-gardees';
 
@@ -1373,6 +1374,31 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       },
       { nom: 'strategies_course_distance_m_check', respecte: (s) => s.distanceM > 0 },
       { nom: 'strategies_course_temps_s_check', respecte: (s) => s.tempsS > 0 },
+    ],
+  },
+  repetitionsCourse: {
+    table: 'repetitions_course',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      objectifId: texte,
+      sortieId: texte,
+      essais: objet,
+      ravitaillement: texte,
+      bilan: texte,
+      creeLe: horodatage,
+      modifieLe: horodatage,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'repetitions_course_sortie_key', champs: ['objectifId', 'sortieId'] }],
+    references: { usagerId: cascade('usagers'), objectifId: cascade('objectifsCourse'), sortieId: cascade('sorties') },
+    export: { section: 'repetitionsCourse' },
+    controles: [
+      {
+        nom: 'repetitions_course_ravitaillement_check',
+        respecte: (r) => [...r.ravitaillement].length <= REPETITION_TEXTE_MAX,
+      },
+      { nom: 'repetitions_course_bilan_check', respecte: (r) => [...r.bilan].length <= REPETITION_TEXTE_MAX },
     ],
   },
 };

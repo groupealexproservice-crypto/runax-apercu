@@ -432,6 +432,16 @@ export const PAGES: Record<string, Fiche> = {
       !(d.affectations ?? []).some((a) => a.id === valeur && a.coachId === l.id && a.statut === 'active') &&
       'refus 404',
   },
+  'app/mon-espace/coach/athletes/[id]/periodes/page.tsx': {
+    acces: 'membre',
+    lectures: ['journal.periodesPourCoach'],
+    montre: ['usagers.pseudo'],
+    objets: suivis,
+    sinon: (l, valeur, d) =>
+      l.id !== '' &&
+      !(d.affectations ?? []).some((a) => a.id === valeur && a.coachId === l.id && a.statut === 'active') &&
+      'refus 404',
+  },
   'app/mon-espace/coach/rapports/[id]/page.tsx': {
     acces: 'membre',
     lectures: ['lab-rapports.rapportPourCoach'],
@@ -444,6 +454,7 @@ export const PAGES: Record<string, Fiche> = {
     acces: 'membre',
     lectures: [
       'coaching.athletesDeCoach',
+      'journal.ensemblePourCoach',
       'journal.journalPourCoach',
       'pilotage.alertesDesAthletes',
       'recuperation.bilansPourCoach',

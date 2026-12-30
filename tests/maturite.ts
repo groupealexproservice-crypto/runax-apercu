@@ -90,11 +90,11 @@ export const DOMAINES: Domaine[] = [
       langues: p('app/mon-espace/performance/page.tsx'),
       donnees: p('tests/postgres/performance-lab-serveur.test.ts'),
       acces: p('tests/partages/lab-revocation.ts'),
-      parcours: p('tests/e2e/laboratoire.spec.ts'),
+      parcours: p('tests/e2e/parcours-laboratoire.spec.ts'),
       accessibilite: p('tests/e2e/laboratoire.spec.ts'),
       effacement: p('tests/partages/performance-lab-serveur.ts'),
       fonctions: m(
-        'Import du parcours d’une course ; séances propres à une course ; vue d’ensemble de tous ses athlètes pour le coach',
+        'Le coach compare deux périodes, mais ne compose pas de rapport : l’athlète fait et montre les siens',
       ),
       relecture: NON_RELU,
       service: FERME,

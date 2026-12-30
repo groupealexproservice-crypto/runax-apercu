@@ -3,13 +3,14 @@
  * appartient bien à la personne désignée par l'appelant.
  */
 
-import { lisiblesParCoach, suiviActifDe, suiviEnCours } from './acces-coach';
+import { jourDebutDuSuivi, lisiblesParCoach, partagesDuSuivi, suiviActifDe, suiviEnCours } from './acces-coach';
 import { accordRecuperationEnCours } from './recuperation';
 import { randomUUID } from 'node:crypto';
 import { chargeSeance } from '@/lib/domain/charge';
 import { estConnecteur } from '@/lib/domain/connecteurs';
 import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domain/consentements';
 import { dejaAuJournal, estEmpreinteFichier, rapprocherSorties } from '@/lib/domain/doublons';
+import { ensembleDe, JOURS_ENSEMBLE, type EnsembleAthlete } from '@/lib/domain/ensemble-coach';
 import { toursSansFrequence, type ToursStockes } from '@/lib/domain/tours';
 import { passagesConcordants, type PassagesStockes } from '@/lib/domain/passages';
 import {
@@ -24,6 +25,8 @@ import {
   type TerrainSortie,
 } from '@/lib/domain/sorties';
 import type { DessinSortie } from '@/lib/domain/trace-stockee';
+import { ajouterJoursIso, dateDuJour } from '@/lib/domain/validation';
+import { comparerBlocs, type ChoixPeriodes, type ComparaisonBlocs } from '@/lib/performance-lab/blocs';
 import { noterEvenement } from './audit';
 import { actualiserContributions } from './contributions';
 import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
@@ -295,6 +298,68 @@ export async function journalPourCoach(
     const suivi = await suiviActifDe(d, coachId, athleteId);
     if (!suivi) return null;
     return versJournal(await lisiblesPourCoach(d, suivi, await d.sorties.deAuteur(athleteId))).map(pourAutrui);
+  });
+}
+
+export interface EnsembleSuivi extends EnsembleAthlete {
+  pseudo: string;
+  /** Sa course visée, si elle est à venir et que le coach peut la lire. */
+  course: { date: string; distanceM: number } | null;
+}
+
+/**
+ * Tous les athlètes suivis par ce coach, par suivi actif, en une seule lecture. Chaque ligne suit les règles de
+ * journalPourCoach et de coursePourCoach, et ne rend qu'un pseudo et des totaux : ni titre, ni note, ni fréquence cardiaque.
+ */
+export async function ensemblePourCoach(
+  coachId: string,
+  options?: OptionsStockage,
+): Promise<Map<string, EnsembleSuivi>> {
+  const aujourdhui = dateDuJour(maintenantDe(options));
+  return stockageDe(options).lire(async (d) => {
+    const lignes = new Map<string, EnsembleSuivi>();
+    if (!(await d.coachs.parUsager(coachId))) return lignes;
+    for (const suivi of await d.affectations.deCoach(coachId)) {
+      if (suivi.statut !== 'active') continue;
+      const { athleteId } = suivi;
+      const recentes = await d.sorties.deAuteurDepuis(athleteId, ajouterJoursIso(aujourdhui, -JOURS_ENSEMBLE));
+      const toutLeJournal = (await partagesDuSuivi(d, suivi)).includes('journal');
+      const course = await d.labCourses.trouver({ usagerId: athleteId });
+      const lisible = course ? (await lisiblesParCoach(d, suivi, 'objectif', [course]))[0] : undefined;
+      lignes.set(suivi.id, {
+        pseudo: (await d.usagers.parId(athleteId))?.pseudo ?? '',
+        ...ensembleDe(
+          versJournal(await lisiblesPourCoach(d, suivi, recentes)),
+          aujourdhui,
+          toutLeJournal ? null : jourDebutDuSuivi(suivi),
+        ),
+        course: lisible && lisible.date >= aujourdhui ? { date: lisible.date, distanceM: lisible.distanceM } : null,
+      });
+    }
+    return lignes;
+  });
+}
+
+/**
+ * Deux périodes d'un athlète, comparées pour le coach de ce suivi, sous les règles de journalPourCoach. La réponse ne porte
+ * qu'un pseudo et des sommes : aucune sortie, aucun titre, aucune fréquence cardiaque. Null sans suivi en cours.
+ */
+export async function periodesPourCoach(
+  coachId: string,
+  affectationId: string,
+  choix: ChoixPeriodes | null,
+  options?: OptionsStockage,
+): Promise<{ pseudo: string; blocs: ComparaisonBlocs | null } | null> {
+  return stockageDe(options).lire(async (d) => {
+    const athleteId = (await d.affectations.parId(affectationId))?.athleteId;
+    const suivi = athleteId === undefined ? null : await suiviActifDe(d, coachId, athleteId);
+    if (!athleteId || suivi?.id !== affectationId) return null;
+    const lisibles = versJournal(await lisiblesPourCoach(d, suivi, await d.sorties.deAuteur(athleteId)));
+    const depuis = (await partagesDuSuivi(d, suivi)).includes('journal') ? null : jourDebutDuSuivi(suivi);
+    return {
+      pseudo: (await d.usagers.parId(athleteId))?.pseudo ?? '',
+      blocs: choix && comparerBlocs(lisibles, choix, dateDuJour(maintenantDe(options)), depuis),
+    };
   });
 }
 

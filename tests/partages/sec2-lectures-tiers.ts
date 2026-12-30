@@ -8,7 +8,7 @@ import { catalogueClubs, gestionClub, mesClubs, pageClub } from '@/lib/serveur/c
 import { athletesDeCoach, espaceCoachPour, programmesPubliesPour } from '@/lib/serveur/coaching';
 import { filCommunautaire, profilPublic, sortieCommunautaire } from '@/lib/serveur/communaute';
 import type { Stockage } from '@/lib/serveur/depots';
-import { journalPourCoach, sortiePourLecteur } from '@/lib/serveur/journal';
+import { ensemblePourCoach, journalPourCoach, periodesPourCoach, sortiePourLecteur } from '@/lib/serveur/journal';
 import { rapportPourCoach, rapportsPourCoach } from '@/lib/serveur/lab-rapports';
 import { espacePartenaire } from '@/lib/serveur/partenaires';
 import { avisLabPourCoach, coursePourCoach, selectionPourCoach, testsPourCoach } from '@/lib/serveur/performance-lab';
@@ -149,12 +149,14 @@ export async function lecturesDAutrui(stockage: Stockage, maintenant: Date): Pro
     await noter('espace partenaire', lecteur, 'tous', espacePartenaire(lecteur, options));
     await noter('athlètes suivis', lecteur, 'tous', athletesDeCoach(lecteur, options));
     await noter('alertes des athlètes', lecteur, 'tous', alertesDesAthletes(lecteur, options));
+    await noter('vue d’ensemble du coach', lecteur, 'tous', ensemblePourCoach(lecteur, options));
     await noter('correspondants', lecteur, 'tous', correspondantsDe(lecteur, options));
     for (const u of comptes) if (u.id !== lecteur) await noter('fil', lecteur, u.id, filPour(lecteur, u.id, options));
   }
   for (const { id, coachId, athleteId } of affectations) {
     await noter('espace du coach', coachId, id, espaceCoachPour(coachId, id, options));
     await noter('plans lus par le coach', coachId, id, plansPourCoach(coachId, id, options));
+    await noter('périodes lues par le coach', coachId, id, periodesPourCoach(coachId, id, null, options));
     for (const [nom, lire] of Object.entries(LECTURES_DU_COACH)) {
       await noter(nom, coachId, athleteId, lire(coachId, athleteId, options));
     }

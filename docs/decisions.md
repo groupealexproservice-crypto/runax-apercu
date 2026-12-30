@@ -3687,6 +3687,47 @@ Le calcul des allures selon le dénivelé ne gardait rien : la saisie restait da
 - **Écarté** : montrer une stratégie au coach. C'est une décision du fondateur.
 - **Contrôle** : `tests/partages/strategies-course.ts`, `tests/unit/strategies-ecrans.test.ts`, `tests/e2e/strategie.spec.ts`.
 
+## Une répétition est une vraie sortie (30 décembre 2026)
+
+Rien ne reliait une course à ce que la personne avait essayé avant elle.
+
+- **Une répétition désigne une sortie du journal**, jamais une séance prévue : une course à pied, faite avant le jour de la course.
+- **La page compte les kilomètres à l'allure visée, à 2 % près**, et dit que le relief n'est pas pris en compte. C'est le seuil du
+  comparateur. Sans temps par kilomètre ou sans temps visé, elle dit ce qui manque.
+- **Les notes sont les mots de la personne.** Aucun jugement, aucun conseil d'aliment ou de quantité. Le formulaire demande de ne rien
+  écrire sur la santé.
+- **Écarté** : montrer les répétitions au coach (décision du fondateur) ; conclure qu'une personne est « prête ».
+- **Contrôle** : `tests/partages/repetitions-course.ts`, `tests/unit/pages-objectifs.test.ts`, `tests/e2e/repetitions.spec.ts`.
+
+## Le parcours d'une course se lit dans l'appareil (30 décembre 2026)
+
+Couper une course en tronçons demandait de connaître son relief et de tout écrire à la main.
+
+- **Le fichier ne quitte pas le navigateur.** Un parcours dit souvent où une personne habite ou s'entraîne : aucune position n'est envoyée.
+- **Le site propose, la personne corrige** : distance, tronçons et montées restent des champs ordinaires.
+- **Sans altitudes, rien n'est rempli.** Écarté : les demander à un service extérieur, qui recevrait le parcours.
+- **Limites choisies par le site**, à faire relire : 2 % entre la distance écrite et celle du fichier, neuf dixièmes des altitudes, un dixième
+  de la variation laissée de côté.
+- **Contrôle** : `tests/unit/parcours-course.test.ts`, `tests/e2e/strategie.spec.ts`.
+
+## Un coach voit tous ses athlètes, sans classement (30 décembre 2026)
+
+Un coach devait ouvrir chaque journal pour savoir qui avait couru.
+
+- **Des totaux seulement**, sous les mêmes règles que chaque journal lu à part. Une semaine lue en partie le dit.
+- **Les alertes à examiner d'abord, puis l'ordre alphabétique.** Écarté : un rang, une note, une couleur de risque ; aucun n'est validé.
+- **Une pastille verte accompagnait « Données insuffisantes »** : elle est devenue neutre.
+- **Contrôle** : `tests/partages/ensemble-coach.ts`, `tests/unit/ensemble-coach.test.ts`, `tests/e2e/coaching.spec.ts`.
+
+## Le coach compare deux périodes sans rien garder (30 décembre 2026)
+
+Un coach ne voyait deux périodes que si l'athlète lui montrait un rapport.
+
+- **Des sommes seulement**, tirées de ce que son accès au journal couvre. Une période lue en partie le dit et n'a pas d'écart.
+- **Rien n'est gardé.** Écarté : un rapport composé et conservé par le coach. Il survivrait à la fin du suivi et au retrait de l'accord ; un
+  rapport reste à l'athlète, qui le montre et le reprend.
+- **Contrôle** : `tests/partages/periodes-coach.ts`, `tests/unit/periodes-coach.test.ts`, `tests/e2e/parcours-laboratoire.spec.ts`.
+
 ## Une lecture qui change porte un autre numéro (28 décembre 2026)
 
 La version d'un moteur monte dès que, pour les mêmes entrées, un nombre, un état, un code ou une confiance rendus changent. Un champ

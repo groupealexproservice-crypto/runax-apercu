@@ -61,6 +61,7 @@ const GESTES = nommees({
     'revenirAllure supprimerPlanDe',
   recuperation: 'enregistrerBilanDuJour',
   'references-allure': 'adopterReference deciderReference effacerReferences',
+  'repetitions-course': 'modifierRepetition noterRepetition supprimerRepetition',
   'strategies-course': 'garderStrategie noterRavitaillements renommerStrategie supprimerStrategie',
   'second-facteur': 'activerSecondFacteur preparerSecondFacteur retirerSecondFacteur',
   'securite-compte':

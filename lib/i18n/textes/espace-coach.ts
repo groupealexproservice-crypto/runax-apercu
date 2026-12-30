@@ -42,6 +42,27 @@ interface TextesEspaceCoach {
     messages: string;
     rediger: string;
   };
+  ensemble: {
+    titre: string;
+    /** Marques « {n} » et « {actifs} ». */
+    resume: Formes;
+    lead: string;
+    athlete: string;
+    alertes: string;
+    recente: string;
+    precedente: string;
+    charge: string;
+    derniere: string;
+    course: string;
+    /** Marque « {n} ». */
+    activites: Formes;
+    /** Marque « {date} ». */
+    incomplete: string;
+    avantSuivi: string;
+    /** Marque « {jours} ». */
+    aucuneDerniere: string;
+    aucuneCourse: string;
+  };
   alertes: {
     titre: string;
     explication: string;
@@ -134,6 +155,26 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       derniere: 'Dernière sortie',
       messages: 'Ouvrir les messages',
       rediger: 'Rédiger un programme',
+    },
+    ensemble: {
+      titre: 'Vue d’ensemble',
+      resume: {
+        un: '{n} athlète suivi, dont {actifs} avec une activité au journal ces sept derniers jours.',
+        plusieurs: '{n} athlètes suivis, dont {actifs} avec une activité au journal ces sept derniers jours.',
+      },
+      lead: 'Les alertes à examiner viennent d’abord, puis l’ordre alphabétique. Ces totaux ne classent personne et ne disent rien de la forme d’une personne.',
+      athlete: 'Athlète',
+      alertes: 'Alertes à examiner',
+      recente: '7 derniers jours',
+      precedente: '7 jours d’avant',
+      charge: 'Charge, 7 jours',
+      derniere: 'Dernière activité',
+      course: 'Course visée',
+      activites: { un: '{n} activité', plusieurs: '{n} activités' },
+      incomplete: 'Depuis le {date} seulement',
+      avantSuivi: 'Avant votre suivi',
+      aucuneDerniere: 'Aucune en {jours} jours',
+      aucuneCourse: 'Aucune à lire',
     },
     alertes: {
       titre: 'Alertes à examiner',
@@ -238,6 +279,26 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       derniere: 'Latest run',
       messages: 'Open messages',
       rediger: 'Write a program',
+    },
+    ensemble: {
+      titre: 'Overview',
+      resume: {
+        un: '{n} athlete followed, {actifs} with an activity in the log over the last seven days.',
+        plusieurs: '{n} athletes followed, {actifs} with an activity in the log over the last seven days.',
+      },
+      lead: 'Alerts to review come first, then alphabetical order. These totals rank nobody and say nothing about a person’s fitness.',
+      athlete: 'Athlete',
+      alertes: 'Alerts to review',
+      recente: 'Last 7 days',
+      precedente: '7 days before',
+      charge: 'Load, 7 days',
+      derniere: 'Latest activity',
+      course: 'Target race',
+      activites: { un: '{n} activity', plusieurs: '{n} activities' },
+      incomplete: 'Since {date} only',
+      avantSuivi: 'Before you followed them',
+      aucuneDerniere: 'None in {jours} days',
+      aucuneCourse: 'None to read',
     },
     alertes: {
       titre: 'Alerts to review',

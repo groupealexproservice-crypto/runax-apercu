@@ -54,6 +54,7 @@ const TEXTES: Record<string, readonly [proprietaire: string, ...champs: string[]
   organisations: ['compte', 'nom'],
   ajustementsAllure: ['coachId', 'raison'],
   strategiesCourse: ['usagerId', 'nom'],
+  repetitionsCourse: ['usagerId', 'ravitaillement', 'bilan'],
 };
 const ADRESSES = ['courriel', 'courrielEnAttente', 'courrielARetablir', 'destinataire'];
 /** Dix chiffres : assez pour qu'aucun identifiant tiré au hasard par le site ne ressemble à une marque. */

@@ -110,6 +110,8 @@ interface TextesRapports {
     /** Marques « {pseudo} », « {debut} », « {fin} » et « {date} ». */
     rapport: string;
     retour: string;
+    /** Comparer deux périodes : « lead » a la marque « {pseudo} ». */
+    periodes: { titre: string; lead: string; aide: string };
   };
   csv: {
     fichier: string;
@@ -160,6 +162,7 @@ const fr: TextesRapports = {
     reserves: {
       'periode-en-cours': 'L’une des deux périodes n’est pas finie.',
       'periode-vide': 'L’une des deux périodes n’a aucune séance.',
+      'avant-suivi': 'L’une des deux périodes commence avant votre suivi : vous n’en lisez qu’une partie.',
       'effort-incomplet': 'Trop de séances n’ont pas d’effort noté : leur charge n’est pas donnée.',
     },
   },
@@ -236,6 +239,11 @@ const fr: TextesRapports = {
     vide: 'Aucun rapport partagé pour l’instant.',
     rapport: 'Partagé par {pseudo}. Du {debut} au {fin}, créé le {date} ; ses chiffres ne changent plus.',
     retour: 'Suivi de {pseudo}',
+    periodes: {
+      titre: 'Comparer deux périodes',
+      lead: 'L’entraînement de {pseudo}, d’après ce que vous pouvez lire de son journal.',
+      aide: 'Rien n’est gardé : l’adresse de cette page redonne la même comparaison tant que dure le suivi. Les sorties venues de Strava ne sont pas comptées.',
+    },
   },
   csv: {
     fichier: 'runax-rapport',
@@ -291,6 +299,7 @@ const en: TextesRapports = {
     reserves: {
       'periode-en-cours': 'One of the two periods is not over.',
       'periode-vide': 'One of the two periods has no sessions.',
+      'avant-suivi': 'One of the two periods starts before your coaching: you can only read part of it.',
       'effort-incomplet': 'Too many sessions have no rated effort: their load is not given.',
     },
   },
@@ -367,6 +376,11 @@ const en: TextesRapports = {
     vide: 'No shared report yet.',
     rapport: 'Shared by {pseudo}. {debut} to {fin}, created on {date}; its figures no longer change.',
     retour: 'Coaching of {pseudo}',
+    periodes: {
+      titre: 'Compare two periods',
+      lead: 'How {pseudo} trained, from the part of their log you can read.',
+      aide: 'Nothing is kept: the address of this page gives the same comparison as long as the coaching lasts. Activities that came from Strava are not counted.',
+    },
   },
   csv: {
     fichier: 'runax-report',

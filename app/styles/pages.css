@@ -492,6 +492,11 @@
   font-size: var(--display-sm);
   font-variant-numeric: tabular-nums;
 }
+/* Une valeur dite en mots n'a pas la taille d'un nombre : elle serait coupée au milieu d'un mot. */
+.resume-grille strong.mot {
+  font-family: inherit;
+  font-size: var(--fs-md);
+}
 .resume-grille span {
   color: var(--muted);
   font-size: var(--fs-sm);
@@ -514,6 +519,12 @@
   display: block;
   background: var(--graphite-3);
   border-radius: var(--r-md);
+}
+
+.profil-parcours {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
 }
 
 /* Import : choix exprès pour les positions GPS et zones de confidentialité (C4) */
@@ -741,13 +752,11 @@
   min-width: 0;
   max-width: 100%;
 }
-.zone-import input[type='file'] {
-  max-width: 100%;
+.zone-import input[type='file'],
+.field input[type='file'] {
+  width: 100%;
   font: inherit;
 }
 .outil {
   grid-template-columns: minmax(0, 1fr);
-}
-.zone-import input[type='file'] {
-  width: 100%;
 }

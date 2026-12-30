@@ -34,6 +34,8 @@ const etat = vi.hoisted(() => ({
   /** Alertes ouvertes de chaque suivi, par affectation ; journal, bilans et plans de la personne ouverte. */
   alertes: new Map<string, unknown[]>(),
   sorties: [] as unknown[] | null,
+  /** Vue d'ensemble : une ligne par suivi actif. */
+  ensemble: new Map<string, unknown>(),
   bilans: [] as unknown[],
   plans: [] as unknown[],
   /** Appels reçus par le serveur : nom de la fonction, puis ses arguments. */
@@ -76,7 +78,10 @@ vi.mock('@/lib/serveur/pilotage', () => ({
   })),
 }));
 vi.mock('@/lib/serveur/acces-coach', () => ({ empreinteAcces: serveur('acces', () => 'fixe') }));
-vi.mock('@/lib/serveur/journal', () => ({ journalPourCoach: serveur('journal', () => etat.sorties) }));
+vi.mock('@/lib/serveur/journal', () => ({
+  ensemblePourCoach: serveur('ensemble', () => etat.ensemble),
+  journalPourCoach: serveur('journal', () => etat.sorties),
+}));
 vi.mock('@/lib/serveur/performance-lab', () => ({
   selectionPourCoach: serveur('selectionLab', () => [
     { id: 'sortie-lab', date: '2026-06-10', metres: 10_000, dureeS: 2400 },
@@ -154,6 +159,7 @@ beforeEach(() => {
   etat.espace = null;
   etat.alertes = new Map();
   etat.sorties = [];
+  etat.ensemble = new Map();
   etat.bilans = [];
   etat.plans = [];
   etat.appels.length = 0;
@@ -841,7 +847,7 @@ describe('espace coach, dans chaque langue', () => {
       expect(liens(resume(html)), langue).toEqual(adresses);
       // Un motif envoyé reste le texte français, seule valeur gardée.
       expect(html).toContain('<option value="Hors sujet">');
-      // La page ne lit que la personne choisie.
+      // Le détail d'un journal ne se lit que pour la personne choisie ; les autres n'ont que leurs totaux.
       expect(etat.appels).toEqual([
         ['exiger', '/mon-espace/coach'],
         ['estCoach', 'compte-test'],
@@ -849,6 +855,7 @@ describe('espace coach, dans chaque langue', () => {
         ['acces', 'compte-test', 'affectation-deux'],
         ['journal', 'compte-test', 'compte-athlete'],
         ['bilans', 'compte-test', 'compte-athlete'],
+        ['ensemble', 'compte-test'],
         ['alertes', 'compte-test'],
         ['acces', 'compte-test', 'affectation-deux'],
         ['estCoach', 'compte-test'],
@@ -891,6 +898,7 @@ describe('espace coach, dans chaque langue', () => {
         'exiger',
         'estCoach',
         'athletes',
+        'ensemble',
         'alertes',
         'estCoach',
         'athletes',
@@ -1019,12 +1027,14 @@ describe('espace coach, dans chaque langue', () => {
           return [entete, ...suite.slice(0, -fin.length)];
         }),
       ).toEqual(meta);
-      // Le fil d'Ariane mène à la liste des athlètes et la mention santé à l'avertissement, dans la langue.
+      // Le fil d'Ariane mène à la liste des athlètes, la mention santé à l'avertissement et le laboratoire à la comparaison de
+      // deux périodes, dans la langue.
       const prefixe = langue === 'en' ? '/en' : '';
       expect(liens(html)).toEqual([
         prefixe || '/',
         `${prefixe}/mon-espace/coach`,
         `${prefixe}/legal/avertissement-sante`,
+        `${prefixe}/mon-espace/coach/athletes/affectation-test/periodes`,
       ]);
       expect(html).not.toContain('role="status"');
       if (langue === 'en') verifierAnglais(html);

@@ -175,3 +175,6 @@
 .pastille-statut--ambre::before {
   background: var(--warn);
 }
+.pastille-statut--neutre::before {
+  background: var(--muted);
+}

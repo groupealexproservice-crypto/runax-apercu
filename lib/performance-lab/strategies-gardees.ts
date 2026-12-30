@@ -6,7 +6,15 @@ import { couvreLaDistance, distanceUsuelle, type Objectif } from '@/lib/domain/o
 import { passagesConcordants, type PassagesStockes } from '@/lib/domain/passages';
 import { lireKmLab } from '@/lib/domain/saisie-lab';
 import { usageIaAutorise, type OrigineSortie } from '@/lib/domain/sorties';
-import { MONTEE_ARRIVEE, repartirTemps, type Plage, type StrategieLue, type Troncon } from './strategie';
+import {
+  ecrireProfil,
+  LIGNES_STRATEGIE,
+  MONTEE_ARRIVEE,
+  repartirTemps,
+  type Plage,
+  type StrategieLue,
+  type Troncon,
+} from './strategie';
 
 /** Scénarios gardés pour une même course. Choix du produit. */
 export const STRATEGIES_MAX = 5;
@@ -62,20 +70,30 @@ export function lireRavitaillements(
   return { items: items.sort((a, b) => a.placeM - b.placeM) };
 }
 
-/** La saisie du calcul qui redonne cette stratégie, pour en faire un autre scénario. */
-export function saisieDepuis(
-  { distanceM, tempsS, terrain, troncons }: StrategieLue,
-  ecrits: { km: (metres: number) => string; temps: (secondes: number) => string },
+/** Les champs du calcul qui redonnent ce parcours. Une ligne en trop y est vide : elle efface ce que la page y avait. */
+export function champsDuParcours(
+  { distanceM, troncons, profil }: Pick<StrategieLue, 'distanceM' | 'troncons' | 'profil'>,
+  km: (metres: number) => string,
 ): Record<string, string> {
-  const champs: Record<string, string> = { distance: ecrits.km(distanceM), temps: ecrits.temps(tempsS), terrain };
+  const champs: Record<string, string> = { distance: km(distanceM) };
+  for (const n of LIGNES_STRATEGIE) Object.assign(champs, { [`fin${n}`]: '', [`montee${n}`]: '' });
   let finM = 0;
   for (const [rang, troncon] of troncons.entries()) {
     finM += troncon.distanceM;
     const arrivee = rang === troncons.length - 1;
-    if (!arrivee) champs[`fin${rang + 1}`] = ecrits.km(finM);
+    if (!arrivee) champs[`fin${rang + 1}`] = km(finM);
     champs[arrivee ? MONTEE_ARRIVEE : `montee${rang + 1}`] = String(troncon.monteeM);
   }
-  return champs;
+  return { ...champs, profil: profil ? ecrireProfil(distanceM, profil) : '' };
+}
+
+/** La saisie du calcul qui redonne cette stratégie, pour en faire un autre scénario. */
+export function saisieDepuis(
+  strategie: StrategieLue,
+  ecrits: { km: (metres: number) => string; temps: (secondes: number) => string },
+): Record<string, string> {
+  const { tempsS, terrain } = strategie;
+  return { ...champsDuParcours(strategie, ecrits.km), temps: ecrits.temps(tempsS), terrain };
 }
 
 /** Pourquoi les tronçons ne se comparent pas. */

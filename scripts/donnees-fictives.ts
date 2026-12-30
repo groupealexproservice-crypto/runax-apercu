@@ -45,6 +45,7 @@ import { titreDuPlan } from '@/lib/domain/plans-enregistres';
 import { lundiDe } from '@/lib/domain/performance';
 import { TERRAINS_SORTIE, TYPES_SORTIE } from '@/lib/domain/sorties';
 import { composerRapport } from '@/lib/performance-lab/rapports';
+import { POINTS_PROFIL } from '@/lib/performance-lab/strategie';
 import type {
   AffectationStockee,
   AvisIncidentStocke,
@@ -1579,10 +1580,12 @@ function strategiesFictives(
     ...{ usagerId, objectifId, distanceM, terrain: 'route' as const, troncons: { v: 1 as const, items } },
     ...{ creeLe, modifieLe: creeLe },
   };
+  const profil = Array.from({ length: POINTS_PROFIL }, (_, i) => 20 + Math.round(30 * Math.sin(i / 9)));
   const eau = { placeM: 4000, prevu: 'Verre d’eau fictif', pris: 'Verre d’eau fictif' };
   return [
     {
       ...{ ...scenario, id: 'strategie-fictive-1', nom: 'Scénario fictif prudent', tempsS: 6400 },
+      troncons: { ...scenario.troncons, profil },
       ravitaillements: { v: 1, items: [eau] },
     },
     {
@@ -1590,6 +1593,22 @@ function strategiesFictives(
       ravitaillements: { v: 1, items: [] },
     },
   ];
+}
+
+/** Deux répétitions fictives d'une même course ; la seconde n'a qu'une note. */
+function repetitionsFictives(
+  objectifs: Required<CollectionsDecrites>['objectifsCourse'],
+  sorties: readonly SortieStockee[],
+): Required<CollectionsDecrites>['repetitionsCourse'] {
+  const course = objectifs.find((o) => o.nature === 'course' && o.usagerId === sorties[0]?.auteurId && !o.sortieId);
+  if (!course) throw new Error('Le jeu fictif n’a plus de course à venir pour ces sorties.');
+  const { usagerId, id: objectifId, creeLe } = course;
+  return sorties.map((sortie, i) => ({
+    ...{ id: `repetition-fictive-${i + 1}`, usagerId, objectifId, sortieId: sortie.id },
+    essais: { v: 1, items: i === 0 ? ['allure', 'ravitaillement'] : [] },
+    ravitaillement: i === 0 ? 'Eau fictive au cinquième kilomètre.' : '',
+    ...{ bilan: 'Note fictive de répétition.', creeLe, modifieLe: creeLe },
+  }));
 }
 
 /** Stages fictifs dans leurs quatre états, et ce que deux personnes en ont demandé. */
@@ -1792,6 +1811,24 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
       creeLe: quand,
       modifieLe: quand,
     },
+    {
+      id: 'objectif-fictif-3',
+      usagerId: paire[0].auteurId,
+      nature: 'course' as const,
+      titre: 'Course fictive du lac',
+      date: '2027-05-02',
+      fuseau: 'America/Montreal',
+      distanceM: 10_000,
+      priorite: 'A' as const,
+      objectifS: 3000,
+      terrain: null,
+      note: '',
+      etat: 'prevu' as const,
+      resultatS: null,
+      sortieId: null,
+      creeLe: quand,
+      modifieLe: quand,
+    },
   ];
   return {
     labProfils: [
@@ -1899,6 +1936,7 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
     ],
     objectifsCourse,
     strategiesCourse: strategiesFictives(objectifsCourse),
+    repetitionsCourse: repetitionsFictives(objectifsCourse, paire),
     labSelection: [{ usagerId: athleteId, sortieId: sortie.id }],
     partagesSuivi: [
       {

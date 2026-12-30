@@ -603,7 +603,8 @@ export function suiteOrganisations(fabrique: FabriqueStockage): void {
         date: '2026-12-28',
         titre: 'Sortie privée de Maud',
         notes: 'Note confidentielle',
-        distanceM: 5500,
+        // Un nombre à virgule : aucun identifiant tiré au hasard ne peut le contenir.
+        distanceM: 5512.5,
         dureeS: 1800,
       },
       'saisie',
@@ -629,7 +630,7 @@ export function suiteOrganisations(fabrique: FabriqueStockage): void {
     expect(page?.membres?.map((membre) => Object.keys(membre).toSorted())).toEqual(
       page?.membres?.map(() => ['pseudo', 'rejointLe', 'role', 'usagerId']),
     );
-    expect(JSON.stringify(page)).not.toMatch(/@example\.test|confidentielle|Sortie privée|5500/);
+    expect(JSON.stringify(page)).not.toMatch(/@example\.test|confidentielle|Sortie privée|5512\.5/);
   });
 
   it('l’export dit les rôles, les invitations et les gestes de la personne, sans nommer quelqu’un d’autre', async () => {

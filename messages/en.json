@@ -807,5 +807,16 @@
     "invalid": "These sections give no pace. Correct them, then calculate again.",
     "renamed": "Strategy renamed.",
     "refuelSaved": "Refuelling saved."
+  },
+  "rehearsal": {
+    "notFound": "This rehearsal cannot be found.",
+    "changed": "These notes have changed since the page was opened. Reload it.",
+    "noRace": "This race cannot be found among your goals.",
+    "noRun": "Choose a run from your log, done before race day.",
+    "already": "This activity is already a rehearsal for this race. Edit its notes in the list.",
+    "max": "You already keep {max} rehearsals for this race. Delete one to note another.",
+    "empty": "Tick what you tried, or write a note.",
+    "saved": "Rehearsal saved.",
+    "deleted": "Rehearsal deleted."
   }
 }

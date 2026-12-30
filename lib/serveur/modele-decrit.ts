@@ -15,6 +15,7 @@ import type { AccesAvantage, StatutMarque, StatutPartenariat } from '@/lib/domai
 import type { StatutAjustement } from '@/lib/domain/plans-enregistres';
 import type { OrigineReference, StatutReference } from '@/lib/domain/references-allure';
 import type { Locale } from '@/lib/i18n/locales';
+import type { Essai } from '@/lib/performance-lab/repetitions-bornes';
 import type { TerrainStrategie, Troncon } from '@/lib/performance-lab/strategie';
 import type { Ravitaillement } from '@/lib/performance-lab/strategies-gardees';
 import type { SourceLab } from '@/lib/performance-lab/contrat';
@@ -724,9 +725,22 @@ export interface StrategieCourseStockee {
   /** Temps visé, en secondes. */
   tempsS: number;
   terrain: TerrainStrategie;
-  /** Du départ à l'arrivée. */
-  troncons: { v: 1; items: Troncon[] };
+  /** Du départ à l'arrivée ; le profil d'altitude, seulement si le parcours vient d'un fichier. */
+  troncons: { v: 1; items: Troncon[]; profil?: number[] };
   ravitaillements: { v: 1; items: Ravitaillement[] };
+  creeLe: string;
+  modifieLe: string;
+}
+
+/** Sortie du journal notée comme répétition d'une course (0042). Ses mesures restent dans le journal. */
+export interface RepetitionCourseStockee {
+  id: string;
+  usagerId: string;
+  objectifId: string;
+  sortieId: string;
+  essais: { v: 1; items: Essai[] };
+  ravitaillement: string;
+  bilan: string;
   creeLe: string;
   modifieLe: string;
 }
@@ -787,6 +801,7 @@ export interface LignesDecrites {
   ajustementsAllure: AjustementAllureStocke;
   referencesAllure: ReferenceAllureStockee;
   strategiesCourse: StrategieCourseStockee;
+  repetitionsCourse: RepetitionCourseStockee;
 }
 
 export type NomDecrit = keyof LignesDecrites;

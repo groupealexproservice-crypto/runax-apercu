@@ -30,7 +30,8 @@ interface Props {
 export default async function Page({ searchParams }: Props) {
   const saisie: Record<string, string | undefined> = {};
   for (const [nom, valeur] of Object.entries(await searchParams)) saisie[nom] = [valeur].flat()[0];
-  const usager = await exigerUsager(adresseStrategie(saisie));
+  // La connexion rouvre les tronçons ; le profil, qui illustre, allongerait trop l'adresse à retenir.
+  const usager = await exigerUsager(adresseStrategie({ ...saisie, profil: '' }));
   const langue = await langueDeLaRequete();
   const t = textesStrategie[langue];
   const lecture = saisie.distance === undefined ? null : lireStrategie(saisie);

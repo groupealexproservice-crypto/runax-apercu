@@ -270,6 +270,9 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
       async deAuteur(auteurId) {
         return d.sorties.filter((s) => s.auteurId === auteurId).map(copie);
       },
+      async deAuteurDepuis(auteurId, jour) {
+        return d.sorties.filter((s) => s.auteurId === auteurId && s.date >= jour).map(copie);
+      },
       async pourRapportChargeVolumeDe(auteurId) {
         return d.sorties
           .filter((s) => s.auteurId === auteurId && s.origine !== 'strava')

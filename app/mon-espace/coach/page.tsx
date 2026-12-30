@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { CouvertureAlertes } from '@/components/coaching/CouvertureAlertes';
 import { DecisionAlerte } from '@/components/coaching/DecisionAlerte';
+import { EnsembleAthletes } from '@/components/coaching/EnsembleAthletes';
 import { TraceSvg } from '@/components/espace/TraceSvg';
 import { Lien } from '@/components/i18n/Langue';
 import { ChampTexte } from '@/components/ui/Champs';
@@ -22,7 +23,7 @@ import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 import { athletesDeCoach, estCoach, type AthleteDeCoach } from '@/lib/serveur/coaching';
-import { journalPourCoach } from '@/lib/serveur/journal';
+import { ensemblePourCoach, journalPourCoach } from '@/lib/serveur/journal';
 import { alertesDesAthletes } from '@/lib/serveur/pilotage';
 import { empreinteAcces } from '@/lib/serveur/acces-coach';
 import { bilansPourCoach } from '@/lib/serveur/recuperation';
@@ -67,7 +68,8 @@ export default async function Page({
   const sorties = choixInitial ? ((await journalPourCoach(usager.id, choixInitial.athleteId)) ?? []) : [];
   // Le coach ne lit que la durée du sommeil, et rien sans l'accord « recuperation » de l'athlète.
   const bilans = choixInitial ? await bilansPourCoach(usager.id, choixInitial.athleteId) : [];
-  // Une seule lecture, faite en dernier : elle dit ce que chaque athlète autorise à ce moment.
+  // Une lecture chacune, faites en dernier : elles disent ce que chaque athlète autorise à ce moment.
+  const ensemble = await ensemblePourCoach(usager.id);
   const alertes = await alertesDesAthletes(usager.id);
   // Partage, accord ou suivi changé pendant la collecte : rien n'est rendu, tout est relu.
   if (choixInitial && (await empreinteAcces(usager.id, choixInitial.affectationId)) !== acces) {
@@ -83,6 +85,10 @@ export default async function Page({
       a.affectationId === choixInitial?.affectationId &&
       a.athleteId === choixInitial.athleteId,
   );
+  const lignes = athletes.flatMap(({ affectationId, debut }) => {
+    const lue = ensemble.get(affectationId);
+    return lue ? [{ ...lue, affectationId, debut, alertes: alertes.get(affectationId)?.length ?? 0 }] : [];
+  });
   const adresse = (a: AthleteDeCoach) =>
     `/mon-espace/coach?${new URLSearchParams({ athlete: a.affectationId, ...(recherche ? { q: recherche } : {}) })}`;
 
@@ -180,6 +186,8 @@ export default async function Page({
                 <p className="callout">{t.choisir}</p>
               )}
             </div>
+            {/* Un seul athlète : son résumé dit déjà tout. */}
+            {lignes.length > 1 ? <EnsembleAthletes lignes={lignes} langue={langue} /> : null}
           </div>
         )}
       </section>
@@ -191,8 +199,10 @@ export default async function Page({
 function Pastille({ nombre, debut, langue }: { nombre: number; debut: string | null; langue: Locale }) {
   const t = textesEspaceCoach[langue].alertes;
   const court = debut !== null && signauxEnAttente(debut, dateDuJour(new Date())).length > 0;
+  // Des données qui manquent n'ont pas la couleur d'un bon résultat.
+  const etat = nombre > 0 ? ' pastille-statut--ambre' : court ? ' pastille-statut--neutre' : '';
   return (
-    <p className={`pastille-statut${nombre > 0 ? ' pastille-statut--ambre' : ''}`}>
+    <p className={`pastille-statut${etat}`}>
       {nombre > 0 ? accorder(t.ouvertes, nombre, langue) : court ? t.insuffisant : t.aucune}
     </p>
   );
@@ -237,7 +247,7 @@ function Resume({
       </div>
       <ul className="resume-grille">
         <li>
-          <strong>
+          <strong className={semaine?.chargeEtat === 'complete' ? undefined : 'mot'}>
             {semaine
               ? libelleChargeEtat(semaine.charge, semaine.chargeEtat, langue)
               : libelleChargeEtat(null, 'vide', langue)}

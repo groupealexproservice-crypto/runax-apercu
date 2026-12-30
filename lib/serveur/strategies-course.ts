@@ -35,11 +35,12 @@ const versionDe = ({ nom, ravitaillements }: Pick<StrategieCourseStockee, 'nom' 
 const lire = (ligne: StrategieCourseStockee): StrategieGardee => ({
   ...{ id: ligne.id, nom: ligne.nom, distanceM: ligne.distanceM, tempsS: ligne.tempsS, terrain: ligne.terrain },
   ...{ troncons: ligne.troncons.items, ravitaillements: ligne.ravitaillements.items, version: versionDe(ligne) },
+  ...(ligne.troncons.profil ? { profil: ligne.troncons.profil } : {}),
 });
 
 /** Le parcours et le temps visé, pour reconnaître le même envoi reçu deux fois. */
-const parcours = ({ tempsS, terrain, troncons }: StrategieLue) =>
-  [terrain, tempsS, ...troncons.flatMap(({ distanceM, monteeM }) => [distanceM, monteeM])].join();
+const parcours = ({ tempsS, terrain, troncons, profil = [] }: StrategieLue) =>
+  [terrain, tempsS, ...troncons.flatMap(({ distanceM, monteeM }) => [distanceM, monteeM]), ...profil].join();
 
 function nomLu(nom: string): string {
   const lu = nom.trim();
@@ -119,10 +120,11 @@ export async function garderStrategie(
     const pareille = gardees.find((g) => g.nom === lu && parcours(g) === parcours(strategie));
     if (pareille) return pareille.id;
     if (gardees.length >= STRATEGIES_MAX) throw ErreurMetier.traduite('raceStrategy.max', { max: STRATEGIES_MAX });
-    const { distanceM, tempsS, terrain, troncons } = strategie;
+    const { distanceM, tempsS, terrain, troncons, profil } = strategie;
     const [id, creeLe] = [randomUUID(), maintenant.toISOString()];
     await d.strategiesCourse.inserer({
-      ...{ id, usagerId, objectifId, nom: lu, distanceM, tempsS, terrain, troncons: { v: 1, items: troncons } },
+      ...{ id, usagerId, objectifId, nom: lu, distanceM, tempsS, terrain },
+      troncons: { v: 1, items: troncons, ...(profil ? { profil } : {}) },
       ...{ ravitaillements: { v: 1, items: [] }, creeLe, modifieLe: creeLe },
     });
     return id;
@@ -179,6 +181,7 @@ export async function strategiesPourExport(d: Depots, usagerId: string): Promise
   return (await d.strategiesCourse.liste({ usagerId })).map(({ usagerId: _usagerId, ...ligne }) => ({
     ...ligne,
     troncons: ligne.troncons.items,
+    profilAltitude: ligne.troncons.profil ?? null,
     ravitaillements: ligne.ravitaillements.items,
   }));
 }

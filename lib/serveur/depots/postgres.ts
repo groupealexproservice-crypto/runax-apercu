@@ -51,7 +51,7 @@ import { depotsDecritsPostgres, lireTablesDecrites } from './decrites-postgres';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0041';
+export const VERSION_SCHEMA = '0042';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -531,6 +531,7 @@ export function depotsSurClient(client: Client): Depots {
       },
       parIds: (ids) => sortiesOu(client, 'id = ANY($1)', [[...ids]]),
       deAuteur: (auteurId) => sortiesOu(client, 'auteur_id = $1', [auteurId]),
+      deAuteurDepuis: (auteurId, jour) => sortiesOu(client, 'auteur_id = $1 AND date_sortie >= $2', [auteurId, jour]),
       pourRapportChargeVolumeDe: (auteurId) =>
         lignes(
           client,

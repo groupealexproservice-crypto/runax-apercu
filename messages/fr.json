@@ -807,5 +807,16 @@
     "invalid": "Ces tronçons ne donnent aucune allure. Corrigez-les, puis calculez de nouveau.",
     "renamed": "Stratégie renommée.",
     "refuelSaved": "Ravitaillements enregistrés."
+  },
+  "rehearsal": {
+    "notFound": "Cette répétition est introuvable.",
+    "changed": "Ces notes ont changé depuis l’ouverture de la page. Rechargez-la.",
+    "noRace": "Cette course est introuvable parmi vos objectifs.",
+    "noRun": "Choisissez une course à pied de votre journal, faite avant le jour de la course.",
+    "already": "Cette sortie est déjà une répétition de cette course. Modifiez ses notes dans la liste.",
+    "max": "Vous gardez déjà {max} répétitions pour cette course. Supprimez-en une pour en noter une autre.",
+    "empty": "Cochez ce que vous avez essayé, ou écrivez une note.",
+    "saved": "Répétition enregistrée.",
+    "deleted": "Répétition supprimée."
   }
 }

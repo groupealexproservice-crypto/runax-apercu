@@ -62,8 +62,44 @@ jamais envoyée. Le partage se ferme par le geste contraire, la suppression du r
 suppression d'un des deux comptes et la restauration d'une sauvegarde ; le journal des révocations garde chaque retrait. Un nouveau suivi ou un
 déblocage ne rouvre rien.
 
+## Parcours d'une course
+
+La page de stratégie lit un fichier GPX **dans le navigateur**. Aucune position ne part : seuls la distance, la montée de chaque tronçon et
+101 altitudes, réparties du départ à l'arrivée, sont envoyées et gardées avec la stratégie. Règles dans `lib/performance-lab/parcours.ts`.
+
+- Un seul parcours par fichier. Il faut une altitude sur neuf points sur dix au moins ; sinon la page le dit et ne remplit rien.
+- La montée suit la règle du journal : seules les hausses de 3 m ou plus comptent.
+- La distance est celle que la personne a écrite, si le fichier la mesure à 2 % près. Sinon, celle du fichier, et la page le dit.
+- De deux à six tronçons, qui finissent à un kilomètre entier : la page prend le plus petit nombre qui laisse au plus un dixième de la
+  variation de la montée au kilomètre. Chacun se corrige à la main.
+
+## Répétitions d'une course
+
+Sur la page d'une course, une sortie à pied du journal devient une répétition. La personne coche ce qu'elle a essayé (allure, ravitaillement,
+matériel, parcours), écrit ce qu'elle a pris et ce qu'elle en retient. Règles dans `lib/performance-lab/repetitions.ts`.
+
+- La page compte les kilomètres courus à moins de 2 % de l'allure visée, sans tenir compte du relief, et le dit.
+- Sans temps visé, sans temps par kilomètre, ou si ces temps ne sont pas ceux de la sortie, elle ne compte rien et dit pourquoi.
+- Vingt répétitions par course ; une sortie Strava n'est jamais proposée.
+- La page d'une stratégie rappelle ce qui a été pris en répétition, à côté de ce qui est prévu.
+
+Après la course, la même page réunit le résultat, l'écart au temps visé, les stratégies (prévu et réalisé) et les répétitions.
+
+## Vue d'ensemble du coach
+
+L'espace coach montre ses athlètes dans un même tableau : alertes à examiner, volume des sept derniers jours et des sept d'avant, charge,
+dernière activité, course visée. Chaque ligne suit les règles du journal et de la course visée lus un à un, et ne donne que des totaux : ni
+titre, ni note, ni fréquence cardiaque. Une semaine que le suivi ne couvre pas en entier le dit. Les alertes viennent d'abord, puis l'ordre
+alphabétique : le site ne classe pas les personnes et ne leur donne ni note ni couleur de risque.
+
+## Deux périodes d'un athlète, pour son coach
+
+Le coach du suivi en cours compare deux périodes de son athlète, avec les mêmes règles que l'athlète. La page ne rend que des sommes, tirées de ce
+que le coach peut lire du journal. Une période commencée avant le suivi le dit et n'a pas d'écart, sauf si l'athlète montre tout son journal. Rien
+n'est gardé : une copie chez le coach survivrait à la fin du suivi. Pour garder des chiffres, l'athlète fait un rapport et le montre.
+
 ## Ce qui reste
 
-- Les limites marquées « choix du site » n'ont été relues par aucune personne qualifiée en sciences du sport.
+- Les limites marquées « choix du site », celles de la lecture d'un parcours et celles d'une répétition n'ont été relues par aucune personne qualifiée en sciences du sport.
 - La page ne sait pas si une sortie comprend des pauses : elle compare la durée du journal.
 - Température et vent se notent à la main. Aucune météo n'est demandée à un service extérieur.

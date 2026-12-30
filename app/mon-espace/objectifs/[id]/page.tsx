@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Lien } from '@/components/i18n/Langue';
 import { ResultatObjectif } from '@/components/objectifs/FormulairesObjectif';
+import { Repetitions } from '@/components/objectifs/Repetitions';
 import {
   adresseObjectif,
   Echeance,
@@ -31,6 +32,8 @@ import { textesObjectifs } from '@/lib/i18n/textes/objectifs';
 import { textesStrategie } from '@/lib/i18n/textes/strategie';
 import { PAGE_STRATEGIE } from '@/lib/performance-lab/strategie';
 import { objectifDe } from '@/lib/serveur/objectifs';
+import { repetitionsDe } from '@/lib/serveur/repetitions-course';
+import { strategiesDe } from '@/lib/serveur/strategies-course';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts, chemin dynamique), hors indexation ; le titre ne dit pas le nom de l'objectif. */
@@ -46,10 +49,16 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const usager = await exigerUsager(adresseObjectif(id));
   const langue = await langueDeLaRequete();
   const t = textesObjectifs[langue];
+  const { gardees } = textesStrategie[langue].fiche;
   // L'objectif d'une autre personne est traité comme inexistant.
   const fiche = await objectifDe(usager.id, id);
   if (!fiche) notFound();
   const { objectif, sortie, candidates, suiviParLeLaboratoire, coachLaVoit } = fiche;
+  // Une course seulement ; un but personnel n'a ni répétition ni stratégie.
+  const repetees = await repetitionsDe(usager.id, id);
+  const strategies = repetees
+    ? (await strategiesDe(usager.id)).strategies.filter((s) => s.objectif.id === id).map((s) => s.strategie)
+    : [];
   const maintenant = new Date();
   const nom = nomObjectif(objectif, langue);
   const date = formaterDateLongue(objectif.date, langue);
@@ -132,6 +141,22 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               )}
             </section>
           )}
+
+          {strategies.length === 0 ? null : (
+            <section aria-labelledby="strategies-titre" className="pile">
+              <h2 id="strategies-titre">{gardees.titre}</h2>
+              <p>{objectif.etat === 'couru' ? gardees.apres : gardees.avant}</p>
+              <ul>
+                {strategies.map((strategie) => (
+                  <li key={strategie.id}>
+                    <Lien href={`${PAGE_STRATEGIE}/${strategie.id}`}>{strategie.nom}</Lien> ·{' '}
+                    {formaterTemps(strategie.tempsS)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {repetees ? <Repetitions objectifId={objectif.id} {...repetees} langue={langue} /> : null}
 
           <section aria-labelledby="gestion-titre">
             <h2 id="gestion-titre">{t.gestion}</h2>
