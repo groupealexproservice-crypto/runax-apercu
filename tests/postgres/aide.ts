@@ -60,7 +60,9 @@ if (URL_TEST !== null) {
 }
 
 /** Crée une base jetable et son schéma ; par défaut, les migrations du dépôt y sont déjà appliquées. */
-export async function creerSchemaDeTest(options: { migrer?: boolean } = {}): Promise<SchemaDeTest> {
+export async function creerSchemaDeTest(
+  options: { migrer?: boolean; attenteInterblocage?: string } = {},
+): Promise<SchemaDeTest> {
   if (URL_TEST === null) throw new Error('RUNAX_TEST_DATABASE_URL est absente.');
   const urlAdministration = URL_TEST;
   const prefixe = inject('prefixeBases');
@@ -69,7 +71,8 @@ export async function creerSchemaDeTest(options: { migrer?: boolean } = {}): Pro
   const modele = `${prefixe}_${options.migrer === false ? 'vide' : 'migre'}`;
   await executer(urlAdministration, `CREATE DATABASE ${nom} TEMPLATE ${modele}`);
   const url = urlDeBase(urlAdministration, nom);
-  const pool = new pg.Pool({ connectionString: url, options: `-c search_path=${SCHEMA_DE_TEST}`, max: 6 });
+  const attente = options.attenteInterblocage ? ` -c deadlock_timeout=${options.attenteInterblocage}` : '';
+  const pool = new pg.Pool({ connectionString: url, options: `-c search_path=${SCHEMA_DE_TEST}${attente}`, max: 6 });
   return {
     schema: SCHEMA_DE_TEST,
     url,
@@ -84,5 +87,16 @@ export async function creerSchemaDeTest(options: { migrer?: boolean } = {}): Pro
 /** Stockage PostgreSQL de l'application sur un schéma de test migré, pour les suites partagées (tests/partages). */
 export async function stockagePostgresDeTest(): Promise<StockageDeTest> {
   const base = await creerSchemaDeTest();
+  return { stockage: creerStockagePostgres(base.pool), fermer: () => base.fermer() };
+}
+
+/**
+ * Le même, pour les seuls explorateurs du journal des révocations. Leurs milliers de scénarios provoquent environ
+ * soixante-dix interblocages, que l'application rejoue ; PostgreSQL patiente une seconde avant d'en reconnaître un. Ici il
+ * le reconnaît en 50 ms : mêmes scénarios, même erreur, même reprise. Les autres tests gardent le délai de production,
+ * car il décide parfois laquelle des deux transactions est annulée.
+ */
+export async function stockagePostgresExplore(): Promise<StockageDeTest> {
+  const base = await creerSchemaDeTest({ attenteInterblocage: '50ms' });
   return { stockage: creerStockagePostgres(base.pool), fermer: () => base.fermer() };
 }

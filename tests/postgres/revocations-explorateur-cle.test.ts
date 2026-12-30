@@ -1,5 +1,5 @@
 /** Explorateur du journal des révocations avec changement de clé, sur PostgreSQL. */
 import { suiteExplorateur } from '../partages/revocations-relecture';
-import { decrireSiPostgres, stockagePostgresDeTest } from './aide';
+import { decrireSiPostgres, stockagePostgresExplore } from './aide';
 
-decrireSiPostgres('PostgreSQL', () => suiteExplorateur(stockagePostgresDeTest, 40, true));
+decrireSiPostgres('PostgreSQL', () => suiteExplorateur(stockagePostgresExplore, 40, true));
