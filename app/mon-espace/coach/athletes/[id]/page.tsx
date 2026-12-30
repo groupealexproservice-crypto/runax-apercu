@@ -4,6 +4,7 @@ import { BoutonCoaching } from '@/components/coaching/BoutonCoaching';
 import { CouvertureAlertes } from '@/components/coaching/CouvertureAlertes';
 import { DecisionAlerte } from '@/components/coaching/DecisionAlerte';
 import { FormulaireProgramme } from '@/components/coaching/FormulaireProgramme';
+import { DemandeReference } from '@/components/coaching/DemandeReference';
 import { PropositionAllure } from '@/components/coaching/PropositionAllure';
 import { TexteMarkdown } from '@/components/contenu/TexteMarkdown';
 import { MessageForm } from '@/components/ui/Champs';
@@ -17,7 +18,7 @@ import {
   statutsAccessibles,
 } from '@/lib/domain/coaching';
 import { alerteOuverte, libelleAlerte } from '@/lib/domain/pilotage';
-import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
+import { planDansLaLangue, repereDuPlan } from '@/lib/domain/plans-enregistres';
 import { formaterKm } from '@/lib/domain/formats';
 import { formaterTemps } from '@/lib/domain/temps';
 import { dateDuJour, formaterDateLongue, formaterJour } from '@/lib/domain/validation';
@@ -35,6 +36,7 @@ import { rapportsPourCoach } from '@/lib/serveur/lab-rapports';
 import { avisLabPourCoach, coursePourCoach, selectionPourCoach, testsPourCoach } from '@/lib/serveur/performance-lab';
 import { lirePassagesStockes } from '@/lib/performance-lab/race';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
+import { referencePourCoach } from '@/lib/serveur/references-allure';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
@@ -67,6 +69,7 @@ export default async function Page({
   if (!poste) notFound();
   const ouvertes = poste.alertes.filter((alerte) => alerteOuverte(alerte.statut));
   const plans = await plansPourCoach(usager.id, id);
+  const demandeReference = await referencePourCoach(usager.id, id);
   const seancesLab = (await selectionPourCoach(usager.id, suivi.athleteId)) ?? [];
   const avisLab = await avisLabPourCoach(usager.id, suivi.athleteId);
   const testsLab = await testsPourCoach(usager.id, suivi.athleteId);
@@ -119,6 +122,8 @@ export default async function Page({
 
           <CouvertureAlertes vide={ouvertes.length === 0} debut={suivi.debut} aujourdhui={aujourdhui} langue={langue} />
 
+          <DemandeReference affectationId={id} demande={demandeReference} />
+
           <PropositionAllure
             affectationId={id}
             plans={plans.map((plan) => ({
@@ -126,6 +131,8 @@ export default async function Page({
               titre: planDansLaLangue(plan, langue).titre,
               seances: plan.plan.seancesStructurees?.length ?? 0,
               proposition: plan.plan.proposition?.statut === 'proposee',
+              vu: repereDuPlan(plan.plan),
+              ecarts: plan.ecarts,
             }))}
           />
 

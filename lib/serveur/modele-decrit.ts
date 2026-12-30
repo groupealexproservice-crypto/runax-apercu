@@ -8,10 +8,15 @@ import type { StatutCampagne } from '@/lib/domain/campagnes';
 import type { FournisseurConnecteur, GesteSource, RaisonReception, StatutReception } from '@/lib/domain/connecteurs';
 import type { NatureTirage, RaisonEcart, StatutGagnant, ValidationConcours } from '@/lib/domain/concours';
 import type { RaisonExclusion, StatutContribution } from '@/lib/domain/contributions';
+import type { SeanceTouchee } from '@/lib/domain/entrainement-fusion';
 import type { Objectif } from '@/lib/domain/objectifs';
 import type { GesteOrganisation, RoleOrganisation } from '@/lib/domain/organisations';
 import type { AccesAvantage, StatutMarque, StatutPartenariat } from '@/lib/domain/partenaires';
+import type { StatutAjustement } from '@/lib/domain/plans-enregistres';
+import type { OrigineReference, StatutReference } from '@/lib/domain/references-allure';
 import type { Locale } from '@/lib/i18n/locales';
+import type { TerrainStrategie, Troncon } from '@/lib/performance-lab/strategie';
+import type { Ravitaillement } from '@/lib/performance-lab/strategies-gardees';
 import type { SourceLab } from '@/lib/performance-lab/contrat';
 import type { StatutAvisLab } from '@/lib/performance-lab/coaching';
 import type { Vent } from '@/lib/performance-lab/comparateur-bornes';
@@ -667,6 +672,65 @@ export interface GesteOrganisationStocke {
   creeLe: string;
 }
 
+/** Écart d'allure proposé par un coach sur un plan, et ce qu'il est devenu (0041). */
+export interface AjustementAllureStocke {
+  id: string;
+  usagerId: string;
+  planId: string;
+  affectationId: string;
+  /** Null : son compte est supprimé, et sa raison est partie avec lui. */
+  coachId: string | null;
+  statut: StatutAjustement;
+  deltaSecKm: number;
+  raison: string | null;
+  versionAvant: number;
+  /** Seulement si l'athlète a accepté. */
+  versionApres: number | null;
+  /** Ce que l'écart a changé. Vide tant qu'il n'est pas accepté. */
+  seances: { v: 1; items: SeanceTouchee[] };
+  proposeeLe: string;
+  decideeLe: string | null;
+  annuleeLe: string | null;
+  versionRetour: number | null;
+}
+
+/** Version de l'allure de référence d'une personne (0041). */
+export interface ReferenceAllureStockee {
+  id: string;
+  usagerId: string;
+  version: number;
+  statut: StatutReference;
+  origine: OrigineReference;
+  distanceM: number;
+  dureeS: number;
+  /** Jour de la sortie, AAAA-MM-JJ. */
+  realiseeLe: string;
+  /** Null : la sortie n'est plus au journal. */
+  sortieId: string | null;
+  /** Suivi et coach dont l'accord a été demandé ; null quand la personne décidait seule. */
+  affectationId: string | null;
+  coachId: string | null;
+  creeLe: string;
+  decideeLe: string | null;
+}
+
+/** Stratégie de course gardée pour un objectif (0041). */
+export interface StrategieCourseStockee {
+  id: string;
+  usagerId: string;
+  objectifId: string;
+  nom: string;
+  distanceM: number;
+  /** Temps visé, en secondes. */
+  tempsS: number;
+  terrain: TerrainStrategie;
+  /** Du départ à l'arrivée. */
+  troncons: { v: 1; items: Troncon[] };
+  ravitaillements: { v: 1; items: Ravitaillement[] };
+  creeLe: string;
+  modifieLe: string;
+}
+
 /** Toutes les tables décrites, dans l'ordre d'import : une table ne désigne que des tables d'avant elle. */
 export interface LignesDecrites {
   campagnes: CampagneStockee;
@@ -720,6 +784,9 @@ export interface LignesDecrites {
   organisationMembres: MembreOrganisationStocke;
   organisationInvitations: InvitationOrganisationStockee;
   organisationGestes: GesteOrganisationStocke;
+  ajustementsAllure: AjustementAllureStocke;
+  referencesAllure: ReferenceAllureStockee;
+  strategiesCourse: StrategieCourseStockee;
 }
 
 export type NomDecrit = keyof LignesDecrites;

@@ -63,6 +63,14 @@ function alerteDuSuivi(suivi: AffectationStockee, accord: ConsentementStocke | n
   return (alerte: AlerteSuiviStockee): boolean =>
     duSuivi(suivi, alerte) && deriveSanteVisible(accord, alerte.code, alerte);
 }
+
+/** Une alerte de ce suivi, lisible par son coach, attend encore sa décision : une allure plus rapide attend aussi. */
+export async function alerteEnAttente(d: Depots, suivi: AffectationStockee): Promise<boolean> {
+  const lisible = alerteDuSuivi(suivi, await accordRecuperationEnCours(d, suivi.athleteId));
+  const alertes = await d.alertesSuivi.deAthlete(suivi.athleteId);
+  return alertes.some((alerte) => alerteOuverte(alerte.statut) && lisible(alerte));
+}
+
 async function programmePublie(d: Depots, athleteId: string): Promise<boolean> {
   return (await d.programmes.pourAthlete(athleteId)).some((programme) => programme.statut === 'publie');
 }

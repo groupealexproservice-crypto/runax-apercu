@@ -108,6 +108,8 @@ const NOMBRES: Record<string, readonly [proprietaire: string, ...champs: string[
   labPrevus: ['usagerId', 'distanceM', 'dureeS'],
   objectifsCourse: ['usagerId', 'distanceM', 'objectifS', 'resultatS'],
   bilansRecuperation: ['athleteId', 'sommeilMin'],
+  referencesAllure: ['usagerId', 'distanceM', 'dureeS'],
+  strategiesCourse: ['usagerId', 'distanceM', 'tempsS'],
 };
 /** Un nombre se lit avec un autre champ de sa ligne : la règle de ce champ vaut pour lui, sauf s'il a la sienne. */
 const AVEC: Record<string, readonly string[]> = {
@@ -118,6 +120,7 @@ const AVEC: Record<string, readonly string[]> = {
   'labCourses.distanceM': ['labCourses.objectifS'],
   'labRapports.contenu': ['labRapports.titre'],
   'sorties.deniveleM': ['sorties.titre'],
+  'referencesAllure.dureeS': ['referencesAllure.distanceM'],
   // Les tours, sans leur fréquence cardiaque, se lisent avec le dessin du parcours.
   'sorties.tours': ['sorties.traceGps'],
   'plans.plan': ['plans.titre'],
@@ -140,6 +143,9 @@ const NOMBRES_LUS: Record<string, Record<string, Regle>> = {
   'social.classementChallenge': { 'sorties.distanceM': auClassement },
   // L'âge minimal de son pays, appliqué à l'inscription : l'équipe le lit avec le compte, jamais un autre membre.
   'equipe.chercherCompte': { 'usagers.ageMinimum': () => true },
+  // Le coach relit l'écart qu'il a lui-même proposé ; les allures de l'athlète que garde l'historique, jamais.
+  'plans-enregistres.plansPourCoach': { 'ajustementsAllure.deltaSecKm': (l, { ligne }) => ligne.coachId === l },
+  'comptes.exporterDonnees': { 'ajustementsAllure.deltaSecKm': (l, { ligne }) => ligne.coachId === l },
 };
 
 /**

@@ -6,6 +6,9 @@
 /** Écart d'allure qu'un coach peut proposer, au plus, dans un sens ou dans l'autre (secondes par kilomètre). */
 export const ECART_ALLURE_MAX = 60;
 
+/** La raison d'un écart est obligatoire, et compte au plus autant de caractères. */
+export const RAISON_ECART_MAX = 300;
+
 export interface BlocTravail {
   phase: 'work';
   rep: number;
@@ -38,6 +41,15 @@ export interface SeanceFusion {
   localDay: string;
   blocks: BlocSeance[];
   index?: number;
+}
+
+/** Une séance qu'un écart change : ses allures visées (s/km), répétition par répétition, avant et après. */
+export interface SeanceTouchee {
+  /** Rang de la séance dans le plan : une séance ajoutée va à la fin, et aucune ne se retire. */
+  index: number;
+  localDay: string;
+  avant: number[];
+  apres: number[];
 }
 
 export interface PlanFusion {
@@ -141,6 +153,62 @@ export function compare(blocks: readonly BlocSeance[], laps: readonly TourEffort
   return rows;
 }
 
+const estTravail = (bloc: BlocSeance): bloc is BlocTravail => bloc.phase === 'work';
+
+/** Seule une séance prévue après ce jour change : une séance faite, passée ou du jour reste telle quelle. */
+function aVenir(seance: SeanceFusion, today: string): boolean {
+  return seance.status === 'planned' && jourCivil(seance.localDay) > today;
+}
+
+/** Allures visées d'une séance, répétition par répétition. */
+export function alluresVisees(seance: SeanceFusion): number[] {
+  return seance.blocks.filter(estTravail).map((bloc) => bloc.targetSecKm);
+}
+
+function avecAllures(
+  seances: readonly SeanceFusion[],
+  allures: ReadonlyMap<number, readonly number[]>,
+): SeanceFusion[] {
+  return seances.map((seance, index) => {
+    const copie = structuredClone(seance);
+    const voulues = allures.get(index) ?? [];
+    copie.blocks.filter(estTravail).forEach((bloc, rang) => {
+      bloc.targetSecKm = voulues[rang] ?? bloc.targetSecKm;
+    });
+    return copie;
+  });
+}
+
+/** Ce qu'un écart changerait, séance par séance. RangeError si une allure tombait à zéro ou moins. */
+export function seancesTouchees(seances: readonly SeanceFusion[], deltaSecKm: number, today: string): SeanceTouchee[] {
+  jourCivil(today);
+  if (!Number.isFinite(deltaSecKm)) throw new RangeError('Écart incorrect');
+  return seances.flatMap((seance, index) => {
+    if (!aVenir(seance, today)) return [];
+    const avant = alluresVisees(seance);
+    const apres = avant.map((allure) => positive(positive(allure) + deltaSecKm));
+    return avant.length === 0 ? [] : [{ index, localDay: seance.localDay, avant, apres }];
+  });
+}
+
+/**
+ * Remet les allures d'avant un écart, telles qu'elles étaient, aux seules séances encore à venir qui portent toujours
+ * celles de l'écart. `rendues` : ces séances. L'objet reçu n'est pas modifié.
+ */
+export function retablirAllures(
+  seances: readonly SeanceFusion[],
+  touchees: readonly SeanceTouchee[],
+  today: string,
+): { sessions: SeanceFusion[]; rendues: SeanceTouchee[] } {
+  const rendues = touchees.filter(({ index, apres }) => {
+    const seance = seances[index];
+    if (seance === undefined || !aVenir(seance, today)) return false;
+    const actuelles = alluresVisees(seance);
+    return actuelles.length === apres.length && actuelles.every((allure, rang) => allure === apres[rang]);
+  });
+  return { sessions: avecAllures(seances, new Map(rendues.map(({ index, avant }) => [index, avant]))), rendues };
+}
+
 /**
  * Applique ou refuse une proposition d'écart. Le refus laisse le plan inchangé.
  * L'acceptation ne touche que les séances `planned` strictement après `today`, puis incrémente la version.
@@ -159,15 +227,8 @@ export function decide(plan: PlanFusion, proposal: PropositionAllure, accept: bo
   }
   const next = structuredClone(plan);
   if (!accept) return next;
-  if (!Number.isFinite(proposal.deltaSecKm)) throw new RangeError('Écart incorrect');
-  for (const session of next.sessions) {
-    if (session.status !== 'planned' || jourCivil(session.localDay) <= today) continue;
-    for (const bloc of session.blocks) {
-      if (bloc.phase === 'work' && bloc.targetSecKm != null) {
-        bloc.targetSecKm = positive(positive(bloc.targetSecKm) + proposal.deltaSecKm);
-      }
-    }
-  }
+  const touchees = seancesTouchees(next.sessions, proposal.deltaSecKm, today);
+  next.sessions = avecAllures(next.sessions, new Map(touchees.map(({ index, apres }) => [index, apres])));
   next.version++;
   return next;
 }

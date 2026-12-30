@@ -27,6 +27,8 @@ import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesObjectifs } from '@/lib/i18n/textes/objectifs';
+import { textesStrategie } from '@/lib/i18n/textes/strategie';
+import { PAGE_STRATEGIE } from '@/lib/performance-lab/strategie';
 import { objectifDe } from '@/lib/serveur/objectifs';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -136,6 +138,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               <Lien className="btn btn--ghost" href={`${adresseObjectif(objectif.id)}/modifier`}>
                 {t.modifier}
               </Lien>
+              {objectif.nature === 'course' ? (
+                <Lien className="btn btn--ghost" href={PAGE_STRATEGIE}>
+                  {textesStrategie[langue].metaTitre}
+                </Lien>
+              ) : null}
               {objectif.etat === 'abandonne' ? (
                 <form action={reprendreMonObjectif}>
                   <input type="hidden" name="id" value={objectif.id} />

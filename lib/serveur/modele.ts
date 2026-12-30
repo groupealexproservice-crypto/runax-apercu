@@ -1000,5 +1000,8 @@ export function donneesVides(): Donnees {
     organisationMembres: [],
     organisationInvitations: [],
     organisationGestes: [],
+    ajustementsAllure: [],
+    referencesAllure: [],
+    strategiesCourse: [],
   };
 }

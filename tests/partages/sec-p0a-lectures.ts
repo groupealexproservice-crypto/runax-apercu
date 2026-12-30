@@ -58,9 +58,10 @@ import {
   testsPourCoach,
 } from '@/lib/serveur/performance-lab';
 import { alertesDesAthletes, posteDe, postePourCoach } from '@/lib/serveur/pilotage';
-import { planDe, plansDe, plansPourCoach } from '@/lib/serveur/plans-enregistres';
+import { alluresDe, planDe, plansDe, plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { lirePeriodes, lireRecap, lireRecapPropose } from '@/lib/serveur/recap';
 import { bilansDe, bilansPourCoach } from '@/lib/serveur/recuperation';
+import { referenceDe, referencePourCoach } from '@/lib/serveur/references-allure';
 import { etatSecondFacteur } from '@/lib/serveur/second-facteur';
 import {
   challengesVisibles,
@@ -71,6 +72,7 @@ import {
 } from '@/lib/serveur/social';
 import { pageSortieClub, prochainesSortiesDe } from '@/lib/serveur/sorties-club';
 import { catalogueStages, mesDemandes, stagePour } from '@/lib/serveur/stages';
+import { strategieDe, strategiesDe } from '@/lib/serveur/strategies-course';
 import { correspondantsDe, filPour, profilCoureurDe } from '@/lib/serveur/suivi';
 import { lireTendance } from '@/lib/serveur/tendance-recuperation';
 import { testsTerrainDe } from '@/lib/serveur/tests-terrain';
@@ -172,6 +174,7 @@ export const LECTURES: Record<string, Appels> = {
   'pilotage.alertesDesAthletes': ({ id, o }) => [() => alertesDesAthletes(id, o)],
   'pilotage.posteDe': ({ id, o }) => [() => posteDe(id, o)],
   'pilotage.postePourCoach': ({ id, d, o }) => d.usagers.map((u) => () => postePourCoach(id, u.id, o)),
+  'plans-enregistres.alluresDe': ({ id, o }) => [() => alluresDe(id, o)],
   'plans-enregistres.planDe': ({ id, d, o }) => (d.plans ?? []).map((p) => () => planDe(id, p.id, o)),
   'plans-enregistres.plansDe': ({ id, o }) => [() => plansDe(id, o)],
   'plans-enregistres.plansPourCoach': ({ id, d, o }) =>
@@ -179,6 +182,9 @@ export const LECTURES: Record<string, Appels> = {
   'recap.lirePeriodes': ({ id, o }) => [() => lirePeriodes(id, o)],
   'recap.lireRecap': ({ id, o }) => PERIODES.map((periode) => () => lireRecap(id, periode, o)),
   'recap.lireRecapPropose': ({ id, o }) => [() => lireRecapPropose(id, o)],
+  'references-allure.referenceDe': ({ id, o }) => [() => referenceDe(id, o)],
+  'references-allure.referencePourCoach': ({ id, d, o }) =>
+    (d.affectations ?? []).map((a) => () => referencePourCoach(id, a.id, o)),
   'recuperation.bilansDe': ({ id, o }) => [() => bilansDe(id, o)],
   'recuperation.bilansPourCoach': ({ id, d, o }) => d.usagers.map((u) => () => bilansPourCoach(id, u.id, o)),
   'second-facteur.etatSecondFacteur': ({ id, o }) => [() => etatSecondFacteur(id, o)],
@@ -194,6 +200,9 @@ export const LECTURES: Record<string, Appels> = {
   'stages.catalogueStages': ({ o }) => [() => catalogueStages(o)],
   'stages.mesDemandes': ({ id, o }) => [() => mesDemandes(id, o)],
   'stages.stagePour': ({ vue, d, o }) => (d.stages ?? []).map((s) => () => stagePour(s.slug, vue, o)),
+  'strategies-course.strategieDe': ({ id, d, o }) =>
+    (d.strategiesCourse ?? []).map((x) => () => strategieDe(id, x.id, o)),
+  'strategies-course.strategiesDe': ({ id, o }) => [() => strategiesDe(id, o)],
   'suivi.correspondantsDe': ({ id, o }) => [() => correspondantsDe(id, o)],
   'suivi.filPour': ({ id, d, o }) => d.usagers.map((u) => () => filPour(id, u.id, o)),
   'suivi.profilCoureurDe': ({ id, o }) => [() => profilCoureurDe(id, o)],
@@ -245,7 +254,9 @@ function appelsDe(lecture: string, lecteur: string, d: Donnees, stockage: Stocka
 /** Ce que cette réponse montre d'une autre personne. */
 function autruiDans(reponse: unknown, appel: AppelDe, marques: Map<string, Donnee>): Lue[] {
   const { lecture, rang, d } = appel;
-  const sujet = lecture.endsWith('PourCoach') ? sujetDe(d, d.usagers[rang]?.id ?? '') : null;
+  // Une lecture de coach vise une personne ; celle d'une allure de référence, un suivi.
+  const visee = lecture.startsWith('references-allure') ? d.affectations?.[rang]?.athleteId : d.usagers[rang]?.id;
+  const sujet = lecture.endsWith('PourCoach') ? sujetDe(d, visee ?? '') : null;
   return donneesDans(reponse, marques, sujet)
     .filter((donnee) => donnee.a !== appel.lecteur || donnee.champ === 'effacée')
     .map((donnee) => ({ ...donnee, ...appel }));

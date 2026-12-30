@@ -15,7 +15,9 @@ import { mettreEnFile, reservationsDe } from './securite-compte';
 import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
 import { noterEvenement } from './audit';
 import { ligneSuppression } from './journal-suppressions';
-import { retirerPlansDe } from './plans-enregistres';
+import { referencesPourExport } from './references-allure';
+import { strategiesPourExport } from './strategies-course';
+import { ecartsProposesPourExport, plansPourExport, retirerPlansDe } from './plans-enregistres';
 import { fermerPartagesRapports } from './acces-coach';
 import { coachingPourExport, retirerCoachingDe } from './coaching';
 import { connexionsPourExport } from './connexions';
@@ -306,7 +308,6 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
     const saluees = await d.sorties.salueesPar(usagerId);
     const blocages = await d.blocages.deAuteur(usagerId);
     const signalements = await d.signalements.envoyesPar(usagerId);
-    const plans = await d.plans.de(usagerId);
     const coaching = await coachingPourExport(d, usagerId);
     const courriels = await d.courriels.de(usagerId);
     const jetons = await d.jetons.de(usagerId);
@@ -498,8 +499,13 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
             }
           : {}),
       })),
-      plansEnregistres: plans.map((p) => ({ creeLe: p.creeLe, titre: p.titre, plan: p.plan })),
-      coaching,
+      // Chaque plan, avec les écarts d'allure qu'un coach y a proposés : raison, réponse, allures avant et après.
+      plansEnregistres: await plansPourExport(d, usagerId),
+      // La performance dont se tirent vos allures : chaque version, et ce qu'elle est devenue.
+      referencesAllure: await referencesPourExport(d, usagerId),
+      strategiesCourse: await strategiesPourExport(d, usagerId),
+      // Comme coach, ce que vous avez proposé et la réponse ; les allures de l'athlète sont à lui.
+      coaching: { ...coaching, ecartsProposes: await ecartsProposesPourExport(d, usagerId) },
       profilCoureur: await profilCoureurExporte(d, usagerId),
       abonnement: await abonnementExporte(d, usagerId),
       messagesCoach: await messagesExporte(d, usagerId),

@@ -218,7 +218,33 @@
       "delta": "Indiquez un écart d’allure entre -{max} et {max} secondes par kilomètre, différent de zéro.",
       "none": "L’athlète n’a pas encore de séance à répétitions sur ce plan.",
       "noProposal": "Aucune proposition en attente.",
-      "outdated": "Cette proposition ne correspond plus à la version du plan."
+      "outdated": "Cette proposition ne correspond plus à la version du plan.",
+      "signInUndo": "Connectez-vous pour revenir aux allures d’avant.",
+      "reason": "Écrivez la raison de cet écart, en {max} caractères au plus.",
+      "changed": "Ce plan a changé depuis l’ouverture de la page. Rechargez-la pour voir ses allures.",
+      "noReason": "Cette proposition n’a plus de raison écrite. Vous pouvez seulement la refuser.",
+      "ended": "Le suivi avec ce coach est terminé. Vous pouvez seulement refuser cet écart.",
+      "tooFast": "Cet écart donnerait une allure impossible à une séance au moins.",
+      "noneAhead": "Aucune séance à répétitions n’est prévue après aujourd’hui dans ce plan.",
+      "alertCoach": "Une alerte de suivi attend votre décision. Traitez-la avant de proposer une allure plus rapide.",
+      "alertAthlete": "Une alerte de suivi attend la décision de votre coach. D’ici là, vos allures ne peuvent pas devenir plus rapides.",
+      "undone": "Les séances prévues après aujourd’hui ont repris leurs allures d’avant.",
+      "undoNone": "Aucune séance à venir ne porte encore les allures de cet écart.",
+      "undoNotLast": "Un écart plus récent est en vigueur, ou celui-ci est déjà annulé. Rechargez la page."
+    },
+    "reference": {
+      "signIn": "Connectez-vous pour choisir votre allure de référence.",
+      "signInCoach": "Connectez-vous pour répondre à cette demande.",
+      "notFound": "Cette performance n’est plus dans votre journal. Rechargez la page.",
+      "same": "Cette performance est déjà votre référence.",
+      "changed": "Votre référence a changé depuis l’ouverture de la page. Rechargez-la.",
+      "gone": "Cette demande n’attend plus votre décision. Rechargez la page.",
+      "alert": "Une alerte de suivi attend votre décision. Traitez-la avant d’accepter une référence plus rapide.",
+      "adopted": "Référence adoptée. Vos allures en sont tirées.",
+      "asked": "Demande envoyée à votre coach. Vos allures ne changent pas d’ici là.",
+      "approved": "Référence acceptée. Les allures de l’athlète en sont tirées.",
+      "refused": "Demande refusée. La référence de l’athlète ne change pas.",
+      "erased": "Référence et historique effacés. Vos sorties et vos plans restent."
     }
   },
   "assistant": {
@@ -770,5 +796,16 @@
     "comparisonRemoved": "Comparaison retirée. Vos deux sorties restent au journal.",
     "comparisonNotFound": "Cette comparaison est introuvable ou déjà retirée.",
     "comparisonLimit": "Vous gardez déjà {max} comparaisons. Retirez-en une avant d’en garder une autre."
+  },
+  "raceStrategy": {
+    "notFound": "Cette stratégie est introuvable.",
+    "changed": "Cette stratégie a changé depuis l’ouverture de la page. Rechargez-la.",
+    "noRace": "Choisissez une course à venir parmi vos objectifs.",
+    "distance": "La stratégie doit avoir la même distance que la course choisie.",
+    "max": "Vous gardez déjà {max} stratégies pour cette course. Supprimez-en une pour en garder une autre.",
+    "name": "Donnez un nom de {max} caractères au plus.",
+    "invalid": "Ces tronçons ne donnent aucune allure. Corrigez-les, puis calculez de nouveau.",
+    "renamed": "Stratégie renommée.",
+    "refuelSaved": "Ravitaillements enregistrés."
   }
 }

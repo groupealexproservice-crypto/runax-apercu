@@ -14,6 +14,7 @@ import { espacePartenaire } from '@/lib/serveur/partenaires';
 import { avisLabPourCoach, coursePourCoach, selectionPourCoach, testsPourCoach } from '@/lib/serveur/performance-lab';
 import { alertesDesAthletes, postePourCoach } from '@/lib/serveur/pilotage';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
+import { referencePourCoach } from '@/lib/serveur/references-allure';
 import { bilansPourCoach } from '@/lib/serveur/recuperation';
 import {
   challengesVisibles,
@@ -35,13 +36,16 @@ async function rapportsParAdresse(coachId: string, athleteId: string, options: O
   return lus.filter((rapport) => rapport !== null);
 }
 
-/** La liste des rapports, demandée pour chaque suivi que ces deux personnes ont eu, terminé compris. */
-async function listesDeRapports(coachId: string, athleteId: string, options: Options): Promise<unknown[]> {
-  const suivis = (await options.stockage.lire((d) => d.affectations.deAthlete(athleteId))).filter(
-    (suivi) => suivi.coachId === coachId,
-  );
-  return (await Promise.all(suivis.map(({ id }) => rapportsPourCoach(coachId, id, options)))).flat();
-}
+/** Une lecture demandée pour chaque suivi que ces deux personnes ont eu, terminé compris. */
+const pourChaqueSuivi =
+  (lire: (coachId: string, affectationId: string, options: Options) => Promise<unknown>) =>
+  async (coachId: string, athleteId: string, options: Options): Promise<unknown[]> => {
+    const suivis = (await options.stockage.lire((d) => d.affectations.deAthlete(athleteId))).filter(
+      (suivi) => suivi.coachId === coachId,
+    );
+    const lus = await Promise.all(suivis.map(({ id }) => lire(coachId, id, options)));
+    return lus.filter((lu) => !vide(lu));
+  };
 
 /** Ce qu'un coach lit d'un athlète, à partir de leurs deux identifiants. */
 export const LECTURES_DU_COACH = {
@@ -52,7 +56,8 @@ export const LECTURES_DU_COACH = {
   'course visée': coursePourCoach,
   'tests du laboratoire': testsPourCoach,
   'séances choisies': selectionPourCoach,
-  'liste des rapports': listesDeRapports,
+  'liste des rapports': pourChaqueSuivi(rapportsPourCoach),
+  'allure de référence demandée': pourChaqueSuivi(referencePourCoach),
   'rapport demandé à son adresse': rapportsParAdresse,
 };
 

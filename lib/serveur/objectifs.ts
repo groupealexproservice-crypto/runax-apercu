@@ -157,7 +157,7 @@ export async function objectifsDe(usagerId: string, options?: OptionsStockage): 
 }
 
 /** Fait entrer la course visée dans la liste ; renvoie l'objectif qu'elle représente, null sans course visée. */
-async function reprendreLaCourseVisee(d: Depots, usagerId: string, maintenant: Date): Promise<string | null> {
+export async function reprendreLaCourseVisee(d: Depots, usagerId: string, maintenant: Date): Promise<string | null> {
   const course = await d.labCourses.trouver({ usagerId }, { verrouiller: true });
   if (!course) return null;
   const { id, ajoute, change } = reprise(usagerId, await d.objectifsCourse.liste({ usagerId }), course, maintenant);

@@ -11,6 +11,7 @@
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { seancesPlacees } from './calendrier-plan';
+import type { SeanceTouchee } from './entrainement-fusion';
 import {
   OBJECTIFS,
   genererPlan,
@@ -35,6 +36,81 @@ export interface PlanEnregistre {
   creeLe: string;
   titre: string;
   plan: PlanGenere;
+}
+
+/** Version d'un plan. Un plan enregistré avant les versions vaut 1. */
+export function versionDuPlan(plan: Pick<PlanGenere, 'version'>): number {
+  return Number.isSafeInteger(plan.version) && (plan.version ?? 0) > 0 ? (plan.version as number) : 1;
+}
+
+/**
+ * Ce que la page montrait : la version du plan et la proposition en attente. Renvoyé avec chaque geste sur les allures ;
+ * différent de l'état gardé, le geste est refusé : personne ne décide de ce qu'il n'a pas vu.
+ */
+export function repereDuPlan(plan: Pick<PlanGenere, 'version' | 'proposition'>): string {
+  return `${versionDuPlan(plan)}.${plan.proposition?.id ?? ''}`;
+}
+
+/** Ce qu'une proposition d'écart devient : l'athlète décide, le coach la remplace, ou le plan change avant la réponse. */
+export const STATUTS_AJUSTEMENT = ['proposee', 'acceptee', 'refusee', 'remplacee', 'perimee'] as const;
+export type StatutAjustement = (typeof STATUTS_AJUSTEMENT)[number];
+
+/** Ce qui empêche d'accepter un écart : la clé de son explication (messages/*.json, « plan.sessions »). */
+export type EmpechementAllure = 'noReason' | 'ended' | 'tooFast' | 'noneAhead' | 'alertAthlete';
+
+/** L'écart qui attend la réponse de l'athlète, avec ce qu'il changerait. */
+export interface EcartEnAttente {
+  deltaSecKm: number;
+  /** Null : proposition d'avant les raisons, ou compte du coach supprimé. */
+  raison: string | null;
+  coachPseudo: string | null;
+  creeLe: string;
+  seances: SeanceTouchee[];
+  empechement: EmpechementAllure | null;
+}
+
+/** Un écart de l'historique d'un plan. */
+export interface EcartPasse {
+  id: string;
+  statut: Exclude<StatutAjustement, 'proposee'>;
+  deltaSecKm: number;
+  raison: string | null;
+  coachPseudo: string | null;
+  proposeeLe: string;
+  decideeLe: string;
+  /** Version du plan après la décision, si l'écart a été accepté. */
+  versionApres: number | null;
+  seances: SeanceTouchee[];
+  annuleeLe: string | null;
+  versionRetour: number | null;
+  /** Dernier écart encore en vigueur : le retour est possible, ou ce qui l'empêche. Null pour les autres. */
+  retour: 'possible' | 'undoNone' | 'alertAthlete' | null;
+}
+
+/** Les allures d'un plan, vues par l'athlète. */
+export interface AlluresDuPlan {
+  planId: string;
+  /** Repère à renvoyer avec une décision ou un retour. */
+  vu: string;
+  proposition: EcartEnAttente | null;
+  /** Du plus récent au plus ancien. */
+  historique: EcartPasse[];
+}
+
+/** Un écart tel que le coach qui l'a proposé le relit. */
+export interface EcartDuCoach {
+  id: string;
+  statut: StatutAjustement;
+  deltaSecKm: number;
+  raison: string | null;
+  proposeeLe: string;
+  decideeLe: string | null;
+  annuleeLe: string | null;
+}
+
+/** Un plan lu par le coach du suivi, avec les écarts proposés pendant ce suivi. */
+export interface PlanPourCoach extends PlanEnregistre {
+  ecarts: EcartDuCoach[];
 }
 
 /** Titre lisible, construit à partir des paramètres vérifiés, dans une langue (français par défaut). */

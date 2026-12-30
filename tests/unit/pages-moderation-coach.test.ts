@@ -104,8 +104,12 @@ vi.mock('@/lib/serveur/recuperation', () => ({
   bilansPourCoach: serveur('bilans', () => etat.bilans),
 }));
 vi.mock('@/lib/serveur/plans-enregistres', () => ({ plansPourCoach: serveur('plans', () => etat.plans) }));
+vi.mock('@/lib/serveur/references-allure', () => ({ referencePourCoach: serveur('reference', () => null) }));
 vi.mock('@/lib/actions/pilotage', () => ({ deciderAlerteCoach: async () => ({}) }));
-vi.mock('@/lib/actions/plans', () => ({ proposerEcartCoach: async () => ({}) }));
+vi.mock('@/lib/actions/plans', () => ({
+  proposerEcartCoach: async () => ({}),
+  repondreReference: async () => ({}),
+}));
 vi.mock('@/lib/actions/moderation', () => ({ contesterUneDecision: async () => ({}) }));
 vi.mock('@/lib/actions/administration', () => ({
   appliquerDecision: async () => ({}),
@@ -1044,6 +1048,7 @@ describe('espace coach, dans chaque langue', () => {
         seancesStructurees: Array.from({ length: seances }, () => ({})),
         proposition: proposition ? { statut: proposition } : null,
       },
+      ecarts: [],
     });
     for (const [langue, titres, alertes, sansAlerte, ecart, sansSeance] of [
       [
@@ -1126,11 +1131,12 @@ describe('espace coach, dans chaque langue', () => {
       'No target race to read here: the athlete has not entered one, or does not share it with you.',
     );
     // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
-    expect(etat.appels.slice(-9)).toEqual([
+    expect(etat.appels.slice(-10)).toEqual([
       ['acces', 'compte-test', 'affectation-test'],
       ['espace', 'compte-test', 'affectation-test'],
       ['poste', 'compte-test', 'compte-athlete'],
       ['plans', 'compte-test', 'affectation-test'],
+      ['reference', 'compte-test', 'affectation-test'],
       ['selectionLab', 'compte-test', 'compte-athlete'],
       ['avisLab', 'compte-test', 'compte-athlete'],
       ['testsLab', 'compte-test', 'compte-athlete'],

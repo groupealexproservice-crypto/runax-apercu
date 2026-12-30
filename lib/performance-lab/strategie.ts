@@ -2,7 +2,8 @@
  * Temps visé réparti entre des tronçons selon leur montée, à effort égal : un mètre monté prend le temps de plusieurs
  * mètres de plat. Rapports publiés, exemple à la main et limites : docs/science/strategie-de-course.md.
  *
- * Le temps est celui que la personne choisit : ni prévision, ni conseil. Rien n'est gardé, et aucun moteur ne lit ce calcul.
+ * Le temps est celui que la personne choisit : ni prévision, ni conseil. Ce calcul ne garde rien, et aucun moteur ne le lit.
+ * Une stratégie gardée pour un objectif : ./strategies-gardees.ts.
  */
 import { lireKmLab, lireTempsLab } from '@/lib/domain/saisie-lab';
 import { VITESSE_MAX_KMH } from './seuils';
@@ -98,9 +99,9 @@ export interface StrategieLue {
 type Champs = Readonly<Record<string, string | undefined>>;
 type Erreurs = Record<string, RefusStrategie>;
 
-const PAGE = '/mon-espace/performance/strategie';
+export const PAGE_STRATEGIE = '/mon-espace/performance/strategie';
 /** Champs du formulaire, dans l'ordre de la page. */
-const CHAMPS = [
+export const CHAMPS_STRATEGIE: readonly string[] = [
   'distance',
   'temps',
   'terrain',
@@ -114,12 +115,12 @@ const CHAMPS = [
  */
 export function adresseStrategie(champs: Champs): string {
   const requete = new URLSearchParams();
-  for (const nom of CHAMPS) {
+  for (const nom of CHAMPS_STRATEGIE) {
     const valeur = champs[nom]?.trim();
     if (valeur || (nom === 'distance' && valeur === '')) requete.set(nom, valeur);
   }
   const saisie = requete.toString();
-  return saisie ? `${PAGE}?${saisie}` : PAGE;
+  return saisie ? `${PAGE_STRATEGIE}?${saisie}` : PAGE_STRATEGIE;
 }
 
 /** Mètres montés, entiers. Null si la saisie est vide ou illisible : une montée absente n'est pas une montée nulle. */

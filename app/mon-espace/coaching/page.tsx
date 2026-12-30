@@ -26,7 +26,7 @@ import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
 import { abonnementDe } from '@/lib/serveur/abonnement';
 import { coachingDeAthlete, estCoach, programmesPubliesPour } from '@/lib/serveur/coaching';
-import { plansDe } from '@/lib/serveur/plans-enregistres';
+import { alluresDe, plansDe } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
@@ -42,11 +42,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   const tm = textesMesPlans[langue].liste;
   const { avis } = await searchParams;
   const avisTexte = avisCoaching(avis, langue);
-  const [{ propositions, actifs }, programmes, coach, plans, abonnement] = await Promise.all([
+  const [{ propositions, actifs }, programmes, coach, plans, allures, abonnement] = await Promise.all([
     coachingDeAthlete(usager.id),
     programmesPubliesPour(usager.id),
     estCoach(usager.id),
     plansDe(usager.id),
+    alluresDe(usager.id),
     abonnementDe(usager.id),
   ]);
   const droits = droitsCoaching({
@@ -99,16 +100,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             <ul className="liste-simple">
               {plans.map((enregistre) => {
                 const montre = planDansLaLangue(enregistre, langue);
-                const { proposition } = enregistre.plan;
                 return (
                   <li key={enregistre.id}>
                     <Lien href={`/mon-espace/plans/${enregistre.id}`}>
                       <TexteDuPlan texte={montre.titre} langue={montre.langue} languePage={langue} />
                     </Lien>
-                    <DecisionAllure
-                      planId={enregistre.id}
-                      proposition={proposition?.statut === 'proposee' ? { deltaSecKm: proposition.deltaSecKm } : null}
-                    />
+                    <DecisionAllure allures={allures.find(({ planId }) => planId === enregistre.id)} />
                   </li>
                 );
               })}

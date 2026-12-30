@@ -1,6 +1,6 @@
 import { ajouterJoursIso } from '@/lib/domain/validation';
 import { describe, expect, it } from 'vitest';
-import { alluresDepuisReference, referenceDuJournal } from '@/lib/domain/allures';
+import { alluresDepuisReference, performancesDuJournal } from '@/lib/domain/allures';
 import { alertesFatigue } from '@/lib/domain/charge';
 import { courses, metresCourus, uneFois } from '@/lib/domain/comptage';
 import { doublonsParmi, sontLaMemeSortie, type SortieDeSource } from '@/lib/domain/doublons';
@@ -113,8 +113,8 @@ describe('ce que le journal additionne', () => {
 
   it('allures d’entraînement : la référence est une course', () => {
     const recente = sortie(10_000, { date: '2026-12-25', dureeS: 1200, sport: 'autre' });
-    expect(referenceDuJournal([...JOURNAL, recente])).toEqual(COURSE);
-    expect(referenceDuJournal([VELO, MARCHE])).toBeNull();
+    expect(performancesDuJournal([...JOURNAL, recente])).toEqual([COURSE]);
+    expect(performancesDuJournal([VELO, MARCHE])).toEqual([]);
     expect(alluresDepuisReference(COURSE, '5km')?.reference).toEqual(COURSE);
   });
 

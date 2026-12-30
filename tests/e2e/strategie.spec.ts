@@ -119,3 +119,63 @@ test('un temps visé se répartit selon les montées, et une saisie incomplète 
     await contexte.close();
   }
 });
+
+test('une stratégie gardée se retrouve avec sa course, puis à côté du temps réalisé', async ({ browser }, testInfo) => {
+  testInfo.setTimeout(60_000);
+  const { contexte, page } = await ouvrirMembre(browser, testInfo, 'strat-gardee', { baseURL: SERVEUR });
+  const calcul =
+    '/mon-espace/performance/strategie?distance=10&temps=50:00&terrain=route&fin1=4&montee1=20&fin2=6&montee2=100&monteeArrivee=0';
+  try {
+    // 1. Sans course de cette distance, la page le dit ; la course du jour ajoutée, la stratégie se garde avec elle.
+    await page.goto(calcul);
+    await expect(page.getByText('Vos objectifs n’ont aucune course à venir de cette distance.')).toBeVisible();
+    await page.getByRole('link', { name: 'Ajouter un objectif' }).click();
+    await page.getByLabel('Date').fill(dateDuJour(new Date()));
+    await page.getByLabel('Distance', { exact: true }).selectOption({ label: '10 km' });
+    await page.getByRole('button', { name: 'Ajouter l’objectif' }).click();
+    await expect(page.getByLabel('Temps officiel')).toBeVisible();
+    const objectif = new URL(page.url()).pathname;
+    await page.goto(calcul);
+    await page.getByLabel('Nom du scénario').fill('Départ prudent');
+    await page.getByRole('button', { name: 'Garder cette stratégie' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Départ prudent' })).toBeVisible();
+    await expect(page.getByText('Après la course, notez votre résultat dans l’objectif.')).toBeVisible();
+    const fiche = new URL(page.url()).pathname;
+
+    // 2. Un ravitaillement placé après l'arrivée est refusé sans rien perdre ; corrigé, il reste.
+    const enregistrer = page.getByRole('button', { name: 'Enregistrer les ravitaillements' });
+    await page.getByLabel('Lieu 1 (km)').fill('12');
+    await page.getByLabel('Prévu 1').fill('Eau, 200 ml');
+    await enregistrer.click();
+    await expect(page.getByLabel('Lieu 1 (km)')).toHaveAccessibleDescription('Cet endroit est après l’arrivée.');
+    await expect(page.getByLabel('Prévu 1')).toHaveValue('Eau, 200 ml');
+    await page.getByLabel('Lieu 1 (km)').fill('5');
+    await enregistrer.click();
+    await expect(page.getByText('Ravitaillements enregistrés.')).toBeVisible();
+    await verifierAccessibilite(page);
+    expect(await defautsAuClavier(page)).toEqual([]);
+
+    // 3. Le temps officiel noté, le total se lit à côté du temps visé, et la page dit pourquoi les tronçons manquent.
+    await page.goto(objectif);
+    await page.getByLabel('Temps officiel').fill('50:55');
+    await page.getByRole('button', { name: 'Enregistrer le résultat' }).click();
+    await expect(page.getByText('Résultat enregistré.')).toBeVisible();
+    await page.goto(`/en${fiche}`);
+    const comparaison = page.getByRole('region', { name: 'Planned and actual', exact: true });
+    await expect(comparaison.getByRole('row').nth(1)).toHaveText(/At the finish\s*50:00\s*50:55/);
+    await expect(comparaison).toContainText('0:55 more than the goal time.');
+    await expect(comparaison).toContainText('Only the total is compared: no run is linked to this race.');
+    await expect(page.getByLabel('Planned 1')).toHaveValue('Eau, 200 ml');
+    await verifierAccessibilite(page);
+
+    // 4. Supprimée, elle quitte la page du calcul ; l'objectif et son résultat restent.
+    await page.getByText('Delete this strategy').click();
+    await page.getByRole('button', { name: 'Delete permanently' }).click();
+    await expect(page).toHaveURL(/\/en\/mon-espace\/performance\/strategie$/);
+    await expect(page.getByRole('heading', { name: 'Kept strategies' })).toHaveCount(0);
+    await page.goto(objectif);
+    await expect(page.getByText('50:55').first()).toBeVisible();
+  } finally {
+    await contexte.close();
+  }
+});

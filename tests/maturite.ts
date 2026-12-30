@@ -93,7 +93,9 @@ export const DOMAINES: Domaine[] = [
       parcours: p('tests/e2e/laboratoire.spec.ts'),
       accessibilite: p('tests/e2e/laboratoire.spec.ts'),
       effacement: p('tests/partages/performance-lab-serveur.ts'),
-      fonctions: m('Une stratégie de course ne se garde pas'),
+      fonctions: m(
+        'Import du parcours d’une course ; séances propres à une course ; vue d’ensemble de tous ses athlètes pour le coach',
+      ),
       relecture: NON_RELU,
       service: FERME,
     },

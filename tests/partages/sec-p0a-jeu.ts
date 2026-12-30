@@ -52,6 +52,8 @@ const TEXTES: Record<string, readonly [proprietaire: string, ...champs: string[]
   demandesPartenariat: ['compte', 'entreprise', 'nom', 'courriel', 'message'],
   // Créée par l'équipe : son nom n'est à personne non plus.
   organisations: ['compte', 'nom'],
+  ajustementsAllure: ['coachId', 'raison'],
+  strategiesCourse: ['usagerId', 'nom'],
 };
 const ADRESSES = ['courriel', 'courrielEnAttente', 'courrielARetablir', 'destinataire'];
 /** Dix chiffres : assez pour qu'aucun identifiant tiré au hasard par le site ne ressemble à une marque. */
@@ -72,6 +74,9 @@ export const VALEURS: Record<string, readonly [collection: string, champ: string
   qualiteSommeil: ['bilansRecuperation', 'qualiteSommeil', 'athleteId'],
   sommeilMin: ['bilansRecuperation', 'sommeilMin', 'athleteId'],
   objectifS: ['labCourses', 'objectifS', 'usagerId'],
+  // Les deux performances d'une demande lue par le coach : chacune est un objet qui porte sa distance.
+  demandee: ['referencesAllure', 'distanceM', 'usagerId'],
+  enVigueur: ['referencesAllure', 'distanceM', 'usagerId'],
 };
 
 type Rangee = [collection: string, ligne: Ligne, parent: Ligne | null];
@@ -338,7 +343,8 @@ export function donneesDans(
   const textes = Object.values(valeur).filter((contenu) => typeof contenu === 'string');
   const voisines = [...textes.flatMap((texte) => donneesDans(texte, marques)), ...autour];
   return Object.entries(valeur).flatMap(([cle, contenu]) => {
-    const [collection, champ] = VALEURS[cle] ?? [];
+    // Les mètres d'une répétition sont ceux d'un plan (sec-p0a-nombres.ts les suit), pas la distance d'une sortie.
+    const [collection, champ] = 'phase' in valeur ? [] : (VALEURS[cle] ?? []);
     const present = contenu !== null && contenu !== undefined && contenu !== '';
     if (!collection || !champ || !present) return donneesDans(contenu, marques, sujet, voisines);
     const voisine = voisines.find((donnee) => donnee.champ.startsWith(`${collection}.`));
@@ -360,7 +366,9 @@ export function sujetDe(donnees: Donnees, id: string): Sujet {
     id,
     ligne: (cle, valeur) => {
       const [collection = '', champ = '', proprietaire = ''] = VALEURS[cle] ?? [];
-      return collections[collection]?.find((ligne) => ligne[champ] === valeur && ligne[proprietaire] === id) ?? {};
+      // Une performance entière se retrouve par son champ.
+      const cherchee = valeur instanceof Object && champ in valeur ? (valeur as Ligne)[champ] : valeur;
+      return collections[collection]?.find((ligne) => ligne[champ] === cherchee && ligne[proprietaire] === id) ?? {};
     },
   };
 }

@@ -14,6 +14,7 @@ const TABLES = [
   'abonnements',
   'academie_essais',
   'affectations',
+  'ajustements_allure',
   'alertes_suivi',
   'avantages',
   'avis',
@@ -83,6 +84,7 @@ const TABLES = [
   'programmes',
   'rappels_envoyes',
   'receptions',
+  'references_allure',
   'revocations',
   'schema_migrations',
   'sessions',
@@ -93,6 +95,7 @@ const TABLES = [
   'stage_interets',
   'stage_jours',
   'stages',
+  'strategies_course',
   'syntheses_hebdo',
   'tirages',
   'usagers',
@@ -139,6 +142,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0038_commentaires_suspendus.sql',
   '0039_renouvellement_accord.sql',
   '0040_laboratoire_rapports.sql',
+  '0041_allures_expliquees.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

@@ -3648,6 +3648,45 @@ Mesuré en répétition locale : à schéma égal, l'ancienne version repart en 
 copie restaurée reste fermée. Un défaut se corrige donc par une nouvelle version. **Écarté** : écrire des migrations inverses, qui
 effaceraient ce que les membres ont écrit entre-temps.
 
+## Un écart d'allure s'explique, se garde et se défait (30 décembre 2026)
+
+Un coach pouvait proposer un écart sans dire pourquoi. Accepté, il ne se défaisait pas ; refusé ou remplacé, il ne laissait aucune
+trace. L'athlète pouvait accepter un écart que le coach venait de remplacer, ou celui d'un suivi terminé.
+
+- **La raison est obligatoire**, et se lit avec les allures avant et après de chaque séance à venir.
+- **Le retour remet les allures gardées**, sans calcul inverse : 5:00 redevient 5:00. Il va du dernier écart en vigueur au plus
+  ancien, et ne touche ni une séance faite, ni une séance passée.
+- **Une alerte de suivi ouverte fait attendre une allure plus rapide**, proposée par le coach ou rendue par un retour. Une allure
+  plus lente n'attend pas.
+- **Le compte du coach supprimé** emporte son nom et ce qu'il a écrit. L'athlète garde ses allures, l'historique et le retour.
+- **Écarté** : un seuil au-delà duquel un écart serait trop grand. Aucun n'est approuvé ; la borne de saisie reste 60 s/km.
+- **Contrôle** : `tests/partages/ajustements-allure.ts`, `tests/unit/ecarts-allure.test.ts`, `tests/e2e/parcours-athlete.spec.ts`.
+
+## Une allure de référence se choisit (30 décembre 2026)
+
+Les allures d'un plan suivaient la dernière sortie du journal, même facile, même venue de Strava, sans date ni provenance. Une
+sortie lente ralentissait tout le plan sans rien dire.
+
+- **Rien ne s'applique seul.** Le journal propose, la personne adopte. Sans référence choisie, un plan n'affiche aucune allure
+  calculée : les comptes existants doivent en choisir une.
+- **Pendant un suivi, une référence plus rapide attend l'accord du coach**, même reprise dans l'historique. Une alerte ouverte
+  bloque l'accord, jamais le refus. Le coach lit la distance, le temps et la date des deux performances, et la page le dit avant.
+- **Une sortie effacée ne change aucune allure** : distance, temps et jour sont copiés.
+- **Écarté** : les seuils de 3 % et 6 % d'un brouillon. Personne ne les a approuvés.
+- **Contrôle** : `tests/partages/references-allure.ts`, `tests/unit/allures-ecrans.test.ts`.
+
+## Une stratégie se garde avec sa course (30 décembre 2026)
+
+Le calcul des allures selon le dénivelé ne gardait rien : la saisie restait dans l'adresse de la page.
+
+- **Une stratégie appartient à une course à venir** de la même distance, cinq scénarios au plus. Supprimer l'objectif les supprime.
+- **Le parcours et le temps visé sont gardés, pas les allures** : elles se recalculent, et une correction du calcul s'applique.
+- **Après la course, le prévu se lit à côté du réalisé.** Par tronçon si la sortie reliée a un temps par kilomètre et si chaque
+  tronçon finit à un kilomètre entier. Sinon le total seul, et la page dit pourquoi. Aucun temps n'est estimé entre deux kilomètres.
+- **Les ravitaillements sont les mots de la personne.** RUNAX n'en tire aucun conseil.
+- **Écarté** : montrer une stratégie au coach. C'est une décision du fondateur.
+- **Contrôle** : `tests/partages/strategies-course.ts`, `tests/unit/strategies-ecrans.test.ts`, `tests/e2e/strategie.spec.ts`.
+
 ## Une lecture qui change porte un autre numéro (28 décembre 2026)
 
 La version d'un moteur monte dès que, pour les mêmes entrées, un nombre, un état, un code ou une confiance rendus changent. Un champ

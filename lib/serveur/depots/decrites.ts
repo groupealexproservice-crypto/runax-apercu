@@ -66,6 +66,8 @@ import {
   UTILISATIONS_MAX,
   VALEUR_LOT_MAX_CENTS,
 } from '@/lib/domain/partenaires';
+import { STATUTS_AJUSTEMENT } from '@/lib/domain/plans-enregistres';
+import { ORIGINES_REFERENCE, STATUTS_REFERENCE } from '@/lib/domain/references-allure';
 import { TERRAINS_SORTIE } from '@/lib/domain/sorties';
 import { locales } from '@/lib/i18n/locales';
 import { AVIS_MAX, STATUTS_AVIS_LAB } from '@/lib/performance-lab/coaching';
@@ -77,6 +79,7 @@ import {
 } from '@/lib/performance-lab/comparateur-bornes';
 import { NOTE_RAPPORT_MAX, TITRE_RAPPORT_MAX } from '@/lib/performance-lab/rapports-bornes';
 import { CONTEXTE_MAX, PROTOCOLE_MAX } from '@/lib/performance-lab/essais';
+import { ECART_ALLURE_MAX, RAISON_ECART_MAX } from '@/lib/domain/entrainement-fusion';
 import { TYPES_REVOCATION, type LignesDecrites, type NomDecrit } from '../modele-decrit';
 import {
   booleen,
@@ -114,9 +117,11 @@ import {
 import { courrielValide } from '@/lib/domain/comptes';
 import { ESSAIS_QUIZ_MAX } from '@/lib/domain/academie';
 import { ajouterJoursIso } from '@/lib/domain/validation';
+import { TERRAINS_STRATEGIE } from '@/lib/performance-lab/strategie';
+import { NOM_STRATEGIE_MAX } from '@/lib/performance-lab/strategies-gardees';
 
-/** Ce qu'une ligne peut désigner : un compte, une sortie, un club, un événement, ou une autre table décrite. */
-export type Cible = 'usagers' | 'sorties' | 'clubs' | 'evenementsSportifs' | NomDecrit;
+/** Ce qu'une ligne peut désigner : un compte, une sortie, un plan, un club, un événement, ou une autre table décrite. */
+export type Cible = 'usagers' | 'sorties' | 'plans' | 'clubs' | 'evenementsSportifs' | NomDecrit;
 
 export interface Reference {
   vers: Cible;
@@ -1256,6 +1261,119 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
     cle: ['id'],
     references: { organisationId: cascade('organisations'), acteurId: nul('usagers'), cibleId: nul('usagers') },
     export: { section: 'organisations' },
+  },
+  ajustementsAllure: {
+    table: 'ajustements_allure',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      planId: texte,
+      affectationId: texte,
+      coachId: texteOuNul,
+      statut: liste(STATUTS_AJUSTEMENT),
+      deltaSecKm: nombre,
+      raison: texteOuNul,
+      versionAvant: entier,
+      versionApres: entierOuNul,
+      seances: objet,
+      proposeeLe: horodatage,
+      decideeLe: horodatageOuNul,
+      annuleeLe: horodatageOuNul,
+      versionRetour: entierOuNul,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'ajustements_allure_en_attente_key', champs: ['planId'], si: (a) => a.statut === 'proposee' }],
+    references: { usagerId: cascade('usagers'), planId: cascade('plans'), coachId: nul('usagers') },
+    export: { section: 'plansEnregistres' },
+    longueurs: { raison: RAISON_ECART_MAX },
+    controles: [
+      {
+        nom: 'ajustements_allure_delta_sec_km_check',
+        respecte: (a) => a.deltaSecKm !== 0 && Math.abs(a.deltaSecKm) <= ECART_ALLURE_MAX,
+      },
+      { nom: 'ajustements_allure_raison_check', respecte: (a) => a.raison !== '' },
+      { nom: 'ajustements_allure_auteur_check', respecte: (a) => a.raison !== null || a.coachId === null },
+      {
+        nom: 'ajustements_allure_versions_check',
+        respecte: (a) =>
+          a.versionAvant > 0 &&
+          (a.versionApres === null || a.versionApres > a.versionAvant) &&
+          (a.versionApres === null || a.versionRetour === null || a.versionRetour > a.versionApres),
+      },
+      {
+        nom: 'ajustements_allure_decision_check',
+        respecte: (a) =>
+          (a.statut === 'proposee') === (a.decideeLe === null) &&
+          (a.statut === 'acceptee') === (a.versionApres !== null),
+      },
+      {
+        nom: 'ajustements_allure_retour_check',
+        respecte: (a) =>
+          (a.annuleeLe === null) === (a.versionRetour === null) && (a.annuleeLe === null || a.statut === 'acceptee'),
+      },
+    ],
+  },
+  referencesAllure: {
+    table: 'references_allure',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      version: entier,
+      statut: liste(STATUTS_REFERENCE),
+      origine: liste(ORIGINES_REFERENCE),
+      distanceM: nombre,
+      dureeS: nombre,
+      realiseeLe: date,
+      sortieId: texteOuNul,
+      affectationId: texteOuNul,
+      coachId: texteOuNul,
+      creeLe: horodatage,
+      decideeLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    uniques: [
+      { nom: 'references_allure_version_key', champs: ['usagerId', 'version'] },
+      { nom: 'references_allure_en_vigueur_key', champs: ['usagerId'], si: (r) => r.statut === 'en-vigueur' },
+      { nom: 'references_allure_a_valider_key', champs: ['usagerId'], si: (r) => r.statut === 'a-valider' },
+    ],
+    references: { usagerId: cascade('usagers'), sortieId: nul('sorties'), coachId: nul('usagers') },
+    export: { section: 'referencesAllure' },
+    controles: [
+      { nom: 'references_allure_version_check', respecte: (r) => r.version > 0 },
+      { nom: 'references_allure_distance_m_check', respecte: (r) => r.distanceM >= 1000 },
+      { nom: 'references_allure_duree_s_check', respecte: (r) => r.dureeS > 0 },
+      {
+        nom: 'references_allure_decision_check',
+        respecte: (r) => (r.statut === 'a-valider') === (r.decideeLe === null),
+      },
+    ],
+  },
+  strategiesCourse: {
+    table: 'strategies_course',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      objectifId: texte,
+      nom: texte,
+      distanceM: nombre,
+      tempsS: entier,
+      terrain: liste(TERRAINS_STRATEGIE),
+      troncons: objet,
+      ravitaillements: objet,
+      creeLe: horodatage,
+      modifieLe: horodatage,
+    },
+    cle: ['id'],
+    references: { usagerId: cascade('usagers'), objectifId: cascade('objectifsCourse') },
+    export: { section: 'strategiesCourse' },
+    controles: [
+      {
+        nom: 'strategies_course_nom_check',
+        respecte: (s) => s.nom !== '' && [...s.nom].length <= NOM_STRATEGIE_MAX,
+      },
+      { nom: 'strategies_course_distance_m_check', respecte: (s) => s.distanceM > 0 },
+      { nom: 'strategies_course_temps_s_check', respecte: (s) => s.tempsS > 0 },
+    ],
   },
 };
 

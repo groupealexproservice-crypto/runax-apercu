@@ -18,6 +18,7 @@ describe('registre des tables décrites', () => {
       const vues = new Set<string>([
         'usagers',
         'sorties',
+        'plans',
         'clubs',
         'evenementsSportifs',
         ...NOMS_DECRITS.slice(0, rang),

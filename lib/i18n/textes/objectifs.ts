@@ -231,7 +231,8 @@ export const textesObjectifs = textesParLangue<TextesObjectifs>({
     abandonnerBouton: 'Abandonner l’objectif',
     reprendre: 'Reprendre cet objectif',
     supprimer: 'Supprimer cet objectif',
-    supprimerIndice: 'Il est effacé, avec sa note et son résultat. Les sorties de votre journal restent.',
+    supprimerIndice:
+      'Il est effacé, avec sa note, son résultat et ses stratégies de course. Les sorties de votre journal restent.',
     supprimerBouton: 'Supprimer l’objectif',
     laboratoire: {
       suivie: 'Suivie par le laboratoire',
@@ -386,7 +387,7 @@ export const textesObjectifs = textesParLangue<TextesObjectifs>({
     abandonnerBouton: 'Drop the goal',
     reprendre: 'Resume this goal',
     supprimer: 'Delete this goal',
-    supprimerIndice: 'It is erased, with its note and its result. The runs in your journal stay.',
+    supprimerIndice: 'It is erased, with its note, its result and its race strategies. The runs in your journal stay.',
     supprimerBouton: 'Delete the goal',
     laboratoire: {
       suivie: 'Followed by the lab',

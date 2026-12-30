@@ -296,6 +296,19 @@ export function suiteExportLisible(
 }
 
 export function suiteStructureExportLisible(): void {
+  it('« avant » et « après » : deux périodes dans un rapport, deux allures dans un écart proposé', () => {
+    const donnees = {
+      performanceLab: { rapports: [{ contenu: { blocs: { avant: 1, apres: 2 } } }] },
+      plansEnregistres: [{ ecartsAllure: [{ seances: [{ avant: 3, apres: 4 }] }] }],
+    };
+    const lus = (langue: 'fr' | 'en') =>
+      [...rendreExportLisible(donnees, langue).matchAll(/<dt>([^<]*)<\/dt><dd><span class="valeur">(\d)</g)].map(
+        ([, nom, valeur]) => `${valeur} ${nom}`,
+      );
+    expect(lus('fr')).toEqual(['1 Période d’avant', '2 Période du rapport', '3 Avant', '4 Après']);
+    expect(lus('en')).toEqual(['1 Period before', '2 Period of the report', '3 Before', '4 After']);
+  });
+
   it('refuse une nouvelle clé imbriquée, les propriétés héritées et un tracé hors format', () => {
     for (const donnees of [
       { pilotage: { latitude: 45.5 } },

@@ -17,8 +17,10 @@ import {
   placerPlanDe,
   planDe,
   proposerAllure,
+  revenirAllure,
   supprimerPlanDe,
 } from '@/lib/serveur/plans-enregistres';
+import { adopterReference, deciderReference, effacerReferences } from '@/lib/serveur/references-allure';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { texteDe, valeursDe, type EtatForm } from './formulaire';
 import { etatPanneStockage } from './panne-stockage';
@@ -204,42 +206,136 @@ export async function comparerSeance(_etat: EtatForm, formData: FormData): Promi
   return { reussi: true, message: lignes.join(' · '), valeurs };
 }
 
-/** L'athlète accepte ou refuse la proposition. Le refus ne change aucune allure. */
+/** Les pages où l'athlète lit une proposition d'allure ou ses séances. */
+function actualiserAllures(planId: string): void {
+  revalidatePath(`/mon-espace/plans/${planId}`);
+  revalidatePath('/mon-espace/coaching');
+  revalidatePath('/mon-espace/messages');
+}
+
+/** L'athlète accepte ou refuse la proposition que la page montrait. Le refus ne change aucune allure. */
 export async function deciderProposition(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  const usager = await usagerCourant();
-  if (!usager) return { message: t('plan.sessions.signInDecide') };
   const planId = texteDe(formData, 'planId');
   const choix = texteDe(formData, 'decision');
-  if (choix !== 'accepter' && choix !== 'refuser') return { message: t('plan.sessions.choose') };
+  let ecritureTentee = false;
   try {
-    await deciderAllure(usager.id, planId, choix === 'accepter');
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('plan.sessions.signInDecide') };
+    if (choix !== 'accepter' && choix !== 'refuser') return { message: t('plan.sessions.choose') };
+    ecritureTentee = true;
+    await deciderAllure(usager.id, planId, { accepter: choix === 'accepter', vu: texteDe(formData, 'vu') });
   } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
-    throw erreur;
+    if (ecritureTentee && erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+    return etatPanneStockage(erreur, ecritureTentee, {}, t);
   }
-  revalidatePath(`/mon-espace/plans/${planId}`);
-  revalidatePath('/mon-espace/coaching');
+  actualiserAllures(planId);
   return { reussi: true, message: choix === 'accepter' ? t('plan.sessions.accepted') : t('plan.sessions.declined') };
 }
 
-/** Le coach propose un écart. L'athlète doit encore accepter ou refuser. */
+/** L'athlète revient aux allures d'avant le dernier écart accepté, pour ses séances à venir. */
+export async function revenirAuxAllures(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const planId = texteDe(formData, 'planId');
+  let ecritureTentee = false;
+  try {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('plan.sessions.signInUndo') };
+    ecritureTentee = true;
+    await revenirAllure(usager.id, planId, {
+      ajustementId: texteDe(formData, 'ajustementId'),
+      vu: texteDe(formData, 'vu'),
+    });
+  } catch (erreur) {
+    if (ecritureTentee && erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+    return etatPanneStockage(erreur, ecritureTentee, {}, t);
+  }
+  actualiserAllures(planId);
+  return { reussi: true, message: t('plan.sessions.undone') };
+}
+
+/** Le coach propose un écart et sa raison. L'athlète doit encore accepter ou refuser. */
 export async function proposerEcartCoach(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  const usager = await usagerCourant();
-  const valeurs = valeursDe(formData, ['planId', 'deltaSecKm']);
-  if (!usager) return { message: t('plan.sessions.signInPropose'), valeurs };
-  const delta = Number(texteDe(formData, 'deltaSecKm').replace(',', '.'));
+  const valeurs = valeursDe(formData, ['planId', 'deltaSecKm', 'raison']);
+  const [affectationId, planId] = [texteDe(formData, 'affectationId'), texteDe(formData, 'planId')];
+  let ecritureTentee = false;
   try {
-    await proposerAllure(usager.id, texteDe(formData, 'affectationId'), texteDe(formData, 'planId'), delta);
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('plan.sessions.signInPropose'), valeurs };
+    ecritureTentee = true;
+    await proposerAllure(usager.id, affectationId, planId, {
+      deltaSecKm: Number(texteDe(formData, 'deltaSecKm').replace(',', '.')),
+      raison: texteDe(formData, 'raison'),
+      // Chaque plan de la liste a son repère : celui du plan choisi dit ce que la page en montrait.
+      vu: texteDe(formData, `vu:${planId}`),
+    });
   } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
-    throw erreur;
+    if (ecritureTentee && erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
+    return etatPanneStockage(erreur, ecritureTentee, valeurs, t);
   }
-  revalidatePath(`/mon-espace/coach/athletes/${texteDe(formData, 'affectationId')}`);
+  revalidatePath(`/mon-espace/coach/athletes/${affectationId}`);
   return { reussi: true, message: t('plan.sessions.proposed') };
+}
+
+/** La personne adopte une performance de son journal, ou reprend une référence d'avant. */
+export async function adopterMaReference(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const valeurs = valeursDe(formData, ['source']);
+  let ecritureTentee = false;
+  let statut: Awaited<ReturnType<typeof adopterReference>>;
+  try {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('plan.reference.signIn'), valeurs };
+    ecritureTentee = true;
+    statut = await adopterReference(usager.id, { source: texteDe(formData, 'source'), vu: texteDe(formData, 'vu') });
+  } catch (erreur) {
+    if (ecritureTentee && erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
+    return etatPanneStockage(erreur, ecritureTentee, valeurs, t);
+  }
+  revalidatePath(`/mon-espace/plans/${texteDe(formData, 'planId')}`);
+  return { reussi: true, message: t(statut === 'a-valider' ? 'plan.reference.asked' : 'plan.reference.adopted') };
+}
+
+/** Efface la référence de la personne et tout son historique. */
+export async function effacerMesReferences(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const t = getT(await langueDeLaRequete());
+  let ecritureTentee = false;
+  try {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('plan.reference.signIn') };
+    ecritureTentee = true;
+    await effacerReferences(usager.id);
+  } catch (erreur) {
+    return etatPanneStockage(erreur, ecritureTentee, {}, t);
+  }
+  revalidatePath(`/mon-espace/plans/${texteDe(formData, 'planId')}`);
+  return { reussi: true, message: t('plan.reference.erased') };
+}
+
+/** Le coach accepte ou refuse une référence plus rapide. */
+export async function repondreReference(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const [affectationId, decision] = [texteDe(formData, 'affectationId'), texteDe(formData, 'decision')];
+  let ecritureTentee = false;
+  try {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('plan.reference.signInCoach') };
+    if (decision !== 'accepter' && decision !== 'refuser') return { message: t('plan.sessions.choose') };
+    ecritureTentee = true;
+    const reponse = { referenceId: texteDe(formData, 'referenceId'), accepter: decision === 'accepter' };
+    await deciderReference(usager.id, affectationId, reponse);
+  } catch (erreur) {
+    if (ecritureTentee && erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+    return etatPanneStockage(erreur, ecritureTentee, {}, t);
+  }
+  revalidatePath(`/mon-espace/coach/athletes/${affectationId}`);
+  return { reussi: true, message: t(decision === 'accepter' ? 'plan.reference.approved' : 'plan.reference.refused') };
 }
 
 /**

@@ -1719,6 +1719,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/performance/rapports/[id]',
       '/mon-espace/performance/rapports/[id]/export',
       '/mon-espace/performance/strategie',
+      '/mon-espace/performance/strategie/[id]',
       '/mon-espace/pilotage',
       '/mon-espace/plans',
       '/mon-espace/plans/[id]',

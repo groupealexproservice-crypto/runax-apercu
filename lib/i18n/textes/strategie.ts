@@ -1,6 +1,7 @@
 /** Textes de la répartition d'un temps visé selon le dénivelé. Même forme dans les deux langues ; aucune promesse. */
 import { textesParLangue } from '@/lib/i18n/typographie';
 import type { RefusStrategie, TerrainStrategie } from '@/lib/performance-lab/strategie';
+import type { RaisonTotal, RefusRavitaillement } from '@/lib/performance-lab/strategies-gardees';
 
 interface TextesStrategie {
   metaTitre: string;
@@ -60,6 +61,70 @@ interface TextesStrategie {
   };
   /** Marque « {max} » pour « tropVite » et « pente ». */
   refus: Record<RefusStrategie, string>;
+  garder: {
+    titre: string;
+    /** Marque « {max} ». */
+    aide: string;
+    nom: string;
+    nomIndice: string;
+    objectif: string;
+    bouton: string;
+    aucune: string;
+    ajouter: string;
+  };
+  liste: {
+    titre: string;
+    /** Marques « {temps} », « {course} », « {date} ». */
+    ligne: string;
+  };
+  fiche: {
+    metaTitre: string;
+    /** Marques « {course} », « {date} ». */
+    course: string;
+    objectif: string;
+    autres: string;
+    realise: {
+      titre: string;
+      attente: string;
+      autreDistance: string;
+      legende: string;
+      troncon: string;
+      prevu: string;
+      realise: string;
+      arrivee: string;
+      /** Marque « {ecart} » ; « aucun » n'en a pas. */
+      ecart: { plus: string; moins: string; aucun: string };
+      source: { saisie: string; sortie: string };
+      /** Les tronçons viennent de la sortie, le total du temps écrit. */
+      deuxSources: string;
+      /** Ce que mesurent les tronçons réalisés. */
+      mesure: string;
+      /** Marque « {raison} ». */
+      totalSeul: string;
+      /** Marque « {raison} ». */
+      sansTemps: string;
+      raisons: Record<RaisonTotal, string>;
+      constat: string;
+    };
+    ravitaillements: {
+      titre: string;
+      aide: string;
+      /** Marque « {n} », comme les deux suivantes. */
+      lieu: string;
+      prevu: string;
+      pris: string;
+      enregistrer: string;
+      /** Marque « {max} » pour « long ». */
+      refus: Record<RefusRavitaillement, string>;
+    };
+    gestion: string;
+    renommer: string;
+    reprendre: string;
+    reprendreAide: string;
+    supprimer: string;
+    supprimerTexte: string;
+    supprimerBouton: string;
+  };
 }
 
 export const textesStrategie = textesParLangue<TextesStrategie>({
@@ -122,7 +187,7 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
       monteeArrivee: 'Montée du dernier tronçon, jusqu’à l’arrivée (m)',
       calculer: 'Calculer les allures',
       adresse:
-        'Rien n’est enregistré dans votre compte. Votre saisie reste dans l’adresse de la page : gardez ce lien pour la retrouver.',
+        'Le calcul n’enregistre rien : votre saisie reste dans l’adresse de la page. Pour la garder avec une course, donnez-lui un nom sous les allures.',
     },
     refus: {
       distance: 'Indiquez la distance en kilomètres, par exemple 10 ou 42,195.',
@@ -137,6 +202,78 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
       montee: 'Indiquez la montée en mètres, sans décimale. Écrivez 0 s’il n’y en a pas.',
       pente:
         'Cette montée dépasse {max} % de la longueur du tronçon. Vérifiez les deux nombres : au-delà, ce calcul ne s’appuie sur aucune mesure.',
+    },
+    garder: {
+      titre: 'Garder cette stratégie',
+      aide: 'Elle se range avec une course à venir de la même distance. Gardez jusqu’à {max} scénarios par course pour les comparer.',
+      nom: 'Nom du scénario',
+      nomIndice: 'Par exemple « départ prudent ».',
+      objectif: 'Course à venir',
+      bouton: 'Garder cette stratégie',
+      aucune: 'Vos objectifs n’ont aucune course à venir de cette distance.',
+      ajouter: 'Ajouter un objectif',
+    },
+    liste: { titre: 'Stratégies gardées', ligne: '{temps} pour {course}, le {date}' },
+    fiche: {
+      metaTitre: 'Stratégie de course',
+      course: 'Pour {course}, le {date}.',
+      objectif: 'Ouvrir cet objectif',
+      autres: 'Autres scénarios de cette course',
+      realise: {
+        titre: 'Prévu et réalisé',
+        attente:
+          'Après la course, notez votre résultat dans l’objectif. Le temps prévu et le temps réalisé se liront ici, côte à côte.',
+        autreDistance: 'La distance de cet objectif a changé depuis. Cette stratégie ne s’y compare plus.',
+        legende: 'Temps prévu et temps réalisé de chaque tronçon',
+        troncon: 'Tronçon',
+        prevu: 'Prévu',
+        realise: 'Réalisé',
+        arrivee: 'À l’arrivée',
+        ecart: {
+          plus: '{ecart} de plus que le temps visé.',
+          moins: '{ecart} de moins que le temps visé.',
+          aucun: 'Exactement le temps visé.',
+        },
+        source: {
+          saisie: 'Le total est le temps que vous avez écrit dans l’objectif.',
+          sortie: 'Le total est la durée de la sortie reliée à l’objectif.',
+        },
+        deuxSources:
+          'Les tronçons viennent de la sortie reliée, le total du temps que vous avez écrit : leur somme peut différer.',
+        mesure:
+          'Les kilomètres sont ceux mesurés par la sortie, pas les bornes de la course. Le dernier tronçon va jusqu’à la fin de la sortie.',
+        totalSeul: 'Seul le total se compare : {raison}.',
+        sansTemps: 'Aucun temps à comparer : {raison}. Écrivez le temps officiel dans l’objectif.',
+        raisons: {
+          sansSortie: 'aucune sortie n’est reliée à cette course',
+          strava: 'une sortie de Strava n’entre dans aucun calcul',
+          distance: 'la sortie reliée ne fait pas la distance de la course',
+          sansPassages: 'la sortie reliée n’a pas de temps pour chaque kilomètre',
+          bornes: 'vos tronçons ne finissent pas tous à un kilomètre entier, où la sortie donne un temps',
+        },
+        constat: 'Ces temps se comparent, sans dire pourquoi ils diffèrent.',
+      },
+      ravitaillements: {
+        titre: 'Ravitaillements',
+        aide: 'Notez ce que vous prévoyez de prendre et où, avec les quantités. Après la course, notez ce que vous avez pris. Cette page ne conseille ni aliment ni quantité.',
+        lieu: 'Lieu {n} (km)',
+        prevu: 'Prévu {n}',
+        pris: 'Pris {n}',
+        enregistrer: 'Enregistrer les ravitaillements',
+        refus: {
+          lieu: 'Indiquez les kilomètres depuis le départ, par exemple 12,5.',
+          horsCourse: 'Cet endroit est après l’arrivée.',
+          vide: 'Notez ce qui est prévu ou pris, ou videz la ligne.',
+          long: 'Écrivez {max} caractères au plus.',
+        },
+      },
+      gestion: 'Gérer cette stratégie',
+      renommer: 'Renommer',
+      reprendre: 'Reprendre dans le calcul',
+      reprendreAide: 'Le calcul s’ouvre avec ce parcours. Changez-le, puis gardez-le comme un autre scénario.',
+      supprimer: 'Supprimer cette stratégie',
+      supprimerTexte: 'Ses tronçons et ses ravitaillements seront effacés. L’objectif et son résultat restent.',
+      supprimerBouton: 'Supprimer définitivement',
     },
   },
   en: {
@@ -197,7 +334,7 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
       monteeArrivee: 'Climb in the last section, up to the finish (m)',
       calculer: 'Calculate paces',
       adresse:
-        'Nothing is saved in your account. Your entries stay in the page address: keep that link to find them again.',
+        'The calculation saves nothing: your entries stay in the page address. To keep them with a race, name them below the paces.',
     },
     refus: {
       distance: 'Enter the distance in kilometres, for example 10 or 42.195.',
@@ -212,6 +349,77 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
       montee: 'Enter the climb in metres, without decimals. Enter 0 if there is none.',
       pente:
         'This climb is more than {max}% of the section length. Check both numbers: beyond that, this calculation has no measurement to rely on.',
+    },
+    garder: {
+      titre: 'Keep this strategy',
+      aide: 'It is stored with an upcoming race of the same distance. Keep up to {max} scenarios per race to compare them.',
+      nom: 'Scenario name',
+      nomIndice: 'For example “cautious start”.',
+      objectif: 'Upcoming race',
+      bouton: 'Keep this strategy',
+      aucune: 'Your goals have no upcoming race of this distance.',
+      ajouter: 'Add a goal',
+    },
+    liste: { titre: 'Kept strategies', ligne: '{temps} for {course}, on {date}' },
+    fiche: {
+      metaTitre: 'Race strategy',
+      course: 'For {course}, on {date}.',
+      objectif: 'Open this goal',
+      autres: 'Other scenarios for this race',
+      realise: {
+        titre: 'Planned and actual',
+        attente:
+          'After the race, record your result in the goal. The planned time and the actual time will appear here, side by side.',
+        autreDistance: 'The distance of this goal has changed since. This strategy no longer compares to it.',
+        legende: 'Planned and actual time for each section',
+        troncon: 'Section',
+        prevu: 'Planned',
+        realise: 'Actual',
+        arrivee: 'At the finish',
+        ecart: {
+          plus: '{ecart} more than the goal time.',
+          moins: '{ecart} less than the goal time.',
+          aucun: 'Exactly the goal time.',
+        },
+        source: {
+          saisie: 'The total is the time you wrote in the goal.',
+          sortie: 'The total is the duration of the run linked to the goal.',
+        },
+        deuxSources: 'The sections come from the linked run, the total from the time you wrote: their sum may differ.',
+        mesure:
+          'The kilometres are those measured by the run, not the race markers. The last section goes to the end of the run.',
+        totalSeul: 'Only the total is compared: {raison}.',
+        sansTemps: 'No time to compare: {raison}. Write the official time in the goal.',
+        raisons: {
+          sansSortie: 'no run is linked to this race',
+          strava: 'a Strava run is not used in any calculation',
+          distance: 'the linked run does not match the race distance',
+          sansPassages: 'the linked run has no time for each kilometre',
+          bornes: 'your sections do not all end at a whole kilometre, where the run gives a time',
+        },
+        constat: 'These times are compared, without saying why they differ.',
+      },
+      ravitaillements: {
+        titre: 'Refuelling',
+        aide: 'Write what you plan to take and where, with quantities. After the race, write what you took. This page does not recommend any food or quantity.',
+        lieu: 'Place {n} (km)',
+        prevu: 'Planned {n}',
+        pris: 'Taken {n}',
+        enregistrer: 'Save refuelling',
+        refus: {
+          lieu: 'Enter the kilometres from the start, for example 12.5.',
+          horsCourse: 'This place is after the finish.',
+          vide: 'Write what is planned or taken, or clear the line.',
+          long: 'Write {max} characters at most.',
+        },
+      },
+      gestion: 'Manage this strategy',
+      renommer: 'Rename',
+      reprendre: 'Open in the calculation',
+      reprendreAide: 'The calculation opens with this course. Change it, then keep it as another scenario.',
+      supprimer: 'Delete this strategy',
+      supprimerTexte: 'Its sections and refuelling will be erased. The goal and its result remain.',
+      supprimerBouton: 'Delete permanently',
     },
   },
 });

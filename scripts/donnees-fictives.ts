@@ -40,6 +40,7 @@ import { ACCORD_DEMANDE } from '@/lib/domain/partenaires';
 import { ACCORD_INTERET } from '@/lib/domain/stages';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { genererPlan, type Discipline, type Jour, type Niveau } from '@/lib/domain/plan';
+import { intervals } from '@/lib/domain/entrainement-fusion';
 import { titreDuPlan } from '@/lib/domain/plans-enregistres';
 import { lundiDe } from '@/lib/domain/performance';
 import { TERRAINS_SORTIE, TYPES_SORTIE } from '@/lib/domain/sorties';
@@ -1470,10 +1471,125 @@ export function genererDonneesFictives(graine = 1): Donnees {
     ...stagesFictifs(u(0), [u(3), u(4)]),
     academieEssais: essaisFictifs(u(3)),
     ...organisationFictive(u(1), u(2), u(3), u(4)),
+    ajustementsAllure: ecartsFictifs(affectations, plans),
+    referencesAllure: referencesFictives(affectations, sorties),
   };
   // Comme après la migration 0029 : chaque ligne porte son suivi et son accord, ou null.
   rattacherAuxSuivis(donnees);
   return donnees;
+}
+
+/**
+ * Écarts d'allure proposés sur un plan de la personne suivie (migration 0041) : un accepté et en vigueur, un annulé, un
+ * refusé et un en attente. Le plan porte la version et les allures que cette histoire lui donne.
+ */
+function ecartsFictifs(
+  affectations: readonly AffectationStockee[],
+  plans: readonly PlanStocke[],
+): Required<CollectionsDecrites>['ajustementsAllure'] {
+  const suivi = affectations.find((a) => a.statut === 'active');
+  const support = plans.find((p) => p.usagerId === suivi?.athleteId);
+  if (!suivi || !support) throw new Error('Le jeu fictif n’a plus de suivi actif avec un plan.');
+  const le = (jours: number) => new Date(Date.parse(suivi.proposeeLe) + jours * JOUR).toISOString();
+  const [faite, prevue] = [le(9).slice(0, 10), '2027-01-12'];
+  const touchee = (index: number, localDay: string, avant: number, ecart: number) => ({
+    ...{ index, localDay },
+    ...{ avant: [avant, avant], apres: [avant + ecart, avant + ecart] },
+  });
+  const ecart = {
+    ...{ usagerId: suivi.athleteId, planId: support.id, affectationId: suivi.id, coachId: suivi.coachId },
+    ...{ versionApres: null, seances: { v: 1 as const, items: [] }, annuleeLe: null, versionRetour: null },
+  };
+  const attente = { id: 'ecart-fictif-4', deltaSecKm: 6, proposeeLe: le(40) };
+  const blocks = intervals({ count: 2, metres: 1000, recoverySeconds: 90, targetSecKm: 305 });
+  Object.assign(support.plan, {
+    version: 6,
+    seancesStructurees: [
+      { status: 'done', localDay: faite, blocks, index: 0 },
+      { status: 'planned', localDay: prevue, blocks: structuredClone(blocks), index: 1 },
+    ],
+    proposition: {
+      ...{ id: attente.id, affectationId: suivi.id, coachId: suivi.coachId, deltaSecKm: attente.deltaSecKm },
+      ...{ version: 6, statut: 'proposee', creeLe: attente.proposeeLe },
+    },
+  } satisfies Partial<PlanStocke['plan']>);
+  return [
+    {
+      ...{ ...ecart, id: 'ecart-fictif-1', statut: 'acceptee', deltaSecKm: 5, raison: 'Raison fictive : fatigue.' },
+      ...{ versionAvant: 3, versionApres: 4, proposeeLe: le(2), decideeLe: le(3) },
+      seances: { v: 1, items: [touchee(0, faite, 300, 5), touchee(1, prevue, 300, 5)] },
+    },
+    {
+      ...{ ...ecart, id: 'ecart-fictif-2', statut: 'acceptee', deltaSecKm: -2.5, raison: 'Raison fictive : test.' },
+      ...{ versionAvant: 4, versionApres: 5, proposeeLe: le(10), decideeLe: le(11) },
+      ...{ seances: { v: 1, items: [touchee(1, prevue, 305, -2.5)] }, annuleeLe: le(12), versionRetour: 6 },
+    },
+    {
+      ...{ ...ecart, id: 'ecart-fictif-3', statut: 'refusee', deltaSecKm: -4, raison: 'Raison fictive : progrès.' },
+      ...{ versionAvant: 6, proposeeLe: le(20), decideeLe: le(21) },
+    },
+    { ...ecart, ...attente, statut: 'proposee', raison: 'Raison fictive : reprise.', versionAvant: 6, decideeLe: null },
+  ];
+}
+
+/** Allures de référence fictives dans leurs quatre états ; la dernière attend le coach du suivi. */
+function referencesFictives(
+  affectations: readonly AffectationStockee[],
+  sorties: readonly SortieStockee[],
+): Required<CollectionsDecrites>['referencesAllure'] {
+  const suivi = affectations.find((a) => a.statut === 'active');
+  if (!suivi) throw new Error('Le jeu fictif n’a plus de suivi actif.');
+  const sortie = sorties.find((s) => s.auteurId === suivi.athleteId && s.origine !== 'strava');
+  const le = (jours: number) => new Date(Date.parse(suivi.proposeeLe) + jours * JOUR).toISOString();
+  const seule = { usagerId: suivi.athleteId, origine: 'journal' as const, sortieId: null };
+  const avant = { ...seule, affectationId: null, coachId: null };
+  const demandee = { ...seule, affectationId: suivi.id, coachId: suivi.coachId };
+  return [
+    {
+      ...{ ...avant, id: 'reference-fictive-1', version: 1, statut: 'remplacee', distanceM: 10_000, dureeS: 3180 },
+      ...{ realiseeLe: le(-30).slice(0, 10), creeLe: le(-20), decideeLe: le(-20) },
+    },
+    {
+      ...{ ...avant, id: 'reference-fictive-2', version: 2, statut: 'en-vigueur', distanceM: 5000, dureeS: 1520 },
+      ...{ realiseeLe: le(-9).slice(0, 10), creeLe: le(-8), decideeLe: le(-8), sortieId: sortie?.id ?? null },
+    },
+    {
+      ...{ ...demandee, id: 'reference-fictive-3', version: 3, statut: 'refusee', distanceM: 5010, dureeS: 1400 },
+      ...{ realiseeLe: le(4).slice(0, 10), creeLe: le(5), decideeLe: le(6) },
+    },
+    {
+      ...{ ...demandee, id: 'reference-fictive-4', version: 4, statut: 'a-valider', distanceM: 10_020, dureeS: 3060 },
+      ...{ realiseeLe: le(30).slice(0, 10), creeLe: le(31), decideeLe: null },
+    },
+  ];
+}
+
+/** Deux scénarios fictifs pour une même course ; le premier a un ravitaillement noté. */
+function strategiesFictives(
+  objectifs: Required<CollectionsDecrites>['objectifsCourse'],
+): Required<CollectionsDecrites>['strategiesCourse'] {
+  const course = objectifs.find((o) => o.nature === 'course');
+  if (!course?.distanceM) throw new Error('Le jeu fictif n’a plus de course parmi les objectifs.');
+  const { usagerId, id: objectifId, distanceM, creeLe } = course;
+  const items = [
+    { distanceM: 4000, monteeM: 20 },
+    { distanceM: distanceM - 4000, monteeM: 60 },
+  ];
+  const scenario = {
+    ...{ usagerId, objectifId, distanceM, terrain: 'route' as const, troncons: { v: 1 as const, items } },
+    ...{ creeLe, modifieLe: creeLe },
+  };
+  const eau = { placeM: 4000, prevu: 'Verre d’eau fictif', pris: 'Verre d’eau fictif' };
+  return [
+    {
+      ...{ ...scenario, id: 'strategie-fictive-1', nom: 'Scénario fictif prudent', tempsS: 6400 },
+      ravitaillements: { v: 1, items: [eau] },
+    },
+    {
+      ...{ ...scenario, id: 'strategie-fictive-2', nom: 'Scénario fictif égal', tempsS: 6300 },
+      ravitaillements: { v: 1, items: [] },
+    },
+  ];
 }
 
 /** Stages fictifs dans leurs quatre états, et ce que deux personnes en ont demandé. */
@@ -1639,6 +1755,44 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
     labTests,
     quand.slice(0, 10),
   );
+  const objectifsCourse: Required<CollectionsDecrites>['objectifsCourse'] = [
+    {
+      id: 'objectif-fictif-1',
+      usagerId: athleteId,
+      nature: 'course' as const,
+      titre: 'Course fictive du parc',
+      date: sortie.date,
+      fuseau: 'America/Montreal',
+      distanceM: 21_097.5,
+      priorite: 'B' as const,
+      objectifS: 6300,
+      terrain: 'mixte' as const,
+      note: 'Note fictive.',
+      etat: 'couru' as const,
+      resultatS: 6275,
+      sortieId: sortie.id,
+      creeLe: quand,
+      modifieLe: quand,
+    },
+    {
+      id: 'objectif-fictif-2',
+      usagerId: athleteId,
+      nature: 'personnel' as const,
+      titre: 'But fictif',
+      date: '2027-06-01',
+      fuseau: 'Europe/Paris',
+      distanceM: null,
+      priorite: 'C' as const,
+      objectifS: null,
+      terrain: null,
+      note: '',
+      etat: 'prevu' as const,
+      resultatS: null,
+      sortieId: null,
+      creeLe: quand,
+      modifieLe: quand,
+    },
+  ];
   return {
     labProfils: [
       {
@@ -1743,44 +1897,8 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
         temoinLe: null,
       },
     ],
-    objectifsCourse: [
-      {
-        id: 'objectif-fictif-1',
-        usagerId: athleteId,
-        nature: 'course' as const,
-        titre: 'Course fictive du parc',
-        date: sortie.date,
-        fuseau: 'America/Montreal',
-        distanceM: 21_097.5,
-        priorite: 'B' as const,
-        objectifS: 6300,
-        terrain: 'mixte' as const,
-        note: 'Note fictive.',
-        etat: 'couru' as const,
-        resultatS: 6275,
-        sortieId: sortie.id,
-        creeLe: quand,
-        modifieLe: quand,
-      },
-      {
-        id: 'objectif-fictif-2',
-        usagerId: athleteId,
-        nature: 'personnel' as const,
-        titre: 'But fictif',
-        date: '2027-06-01',
-        fuseau: 'Europe/Paris',
-        distanceM: null,
-        priorite: 'C' as const,
-        objectifS: null,
-        terrain: null,
-        note: '',
-        etat: 'prevu' as const,
-        resultatS: null,
-        sortieId: null,
-        creeLe: quand,
-        modifieLe: quand,
-      },
-    ],
+    objectifsCourse,
+    strategiesCourse: strategiesFictives(objectifsCourse),
     labSelection: [{ usagerId: athleteId, sortieId: sortie.id }],
     partagesSuivi: [
       {

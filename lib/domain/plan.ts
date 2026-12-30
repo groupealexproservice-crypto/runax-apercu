@@ -83,8 +83,13 @@ export interface PlanGenere {
   version?: number;
   /** Séances à répétitions, ajoutées par l’athlète. Les séances d’exemple restent inchangées. */
   seancesStructurees?: import('./entrainement-fusion').SeanceFusion[];
-  /** Proposition d’écart d’allure en attente de la décision de l’athlète. */
+  /**
+   * Proposition d’écart d’allure en attente de la décision de l’athlète. Sa raison est gardée à part, sous son
+   * identifiant (ajustements_allure). Sans identifiant, elle date d’avant cette règle : elle ne peut qu’être refusée.
+   */
   proposition?: {
+    id?: string;
+    affectationId?: string;
     coachId: string;
     deltaSecKm: number;
     version: number;

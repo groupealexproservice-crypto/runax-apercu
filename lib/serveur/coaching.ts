@@ -698,6 +698,8 @@ export async function retirerCoachingDe(d: Depots, usagerId: string, maintenant:
   await d.coachs.supprimer(usagerId);
   await d.affectations.supprimerImpliquant(usagerId);
   await d.programmes.supprimerImpliquant(usagerId);
+  // Ce qu'il a écrit part avec lui ; l'athlète garde ses allures et le retour.
+  await d.ajustementsAllure.modifier({ coachId: usagerId }, { coachId: null, raison: null });
 }
 
 /** Ce que le compte a dans le coaching, pour son export : rôle, affectations, programmes rédigés et reçus. */

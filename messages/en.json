@@ -218,7 +218,33 @@
       "delta": "Enter a pace change between -{max} and {max} seconds per kilometre, other than zero.",
       "none": "The athlete has no interval session on this plan yet.",
       "noProposal": "No suggestion is waiting.",
-      "outdated": "This suggestion no longer matches the version of the plan."
+      "outdated": "This suggestion no longer matches the version of the plan.",
+      "signInUndo": "Sign in to go back to the previous paces.",
+      "reason": "Write the reason for this change, in {max} characters at most.",
+      "changed": "This plan has changed since the page was opened. Reload it to see its paces.",
+      "noReason": "This suggestion no longer has a written reason. You can only decline it.",
+      "ended": "Your coaching with this coach has ended. You can only decline this change.",
+      "tooFast": "This change would give at least one session an impossible pace.",
+      "noneAhead": "No interval session is planned after today in this plan.",
+      "alertCoach": "A coaching alert is waiting for your decision. Handle it before suggesting a faster pace.",
+      "alertAthlete": "A coaching alert is waiting for your coach’s decision. Until then, your paces cannot get faster.",
+      "undone": "The sessions planned after today are back to their previous paces.",
+      "undoNone": "No upcoming session still has the paces of this change.",
+      "undoNotLast": "A more recent change is in effect, or this one is already undone. Reload the page."
+    },
+    "reference": {
+      "signIn": "Sign in to choose your reference pace.",
+      "signInCoach": "Sign in to answer this request.",
+      "notFound": "This performance is no longer in your log. Reload the page.",
+      "same": "This performance is already your reference.",
+      "changed": "Your reference has changed since the page was opened. Reload it.",
+      "gone": "This request no longer needs your decision. Reload the page.",
+      "alert": "A coaching alert is waiting for your decision. Handle it before accepting a faster reference.",
+      "adopted": "Reference adopted. Your paces are based on it.",
+      "asked": "Request sent to your coach. Your paces stay the same until then.",
+      "approved": "Reference accepted. The athlete’s paces are based on it.",
+      "refused": "Request declined. The athlete’s reference does not change.",
+      "erased": "Reference and history erased. Your sessions and plans remain."
     }
   },
   "assistant": {
@@ -770,5 +796,16 @@
     "comparisonRemoved": "Comparison removed. Your two runs stay in the log.",
     "comparisonNotFound": "This comparison cannot be found or is already removed.",
     "comparisonLimit": "You already keep {max} comparisons. Remove one before keeping another."
+  },
+  "raceStrategy": {
+    "notFound": "This strategy cannot be found.",
+    "changed": "This strategy has changed since the page was opened. Reload it.",
+    "noRace": "Choose an upcoming race from your goals.",
+    "distance": "The strategy must have the same distance as the chosen race.",
+    "max": "You already keep {max} strategies for this race. Delete one to keep another.",
+    "name": "Give it a name of {max} characters at most.",
+    "invalid": "These sections give no pace. Correct them, then calculate again.",
+    "renamed": "Strategy renamed.",
+    "refuelSaved": "Refuelling saved."
   }
 }

@@ -53,6 +53,8 @@ const plans = (d: Donnees) => (d.plans ?? []).map((p) => objet(p.id, 'plans.titr
 const objectifs = (d: Donnees) =>
   (d.objectifsCourse ?? []).map((o) => objet(o.id, 'objectifsCourse.titre', o.usagerId, o));
 const rapports = (d: Donnees) => (d.labRapports ?? []).map((r) => objet(r.id, 'labRapports.titre', r.usagerId, r));
+const strategies = (d: Donnees) =>
+  (d.strategiesCourse ?? []).map((s) => objet(s.id, 'strategiesCourse.nom', s.usagerId, s));
 const suivis = (d: Donnees) =>
   (d.affectations ?? []).map((a): Objet => {
     const athlete = d.usagers.find((u) => u.id === a.athleteId)!;
@@ -408,6 +410,7 @@ export const PAGES: Record<string, Fiche> = {
       'performance-lab.testsPourCoach',
       'pilotage.postePourCoach',
       'plans-enregistres.plansPourCoach',
+      'references-allure.referencePourCoach',
     ],
     montre: [
       'alertesSuivi.detail',
@@ -417,6 +420,8 @@ export const PAGES: Record<string, Fiche> = {
       'labTests.distanceM',
       'labTests.dureeS',
       'plans.titre',
+      'referencesAllure.distanceM',
+      'referencesAllure.dureeS',
       'sorties.distanceM',
       'sorties.dureeS',
       'usagers.pseudo',
@@ -449,8 +454,8 @@ export const PAGES: Record<string, Fiche> = {
   },
   'app/mon-espace/coaching/page.tsx': {
     acces: 'membre',
-    lectures: ['coaching.coachingDeAthlete', 'coaching.programmesPubliesPour'],
-    montre: ['programmes.contenu', 'programmes.titre', 'usagers.pseudo'],
+    lectures: ['coaching.coachingDeAthlete', 'coaching.programmesPubliesPour', 'plans-enregistres.alluresDe'],
+    montre: ['ajustementsAllure.raison', 'programmes.contenu', 'programmes.titre', 'usagers.pseudo'],
   },
   'app/mon-espace/confidentialite/page.tsx': { acces: 'membre', lectures: [], montre: [] },
   'app/mon-espace/connexions/page.tsx': { acces: 'membre', lectures: [], montre: [] },
@@ -459,6 +464,7 @@ export const PAGES: Record<string, Fiche> = {
     acces: 'membre',
     lectures: ['comptes.exporterDonnees'],
     montre: [
+      'ajustementsAllure.raison',
       'campagnes.titre',
       'challenges.titre',
       'clubs.nom',
@@ -481,6 +487,7 @@ export const PAGES: Record<string, Fiche> = {
     acces: 'membre',
     lectures: ['comptes.exporterDonnees'],
     montre: [
+      'ajustementsAllure.raison',
       'campagnes.titre',
       'challenges.titre',
       'clubs.nom',
@@ -508,8 +515,8 @@ export const PAGES: Record<string, Fiche> = {
   },
   'app/mon-espace/messages/page.tsx': {
     acces: 'membre',
-    lectures: ['suivi.correspondantsDe'],
-    montre: ['usagers.pseudo'],
+    lectures: ['plans-enregistres.alluresDe', 'suivi.correspondantsDe'],
+    montre: ['ajustementsAllure.raison', 'usagers.pseudo'],
   },
   'app/mon-espace/moderation/page.tsx': {
     acces: 'membre',
@@ -570,6 +577,12 @@ export const PAGES: Record<string, Fiche> = {
     objets: rapports,
   },
   'app/mon-espace/performance/rapports/page.tsx': { acces: 'membre', lectures: [], montre: [] },
+  'app/mon-espace/performance/strategie/[id]/page.tsx': {
+    acces: 'membre',
+    lectures: [],
+    montre: [],
+    objets: strategies,
+  },
   'app/mon-espace/performance/strategie/page.tsx': { acces: 'membre', lectures: [], montre: [] },
   'app/mon-espace/pilotage/page.tsx': { acces: 'membre', lectures: [], montre: [] },
   'app/mon-espace/plans/[id]/calendrier/page.tsx': { acces: 'membre', lectures: [], montre: [], objets: plans },
@@ -580,7 +593,12 @@ export const PAGES: Record<string, Fiche> = {
     objets: plans,
     sansTemoin: true,
   },
-  'app/mon-espace/plans/[id]/page.tsx': { acces: 'membre', lectures: [], montre: [], objets: plans },
+  'app/mon-espace/plans/[id]/page.tsx': {
+    acces: 'membre',
+    lectures: ['plans-enregistres.alluresDe'],
+    montre: ['ajustementsAllure.raison', 'usagers.pseudo'],
+    objets: plans,
+  },
   'app/mon-espace/plans/page.tsx': { acces: 'membre', lectures: [], montre: [] },
   'app/mon-espace/profil/page.tsx': { acces: 'membre', lectures: ['comptes.blocagesDe'], montre: ['usagers.pseudo'] },
   'app/mon-espace/recap/[periode]/page.tsx': {

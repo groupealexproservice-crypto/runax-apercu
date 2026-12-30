@@ -27,7 +27,10 @@ function echapper(texte: string): string {
   return texte.replace(/[&<>"']/g, (caractere) => entites[caractere]!);
 }
 
-function libelle(cle: string, langue: Locale): string {
+/** Un même mot dit parfois deux choses : « blocs.avant » est une période, « avant » une allure. Le nom précis d'abord. */
+function libelle(nom: string, langue: Locale, dans = ''): string {
+  const precis = `${dans}.${nom}`;
+  const cle = Object.hasOwn(champsExportLisible, precis) ? precis : nom;
   if (!Object.hasOwn(champsExportLisible, cle)) {
     // Ce texte ne doit contenir ni la clé ni la valeur issues du compte.
     throw new ExportLisibleIncompatible('Clé d’export sans libellé.');
@@ -85,7 +88,7 @@ function rendreValeur(valeur: unknown, presentation: Presentation, cle = ''): st
     if (entrees.length === 0) return `<em data-etat="objet-vide">${t.aucun}</em>`;
     const champs = entrees.map(
       ([nom, contenu]) =>
-        `<div data-cle="${echapper(nom)}"><dt>${libelle(nom, presentation.langue)}</dt><dd>${rendreValeur(contenu, presentation, nom)}</dd></div>`,
+        `<div data-cle="${echapper(nom)}"><dt>${libelle(nom, presentation.langue, cle)}</dt><dd>${rendreValeur(contenu, presentation, nom)}</dd></div>`,
     );
     return `<dl>${champs.join('')}</dl>`;
   }

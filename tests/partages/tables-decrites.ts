@@ -92,6 +92,22 @@ const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
   lab_conditions_presence_check: { nom: 'labConditions', champs: { temperatureC: null, vent: null } },
   lab_comparaisons_paire_check: { nom: 'labComparaisons', champs: { sortieAId: 'z', sortieBId: 'a' } },
   lab_rapports_periode_check: { nom: 'labRapports', champs: { fin: '2020-01-01' } },
+  ajustements_allure_delta_sec_km_check: { nom: 'ajustementsAllure', champs: { deltaSecKm: 0 } },
+  ajustements_allure_raison_check: { nom: 'ajustementsAllure', champs: { raison: '' } },
+  ajustements_allure_auteur_check: { nom: 'ajustementsAllure', champs: { raison: null } },
+  ajustements_allure_versions_check: { nom: 'ajustementsAllure', champs: { versionAvant: 0 } },
+  ajustements_allure_decision_check: { nom: 'ajustementsAllure', champs: { decideeLe: null } },
+  ajustements_allure_retour_check: {
+    nom: 'ajustementsAllure',
+    champs: { annuleeLe: '2026-12-28T15:00:00.000Z' },
+  },
+  references_allure_version_check: { nom: 'referencesAllure', champs: { version: 0 } },
+  references_allure_distance_m_check: { nom: 'referencesAllure', champs: { distanceM: 999 } },
+  references_allure_duree_s_check: { nom: 'referencesAllure', champs: { dureeS: 0 } },
+  references_allure_decision_check: { nom: 'referencesAllure', champs: { decideeLe: null } },
+  strategies_course_nom_check: { nom: 'strategiesCourse', champs: { nom: '' } },
+  strategies_course_distance_m_check: { nom: 'strategiesCourse', champs: { distanceM: 0 } },
+  strategies_course_temps_s_check: { nom: 'strategiesCourse', champs: { tempsS: 0 } },
   chaussures_distance_initiale_m_check: { nom: 'chaussures', champs: { distanceInitialeM: -1 } },
   revocations_numero_check: { nom: 'revocations', champs: { numero: 0 } },
   revocations_fin_lot_check: { nom: 'revocations', champs: { finLot: 0 } },
@@ -227,6 +243,7 @@ export function suiteTablesDecrites(fabrique: FabriqueStockage): void {
         const retirer = async (d: Depots) => {
           if (reference.vers === 'usagers') await d.usagers.supprimer(cible);
           else if (reference.vers === 'sorties') await d.sorties.supprimer(cible);
+          else if (reference.vers === 'plans') await d.plans.supprimer(cible);
           else if (reference.vers === 'clubs') await d.social.supprimerClub(cible);
           else if (reference.vers === 'evenementsSportifs') await d.social.supprimerEvenement(cible);
           else await depot(d, reference.vers).supprimer({ id: cible });

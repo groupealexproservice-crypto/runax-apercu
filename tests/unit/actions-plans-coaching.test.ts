@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ParametresPlan } from '@/lib/domain/plan';
 import type { Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
 import { typographier } from '@/lib/i18n/typographie';
 
 /**
@@ -19,6 +20,8 @@ const etat = vi.hoisted(() => ({
   erreur: null as Error | null,
   /** Plan rendu par la lecture d'un plan de la personne connectée. */
   plan: null as unknown,
+  /** Ce que devient une référence choisie : en vigueur, ou à faire accepter par le coach. */
+  reference: 'en-vigueur',
 }));
 
 /** Fonction du serveur : note son appel et échoue si une erreur est prévue. */
@@ -49,7 +52,16 @@ vi.mock('@/lib/serveur/plans-enregistres', () => ({
   ajouterSeanceStructuree: serveur('ajouterSeance'),
   deciderAllure: serveur('decider'),
   proposerAllure: serveur('proposerAllure'),
+  revenirAllure: serveur('revenir'),
   planDe: async () => etat.plan,
+}));
+vi.mock('@/lib/serveur/references-allure', () => ({
+  adopterReference: async (...parametres: unknown[]) => {
+    await serveur('adopterReference')(...parametres);
+    return etat.reference;
+  },
+  deciderReference: serveur('deciderReference'),
+  effacerReferences: serveur('effacerReferences'),
 }));
 vi.mock('@/lib/serveur/coaching', () => ({
   accorderRoleCoach: serveur('accorderRole', 'test-coach'),
@@ -71,13 +83,17 @@ vi.mock('next/navigation', async (importOriginal) => ({
 }));
 
 const {
+  adopterMaReference,
   ajouterSeanceAuPlan,
   comparerSeance,
   deciderProposition,
   dupliquerMonPlan,
   modifierMonPlan,
   placerMonPlan,
+  effacerMesReferences,
   proposerEcartCoach,
+  repondreReference,
+  revenirAuxAllures,
   supprimerMonPlan,
 } = await import('@/lib/actions/plans');
 const { proposerAffectationEquipe, repondreProposition, terminerMonSuivi } = await import('@/lib/actions/coaching');
@@ -357,7 +373,8 @@ describe('séances à répétitions d’un plan et écart d’allure, dans la la
   });
 
   it('décider d’un écart : seul un choix clair est transmis ; accepter et refuser ont chacun leur réponse', async () => {
-    const decider = (decision: string) => deciderProposition({}, formulaire({ planId: 'plan-test', decision }));
+    const decider = (decision: string) =>
+      deciderProposition({}, formulaire({ planId: 'plan-test', decision, vu: '2.ecart-test' }));
     for (const [langue, connexion, choix, accepte, refuse, depasse] of [
       [
         'fr',
@@ -386,17 +403,56 @@ describe('séances à répétitions d’un plan et écart d’allure, dans la la
       expect(await decider('accepter'), langue).toEqual({ reussi: true, message: accepte });
       expect(await decider('refuser'), langue).toEqual({ reussi: true, message: refuse });
       expect(etat.appels.splice(0), langue).toEqual([
-        ['decider', 'compte-test', 'plan-test', true],
-        ['decider', 'compte-test', 'plan-test', false],
+        ['decider', 'compte-test', 'plan-test', { accepter: true, vu: '2.ecart-test' }],
+        ['decider', 'compte-test', 'plan-test', { accepter: false, vu: '2.ecart-test' }],
       ]);
       etat.erreur = ErreurMetier.traduite('plan.sessions.outdated');
       expect(await decider('accepter'), langue).toEqual({ message: depasse });
     }
   });
 
+  it('revenir aux allures d’avant : l’écart et ce que la page montrait partent ensemble, un refus se lit', async () => {
+    const revenir = () =>
+      revenirAuxAllures({}, formulaire({ planId: 'plan-test', ajustementId: 'ecart-test', vu: '4.' }));
+    for (const [langue, connexion, remises, refus] of [
+      [
+        'fr',
+        'Connectez-vous pour revenir aux allures d’avant.',
+        'Les séances prévues après aujourd’hui ont repris leurs allures d’avant.',
+        'Aucune séance à venir ne porte encore les allures de cet écart.',
+      ],
+      [
+        'en',
+        'Sign in to go back to the previous paces.',
+        'The sessions planned after today are back to their previous paces.',
+        'No upcoming session still has the paces of this change.',
+      ],
+    ] as const) {
+      etat.langue = langue;
+      etat.erreur = null;
+      etat.usager = null;
+      expect(await revenir(), langue).toEqual({ message: connexion });
+      expect(etat.appels, langue).toEqual([]);
+      etat.usager = { id: 'compte-test', estAdmin: false };
+      expect(await revenir(), langue).toEqual({ reussi: true, message: remises });
+      expect(etat.appels.splice(0), langue).toEqual([
+        ['revenir', 'compte-test', 'plan-test', { ajustementId: 'ecart-test', vu: '4.' }],
+      ]);
+      etat.erreur = ErreurMetier.traduite('plan.sessions.undoNone');
+      expect(await revenir(), langue).toEqual({ message: refus });
+    }
+  });
+
   it('proposer un écart : la virgule est lue comme un point, un refus rend la saisie, et l’athlète garde la décision', async () => {
     const proposer = (deltaSecKm: string) =>
-      proposerEcartCoach({}, formulaire({ affectationId: 'affectation-test', planId: 'plan-test', deltaSecKm }));
+      proposerEcartCoach(
+        {},
+        formulaire({
+          ...{ affectationId: 'affectation-test', planId: 'plan-test', deltaSecKm, raison: 'Raison de test.' },
+          // Le formulaire porte le repère de chaque plan de la liste : seul celui du plan choisi part.
+          ...{ 'vu:plan-test': '3.', 'vu:autre-plan': '9.' },
+        }),
+      );
     for (const [langue, connexion, envoyee, refus] of [
       [
         'fr',
@@ -416,17 +472,20 @@ describe('séances à répétitions d’un plan et écart d’allure, dans la la
       etat.usager = null;
       expect(await proposer('5'), langue).toEqual({
         message: connexion,
-        valeurs: { planId: 'plan-test', deltaSecKm: '5' },
+        valeurs: { planId: 'plan-test', deltaSecKm: '5', raison: 'Raison de test.' },
       });
       etat.usager = { id: 'coach-test', estAdmin: false };
       expect(await proposer('-7,5'), langue).toEqual({ reussi: true, message: envoyee });
       expect(etat.appels.splice(0), langue).toEqual([
-        ['proposerAllure', 'coach-test', 'affectation-test', 'plan-test', -7.5],
+        [
+          ...['proposerAllure', 'coach-test', 'affectation-test', 'plan-test'],
+          { deltaSecKm: -7.5, raison: 'Raison de test.', vu: '3.' },
+        ],
       ]);
       etat.erreur = ErreurMetier.traduite('plan.sessions.delta', { max: 60 });
       expect(await proposer('90'), langue).toEqual({
         message: refus,
-        valeurs: { planId: 'plan-test', deltaSecKm: '90' },
+        valeurs: { planId: 'plan-test', deltaSecKm: '90', raison: 'Raison de test.' },
       });
     }
   });
@@ -440,6 +499,55 @@ describe('séances à répétitions d’un plan et écart d’allure, dans la la
     await expect(
       proposerEcartCoach({}, formulaire({ affectationId: 'a', planId: 'plan-test', deltaSecKm: '5' })),
     ).rejects.toThrow(/^panne imprévue$/);
+  });
+});
+
+describe('allure de référence : chaque réponse dans la langue de la page', () => {
+  const adopter = () =>
+    adopterMaReference({}, formulaire({ planId: 'plan-test', source: 'sortie:sortie-test', vu: '2.1.0' }));
+  const repondre = (decision: string) =>
+    repondreReference({}, formulaire({ ...{ affectationId: 'suivi-test', referenceId: 'reference-test' }, decision }));
+  const effacer = () => effacerMesReferences({}, formulaire({ planId: 'plan-test' }));
+
+  it.each(['fr', 'en'] as const)('la personne adopte ou efface, le coach accepte ou refuse (%s)', async (langue) => {
+    const t = getT(langue);
+    const valeurs = { source: 'sortie:sortie-test' };
+    etat.langue = langue;
+    etat.usager = null;
+    // Session fermée : rien ne part, et le choix reste.
+    expect(await adopter()).toEqual({ message: t('plan.reference.signIn'), valeurs });
+    expect(await effacer()).toEqual({ message: t('plan.reference.signIn') });
+    expect(await repondre('accepter')).toEqual({ message: t('plan.reference.signInCoach') });
+    expect(etat.appels).toEqual([]);
+
+    etat.usager = { id: 'membre-test', estAdmin: false };
+    etat.reference = 'en-vigueur';
+    expect(await adopter()).toEqual({ reussi: true, message: t('plan.reference.adopted') });
+    etat.reference = 'a-valider';
+    expect(await adopter()).toEqual({ reussi: true, message: t('plan.reference.asked') });
+    expect(await effacer()).toEqual({ reussi: true, message: t('plan.reference.erased') });
+    expect(await repondre('accepter')).toEqual({ reussi: true, message: t('plan.reference.approved') });
+    expect(await repondre('refuser')).toEqual({ reussi: true, message: t('plan.reference.refused') });
+    // Une réponse inconnue n'est ni un accord ni un refus.
+    expect(await repondre('')).toEqual({ message: t('plan.sessions.choose') });
+    const choix = ['adopterReference', 'membre-test', { source: 'sortie:sortie-test', vu: '2.1.0' }];
+    const reponse = (accepter: boolean) => [
+      'deciderReference',
+      'membre-test',
+      'suivi-test',
+      { referenceId: 'reference-test', accepter },
+    ];
+    expect(etat.appels).toEqual([choix, choix, ['effacerReferences', 'membre-test'], reponse(true), reponse(false)]);
+
+    // Un refus du service se lit dans la langue, avec le choix de la personne.
+    etat.erreur = ErreurMetier.traduite('plan.reference.changed');
+    expect(await adopter()).toEqual({ message: t('plan.reference.changed'), valeurs });
+    expect(await repondre('accepter')).toEqual({ message: t('plan.reference.changed') });
+    // Une panne imprévue remonte telle quelle.
+    etat.erreur = new Error('panne imprévue');
+    for (const geste of [adopter, effacer, () => repondre('accepter')]) {
+      await expect(geste()).rejects.toThrow(/^panne imprévue$/);
+    }
   });
 });
 
