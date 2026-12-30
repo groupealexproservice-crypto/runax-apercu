@@ -13,6 +13,7 @@ import { enregistrerProgressionAcademie } from '@/lib/serveur/suivi';
 import { exigerUsager, usagerCourant } from '@/lib/serveur/vue';
 import { refusTraduit } from './aides-social';
 import { texteDe, type EtatForm } from './formulaire';
+import { sousPanne, stockageIndisponible } from './panne-stockage';
 
 const ACADEMIE = '/mon-espace/academie';
 const UNE_HEURE = 60 * 60 * 1000;
@@ -22,17 +23,19 @@ const PREFIXE = 'reponse-';
 export async function marquerModuleLu(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  const usager = await usagerCourant();
-  if (!usager) return { message: t('academy.signIn') };
-  try {
-    await enregistrerProgressionAcademie(usager.id, texteDe(formData, 'module'));
-  } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
-    throw erreur;
-  }
-  revalidatePath(ACADEMIE);
-  revalidatePath('/mon-espace');
-  return { reussi: true, message: t('academy.done') };
+  return sousPanne({ sujet: 'geste' }, async (ecrire) => {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('academy.signIn') };
+    try {
+      await ecrire(() => enregistrerProgressionAcademie(usager.id, texteDe(formData, 'module')));
+    } catch (erreur) {
+      if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+      throw erreur;
+    }
+    revalidatePath(ACADEMIE);
+    revalidatePath('/mon-espace');
+    return { reussi: true, message: t('academy.done') };
+  });
 }
 
 /** Réponses d'un envoi, par question. Le service écarte ce que le quiz ne connaît pas. */
@@ -55,46 +58,52 @@ export async function gererQuiz(_etat: EtatForm, formData: FormData): Promise<Et
   const moduleId = texteDe(formData, 'module');
   const geste = texteDe(formData, 'geste');
   const effacement = geste === 'effacer';
-  const compte = await exigerUsager(moduleParId(moduleId) ? `${ACADEMIE}/${moduleId}` : ACADEMIE, {
-    memeSansAccord: effacement,
-  });
-
-  if (effacement) {
-    await effacerEssais(compte.id, moduleId);
-    revalidatePath(ACADEMIE, 'layout');
-    return { reussi: true, message: t.reponses.effaces };
-  }
-
   const reponses = reponsesDe(formData);
   const valeurs = Object.fromEntries(Object.entries(reponses).map(([id, choix]) => [PREFIXE + id, choix]));
-  if (!(await autoriser(`quiz:${compte.id}`, 2 * ESSAIS_QUIZ_MAX, UNE_HEURE)))
-    return { message: t.refus.trop, valeurs };
-  const saisie = {
-    moduleId,
-    numero: Number(texteDe(formData, 'numero')),
-    version: texteDe(formData, 'version'),
-    reponses,
-  };
-  try {
-    if (geste === 'garder') {
-      await garderReponses(compte.id, saisie);
-      revalidatePath(ACADEMIE, 'layout');
-      return { reussi: true, message: t.reponses.gardees };
-    }
-    const issue = await envoyerEssai(compte.id, saisie);
-    if ('manquantes' in issue) {
-      return {
-        message: accorder(t.reponses.manque, issue.manquantes.length, langue),
-        erreurs: Object.fromEntries(issue.manquantes.map((id) => [PREFIXE + id, t.quiz.choisir])),
-        valeurs,
+  return sousPanne(
+    { sujet: effacement ? 'suppression' : 'saisie', valeurs: effacement ? {} : valeurs },
+    async (ecrire) => {
+      const compte = await exigerUsager(moduleParId(moduleId) ? `${ACADEMIE}/${moduleId}` : ACADEMIE, {
+        memeSansAccord: effacement,
+      });
+
+      if (effacement) {
+        await ecrire(() => effacerEssais(compte.id, moduleId));
+        revalidatePath(ACADEMIE, 'layout');
+        return { reussi: true, message: t.reponses.effaces };
+      }
+
+      if (!(await autoriser(`quiz:${compte.id}`, 2 * ESSAIS_QUIZ_MAX, UNE_HEURE)))
+        return { message: t.refus.trop, valeurs };
+      const saisie = {
+        moduleId,
+        numero: Number(texteDe(formData, 'numero')),
+        version: texteDe(formData, 'version'),
+        reponses,
       };
-    }
-    revalidatePath(ACADEMIE, 'layout');
-    const resultat = accorder(t.correction.resultat, issue.correctes, langue);
-    return { reussi: true, corrige: true, message: remplir(resultat, { total: issue.total }) };
-  } catch (erreur) {
-    // La page relue montre le quiz tel qu'il est : ses questions du jour, ou l'essai déjà corrigé ailleurs.
-    revalidatePath(ACADEMIE, 'layout');
-    return { ...(await refusTraduit(erreur)), valeurs };
-  }
+      try {
+        if (geste === 'garder') {
+          await ecrire(() => garderReponses(compte.id, saisie));
+          revalidatePath(ACADEMIE, 'layout');
+          return { reussi: true, message: t.reponses.gardees };
+        }
+        const issue = await ecrire(() => envoyerEssai(compte.id, saisie));
+        if ('manquantes' in issue) {
+          return {
+            message: accorder(t.reponses.manque, issue.manquantes.length, langue),
+            erreurs: Object.fromEntries(issue.manquantes.map((id) => [PREFIXE + id, t.quiz.choisir])),
+            valeurs,
+          };
+        }
+        revalidatePath(ACADEMIE, 'layout');
+        const resultat = accorder(t.correction.resultat, issue.correctes, langue);
+        return { reussi: true, corrige: true, message: remplir(resultat, { total: issue.total }) };
+      } catch (erreur) {
+        if (stockageIndisponible(erreur)) throw erreur;
+        // La page relue montre le quiz tel qu'il est : ses questions du jour, ou l'essai déjà corrigé ailleurs.
+        revalidatePath(ACADEMIE, 'layout');
+        return { ...(await refusTraduit(erreur)), valeurs };
+      }
+    },
+  );
 }

@@ -4,6 +4,8 @@ import { PlanAffiche, TexteDuPlan } from '@/components/entrainement/PlanAffiche'
 import { ReferenceAllure } from '@/components/entrainement/ReferenceAllure';
 import { SeancesStructurees } from '@/components/entrainement/SeancesStructurees';
 import { Lien } from '@/components/i18n/Langue';
+import { BoutonDeGeste } from '@/components/ui/BoutonDeGeste';
+import { GesteConfirme } from '@/components/ui/GesteConfirme';
 import { PageHero } from '@/components/ui/PageHero';
 import { dupliquerMonPlan, supprimerMonPlan } from '@/lib/actions/plans';
 import { alluresDepuisReference } from '@/lib/domain/allures';
@@ -101,30 +103,24 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             allures={alluresDuPlan}
           />
           {nombre < LIMITE_PLANS_PAR_COMPTE ? (
-            <form action={dupliquerMonPlan} className="form">
-              <input type="hidden" name="planId" value={enregistre.id} />
+            <div className="form">
               <p className="field__hint">{t.plan.copieTexte}</p>
               <div className="btn-row">
-                <button type="submit" className="btn btn--ghost">
+                <BoutonDeGeste action={dupliquerMonPlan} champs={{ planId: enregistre.id }} className="btn btn--ghost">
                   {t.plan.copier}
-                </button>
+                </BoutonDeGeste>
               </div>
-            </form>
+            </div>
           ) : (
             <p className="field__hint">{remplir(t.plan.limite, { max: LIMITE_PLANS_PAR_COMPTE })}</p>
           )}
-          <details className="signalement">
-            <summary>{t.plan.supprimerTitre}</summary>
-            <form action={supprimerMonPlan} className="form">
-              <input type="hidden" name="planId" value={enregistre.id} />
-              <p className="field__hint">{t.plan.supprimerTexte}</p>
-              <div className="btn-row">
-                <button type="submit" className="btn btn--ghost">
-                  {t.plan.supprimer}
-                </button>
-              </div>
-            </form>
-          </details>
+          <GesteConfirme
+            action={supprimerMonPlan}
+            champs={{ planId: enregistre.id }}
+            titre={t.plan.supprimerTitre}
+            avertissement={t.plan.supprimerTexte}
+            bouton={t.plan.supprimer}
+          />
         </div>
       </section>
     </>

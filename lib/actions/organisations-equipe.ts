@@ -5,7 +5,8 @@ import type { Vue } from '@/lib/domain/communaute';
 import { creerOrganisation, designerAdministration, fermerOrganisation } from '@/lib/serveur/organisations';
 import { equipe, GESTE_INCONNU, MESSAGE_EQUIPE } from './aides-equipe';
 import { exigerLimite, refusDuGeste } from './aides-organisations';
-import { texteDe, type EtatForm } from './formulaire';
+import { texteDe, valeursDe, type EtatForm } from './formulaire';
+import { sousPanne } from './panne-stockage';
 
 /**
  * Gestes de l'équipe sur les organisations (docs/organisations.md) : créer, désigner qui administre, fermer, rouvrir. Elle
@@ -17,16 +18,18 @@ async function geste(
   agir: (vue: Vue) => Promise<unknown>,
   champs: readonly string[] = [],
 ): Promise<EtatForm> {
-  const vue = await equipe();
-  if (!vue?.usagerId) return { message: MESSAGE_EQUIPE };
-  try {
-    await exigerLimite('organisation-equipe', vue.usagerId);
-    await agir(vue);
-  } catch (erreur) {
-    return refusDuGeste(erreur, formData, champs);
-  }
-  revalidatePath('/administration/organisations');
-  return { reussi: true, message };
+  return sousPanne({ sujet: 'equipe', valeurs: valeursDe(formData, champs) }, async (ecrire) => {
+    const vue = await equipe();
+    if (!vue?.usagerId) return { message: MESSAGE_EQUIPE };
+    try {
+      await exigerLimite('organisation-equipe', vue.usagerId);
+      await ecrire(() => agir(vue));
+    } catch (erreur) {
+      return refusDuGeste(erreur, formData, champs);
+    }
+    revalidatePath('/administration/organisations');
+    return { reussi: true, message };
+  });
 }
 
 /** Crée une organisation et invite la personne qui l'administrera. */

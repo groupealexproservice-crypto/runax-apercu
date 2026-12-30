@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import type { EtatForm } from '@/lib/actions/formulaire';
+
+export { MessageForm } from './MessageForm';
 
 /** Champs de formulaire accessibles : libellé lié, indice et erreur décrits, « invalide » signalé. */
 
@@ -216,20 +217,5 @@ export function GroupeDeCases({
         </p>
       ) : null}
     </fieldset>
-  );
-}
-
-/** Message global d'un formulaire : succès (annonce polie) ou erreur (annonce immédiate). */
-export function MessageForm({ etat, id }: { etat: EtatForm; id: string }) {
-  if (!etat.message) return null;
-  const ok = etat.reussi === true;
-  return (
-    <p
-      id={id}
-      className={`form-status ${ok ? 'form-status--ok' : 'form-status--error'}`}
-      role={ok ? 'status' : 'alert'}
-    >
-      {etat.message}
-    </p>
   );
 }

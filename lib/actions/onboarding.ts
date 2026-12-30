@@ -8,7 +8,7 @@ import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { enregistrerOnboarding } from '@/lib/serveur/suivi';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { erreursPar, texteDe, type EtatForm } from './formulaire';
-import { etatPanneStockage, stockageIndisponible } from './panne-stockage';
+import { etatPanneStockage, panneRattrapee } from './panne-stockage';
 
 export async function enregistrerProfilCoureur(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
@@ -34,7 +34,7 @@ export async function enregistrerProfilCoureur(_etat: EtatForm, formData: FormDa
   } catch (erreur) {
     if (ecritureTentee && erreur instanceof ErreurMetier)
       return { message: erreur.dans(langue), valeurs: { ...saisie } };
-    if (ecritureTentee && stockageIndisponible(erreur))
+    if (ecritureTentee && panneRattrapee(erreur))
       return { message: t('forms.profileStorageOutcomeUnknown'), valeurs: { ...saisie } };
     return etatPanneStockage(erreur, false, { ...saisie }, t);
   }

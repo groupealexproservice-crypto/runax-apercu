@@ -191,8 +191,8 @@ describe('« Mes plans » : modifier, dupliquer et supprimer dans la langue de l
   });
 
   it('placer : le plan entre au calendrier ou en sort, puis son calendrier s’ouvre dans la langue de la page', async () => {
-    const placer = () => retour(placerMonPlan(formulaire({ planId: 'plan-test', debut: '2027-03-01' })));
-    const retirer = () => retour(placerMonPlan(formulaire({ planId: 'plan-test' })));
+    const placer = () => retour(placerMonPlan({}, formulaire({ planId: 'plan-test', debut: '2027-03-01' })));
+    const retirer = () => retour(placerMonPlan({}, formulaire({ planId: 'plan-test' })));
     for (const [langue, prefixe] of [
       ['fr', ''],
       ['en', '/en'],
@@ -211,7 +211,7 @@ describe('« Mes plans » : modifier, dupliquer et supprimer dans la langue de l
     }
     // Une panne n'est pas un refus : elle remonte au lieu de passer pour un plan introuvable.
     etat.erreur = new Error('panne');
-    await expect(placerMonPlan(formulaire({ planId: 'plan-test' }))).rejects.toThrow('panne');
+    await expect(placerMonPlan({}, formulaire({ planId: 'plan-test' }))).rejects.toThrow('panne');
     etat.erreur = null;
     etat.appels.length = 0;
     etat.usager = null;
@@ -233,32 +233,32 @@ describe('« Mes plans » : modifier, dupliquer et supprimer dans la langue de l
   it('dupliquer : la copie s’ouvre dans la langue de la page ; refusée, la liste s’ouvre', async () => {
     const champs = () => formulaire({ planId: 'plan-test' });
     etat.langue = 'en';
-    expect(await retour(dupliquerMonPlan(champs()))).toBe('/en/mon-espace/plans/plan-copie');
+    expect(await retour(dupliquerMonPlan({}, champs()))).toBe('/en/mon-espace/plans/plan-copie');
     etat.langue = 'fr';
-    expect(await retour(dupliquerMonPlan(champs()))).toBe('/mon-espace/plans/plan-copie');
+    expect(await retour(dupliquerMonPlan({}, champs()))).toBe('/mon-espace/plans/plan-copie');
     expect(etat.appels).toEqual([
       ['dupliquer', 'compte-test', 'plan-test'],
       ['dupliquer', 'compte-test', 'plan-test'],
     ]);
     etat.erreur = ErreurMetier.traduite('plan.save.limit', { max: 10 });
-    expect(await retour(dupliquerMonPlan(champs()))).toBe('/mon-espace/plans');
+    expect(await retour(dupliquerMonPlan({}, champs()))).toBe('/mon-espace/plans');
     etat.langue = 'en';
-    expect(await retour(dupliquerMonPlan(champs()))).toBe('/en/mon-espace/plans');
+    expect(await retour(dupliquerMonPlan({}, champs()))).toBe('/en/mon-espace/plans');
   });
 
   it('supprimer : retour à la liste dans la langue de la page, plan trouvé ou non', async () => {
     const champs = () => formulaire({ planId: 'plan-test' });
     etat.langue = 'en';
-    expect(await retour(supprimerMonPlan(champs()))).toBe('/en/mon-espace/plans');
+    expect(await retour(supprimerMonPlan({}, champs()))).toBe('/en/mon-espace/plans');
     etat.langue = 'fr';
-    expect(await retour(supprimerMonPlan(champs()))).toBe('/mon-espace/plans');
+    expect(await retour(supprimerMonPlan({}, champs()))).toBe('/mon-espace/plans');
     expect(etat.appels).toEqual([
       ['supprimer', 'compte-test', 'plan-test'],
       ['supprimer', 'compte-test', 'plan-test'],
     ]);
     etat.erreur = ErreurMetier.traduite('plan.notFound');
     etat.langue = 'en';
-    expect(await retour(supprimerMonPlan(champs()))).toBe('/en/mon-espace/plans');
+    expect(await retour(supprimerMonPlan({}, champs()))).toBe('/en/mon-espace/plans');
   });
 
   it('sans connexion, dupliquer et supprimer mènent à la connexion dans la langue, avec le retour vers la liste', async () => {
@@ -268,8 +268,8 @@ describe('« Mes plans » : modifier, dupliquer et supprimer dans la langue de l
       ['en', '/en/compte/connexion?suite=/mon-espace/plans'],
     ] as const) {
       etat.langue = langue;
-      expect(await retour(dupliquerMonPlan(formulaire({ planId: 'plan-test' }))), langue).toBe(connexion);
-      expect(await retour(supprimerMonPlan(formulaire({ planId: 'plan-test' }))), langue).toBe(connexion);
+      expect(await retour(dupliquerMonPlan({}, formulaire({ planId: 'plan-test' }))), langue).toBe(connexion);
+      expect(await retour(supprimerMonPlan({}, formulaire({ planId: 'plan-test' }))), langue).toBe(connexion);
     }
     expect(etat.appels).toEqual([]);
   });
@@ -277,8 +277,8 @@ describe('« Mes plans » : modifier, dupliquer et supprimer dans la langue de l
   it('une panne n’est ni affichée comme un message ni avalée par un retour à la liste', async () => {
     etat.erreur = new Error('panne imprévue');
     await expect(modifierMonPlan({}, formulaire(CHAMPS, ['0', '3']))).rejects.toThrow(/^panne imprévue$/);
-    await expect(dupliquerMonPlan(formulaire({ planId: 'plan-test' }))).rejects.toThrow(/^panne imprévue$/);
-    await expect(supprimerMonPlan(formulaire({ planId: 'plan-test' }))).rejects.toThrow(/^panne imprévue$/);
+    await expect(dupliquerMonPlan({}, formulaire({ planId: 'plan-test' }))).rejects.toThrow(/^panne imprévue$/);
+    await expect(supprimerMonPlan({}, formulaire({ planId: 'plan-test' }))).rejects.toThrow(/^panne imprévue$/);
   });
 });
 

@@ -103,9 +103,9 @@ beforeEach(() => {
 });
 
 describe('bravo et suppression d’un commentaire : retour à la page de la sortie, dans la langue de la page', () => {
-  const bravo = () => basculerBravo(formulaire({ sortieId: 'sortie-test' }));
+  const bravo = () => basculerBravo({}, formulaire({ sortieId: 'sortie-test' }));
   const suppression = () =>
-    supprimerCommentaire(formulaire({ sortieId: 'sortie-test', commentaireId: 'commentaire-test' }));
+    supprimerCommentaire({}, formulaire({ sortieId: 'sortie-test', commentaireId: 'commentaire-test' }));
 
   it('la page de la sortie se rouvre dans la langue, après l’action comme après un refus', async () => {
     for (const [langue, page] of [
@@ -380,7 +380,7 @@ describe('bloquer un membre, puis le débloquer', () => {
   it('la personne revient au fil, dans la langue, avec un avis seulement si le blocage a eu lieu', async () => {
     // Un ancien champ « retour » mènerait à la page du membre bloqué, fermée par le blocage : il est ignoré.
     const blocage = () =>
-      bloquerMembre(formulaire({ cibleId: 'membre-test', retour: '/communaute/membres/test-membre' }));
+      bloquerMembre({}, formulaire({ cibleId: 'membre-test', retour: '/communaute/membres/test-membre' }));
     for (const [langue, page] of [
       ['fr', '/communaute'],
       ['en', '/en/communaute'],
@@ -409,7 +409,7 @@ describe('bloquer un membre, puis le débloquer', () => {
     for (const langue of LANGUES) {
       etat.langue = langue;
       const debut = langue === 'fr' ? '' : '/en';
-      const demande = (page: string) => debloquerMembre(formulaire({ cibleId: 'membre-test', retour: page }));
+      const demande = (page: string) => debloquerMembre({}, formulaire({ cibleId: 'membre-test', retour: page }));
       expect(await retour(demande('/mon-espace/profil')), langue).toBe(`${debut}/mon-espace/profil`);
       expect(await retour(demande('https://example.test/')), langue).toBe(`${debut}/mon-espace/profil`);
     }

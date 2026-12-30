@@ -28,7 +28,7 @@ import { NOM_COOKIE } from '@/lib/serveur/sessions';
 import { autoriser } from '@/lib/serveur/limitation';
 import { usagerConnecte, usagerCourant } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, texteDe, valeursDe, type EtatForm } from './formulaire';
-import { etatPanneStockage, stockageIndisponible } from './panne-stockage';
+import { etatPanneStockage, sousPanne, panneRattrapee } from './panne-stockage';
 
 const UNE_HEURE = 60 * 60 * 1000;
 const QUART_D_HEURE = 15 * 60 * 1000;
@@ -41,43 +41,45 @@ export async function inscrire(_etat: EtatForm, formData: FormData): Promise<Eta
   const langue = await langueDeLaRequete();
   const t = getT(langue);
   const valeurs = valeursDe(formData, ['pseudo', 'courriel', 'pays', 'naissance', 'politique']);
-  if (!(await autoriser(`inscription:${await adresseClient()}`, 20, UNE_HEURE))) {
-    return { message: t('account.errors.tooManySignUps'), valeurs };
-  }
-  const aujourdhui = dateDuJour(new Date());
-  const validation = validerInscription(
-    {
-      pseudo: texteDe(formData, 'pseudo'),
-      courriel: texteDe(formData, 'courriel'),
-      motDePasse: texteDe(formData, 'motDePasse'),
-      pays: texteDe(formData, 'pays'),
-      naissance: texteDe(formData, 'naissance'),
-      politiqueAcceptee: caseCochee(formData, 'politique'),
-    },
-    configurationAges(),
-    aujourdhui,
-    langue,
-  );
-  if (!validation.ok) {
-    // Âge sous le minimum : la date lue n'est pas renvoyée, pour ne pas inviter à la corriger (filtre d'âge neutre).
-    const ageRefuse =
-      validation.erreurs.some((e) => e.champ === 'naissance') &&
-      ageRevolu(texteDe(formData, 'naissance'), aujourdhui) !== null;
-    return {
-      erreurs: erreursPar(validation.erreurs),
-      message: t('forms.fixFields'),
-      valeurs: ageRefuse ? { ...valeurs, naissance: '' } : valeurs,
-    };
-  }
-  try {
-    // Les courriels du compte partent dans la langue de la page d'inscription ; Mon espace permet d'en changer.
-    const { jeton } = await creerCompte({ ...validation.valeur, langue });
-    await poserSession(jeton);
-  } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
-    throw erreur;
-  }
-  redirect(await adresseDansLaLangue(suiteSure(texteDe(formData, 'suite'))));
+  return sousPanne({ sujet: 'compte', valeurs, avant: 'motDePasse' }, async (ecrire) => {
+    if (!(await autoriser(`inscription:${await adresseClient()}`, 20, UNE_HEURE))) {
+      return { message: t('account.errors.tooManySignUps'), valeurs };
+    }
+    const aujourdhui = dateDuJour(new Date());
+    const validation = validerInscription(
+      {
+        pseudo: texteDe(formData, 'pseudo'),
+        courriel: texteDe(formData, 'courriel'),
+        motDePasse: texteDe(formData, 'motDePasse'),
+        pays: texteDe(formData, 'pays'),
+        naissance: texteDe(formData, 'naissance'),
+        politiqueAcceptee: caseCochee(formData, 'politique'),
+      },
+      configurationAges(),
+      aujourdhui,
+      langue,
+    );
+    if (!validation.ok) {
+      // Âge sous le minimum : la date lue n'est pas renvoyée, pour ne pas inviter à la corriger (filtre d'âge neutre).
+      const ageRefuse =
+        validation.erreurs.some((e) => e.champ === 'naissance') &&
+        ageRevolu(texteDe(formData, 'naissance'), aujourdhui) !== null;
+      return {
+        erreurs: erreursPar(validation.erreurs),
+        message: t('forms.fixFields'),
+        valeurs: ageRefuse ? { ...valeurs, naissance: '' } : valeurs,
+      };
+    }
+    try {
+      // Les courriels du compte partent dans la langue de la page d'inscription ; Mon espace permet d'en changer.
+      const { jeton } = await ecrire(() => creerCompte({ ...validation.valeur, langue }));
+      await poserSession(jeton);
+    } catch (erreur) {
+      if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
+      throw erreur;
+    }
+    redirect(await adresseDansLaLangue(suiteSure(texteDe(formData, 'suite'))));
+  });
 }
 
 export async function seConnecter(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
@@ -87,21 +89,25 @@ export async function seConnecter(_etat: EtatForm, formData: FormData): Promise<
   const valeurs = valeursDe(formData, ['courriel']);
   const code = texteDe(formData, 'code').trim();
   if (code !== '') {
-    const defi = await lireDefi();
-    if (!defi) return { message: t('account.errors.signInForSecondFactor'), valeurs };
-    if (!(await autoriser(`second-facteur:${defi}`, 5, 5 * 60 * 1000))) {
+    // Une panne pendant l'essai a pu user le code : la connexion se reprend alors au mot de passe.
+    const panne = { sujet: 'code', valeurs, avant: 'codeConnexion', etape: 'second-facteur' } as const;
+    return sousPanne(panne, async (ecrire): Promise<EtatForm> => {
+      const defi = await lireDefi();
+      if (!defi) return { message: t('account.errors.signInForSecondFactor'), valeurs };
+      if (!(await autoriser(`second-facteur:${defi}`, 5, 5 * 60 * 1000))) {
+        await effacerDefi();
+        return { message: t('account.errors.tooManyAttempts'), valeurs };
+      }
+      const session = await ecrire(() => confirmerDefi(defi, code));
+      if (session === 'limite') {
+        await effacerDefi();
+        return { message: t('account.errors.tooManyAttempts'), valeurs };
+      }
+      if (!session) return { message: t('account.errors.secondFactorCode'), etape: 'second-facteur', valeurs };
       await effacerDefi();
-      return { message: t('account.errors.tooManyAttempts'), valeurs };
-    }
-    const session = await confirmerDefi(defi, code);
-    if (session === 'limite') {
-      await effacerDefi();
-      return { message: t('account.errors.tooManyAttempts'), valeurs };
-    }
-    if (!session) return { message: t('account.errors.secondFactorCode'), etape: 'second-facteur', valeurs };
-    await effacerDefi();
-    await poserSession(session.jeton);
-    redirect(await adresseDansLaLangue(suite));
+      await poserSession(session.jeton);
+      redirect(await adresseDansLaLangue(suite));
+    });
   }
   const validation = validerConnexion(
     { courriel: texteDe(formData, 'courriel'), motDePasse: texteDe(formData, 'motDePasse') },
@@ -111,31 +117,43 @@ export async function seConnecter(_etat: EtatForm, formData: FormData): Promise<
     return { erreurs: erreursPar(validation.erreurs), message: t('forms.fixFields'), valeurs };
   }
   const { courriel, motDePasse } = validation.valeur;
-  const ip = await adresseClient();
-  if (
-    !(await autoriser(`connexion-ip:${ip}`, 60, QUART_D_HEURE)) ||
-    !(await autoriser(`connexion-courriel:${courriel}`, 10, QUART_D_HEURE))
-  ) {
-    return { message: t('account.errors.tooManyAttempts'), valeurs };
-  }
-  const resultat = await commencerConnexion({ courriel, motDePasse });
-  if (!resultat) return { message: t('account.errors.wrongCredentials'), valeurs };
-  if (resultat.etape === 'second-facteur') {
-    await poserDefi(resultat.defi);
-    return { etape: 'second-facteur', reussi: true, message: t('account.signIn.codeLead'), valeurs };
-  }
-  await poserSession(resultat.jeton);
-  redirect(await adresseDansLaLangue(suite));
+  return sousPanne({ sujet: 'connexion', valeurs, avant: 'connexion' }, async (ecrire): Promise<EtatForm> => {
+    const ip = await adresseClient();
+    if (
+      !(await autoriser(`connexion-ip:${ip}`, 60, QUART_D_HEURE)) ||
+      !(await autoriser(`connexion-courriel:${courriel}`, 10, QUART_D_HEURE))
+    ) {
+      return { message: t('account.errors.tooManyAttempts'), valeurs };
+    }
+    const resultat = await ecrire(() => commencerConnexion({ courriel, motDePasse }));
+    if (!resultat) return { message: t('account.errors.wrongCredentials'), valeurs };
+    if (resultat.etape === 'second-facteur') {
+      await poserDefi(resultat.defi);
+      return { etape: 'second-facteur', reussi: true, message: t('account.signIn.codeLead'), valeurs };
+    }
+    await poserSession(resultat.jeton);
+    redirect(await adresseDansLaLangue(suite));
+  });
 }
 
+/**
+ * Déconnecte ce navigateur même si le stockage est en panne : ses témoins s'effacent toujours. La page de connexion dit
+ * alors que la session n'est peut-être pas fermée côté service (lib/i18n/textes/pannes.ts, « deconnexion »).
+ */
 export async function seDeconnecter(): Promise<void> {
   const temoins = await cookies();
   const jeton = temoins.get(NOM_COOKIE)?.value;
-  if (jeton) await fermerSession(jeton);
+  let fermee = true;
+  try {
+    if (jeton) await fermerSession(jeton);
+  } catch (erreur) {
+    if (!panneRattrapee(erreur)) throw erreur;
+    fermee = false;
+  }
   temoins.delete(NOM_COOKIE);
   temoins.delete(NOM_COOKIE_DEFI);
   // Accueil dans la langue de la page où l'on s'est déconnecté.
-  redirect(await adresseDansLaLangue('/'));
+  redirect(await adresseDansLaLangue(fermee ? '/' : '/compte/connexion?deconnexion=incertaine'));
 }
 
 export async function sauverProfil(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
@@ -168,8 +186,7 @@ export async function sauverProfil(_etat: EtatForm, formData: FormData): Promise
     if (ecritureTentee && erreur instanceof ErreurMetier) {
       return { erreurs: { pseudo: erreur.dans(langue) }, message: erreur.dans(langue), valeurs };
     }
-    if (ecritureTentee && stockageIndisponible(erreur))
-      return { message: t('forms.profileStorageOutcomeUnknown'), valeurs };
+    if (ecritureTentee && panneRattrapee(erreur)) return { message: t('forms.profileStorageOutcomeUnknown'), valeurs };
     return etatPanneStockage(erreur, false, valeurs, t);
   }
   // La page montre un lien vers la page publique du profil, à son pseudo : elle est recalculée avec ce qui vient d'être
@@ -184,35 +201,39 @@ export async function sauverProfil(_etat: EtatForm, formData: FormData): Promise
  */
 export async function accepterNouvellePolitique(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const t = getT(await langueDeLaRequete());
-  const usager = await usagerConnecte();
-  if (!usager) return { message: t('account.errors.signInToAcceptPolicy') };
-  if (texteDe(formData, 'version') !== POLITIQUE_VERSION) {
-    return { message: t('account.errors.policyChanged') };
-  }
-  if (!caseCochee(formData, 'politique')) {
-    const message = t('account.errors.policyBox');
-    return { erreurs: { politique: message }, message };
-  }
-  if (!usager.politiqueAJour) await accepterPolitique(usager.id);
-  // L'en-tête et l'avis de toutes les pages dépendent de cet accord : la disposition entière est recalculée.
-  revalidatePath('/', 'layout');
-  redirect(await adresseDansLaLangue(suiteSure(texteDe(formData, 'suite'))));
+  return sousPanne({ sujet: 'politique', valeurs: valeursDe(formData, ['politique']) }, async (ecrire) => {
+    const usager = await usagerConnecte();
+    if (!usager) return { message: t('account.errors.signInToAcceptPolicy') };
+    if (texteDe(formData, 'version') !== POLITIQUE_VERSION) {
+      return { message: t('account.errors.policyChanged') };
+    }
+    if (!caseCochee(formData, 'politique')) {
+      const message = t('account.errors.policyBox');
+      return { erreurs: { politique: message }, message };
+    }
+    if (!usager.politiqueAJour) await ecrire(() => accepterPolitique(usager.id));
+    // L'en-tête et l'avis de toutes les pages dépendent de cet accord : la disposition entière est recalculée.
+    revalidatePath('/', 'layout');
+    redirect(await adresseDansLaLangue(suiteSure(texteDe(formData, 'suite'))));
+  });
 }
 
 /** Toujours possible, même sans accord à la version en vigueur de la politique. */
 export async function supprimerMonCompte(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  const usager = await usagerConnecte();
-  if (!usager) return { message: t('account.errors.signInToDelete') };
-  // Le mot attendu est celui de la langue de la page d'où vient le formulaire (SUPPRIMER, DELETE).
-  if (!confirmationSuppressionValide(texteDe(formData, 'confirmation'), langue)) {
-    return {
-      erreurs: { confirmation: t('account.errors.deleteConfirm', { word: MOTS_CONFIRMATION_SUPPRESSION[langue] }) },
-      message: t('forms.fixFields'),
-    };
-  }
-  await supprimerCompte(usager.id);
-  (await cookies()).delete(NOM_COOKIE);
-  redirect(await adresseDansLaLangue('/'));
+  return sousPanne({ sujet: 'suppressionCompte', valeurs: valeursDe(formData, ['confirmation']) }, async (ecrire) => {
+    const usager = await usagerConnecte();
+    if (!usager) return { message: t('account.errors.signInToDelete') };
+    // Le mot attendu est celui de la langue de la page d'où vient le formulaire (SUPPRIMER, DELETE).
+    if (!confirmationSuppressionValide(texteDe(formData, 'confirmation'), langue)) {
+      return {
+        erreurs: { confirmation: t('account.errors.deleteConfirm', { word: MOTS_CONFIRMATION_SUPPRESSION[langue] }) },
+        message: t('forms.fixFields'),
+      };
+    }
+    await ecrire(() => supprimerCompte(usager.id));
+    (await cookies()).delete(NOM_COOKIE);
+    redirect(await adresseDansLaLangue('/'));
+  });
 }

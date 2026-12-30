@@ -60,7 +60,7 @@ function GestesDuMembre({
           id={`${id}-role`}
           nom="role"
           label={t.role}
-          defaut={membre.role}
+          defaut={etat.valeurs?.role ?? membre.role}
           options={roles.map((role) => ({ valeur: role, libelle: textes.roles[role] }))}
         />
         <MessageForm etat={etat} id={`${id}-message`} />

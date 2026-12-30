@@ -3751,6 +3751,24 @@ Un rapport du laboratoire garde les nombres du jour où il est fait. L'athlète 
 seulement. Tout ce qui ferme un accès le ferme, une restauration comprise, et rien ne le rouvre sans un nouveau geste. La note et la fréquence
 cardiaque n'y sont jamais. **Écarté** : un partage de tous les rapports d'un coup, un rapport recalculé à chaque lecture, un lien public.
 
+## Une panne ne fait ni perdre une saisie ni mentir une réponse (30 décembre 2026)
+
+Quand le stockage ne répond plus, un formulaire garde ce qui était écrit et dit seulement ce qu'il sait.
+
+- **« Rien n'a changé » se lit avant l'enregistrement, et là seulement.** Une fois l'enregistrement lancé, la réponse dit qu'elle ne peut
+  pas le confirmer et où vérifier avant de recommencer. Rien n'est renvoyé tout seul : le geste pourrait se faire deux fois.
+- **Ne reviennent jamais** : un mot de passe, un code, un jeton. La confirmation d'un plan modifié se donne de nouveau.
+- **Dans le doute, le côté le plus sûr** : un accord retiré est dit encore en vigueur, un accès retiré encore ouvert.
+- **La déconnexion se fait toujours sur l'appareil.** Si la session n'a pas pu être fermée côté service, la page de connexion le dit.
+- **Une quarantaine, un défaut du code et un refus d'accès gardent leur propre réponse** : ce ne sont pas des pannes.
+- **Une panne rattrapée laisse une ligne au journal du service** : la nature de l'erreur, et rien de la personne.
+- **La réponse à un envoi vient à l'écran.** Elle s'écrit en tête du formulaire, souvent loin au-dessus du bouton pressé : sans cela, une
+  inscription refusée ne montrait rien, même sur ordinateur.
+- **Contrôle** : `tests/unit/ux-panne-toutes-actions.test.ts` coupe le stockage à chaque appel de chaque action serveur ; une action neuve
+  sans scénario (`tests/partages/ux-panne-scenarios.ts`) le fait échouer. `tests/unit/ux-panne-champs.test.ts` vérifie que chaque champ
+  reprend la saisie rendue. `tests/e2e/ux-panne-formulaires-reels.spec.ts` coupe vraiment le stockage : inscription, accord retiré, message au
+  coach, déconnexion et connexion.
+
 ## Deux sorties se comparent, ou la page dit pourquoi non (30 décembre 2026)
 
 Le comparateur ne donne aucun écart tant qu'une différence connue ou une information manquante peut l'expliquer (`docs/performance-lab.md`). Sous

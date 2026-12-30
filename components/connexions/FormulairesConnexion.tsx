@@ -41,7 +41,12 @@ export function GestesConnexion({
               {t.retirerTexte}
             </p>
             {sorties > 0 ? (
-              <ChampCase id={`${id}-sorties`} nom="avecSorties" label={accorder(t.avecSorties, sorties, langue)} />
+              <ChampCase
+                id={`${id}-sorties`}
+                nom="avecSorties"
+                label={accorder(t.avecSorties, sorties, langue)}
+                defaut={etat.valeurs?.avecSorties === 'on'}
+              />
             ) : null}
             <div className="btn-row">
               <button

@@ -75,6 +75,7 @@ function FicheCompte({ compte }: { compte: CompteTrouve }) {
             id={`${id}-confirmation`}
             nom="confirmation"
             label="Retapez le pseudo du compte pour confirmer"
+            defaut={etat.valeurs?.confirmation}
             requis
             maxLength={24}
             autoComplete="off"
@@ -84,6 +85,7 @@ function FicheCompte({ compte }: { compte: CompteTrouve }) {
             id={`${id}-registre`}
             nom="registre"
             label="La demande et son motif (âge minimal non atteint, ou demande de la personne dont l’identité a été vérifiée) sont consignés dans le registre des demandes."
+            defaut={etat.valeurs?.registre === 'on'}
             erreur={e.registre}
           />
           <div className="btn-row">

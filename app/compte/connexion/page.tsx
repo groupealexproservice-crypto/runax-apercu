@@ -7,6 +7,7 @@ import { PageHero } from '@/components/ui/PageHero';
 import { suiteSure, versAvecSuite } from '@/lib/domain/comptes';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesPannes } from '@/lib/i18n/textes/pannes';
 import { usagerConnecte } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
@@ -22,12 +23,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ suite?: string | string[]; reinitialise?: string | string[]; retabli?: string | string[] }>;
+  searchParams: Promise<Partial<Record<'suite' | 'reinitialise' | 'retabli' | 'deconnexion', string | string[]>>>;
 }) {
-  const { suite, reinitialise, retabli } = await searchParams;
+  const { suite, reinitialise, retabli, deconnexion } = await searchParams;
   const destination = suiteSure(typeof suite === 'string' ? suite : '');
   if (await usagerConnecte()) redirect(await adresseDansLaLangue(destination));
-  const t = getT(await langueDeLaRequete());
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
   return (
     <>
       <PageHero
@@ -46,6 +48,11 @@ export default async function Page({
           {retabli === '1' ? (
             <p className="form-status form-status--ok" role="status">
               {t('account.signIn.addressRestored')}
+            </p>
+          ) : null}
+          {deconnexion === 'incertaine' ? (
+            <p className="callout callout--warn" role="status">
+              {textesPannes[langue].deconnexion}
             </p>
           ) : null}
           <FormulaireConnexion suite={destination} />

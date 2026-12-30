@@ -6,6 +6,8 @@ import { texteRiche } from '@/components/i18n/riche';
 import { PaireDeSortie } from '@/components/equipement/FormulairesEquipement';
 import { FormulairePartage } from '@/components/journal/FormulairePartage';
 import { ObjectifDeSortie } from '@/components/objectifs/Objectifs';
+import { BoutonDeGeste } from '@/components/ui/BoutonDeGeste';
+import { GesteConfirme } from '@/components/ui/GesteConfirme';
 import { PageHero } from '@/components/ui/PageHero';
 import { direSortieDistincte, supprimerMaSortie, supprimerTraceSortie } from '@/lib/actions/journal';
 import { jumelleDe, type Jumelle } from '@/lib/domain/comptage';
@@ -56,13 +58,13 @@ function recordsDe(journal: readonly SortieJournal[], sortieId: string, langue: 
 /** Réponse à « deux fois la même sortie ? », envoyée pour celle que les totaux laissent de côté ; elle se reprend. */
 function ReponseJumelle({ sortieId, distincte, libelle }: { sortieId: string; distincte: boolean; libelle: string }) {
   return (
-    <form action={direSortieDistincte}>
-      <input type="hidden" name="sortieId" value={sortieId} />
-      <input type="hidden" name="distincte" value={distincte ? 'oui' : 'non'} />
-      <button className="btn btn--sm btn--ghost" type="submit">
-        {libelle}
-      </button>
-    </form>
+    <BoutonDeGeste
+      action={direSortieDistincte}
+      champs={{ sortieId, distincte: distincte ? 'oui' : 'non' }}
+      className="btn btn--sm btn--ghost"
+    >
+      {libelle}
+    </BoutonDeGeste>
   );
 }
 
@@ -228,12 +230,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           ) : null}
           {sortie.traceMasquee ? <p>{tr('run.routeHidden')}</p> : null}
           {proprietaire && sortie.traceGps ? (
-            <form action={supprimerTraceSortie}>
-              <input type="hidden" name="sortieId" value={sortie.id} />
-              <button className="btn btn--ghost" type="submit">
-                {t.supprimerTrace}
-              </button>
-            </form>
+            <BoutonDeGeste action={supprimerTraceSortie} champs={{ sortieId: sortie.id }} className="btn btn--ghost">
+              {t.supprimerTrace}
+            </BoutonDeGeste>
           ) : null}
 
           {records.length > 0 ? <p className="callout">{remplir(t.record, { liste: records.join(', ') })}</p> : null}
@@ -370,18 +369,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                     </Lien>
                   ) : null}
                 </div>
-                <details className="signalement">
-                  <summary>{t.supprimer}</summary>
-                  <form action={supprimerMaSortie} className="form">
-                    <input type="hidden" name="sortieId" value={sortie.id} />
-                    <p className="field__hint">{t.supprimerIndice}</p>
-                    <div className="btn-row">
-                      <button type="submit" className="btn btn--ghost">
-                        {t.supprimerBouton}
-                      </button>
-                    </div>
-                  </form>
-                </details>
+                <GesteConfirme
+                  action={supprimerMaSortie}
+                  champs={{ sortieId: sortie.id }}
+                  titre={t.supprimer}
+                  avertissement={t.supprimerIndice}
+                  bouton={t.supprimerBouton}
+                />
               </section>
             </>
           ) : null}

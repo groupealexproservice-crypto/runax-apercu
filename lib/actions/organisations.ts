@@ -15,7 +15,8 @@ import {
 } from '@/lib/serveur/organisations';
 import { exigerLimite, refusDuGeste, type LimiteOrganisation } from './aides-organisations';
 import { compteOuConnexion, ouvrir } from './aides-social';
-import { texteDe, type EtatForm } from './formulaire';
+import { texteDe, valeursDe, type EtatForm } from './formulaire';
+import { sousPanne } from './panne-stockage';
 
 /**
  * Gestes d'une personne dans une organisation (docs/organisations.md) ; ceux de l'équipe sont dans
@@ -34,19 +35,24 @@ async function geste(
   limite: LimiteOrganisation,
   reponse: keyof (typeof textesOrganisations)['fr']['reponses'],
   agir: (usagerId: string, organisationId: string) => Promise<void>,
+  /** Saisie rendue avec un refus. */
   champs: readonly string[] = [],
+  /** Saisie rendue après une panne. */
+  enPanne = champs,
 ): Promise<EtatForm> {
   const organisationId = texteDe(formData, 'organisationId');
   const page = pageDe(organisationId);
-  const usager = await compteOuConnexion(page);
-  try {
-    await exigerLimite(limite, usager.id);
-    await agir(usager.id, organisationId);
-  } catch (erreur) {
-    return refusDuGeste(erreur, formData, champs);
-  }
-  for (const chemin of new Set([ESPACE, page])) revalidatePath(chemin);
-  return { reussi: true, message: textesOrganisations[await langueDeLaRequete()].reponses[reponse] };
+  return sousPanne({ sujet: 'organisation', valeurs: valeursDe(formData, enPanne) }, async (ecrire) => {
+    const usager = await compteOuConnexion(page);
+    try {
+      await exigerLimite(limite, usager.id);
+      await ecrire(() => agir(usager.id, organisationId));
+    } catch (erreur) {
+      return refusDuGeste(erreur, formData, champs);
+    }
+    for (const chemin of new Set([ESPACE, page])) revalidatePath(chemin);
+    return { reussi: true, message: textesOrganisations[await langueDeLaRequete()].reponses[reponse] };
+  });
 }
 
 export async function actionAccepterOrganisation(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
@@ -80,8 +86,14 @@ export async function actionRetirerInvitationOrganisation(_etat: EtatForm, formD
 }
 
 export async function actionChangerRoleOrganisation(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
-  return geste(formData, 'organisation-geste', 'role', (moi, id) =>
-    changerRoleOrganisation(moi, id, texteDe(formData, 'usagerId'), texteDe(formData, 'role')),
+  return geste(
+    formData,
+    'organisation-geste',
+    'role',
+    (moi, id) => changerRoleOrganisation(moi, id, texteDe(formData, 'usagerId'), texteDe(formData, 'role')),
+    // Refusé, le choix montre de nouveau le rôle réel ; après une panne, celui qui était demandé.
+    [],
+    ['role'],
   );
 }
 

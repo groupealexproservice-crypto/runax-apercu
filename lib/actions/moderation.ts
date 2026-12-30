@@ -9,6 +9,7 @@ import { autoriser } from '@/lib/serveur/limitation';
 import { contesterDecision } from '@/lib/serveur/moderation';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { erreursPar, texteDe, valeursDe, type EtatForm } from './formulaire';
+import { sousPanne } from './panne-stockage';
 
 const UNE_HEURE = 60 * 60 * 1000;
 
@@ -19,20 +20,22 @@ const UNE_HEURE = 60 * 60 * 1000;
 export async function contesterUneDecision(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  const usager = await usagerCourant();
-  if (!usager) return { message: t('moderation.signIn') };
   const valeurs = valeursDe(formData, ['texte']);
-  const validation = validerContestation(valeurs.texte ?? '', langue);
-  if (!validation.ok) return { message: t('forms.fixFields'), erreurs: erreursPar(validation.erreurs), valeurs };
-  if (!(await autoriser(`contestation:${usager.id}`, 20, UNE_HEURE))) {
-    return { message: t('moderation.rateLimited'), valeurs };
-  }
-  try {
-    await contesterDecision(usager.id, texteDe(formData, 'decisionId'), valeurs.texte ?? '');
-  } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
-    throw erreur;
-  }
-  revalidatePath('/mon-espace/moderation');
-  return { reussi: true, message: t('moderation.sent') };
+  return sousPanne({ sujet: 'envoi', valeurs }, async (ecrire) => {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('moderation.signIn') };
+    const validation = validerContestation(valeurs.texte ?? '', langue);
+    if (!validation.ok) return { message: t('forms.fixFields'), erreurs: erreursPar(validation.erreurs), valeurs };
+    if (!(await autoriser(`contestation:${usager.id}`, 20, UNE_HEURE))) {
+      return { message: t('moderation.rateLimited'), valeurs };
+    }
+    try {
+      await ecrire(() => contesterDecision(usager.id, texteDe(formData, 'decisionId'), valeurs.texte ?? ''));
+    } catch (erreur) {
+      if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
+      throw erreur;
+    }
+    revalidatePath('/mon-espace/moderation');
+    return { reussi: true, message: t('moderation.sent') };
+  });
 }

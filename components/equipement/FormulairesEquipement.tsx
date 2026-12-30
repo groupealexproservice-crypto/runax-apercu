@@ -42,13 +42,23 @@ export function AjouterPaire() {
 /** Sorties sans paire : plusieurs d'un coup. */
 export function AttribuerPaire({ sorties, paires }: { sorties: Choix[]; paires: Choix[] }) {
   const t = textesEquipement[useLangue()];
-  const { cadre, id, v, e } = useFormulaire(attribuerPaire, { paire: paires.length === 1 ? paires[0]!.valeur : '' });
+  const { cadre, id, v, e } = useFormulaire(attribuerPaire, {
+    paire: paires.length === 1 ? paires[0]!.valeur : '',
+    sorties: '[]',
+  });
+  const cochees = JSON.parse(v.sorties) as string[];
   return (
     <Cadre cadre={cadre} libelle={t.attribuer}>
       <GroupeDeCases id={`${id}-sorties`} legende={t.sorties} indice={t.sansPaireIndice} erreur={e.sorties}>
         {sorties.map((sortie) => (
           <div className="check" key={sortie.valeur}>
-            <input id={`${id}-${sortie.valeur}`} type="checkbox" name="sorties" value={sortie.valeur} />
+            <input
+              id={`${id}-${sortie.valeur}`}
+              type="checkbox"
+              name="sorties"
+              value={sortie.valeur}
+              defaultChecked={cochees.includes(sortie.valeur)}
+            />
             <label htmlFor={`${id}-${sortie.valeur}`}>{sortie.libelle}</label>
           </div>
         ))}

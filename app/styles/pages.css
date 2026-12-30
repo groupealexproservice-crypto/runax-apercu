@@ -27,7 +27,9 @@
 .ftr__cookie-btn {
   background: none;
   border: 0;
-  padding: 0;
+  /* Cible d'au moins 24 px, sans bouger la ligne. */
+  padding: 4px 0;
+  margin-block: -4px;
   color: inherit;
   font: inherit;
   text-decoration: underline;

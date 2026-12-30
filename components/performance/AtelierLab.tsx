@@ -65,6 +65,8 @@ export function AtelierLab({
   const [etatCourse, actionCourse, courseEnCours] = useActionState(enregistrerCourseAthlete, {});
   const [etatTest, actionTest, testEnCours] = useActionState(enregistrerTestAthlete, {});
   const [etatPartage, actionPartage, partageEnCours] = useActionState(enregistrerSelectionAthlete, {});
+  const choisies = etatPartage.valeurs?.sortieId;
+  const cochees = choisies === undefined ? selection : (JSON.parse(choisies) as string[]);
   const [etatRetrait, actionRetrait] = useActionState(retirerSaisieAthlete, {});
   const ePrevu = etatPrevu.erreurs ?? {};
   const eCourse = etatCourse.erreurs ?? {};
@@ -299,7 +301,7 @@ export function AtelierLab({
                       type="checkbox"
                       name="sortieId"
                       value={sortie.id}
-                      defaultChecked={selection.includes(sortie.id)}
+                      defaultChecked={cochees.includes(sortie.id)}
                     />{' '}
                     {formaterDateLongue(sortie.date, langue)} · {sortie.titre} · {formaterKm(sortie.distanceM, langue)}{' '}
                     km

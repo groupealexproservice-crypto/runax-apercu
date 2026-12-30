@@ -31,6 +31,7 @@ export function DecisionAlerte({ alerteId }: { alerteId: string }) {
         id={`${id}-motif`}
         nom="note"
         label={t.motif}
+        defaut={etat.valeurs?.note}
         options={[
           { valeur: '', libelle: t.choisir },
           ...MOTIFS_IGNORE.map((motif) => ({ valeur: motif, libelle: libelleMotifIgnore(motif, langue) })),

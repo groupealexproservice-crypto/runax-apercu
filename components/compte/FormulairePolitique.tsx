@@ -36,6 +36,7 @@ export function FormulairePolitique({
           privacy: (texte) => <Lien href="/legal/confidentialite">{texte}</Lien>,
           terms: (texte) => <Lien href="/legal/conditions">{texte}</Lien>,
         })}
+        defaut={etat.valeurs?.politique === 'on'}
         erreur={e.politique}
       />
       <div className="btn-row">

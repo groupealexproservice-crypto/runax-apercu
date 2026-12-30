@@ -123,21 +123,21 @@ describe('langue de la requête', () => {
     deblocage.debloques.length = 0;
     etat.config.langues = ['fr', 'en'];
     etat.entetes.set('x-runax-langue', 'en');
-    await expect(debloquerMembre(formulaire('/mon-espace/profil'))).rejects.toThrow(
+    await expect(debloquerMembre({}, formulaire('/mon-espace/profil'))).rejects.toThrow(
       /^redirection vers \/en\/mon-espace\/profil$/,
     );
     expect(deblocage.debloques).toEqual([['compte-test', 'membre-bloque']]);
-    await expect(debloquerMembre(formulaire('https://exemple.test/piege'))).rejects.toThrow(
+    await expect(debloquerMembre({}, formulaire('https://exemple.test/piege'))).rejects.toThrow(
       /^redirection vers \/en\/mon-espace\/profil$/,
     );
     // Depuis la page française, ou sans l'anglais servi : le retour reste français.
     etat.entetes.set('x-runax-langue', 'fr');
-    await expect(debloquerMembre(formulaire('/mon-espace/profil'))).rejects.toThrow(
+    await expect(debloquerMembre({}, formulaire('/mon-espace/profil'))).rejects.toThrow(
       /^redirection vers \/mon-espace\/profil$/,
     );
     etat.entetes.set('x-runax-langue', 'en');
     etat.config.langues = ['fr'];
-    await expect(debloquerMembre(formulaire('/mon-espace/profil'))).rejects.toThrow(
+    await expect(debloquerMembre({}, formulaire('/mon-espace/profil'))).rejects.toThrow(
       /^redirection vers \/mon-espace\/profil$/,
     );
   });

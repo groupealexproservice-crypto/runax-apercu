@@ -26,6 +26,7 @@ import {
 import type { PageApresDepart } from '@/lib/serveur/social';
 import { compteOuConnexion, ouvrir, refusDeLimite, refusDeSaisie, refusTraduit, sousLaLimite } from './aides-social';
 import { texteDe, valeursDe, type EtatForm } from './formulaire';
+import { sousPanne } from './panne-stockage';
 
 /**
  * Gestes d'un club (docs/clubs.md), hors sorties (./sorties-club.ts). Le serveur vérifie chaque droit ; ici se décident
@@ -70,55 +71,64 @@ async function geste(
   limite: Parameters<typeof sousLaLimite>[0],
   confirmation: MessageKey,
   agir: (usagerId: string) => Promise<unknown>,
+  champs: readonly string[] = [],
 ): Promise<EtatForm> {
-  const page = pageDuClub(texteDe(formData, 'slug'));
-  const usager = await compteOuConnexion(page);
-  if (!(await sousLaLimite(limite, usager.id))) return { message: await refusDeLimite(limite) };
-  try {
-    await agir(usager.id);
-  } catch (erreur) {
-    return refusTraduit(erreur);
-  }
-  actualiser(page);
-  return reussite(confirmation);
+  return sousPanne({ sujet: 'club', valeurs: valeursDe(formData, champs) }, async (ecrire) => {
+    const page = pageDuClub(texteDe(formData, 'slug'));
+    const usager = await compteOuConnexion(page);
+    if (!(await sousLaLimite(limite, usager.id))) return { message: await refusDeLimite(limite) };
+    try {
+      await ecrire(() => agir(usager.id));
+    } catch (erreur) {
+      return refusTraduit(erreur);
+    }
+    actualiser(page);
+    return reussite(confirmation);
+  });
 }
 
 export async function actionCreerClub(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
-  const usager = await compteOuConnexion(CLUBS);
-  if (!(await sousLaLimite('social-creation', usager.id))) {
-    return { message: await refusDeLimite('social-creation'), valeurs: valeursDe(formData, CHAMPS_CLUB) };
-  }
-  let slug: string;
-  try {
-    ({ slug } = await creerClub(usager.id, saisieDuClub(formData)));
-  } catch (erreur) {
-    return refusDeSaisie(erreur, formData, CHAMPS_CLUB);
-  }
-  revalidatePath(CLUBS);
-  return ouvrir(`${CLUBS}/${slug}`);
+  return sousPanne({ sujet: 'creation', valeurs: valeursDe(formData, CHAMPS_CLUB) }, async (ecrire) => {
+    const usager = await compteOuConnexion(CLUBS);
+    if (!(await sousLaLimite('social-creation', usager.id))) {
+      return { message: await refusDeLimite('social-creation'), valeurs: valeursDe(formData, CHAMPS_CLUB) };
+    }
+    let slug: string;
+    try {
+      ({ slug } = await ecrire(() => creerClub(usager.id, saisieDuClub(formData))));
+    } catch (erreur) {
+      return refusDeSaisie(erreur, formData, CHAMPS_CLUB);
+    }
+    revalidatePath(CLUBS);
+    return ouvrir(`${CLUBS}/${slug}`);
+  });
 }
 
 export async function actionModifierClub(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const page = pageDuClub(texteDe(formData, 'slug'));
-  const usager = await compteOuConnexion(page);
-  try {
-    await modifierClub(usager.id, texteDe(formData, 'clubId'), saisieDuClub(formData));
-  } catch (erreur) {
-    return refusDeSaisie(erreur, formData, CHAMPS_CLUB);
-  }
-  actualiser(page);
-  return reussite('clubs.saved');
+  return sousPanne({ sujet: 'club', valeurs: valeursDe(formData, CHAMPS_CLUB) }, async (ecrire) => {
+    const usager = await compteOuConnexion(page);
+    try {
+      await ecrire(() => modifierClub(usager.id, texteDe(formData, 'clubId'), saisieDuClub(formData)));
+    } catch (erreur) {
+      return refusDeSaisie(erreur, formData, CHAMPS_CLUB);
+    }
+    actualiser(page);
+    return reussite('clubs.saved');
+  });
 }
 
 export async function actionSupprimerClub(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
-  const usager = await compteOuConnexion(CLUBS);
-  try {
-    await supprimerClubCree(usager.id, texteDe(formData, 'clubId'));
-  } catch (erreur) {
-    return refusTraduit(erreur);
-  }
-  revalidatePath(CLUBS);
-  return revenir('supprime');
+  return sousPanne({ sujet: 'club' }, async (ecrire) => {
+    const usager = await compteOuConnexion(CLUBS);
+    try {
+      await ecrire(() => supprimerClubCree(usager.id, texteDe(formData, 'clubId')));
+    } catch (erreur) {
+      return refusTraduit(erreur);
+    }
+    revalidatePath(CLUBS);
+    return revenir('supprime');
+  });
 }
 
 /**
@@ -150,8 +160,13 @@ export async function actionEcouterClub(_etat: EtatForm, formData: FormData): Pr
 }
 
 export async function actionChangerRole(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
-  return geste(formData, 'club-geste', 'clubs.roleChanged', (usagerId) =>
-    changerRole(usagerId, texteDe(formData, 'clubId'), texteDe(formData, 'usagerId'), texteDe(formData, 'role')),
+  return geste(
+    formData,
+    'club-geste',
+    'clubs.roleChanged',
+    (usagerId) =>
+      changerRole(usagerId, texteDe(formData, 'clubId'), texteDe(formData, 'usagerId'), texteDe(formData, 'role')),
+    ['role'],
   );
 }
 
@@ -169,21 +184,25 @@ export async function actionLeverExclusion(_etat: EtatForm, formData: FormData):
 
 export async function actionCreerInvitation(_etat: EtatLien, formData: FormData): Promise<EtatLien> {
   const page = pageDuClub(texteDe(formData, 'slug'));
-  const usager = await compteOuConnexion(page);
   const valeurs = valeursDe(formData, CHAMPS_INVITATION);
-  if (!(await sousLaLimite('club-geste', usager.id))) return { message: await refusDeLimite('club-geste'), valeurs };
-  let invitation: { id: string; jeton: string };
-  try {
-    invitation = await creerInvitation(usager.id, texteDe(formData, 'clubId'), {
-      jours: texteDe(formData, 'jours'),
-      places: texteDe(formData, 'places'),
-    });
-  } catch (erreur) {
-    return refusDeSaisie(erreur, formData, CHAMPS_INVITATION);
-  }
-  actualiser(page);
-  const adresse = `${config.siteUrl}${await adresseDansLaLangue(`${CLUBS}/invitation/${invitation.jeton}`)}`;
-  return { ...(await reussite('clubs.invitationReady')), lien: { adresse, invitationId: invitation.id }, valeurs };
+  return sousPanne({ sujet: 'invitation', valeurs }, async (ecrire) => {
+    const usager = await compteOuConnexion(page);
+    if (!(await sousLaLimite('club-geste', usager.id))) return { message: await refusDeLimite('club-geste'), valeurs };
+    let invitation: { id: string; jeton: string };
+    try {
+      invitation = await ecrire(() =>
+        creerInvitation(usager.id, texteDe(formData, 'clubId'), {
+          jours: texteDe(formData, 'jours'),
+          places: texteDe(formData, 'places'),
+        }),
+      );
+    } catch (erreur) {
+      return refusDeSaisie(erreur, formData, CHAMPS_INVITATION);
+    }
+    actualiser(page);
+    const adresse = `${config.siteUrl}${await adresseDansLaLangue(`${CLUBS}/invitation/${invitation.jeton}`)}`;
+    return { ...(await reussite('clubs.invitationReady')), lien: { adresse, invitationId: invitation.id }, valeurs };
+  });
 }
 
 export async function actionRetirerInvitation(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
@@ -195,31 +214,35 @@ export async function actionRetirerInvitation(_etat: EtatForm, formData: FormDat
 /** Entre dans le club par son lien. Sans compte, la personne se connecte ou s'inscrit, puis retrouve son invitation. */
 export async function actionAccepterInvitation(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const jeton = texteDe(formData, 'jeton');
-  const usager = await compteOuConnexion(estJetonInvitation(jeton) ? `${CLUBS}/invitation/${jeton}` : CLUBS);
-  if (!(await sousLaLimite('social-adhesion', usager.id))) return { message: await refusDeLimite('social-adhesion') };
-  let slug: string;
-  try {
-    slug = await accepterInvitation(usager.id, jeton);
-  } catch (erreur) {
-    return refusTraduit(erreur);
-  }
-  revalidatePath(CLUBS);
-  return ouvrir(`${CLUBS}/${slug}?avis=bienvenue`);
+  return sousPanne({ sujet: 'club' }, async (ecrire) => {
+    const usager = await compteOuConnexion(estJetonInvitation(jeton) ? `${CLUBS}/invitation/${jeton}` : CLUBS);
+    if (!(await sousLaLimite('social-adhesion', usager.id))) return { message: await refusDeLimite('social-adhesion') };
+    let slug: string;
+    try {
+      slug = await ecrire(() => accepterInvitation(usager.id, jeton));
+    } catch (erreur) {
+      return refusTraduit(erreur);
+    }
+    revalidatePath(CLUBS);
+    return ouvrir(`${CLUBS}/${slug}?avis=bienvenue`);
+  });
 }
 
 export async function actionPublier(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const page = pageDuClub(texteDe(formData, 'slug'));
-  const usager = await compteOuConnexion(page);
-  if (!(await sousLaLimite('club-nouvelle', usager.id))) {
-    return { message: await refusDeLimite('club-nouvelle'), valeurs: valeursDe(formData, ['texte']) };
-  }
-  try {
-    await publier(usager.id, texteDe(formData, 'clubId'), texteDe(formData, 'texte'));
-  } catch (erreur) {
-    return refusDeSaisie(erreur, formData, ['texte']);
-  }
-  actualiser(page);
-  return reussite('clubs.posted');
+  return sousPanne({ sujet: 'publication', valeurs: valeursDe(formData, ['texte']) }, async (ecrire) => {
+    const usager = await compteOuConnexion(page);
+    if (!(await sousLaLimite('club-nouvelle', usager.id))) {
+      return { message: await refusDeLimite('club-nouvelle'), valeurs: valeursDe(formData, ['texte']) };
+    }
+    try {
+      await ecrire(() => publier(usager.id, texteDe(formData, 'clubId'), texteDe(formData, 'texte')));
+    } catch (erreur) {
+      return refusDeSaisie(erreur, formData, ['texte']);
+    }
+    actualiser(page);
+    return reussite('clubs.posted');
+  });
 }
 
 export async function actionSupprimerPublication(_etat: EtatForm, formData: FormData): Promise<EtatForm> {

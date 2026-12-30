@@ -30,7 +30,7 @@ import {
 } from '@/lib/serveur/objectifs';
 import { exigerUsager } from '@/lib/serveur/vue';
 import { texteDe, valeursDe, type EtatForm } from './formulaire';
-import { etatPanneStockage } from './panne-stockage';
+import { etatPanneStockage, sousPanne } from './panne-stockage';
 
 const LISTE = '/mon-espace/objectifs';
 
@@ -117,32 +117,41 @@ export async function relierMaSortie(_etat: EtatForm, formData: FormData): Promi
   const langue = await langueDeLaRequete();
   const sortieId = texteDe(formData, 'sortieId');
   const page = `/mon-espace/sorties/${sortieId}`;
-  const usager = await exigerUsager(page);
-  const refus = await refusDe(
-    () =>
-      noterResultat(usager.id, texteDe(formData, 'id'), texteDe(formData, 'version'), { resultatS: null, sortieId }),
-    langue,
-  );
-  if (refus !== null) return { message: refus };
-  revalidatePath(page);
-  return { reussi: true, message: textesObjectifs[langue].sortie.reliee };
+  return sousPanne({ sujet: 'objectif' }, async (ecrire) => {
+    const usager = await exigerUsager(page);
+    const refus = await refusDe(
+      () =>
+        ecrire(() =>
+          noterResultat(usager.id, texteDe(formData, 'id'), texteDe(formData, 'version'), {
+            resultatS: null,
+            sortieId,
+          }),
+        ),
+      langue,
+    );
+    if (refus !== null) return { message: refus };
+    revalidatePath(page);
+    return { reussi: true, message: textesObjectifs[langue].sortie.reliee };
+  });
 }
 
 async function passer(formData: FormData, passage: PassageObjectif): Promise<EtatForm> {
   const id = texteDe(formData, 'id');
-  const usager = await exigerUsager(`${LISTE}/${id}`);
-  const refus = await refusDe(() => changerEtat(usager.id, id, passage), await langueDeLaRequete());
-  // Un refus vient d'un changement fait ailleurs : la page rechargée montre l'état réel.
-  revalidatePath(`${LISTE}/${id}`);
-  return refus === null ? { reussi: true } : { message: refus };
+  return sousPanne({ sujet: 'objectif' }, async (ecrire) => {
+    const usager = await exigerUsager(`${LISTE}/${id}`);
+    const refus = await refusDe(() => ecrire(() => changerEtat(usager.id, id, passage)), await langueDeLaRequete());
+    // Un refus vient d'un changement fait ailleurs : la page rechargée montre l'état réel.
+    revalidatePath(`${LISTE}/${id}`);
+    return refus === null ? { reussi: true } : { message: refus };
+  });
 }
 
 export async function abandonnerMonObjectif(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   return passer(formData, 'abandonner');
 }
 
-export async function reprendreMonObjectif(formData: FormData): Promise<void> {
-  await passer(formData, 'reprendre');
+export async function reprendreMonObjectif(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  return passer(formData, 'reprendre');
 }
 
 export async function retirerMonResultat(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
@@ -150,9 +159,11 @@ export async function retirerMonResultat(_etat: EtatForm, formData: FormData): P
 }
 
 export async function supprimerMonObjectif(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
-  const usager = await exigerUsager(LISTE);
-  const langue = await langueDeLaRequete();
-  const refus = await refusDe(() => supprimerObjectif(usager.id, texteDe(formData, 'id')), langue);
-  if (refus !== null) return { message: refus };
-  redirect(await adresseDansLaLangue(LISTE));
+  return sousPanne({ sujet: 'objectif' }, async (ecrire) => {
+    const usager = await exigerUsager(LISTE);
+    const langue = await langueDeLaRequete();
+    const refus = await refusDe(() => ecrire(() => supprimerObjectif(usager.id, texteDe(formData, 'id'))), langue);
+    if (refus !== null) return { message: refus };
+    redirect(await adresseDansLaLangue(LISTE));
+  });
 }

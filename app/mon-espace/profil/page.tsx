@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Lien } from '@/components/i18n/Langue';
 import { debloquerMembre } from '@/lib/actions/communaute';
 import { FormulaireProfil } from '@/components/compte/FormulaireProfil';
+import { BoutonDeGeste } from '@/components/ui/BoutonDeGeste';
 import { PageHero } from '@/components/ui/PageHero';
 import { careerText } from '@/lib/career/labels';
 import { careerTrialAccount } from '@/lib/career/private-trial';
@@ -81,14 +82,15 @@ export default async function Page() {
                 {bloques.map((b) => (
                   <li key={b.id}>
                     {/* Le retour est le chemin français : l'action le rend dans la langue de la page. */}
-                    <form action={debloquerMembre} className="ligne-formulaire">
-                      <input type="hidden" name="cibleId" value={b.id} />
-                      <input type="hidden" name="retour" value="/mon-espace/profil" />
-                      <span>{b.pseudo}</span>
-                      <button type="submit" className="btn btn--ghost btn--sm">
-                        {t.debloquer}
-                      </button>
-                    </form>
+                    <BoutonDeGeste
+                      action={debloquerMembre}
+                      champs={{ cibleId: b.id, retour: '/mon-espace/profil' }}
+                      className="btn btn--ghost btn--sm"
+                      devant={<span>{b.pseudo}</span>}
+                      enLigne
+                    >
+                      {t.debloquer}
+                    </BoutonDeGeste>
                   </li>
                 ))}
               </ul>
