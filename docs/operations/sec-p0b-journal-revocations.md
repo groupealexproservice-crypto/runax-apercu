@@ -22,6 +22,8 @@ l'application se comporte comme avant. Options comparées : `sec-p0b-options-rep
    Au-delà : « ancre périmée : les retraits faits après … sont inconnus ». Sans ancre, ou avec une horloge reculée : fermé aussi.
 9. **Une copie hors de l'hébergement** : `npm run revocations -- copier --vers <dossier>`. Les fichiers partent déjà chiffrés ; la clé ne
    les accompagne pas ; rien n'est remplacé. Un fichier illisible ou disparu à la source est signalé.
+10. **Une copie qu'une autre personne vérifie sans la base** : `verifier --de <dossier> --ancre "<ligne>"`, ou `--journal <fichier>`, dit
+    jusqu'à quelle heure elle prouve les retraits. Pas à pas : `sec-p0b-gardiens-de-cles.md`.
 
 ## Ce qu'une entrée contient
 
@@ -99,7 +101,7 @@ journal. Retirée ou fausse, le serveur refuse de démarrer et rien n'est prouv�
    machine. Aucun support externe n'est choisi ni branché.
 2. **La clé est un point unique.** Perdue, plus aucune preuve. Volée avec un accès en écriture au témoin, elle permet de tout refaire :
    seules les ancres déjà parties le montreraient. Une clé remplacée ne signe plus rien à la suite, mais elle lit toujours ce qu'elle a
-   chiffré.
+   chiffré. Vérifier une copie demande cette même clé : qui vérifie peut aussi écrire.
 3. **Un serveur compromis peut mentir** : il a la clé.
 4. **Une base jumelle est indétectable** entre deux battements si aucune révocation n'a eu lieu : jusqu'à une heure.
 5. **Tout n'y est pas** : mots de passe, blocages, rôles, invitations, connexions, profil public, départ d'un club et avertissement du

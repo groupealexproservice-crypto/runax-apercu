@@ -32,9 +32,18 @@ Les noms peuvent rester hors de ce dépôt, qui est public. Une clé, un fichier
 
 ## Chaque jour
 
-1. Copier : `npm run revocations -- copier --vers <dossier du poste>`.
-2. Vérifier : `npm run revocations -- verifier --de <dossier du poste>`. Cette commande n'a pas besoin de la base et n'écrit rien.
-3. Reporter la ligne d'ancre affichée dans `RUNAX_REVOCATIONS_ANCRE` et dans le registre de l'équipe.
+**Qui** : la personne qui s'occupe du poste. **Quand** : à heure fixe, car une ancre vaut 26 heures.
+
+1. **Prendre les ancres, avant de copier.** Enregistrer dans `ancres.log` les lignes `runax:revocations-ancre` du journal du serveur
+   écrites depuis la dernière fois.
+2. **Copier** : `npm run revocations -- copier --vers <dossier du poste>`. Réussi : « 0 en désaccord, 0 illisible(s) à la source, 0
+   disparue(s) de la source », code 0.
+3. **Vérifier** : `npm run revocations -- verifier --de <dossier du poste> --journal ancres.log`. Réussi : « Copie lisible, suite
+   entière. », puis « Retraits prouvés jusqu’à … », il y a moins de deux heures, code 0.
+4. **Reporter** la dernière ligne de `ancres.log`, entière, dans `RUNAX_REVOCATIONS_ANCRE` et au registre de l'équipe, avec la date et le
+   nom.
+
+Les ancres viennent du journal du serveur, jamais de la copie : une copie qui a perdu sa fin se donnerait raison à elle-même.
 
 **Si un jour est sauté**, l'ancre dépasse 26 heures : elle est périmée. Le site en marche continue, mais **il ne redémarrera pas** tant que
 l'ancre n'est pas reportée. Ce qu'une ancre prouve :
@@ -51,6 +60,42 @@ commande, par un outil de l'hébergeur par exemple, est refusée au démarrage d
 et le témoin reviennent ensemble à un moment qui suit l'ancre des réglages, et que cette ancre a moins de 26 heures, le serveur démarre et
 les retraits de l'intervalle sont perdus. Plus l'ancre est récente, plus le trou est petit. Après toute intervention de l'hébergeur sur la
 base ou le disque, reporter d'abord la dernière ligne d'ancre gardée **ailleurs que chez lui**, puis redémarrer.
+
+## Contre-vérifier la copie, sans la base
+
+| Question | Réponse                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------ |
+| Qui      | Un gardien de clé qui n'a pas fait la copie                                                                        |
+| Quand    | Avant l'activation, puis chaque semaine et après toute alerte (proposition, à valider)                             |
+| Où       | Un ordinateur qui n'est ni le poste, ni le serveur, avec le code à la version en service (`npm ci`)                |
+| Avec     | Un double de la copie, la clé, et la dernière ligne d'ancre du registre. Ni la base, ni le serveur ne sont ouverts |
+
+1. Copier sur cet ordinateur un double du dossier du poste.
+2. Lire la dernière ligne d'ancre au registre, sans la demander à la personne qui a fait la copie.
+3. Saisir la clé sans qu'elle reste dans l'historique, vérifier, puis l'oublier :
+
+   ```bash
+   read -rs RUNAX_REVOCATIONS_CLE && export RUNAX_REVOCATIONS_CLE
+   npm run revocations -- verifier --de <dossier> --ancre "<ligne du registre>"; echo "code $?"
+   unset RUNAX_REVOCATIONS_CLE
+   ```
+
+4. Noter au registre la date, le nom, l'heure affichée et le code. Effacer le double.
+
+**C'est réussi si les trois sont vrais** : « Copie lisible, suite entière. » ; « Retraits prouvés jusqu’à … » donne l'heure de la ligne du
+registre ; code 0. Sinon :
+
+| Réponse                     | Ce que c'est                                                               | Quoi faire                                                                                |
+| --------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| « ancre … : non retrouvée » | La copie est plus vieille que la ligne, ou sa fin a disparu                | Refaire la routine du jour. Même réponse : prévenir RUNAX et ne pas redémarrer le serveur |
+| « ancre … : date changée »  | La ligne du registre a été retouchée                                       | La reprendre dans le journal du serveur et prévenir RUNAX                                 |
+| « Ancre périmée »           | Plus de 26 heures : routine non faite, ou serveur qui n'écrit plus d'ancre | Faire la routine ; vérifier que le serveur et son témoin répondent                        |
+| « Heure douteuse »          | L'horloge de cet ordinateur retarde, ou celle du serveur a avancé          | Régler l'heure et recommencer                                                             |
+| « entrée … : illisible »    | Mauvaise clé, ou fichier abîmé                                             | Vérifier la clé, puis refaire le double                                                   |
+| « Refus : … »               | Un chemin, une option ou la clé manque                                     | Corriger et relancer                                                                      |
+
+**Cela prouve** que tous les retraits faits jusqu'à l'heure affichée sont dans la copie, et que personne sans la clé ne les a changés.
+**Cela ne prouve pas** ce qui a suivi cette heure, ni l'honnêteté d'une personne qui a la clé : la même clé sert à vérifier et à écrire.
 
 ## Après un arrêt long
 
@@ -72,11 +117,12 @@ la base est plus ancienne que l'arrêt, ou que le témoin était déjà en panne
 Sur des données fictives, avec une clé d'essai :
 
 1. Le poste reçoit une copie. L'hébergement d'essai est ensuite détruit en entier.
-2. Le **gardien 1**, seul, vérifie la copie, puis lance `fermer-acces` sur une sauvegarde restaurée. La preuve doit être complète et la
+2. Le **gardien 1**, seul, contre-vérifie la copie comme ci-dessus, puis lance `fermer-acces` sur une sauvegarde restaurée. La preuve doit être complète et la
    copie rester en quarantaine.
 3. Le **gardien 2** refait l'étape 2, sans l'aide du premier.
 4. On retire un fichier de la copie : `verifier` doit la refuser.
-5. On note la durée de chaque reprise. Elle confirme, ou non, la marge de 5 jours.
+5. On redémarre avec une ancre de plus de 26 heures : le serveur doit refuser, puis démarrer une fois la procédure suivie.
+6. On note la durée de chaque reprise. Elle confirme, ou non, la marge de 5 jours.
 
-Les étapes 1, 2 et 4 passent en automatique avec la vraie commande, sur JSON et PostgreSQL (`tests/partages/revocations-reprise.ts`). Cela
-ne prouve ni qu'un gardien est disponible, ni que le poste est sûr : seul l'essai par des personnes le fera.
+Les étapes 1, 2, 4 et 5 passent en automatique avec la vraie commande (`tests/partages/revocations-reprise.ts` et
+`revocations-fraicheur.ts`, sur JSON et PostgreSQL ; `tests/unit/revocations-copie-verifiee.test.ts`, sans base). Cela ne prouve ni qu'un gardien est disponible, ni que le poste est sûr : seul l'essai par des personnes le fera.
