@@ -53,15 +53,13 @@ export function ecartPrevuRealise(dureeS: number, prevuS: number | null): EcartP
   return { deltaS: dureeS - prevuS, methode: 'meme-jour-une-course' };
 }
 
-/** Deux séances se comparent si discipline, terrain, format, distance (±2 %) et récupération le permettent. */
+/** Deux séances se comparent si discipline, terrain, format et distance le permettent. La plus courte fait au moins 98 % de l'autre. */
 export function seancesCompatibles(a: SeanceComparable, b: SeanceComparable): boolean {
   if (a.sport !== b.sport) return false;
   if ((a.terrain ?? null) !== (b.terrain ?? null)) return false;
   if (a.type !== b.type) return false;
   if (a.distanceM <= 0 || b.distanceM <= 0) return false;
-  const ratio = a.distanceM / b.distanceM;
-  if (ratio < 0.98 || ratio > 1.02) return false;
-  return true;
+  return Math.min(a.distanceM, b.distanceM) / Math.max(a.distanceM, b.distanceM) >= 0.98;
 }
 
 /**

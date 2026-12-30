@@ -164,6 +164,16 @@ describe('analyse, Race Lab, tests et coach', () => {
     const trail = sortie({ id: 'c', date: '2026-12-14', distanceM: 10_000, dureeS: 2400, terrain: 'sentier' });
     expect(seancesCompatibles(a, b)).toBe(true);
     expect(seancesCompatibles(a, trail)).toBe(false);
+    // L'ordre choisi à l'écran ne change pas la réponse, à la limite non plus.
+    for (const [distanceM, attendu] of [
+      [9800, true],
+      [10_204, true],
+      [9799, false],
+      [10_205, false],
+    ] as const) {
+      const autre = { ...a, distanceM };
+      expect([seancesCompatibles(a, autre), seancesCompatibles(autre, a)], `${distanceM}`).toEqual([attendu, attendu]);
+    }
     expect(tempsEcouleS(null, 2400)).toBeNull();
     expect(tempsEcouleS('2026-12-21T12:00:00.000Z', 2400)).toBe(2400);
   });

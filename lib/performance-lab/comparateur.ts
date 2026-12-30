@@ -60,8 +60,7 @@ const PLATS: readonly (TerrainSortie | null)[] = ['piste', 'tapis'];
 function memeValeur(x: number, y: number): boolean {
   const seance = { id: '', date: '', sport: 'course', terrain: null, type: '', dureeS: 0, doublonDe: null } as const;
   const [un, autre] = [x, y].map((distanceM) => ({ ...seance, distanceM }));
-  // Dans les deux sens : 98 et 100 ne donnent pas le même rapport que 100 et 98.
-  return un !== undefined && autre !== undefined && seancesCompatibles(un, autre) && seancesCompatibles(autre, un);
+  return un !== undefined && autre !== undefined && seancesCompatibles(un, autre);
 }
 
 const parKm = (valeur: number, { distanceM }: { distanceM: number }) => valeur / (distanceM / 1000);
