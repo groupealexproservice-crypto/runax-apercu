@@ -206,9 +206,13 @@ test('réponses privées après fin du suivi et après retrait de l’accord de 
   const adresseTiers = jeu.donnees.usagers.find((usager) => usager.id === tiers.id)!.courriel;
   const marqueMessage = 'Message synthétique QA ' + randomUUID();
   const marqueBilan = 'Bilan synthétique QA ' + randomUUID();
-  const [pageAthlete, pageCoach, pageAncien, pageTiers, pageVisiteur] = await Promise.all(
-    [athlete, coach, ancien, tiers, visiteur].map(ouvrir),
-  );
+  const [pageAthlete, pageCoach, pageAncien, pageTiers, pageVisiteur] = await Promise.all([
+    ouvrir(athlete),
+    ouvrir(coach),
+    ouvrir(ancien),
+    ouvrir(tiers),
+    ouvrir(visiteur),
+  ]);
   const cheminFil = prefixe + '/mon-espace/messages/' + athlete.id;
   await pageCoach.goto(cheminFil);
   await refuserTemoins(pageCoach, langue === 'en' ? 'Reject all' : 'Tout refuser');
@@ -288,7 +292,11 @@ test('réponses et écritures de la boucle athlète : profil, plan, objectif et 
   const { jeu, ouvrir, stockage } = banc;
   const membre = parRole(jeu, 'membre sans lien');
   const autreCompte = parRole(jeu, 'athlète suivi');
-  const [page, autre, visiteur] = await Promise.all([membre, autreCompte, parRole(jeu, 'visiteur')].map(ouvrir));
+  const [page, autre, visiteur] = await Promise.all([
+    ouvrir(membre),
+    ouvrir(autreCompte),
+    ouvrir(parRole(jeu, 'visiteur')),
+  ]);
   await verifierBoucleAthlete({
     page,
     autre,
