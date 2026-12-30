@@ -116,6 +116,7 @@ const AVEC: Record<string, readonly string[]> = {
   'labTests.distanceM': ['labTests.contexte'],
   'labTests.dureeS': ['labTests.contexte'],
   'labCourses.distanceM': ['labCourses.objectifS'],
+  'labRapports.contenu': ['labRapports.titre'],
   'sorties.deniveleM': ['sorties.titre'],
   // Les tours, sans leur fréquence cardiaque, se lisent avec le dessin du parcours.
   'sorties.tours': ['sorties.traceGps'],

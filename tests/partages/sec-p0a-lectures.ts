@@ -40,6 +40,8 @@ import {
   sortieDeJournal,
   sortiePourLecteur,
 } from '@/lib/serveur/journal';
+import { lireComparateur } from '@/lib/serveur/lab-comparer';
+import { rapportDe, rapportPourCoach, rapportsDe, rapportsPourCoach } from '@/lib/serveur/lab-rapports';
 import { mesuresLabDe } from '@/lib/serveur/mesures-lab';
 import { decisionsPourAuteur, mesuresSurMonProfil, signalementsDe } from '@/lib/serveur/moderation';
 import { objectifDe, objectifsDe, objectifsDeLaSortie } from '@/lib/serveur/objectifs';
@@ -138,6 +140,13 @@ export const LECTURES: Record<string, Appels> = {
   'journal.sortieDeJournal': ({ id, d, o }) => d.sorties.map((s) => () => sortieDeJournal(id, s.id, o)),
   'journal.sortiePourLecteur': ({ vue, id, d, o }) =>
     d.sorties.map((s) => () => sortiePourLecteur({ id, estAdmin: vue.estAdmin }, s.id, o)),
+  'lab-comparer.lireComparateur': ({ id, o }) => [() => lireComparateur(id, o)],
+  'lab-rapports.rapportDe': ({ id, d, o }) => (d.labRapports ?? []).map((r) => () => rapportDe(id, r.id, o)),
+  'lab-rapports.rapportPourCoach': ({ id, d, o }) =>
+    (d.labRapports ?? []).map((r) => () => rapportPourCoach(id, r.id, o)),
+  'lab-rapports.rapportsDe': ({ id, o }) => [() => rapportsDe(id, o)],
+  'lab-rapports.rapportsPourCoach': ({ id, d, o }) =>
+    (d.affectations ?? []).map((a) => () => rapportsPourCoach(id, a.id, o)),
   'mesures-lab.mesuresLabDe': ({ id, o }) => [() => mesuresLabDe(id, o)],
   'moderation.decisionsPourAuteur': ({ id, o }) => [() => decisionsPourAuteur(id, 'fr', o)],
   'moderation.mesuresSurMonProfil': ({ id, o }) => [() => mesuresSurMonProfil(id, o)],

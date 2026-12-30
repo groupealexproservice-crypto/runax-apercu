@@ -1,6 +1,9 @@
 import type { Depots, OptionsStockage } from './depots';
 import { stockageDe } from './depots';
+import type { Filtre } from './depots/decrites';
 import type { AffectationStockee } from './modele';
+import type { LabRapportPartageStocke } from './modele-decrit';
+import { noterRevocation } from './revocations/noter';
 import { dateDuJour } from '@/lib/domain/validation';
 import { CATEGORIES_PARTAGE, type CategoriePartage } from '@/lib/domain/partages-suivi';
 
@@ -50,6 +53,21 @@ export async function lisiblesParCoach<T extends Rattachee>(
   return lignes.filter((ligne) => duSuivi(suivi, ligne));
 }
 
+/**
+ * Ferme des partages de rapports du laboratoire et le note au journal des révocations. Chaque ligne reste, avec sa date.
+ * Appelée dans la transaction du geste qui les ferme : retrait, suppression du rapport, blocage.
+ */
+export async function fermerPartagesRapports(
+  d: Depots,
+  ou: Filtre<LabRapportPartageStocke>,
+  instant: string,
+): Promise<void> {
+  for (const { id, usagerId } of await d.labRapportsPartages.liste({ ...ou, retireLe: null })) {
+    noterRevocation(d, { type: 'partage', compteId: usagerId, objetId: id });
+    await d.labRapportsPartages.modifier({ id }, { retireLe: instant });
+  }
+}
+
 /** L'instant présent, ou une milliseconde après la plus récente de ces dates si l'horloge n'a pas avancé ou recule. */
 export function instantApres(dates: readonly (string | null)[], maintenant: Date): string {
   const passees = dates.map((date) => (date === null ? Number.NaN : Date.parse(date))).filter(Number.isFinite);
@@ -94,8 +112,8 @@ export async function suiviActifDe(d: Depots, coachId: string, athleteId: string
 }
 
 /**
- * Tout ce qui autorise une réponse au coach de ce suivi : son rôle, le suivi, les partages, l'accord « recuperation » et
- * les séances choisies pour le laboratoire. Null si le suivi n'est pas le sien ou n'est plus en cours.
+ * Tout ce qui autorise une réponse au coach de ce suivi : son rôle, le suivi, les partages, l'accord « recuperation »,
+ * les séances choisies pour le laboratoire et les rapports partagés. Null si le suivi n'est pas le sien ou n'est plus en cours.
  *
  * Une page fait plusieurs lectures. Elle prend cette empreinte avant la première et la compare après la dernière : égale,
  * chaque lecture s'est faite sous les mêmes autorisations, encore en vigueur à la fin. Différente, rien n'est rendu et la
@@ -113,6 +131,7 @@ export async function empreinteAcces(
     const partages = await d.partagesSuivi.liste({ affectationId });
     const accords = await d.consentements.de(suivi.athleteId);
     const seances = await d.labSelection.liste({ usagerId: suivi.athleteId });
+    const rapports = await d.labRapportsPartages.liste({ affectationId });
     return JSON.stringify([
       partages.map((p) => `${p.id} ${p.retireLe}`).sort(),
       accords
@@ -120,6 +139,7 @@ export async function empreinteAcces(
         .map((c) => `${c.id} ${c.retireLe}`)
         .sort(),
       seances.map((s) => s.sortieId).sort(),
+      rapports.map((p) => `${p.id} ${p.retireLe}`).sort(),
     ]);
   });
 }

@@ -55,6 +55,9 @@ export async function appliquerOrpheline(
       for (const p of await d.partagesSuivi.liste({ usagerId: id, retireLe: null })) {
         if (estObjet(p.id)) await d.partagesSuivi.modifier({ id: p.id }, { retireLe: maintenant.toISOString() });
       }
+      for (const p of await d.labRapportsPartages.liste({ usagerId: id, retireLe: null })) {
+        if (estObjet(p.id)) await d.labRapportsPartages.modifier({ id: p.id }, { retireLe: maintenant.toISOString() });
+      }
       for (const { sortieId } of await d.labSelection.liste({ usagerId: id })) {
         if (estObjet(objetSeanceLab(sortieId))) await d.labSelection.supprimer({ usagerId: id, sortieId });
       }

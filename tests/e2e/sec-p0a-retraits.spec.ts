@@ -1,5 +1,5 @@
 /**
- * SEC-P0-A : un accès se retire pendant que le serveur construit répond. Pour chacun des onze retraits, une personne lit la
+ * SEC-P0-A : un accès se retire pendant que le serveur construit répond. Pour chacun des douze retraits, une personne lit la
  * donnée, trois lectures tournent sans arrêt, le retrait est fait, et chaque réponse demandée après sa confirmation est
  * relue : page HTML et données de navigation. Le projet « chromium » joue le français, « mobile » l'anglais.
  */
@@ -56,6 +56,10 @@ function lecturesDe(jeu: JeuHttp, langue: Langue): Record<keyof typeof FERMEES, 
     ],
     'commentaire supprimé': [commentaireLu(s.commentaire.id)],
     'historique refermé au coach': [[s.coach.id, fiche, plan.titre]],
+    'rapport repris au coach': [
+      [s.coach.id, `/mon-espace/coach/rapports/${s.rapport.id}`, s.rapport.titre],
+      [s.coach.id, fiche, s.rapport.titre],
+    ],
     'accord de récupération retiré': [[s.coach.id, fiche, libelleAlerte(alerte, langue)]],
     'suivi terminé': [
       [s.coach.id, fiche, s.athlete.pseudo],

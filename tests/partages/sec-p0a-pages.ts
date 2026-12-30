@@ -52,6 +52,7 @@ const sorties = (d: Donnees) => d.sorties.map((s) => objet(s.id, 'sorties.titre'
 const plans = (d: Donnees) => (d.plans ?? []).map((p) => objet(p.id, 'plans.titre', p.usagerId, p));
 const objectifs = (d: Donnees) =>
   (d.objectifsCourse ?? []).map((o) => objet(o.id, 'objectifsCourse.titre', o.usagerId, o));
+const rapports = (d: Donnees) => (d.labRapports ?? []).map((r) => objet(r.id, 'labRapports.titre', r.usagerId, r));
 const suivis = (d: Donnees) =>
   (d.affectations ?? []).map((a): Objet => {
     const athlete = d.usagers.find((u) => u.id === a.athleteId)!;
@@ -401,6 +402,7 @@ export const PAGES: Record<string, Fiche> = {
     acces: 'membre',
     lectures: [
       'coaching.espaceCoachPour',
+      'lab-rapports.rapportsPourCoach',
       'performance-lab.coursePourCoach',
       'performance-lab.selectionPourCoach',
       'performance-lab.testsPourCoach',
@@ -411,6 +413,7 @@ export const PAGES: Record<string, Fiche> = {
       'alertesSuivi.detail',
       'labCourses.distanceM',
       'labCourses.objectifS',
+      'labRapports.titre',
       'labTests.distanceM',
       'labTests.dureeS',
       'plans.titre',
@@ -423,6 +426,14 @@ export const PAGES: Record<string, Fiche> = {
       l.id !== '' &&
       !(d.affectations ?? []).some((a) => a.id === valeur && a.coachId === l.id && a.statut === 'active') &&
       'refus 404',
+  },
+  'app/mon-espace/coach/rapports/[id]/page.tsx': {
+    acces: 'membre',
+    lectures: ['lab-rapports.rapportPourCoach'],
+    montre: ['labRapports.titre', 'usagers.pseudo'],
+    objets: rapports,
+    // La personne à qui est le rapport l'ouvre par son laboratoire, pas par cette page.
+    sinon: (l, valeur, d) => (d.labRapports ?? []).some((r) => r.id === valeur && r.usagerId === l.id) && 'refus 404',
   },
   'app/mon-espace/coach/page.tsx': {
     acces: 'membre',
@@ -545,6 +556,20 @@ export const PAGES: Record<string, Fiche> = {
     lectures: ['coaching.coachingDeAthlete', 'performance-lab.lireVuePerformanceDe'],
     montre: ['labAvis.texte'],
   },
+  'app/mon-espace/performance/comparer/page.tsx': { acces: 'membre', lectures: [], montre: [] },
+  'app/mon-espace/performance/rapports/[id]/export/route.ts': {
+    acces: 'membre',
+    lectures: [],
+    montre: [],
+    objets: rapports,
+  },
+  'app/mon-espace/performance/rapports/[id]/page.tsx': {
+    acces: 'membre',
+    lectures: ['coaching.coachingDeAthlete'],
+    montre: ['usagers.pseudo'],
+    objets: rapports,
+  },
+  'app/mon-espace/performance/rapports/page.tsx': { acces: 'membre', lectures: [], montre: [] },
   'app/mon-espace/performance/strategie/page.tsx': { acces: 'membre', lectures: [], montre: [] },
   'app/mon-espace/pilotage/page.tsx': { acces: 'membre', lectures: [], montre: [] },
   'app/mon-espace/plans/[id]/calendrier/page.tsx': { acces: 'membre', lectures: [], montre: [], objets: plans },

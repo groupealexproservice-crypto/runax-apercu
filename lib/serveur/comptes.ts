@@ -16,6 +16,7 @@ import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
 import { noterEvenement } from './audit';
 import { ligneSuppression } from './journal-suppressions';
 import { retirerPlansDe } from './plans-enregistres';
+import { fermerPartagesRapports } from './acces-coach';
 import { coachingPourExport, retirerCoachingDe } from './coaching';
 import { connexionsPourExport } from './connexions';
 import { annulerAbonnementStripe } from './stripe-http';
@@ -277,6 +278,13 @@ export async function bloquer(auteurId: string, cibleId: string, options?: Optio
     if (!(await d.usagers.parId(cibleId))) throw new ErreurMetier('Ce membre est introuvable.');
     if (await d.blocages.existe(auteurId, cibleId)) return;
     await d.blocages.inserer({ auteurId, cibleId, creeLe });
+    // Entre une personne et son coach, le blocage reprend les rapports partagés. Débloquer ne les rouvre pas. Le verrou
+    // du suivi range ce geste avant ou après un partage lancé en même temps, jamais au milieu.
+    for (const { id, coachId, athleteId, statut } of await d.affectations.impliquant(auteurId)) {
+      if (statut !== 'active' || (coachId !== cibleId && athleteId !== cibleId)) continue;
+      await d.affectations.parId(id, { verrouiller: true });
+      await fermerPartagesRapports(d, { affectationId: id }, creeLe);
+    }
   });
 }
 
@@ -774,7 +782,7 @@ export async function retirerCompte(d: Depots, usagerId: string, maintenant: Dat
   await d.consentements.supprimerDe(usagerId);
   await d.decisions.supprimerDeAuteur(usagerId);
   await retirerPlansDe(d, usagerId);
-  await retirerCoachingDe(d, usagerId);
+  await retirerCoachingDe(d, usagerId, maintenant);
   await d.profils.supprimerDe(usagerId);
   await d.abonnements.supprimerDe(usagerId);
   await d.messagesCoach.supprimerDe(usagerId);

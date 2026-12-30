@@ -138,19 +138,24 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
       });
     const [apres, avant] = [await lire(cible.url), await lire(source.url)];
     // Tout revient à l'identique, sauf les partages choisis par les athlètes : fermés, ils sont à choisir de nouveau.
-    const partages = 'public.partages_suivi';
-    expect({ ...apres, tables: { ...apres.tables, [partages]: null } }).toEqual({
+    const partages = ['partages_suivi', 'lab_rapports_partages'];
+    const sansPartages = Object.fromEntries(partages.map((table) => [`public.${table}`, null]));
+    expect({ ...apres, tables: { ...apres.tables, ...sansPartages } }).toEqual({
       ...avant,
-      tables: { ...avant.tables, [partages]: null },
+      tables: { ...avant.tables, ...sansPartages },
     });
-    expect(apres.tables[partages]?.lignes).toBe(avant.tables[partages]?.lignes);
-    const ouverts = (url: string) =>
+    const ouverts = (url: string, table: string) =>
       avecClient(url, async (client) =>
-        Number((await client.query('SELECT count(*) AS n FROM partages_suivi WHERE retire_le IS NULL')).rows[0].n),
+        Number((await client.query(`SELECT count(*) AS n FROM ${table} WHERE retire_le IS NULL`)).rows[0].n),
       );
-    expect(await ouverts(source.url)).toBeGreaterThan(0);
-    expect(await ouverts(cible.url)).toBe(0);
-    expect(rapport.partagesFermes).toBe(await ouverts(source.url));
+    let fermes = 0;
+    for (const table of partages) {
+      expect(apres.tables[`public.${table}`]?.lignes).toBe(avant.tables[`public.${table}`]?.lignes);
+      expect(await ouverts(source.url, table), table).toBeGreaterThan(0);
+      expect(await ouverts(cible.url, table), table).toBe(0);
+      fermes += await ouverts(source.url, table);
+    }
+    expect(rapport.partagesFermes).toBe(fermes);
     // La base restaurée accepte de nouvelles écritures : les compteurs d'identité ont repris leur valeur.
     await avecClient(cible.url, (client) =>
       client.query(

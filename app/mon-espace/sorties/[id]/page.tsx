@@ -21,6 +21,7 @@ import type { Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesComparer } from '@/lib/i18n/textes/lab-comparer';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesSortie } from '@/lib/i18n/textes/sortie';
 import { equipementDe } from '@/lib/serveur/equipement';
@@ -360,6 +361,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   <Lien className="btn btn--ghost" href={`/mon-espace/sorties/${sortie.id}/modifier`}>
                     {t.modifier}
                   </Lien>
+                  {peutPartager(sortie.origine) ? (
+                    <Lien
+                      className="btn btn--ghost"
+                      href={`/mon-espace/performance/comparer?quoi=sorties&a=${sortie.id}`}
+                    >
+                      {textesComparer[langue].partirDe}
+                    </Lien>
+                  ) : null}
                 </div>
                 <details className="signalement">
                   <summary>{t.supprimer}</summary>

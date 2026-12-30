@@ -26,6 +26,8 @@ import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
+import { textesComparer } from '@/lib/i18n/textes/lab-comparer';
+import { textesRapports } from '@/lib/i18n/textes/lab-rapports';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
 import { textesStrategie } from '@/lib/i18n/textes/strategie';
 import { textesZones } from '@/lib/i18n/textes/zones';
@@ -407,6 +409,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           </p>
           <p>
             <Lien href="/mon-espace/performance/strategie">{textesStrategie[langue].lien}</Lien>
+          </p>
+          <p>
+            <Lien href="/mon-espace/performance/comparer">{textesComparer[langue].lien}</Lien>
+          </p>
+          <p>
+            <Lien href="/mon-espace/performance/rapports">{textesRapports[langue].lien}</Lien>
           </p>
         </div>
       </section>

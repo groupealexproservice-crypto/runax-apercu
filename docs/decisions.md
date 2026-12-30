@@ -3657,3 +3657,15 @@ ajouté ou une phrase corrigée ne la fait pas monter. Un test lie chaque lectur
 
 Reconnecter un service n'ouvre pas les messages reçus sous l'autorisation d'avant : ils sont laissés de côté, au moment de les traiter
 ou de les relancer. En service, retirer l'accès les vide déjà ; la règle sert surtout à une copie restaurée.
+
+## Un rapport se partage un par un, et ses chiffres ne bougent plus (30 décembre 2026)
+
+Un rapport du laboratoire garde les nombres du jour où il est fait. L'athlète le montre à son coach par un geste, pour le suivi en cours
+seulement. Tout ce qui ferme un accès le ferme, une restauration comprise, et rien ne le rouvre sans un nouveau geste. La note et la fréquence
+cardiaque n'y sont jamais. **Écarté** : un partage de tous les rapports d'un coup, un rapport recalculé à chaque lecture, un lien public.
+
+## Deux sorties se comparent, ou la page dit pourquoi non (30 décembre 2026)
+
+Le comparateur ne donne aucun écart tant qu'une différence connue ou une information manquante peut l'expliquer (`docs/performance-lab.md`). Sous
+2 % d'allure, il ne parle ni de progrès ni de recul. **Écarté** : conclure « avec réserve » malgré un terrain ou une météo inconnus, corriger
+l'allure selon la pente ou la chaleur, se servir de la fréquence cardiaque, que l'accord de santé ne prévoit pas ici.

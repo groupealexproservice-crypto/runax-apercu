@@ -54,10 +54,14 @@ const TABLES = [
   'gagnants',
   'jetons',
   'lab_avis',
+  'lab_comparaisons',
+  'lab_conditions',
   'lab_courses',
   'lab_mesures',
   'lab_prevus',
   'lab_profils',
+  'lab_rapports',
+  'lab_rapports_partages',
   'lab_selection',
   'lab_tests',
   'limitation_tentatives',
@@ -134,6 +138,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0037_demandes_stage_suspendues.sql',
   '0038_commentaires_suspendus.sql',
   '0039_renouvellement_accord.sql',
+  '0040_laboratoire_rapports.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

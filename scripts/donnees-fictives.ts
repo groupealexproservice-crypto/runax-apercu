@@ -41,7 +41,9 @@ import { ACCORD_INTERET } from '@/lib/domain/stages';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { genererPlan, type Discipline, type Jour, type Niveau } from '@/lib/domain/plan';
 import { titreDuPlan } from '@/lib/domain/plans-enregistres';
+import { lundiDe } from '@/lib/domain/performance';
 import { TERRAINS_SORTIE, TYPES_SORTIE } from '@/lib/domain/sorties';
+import { composerRapport } from '@/lib/performance-lab/rapports';
 import type {
   AffectationStockee,
   AvisIncidentStocke,
@@ -1605,13 +1607,38 @@ function organisationFictive(
   };
 }
 
-/** Performance Lab fictif : profil, mesure, prévu, course, test, sélection et avis. Aucune personne réelle. */
+/** Performance Lab fictif : profil, mesure, prévu, course, test, sélection, avis et rapport. Aucune personne réelle. */
 function performanceLabFictif(coachPrefere: string, coachSecours: string, sorties: SortieStockee[]) {
   const sortie = sorties.find((s) => s.origine !== 'strava');
   if (!sortie) throw new Error('Sortie fictive manquante pour le Performance Lab.');
   const athleteId = sortie.auteurId;
   const coachId = athleteId === coachPrefere ? coachSecours : coachPrefere;
   const quand = '2026-12-20T15:00:00.000Z';
+  const comparables = sorties.filter((s) => s.origine !== 'strava');
+  const paire = comparables.flatMap((a) =>
+    comparables.filter((b) => b.auteurId === a.auteurId && a.id < b.id).map((b) => [a, b] as const),
+  )[0];
+  if (!paire) throw new Error('Deux sorties fictives manquantes pour une comparaison.');
+  const labTests = [
+    {
+      id: 'lab-test-fictif-1',
+      usagerId: athleteId,
+      protocole: '10km',
+      contexte: 'Test fictif, validation humaine.',
+      date: '2026-12-14',
+      distanceM: 10_000,
+      dureeS: 2520,
+      valideHumain: true,
+      saisiLe: quand,
+      affectationId: 'suivi-fictif',
+    },
+  ];
+  const contenu = composerRapport(
+    { debut: lundiDe(sortie.date) ?? sortie.date, semaines: 2 },
+    comparables.filter((s) => s.auteurId === athleteId).map((s) => ({ ...s, doublonDe: null, allure: '' })),
+    labTests,
+    quand.slice(0, 10),
+  );
   return {
     labProfils: [
       {
@@ -1655,18 +1682,40 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
         affectationId: null,
       },
     ],
-    labTests: [
+    labTests,
+    labConditions: [
+      { sortieId: sortie.id, usagerId: athleteId, temperatureC: -4, vent: 'modere' as const, modifieLe: quand },
+    ],
+    labComparaisons: [
       {
-        id: 'lab-test-fictif-1',
+        id: 'comparaison-fictive-1',
+        usagerId: paire[0].auteurId,
+        sortieAId: paire[0].id,
+        sortieBId: paire[1].id,
+        note: 'Note fictive de comparaison.',
+        creeLe: quand,
+      },
+    ],
+    labRapports: [
+      {
+        id: 'rapport-fictif-1',
         usagerId: athleteId,
-        protocole: '10km',
-        contexte: 'Test fictif, validation humaine.',
-        date: '2026-12-14',
-        distanceM: 10_000,
-        dureeS: 2520,
-        valideHumain: true,
-        saisiLe: quand,
+        titre: 'Rapport fictif de décembre',
+        note: 'Note fictive et privée du rapport.',
+        debut: contenu.blocs.apres.debut,
+        fin: contenu.blocs.apres.fin,
+        contenu,
+        creeLe: quand,
+      },
+    ],
+    labRapportsPartages: [
+      {
+        id: 'partage-rapport-fictif-1',
+        usagerId: athleteId,
+        rapportId: 'rapport-fictif-1',
         affectationId: 'suivi-fictif',
+        accordeLe: quand,
+        retireLe: null,
       },
     ],
     chaussures: [

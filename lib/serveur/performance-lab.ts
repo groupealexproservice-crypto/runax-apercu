@@ -494,5 +494,9 @@ export async function performanceLabPourExport(d: Depots, usagerId: string): Pro
     selection: await d.labSelection.liste({ usagerId }),
     avisRecus: (await d.labAvis.liste({ athleteId: usagerId })).filter((a) => a.statut === 'publie'),
     avisEcrits: await d.labAvis.liste({ coachId: usagerId }),
+    conditions: await d.labConditions.liste({ usagerId }),
+    comparaisons: await d.labComparaisons.liste({ usagerId }),
+    rapports: await d.labRapports.liste({ usagerId }),
+    partagesRapports: await d.labRapportsPartages.liste({ usagerId }),
   };
 }

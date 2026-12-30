@@ -322,17 +322,20 @@ export interface OptionsRestaurationPostgres {
 /** Restaure une sauvegarde PostgreSQL dans une base vierge, puis la vérifie table par table. */
 /**
  * Rien dans une sauvegarde ne dit si un partage a été retiré depuis : aucun ne revient ouvert, l'athlète le choisira de
- * nouveau. Fait après la vérification et avant la marque « integrite » ; une sauvegarde d'avant 0029 n'a pas la table.
+ * nouveau. Fait après la vérification et avant la marque « integrite » ; une sauvegarde d'avant 0029 n'a pas la première
+ * table, une sauvegarde d'avant 0040 n'a pas la seconde (rapports du laboratoire).
  */
 async function fermerPartages(client: pg.Client): Promise<number> {
-  const { rows } = await client.query<{ present: boolean }>(
-    "SELECT to_regclass('partages_suivi') IS NOT NULL AS present",
-  );
-  if (!rows[0]?.present) return 0;
-  return (
-    (await client.query('UPDATE partages_suivi SET retire_le = greatest(now(), accorde_le) WHERE retire_le IS NULL'))
-      .rowCount ?? 0
-  );
+  let fermes = 0;
+  for (const table of ['partages_suivi', 'lab_rapports_partages']) {
+    const { rows } = await client.query<{ present: boolean }>('SELECT to_regclass($1) IS NOT NULL AS present', [table]);
+    if (!rows[0]?.present) continue;
+    const { rowCount } = await client.query(
+      `UPDATE ${table} SET retire_le = greatest(now(), accorde_le) WHERE retire_le IS NULL`,
+    );
+    fermes += rowCount ?? 0;
+  }
+  return fermes;
 }
 
 export async function restaurerPostgres(options: OptionsRestaurationPostgres): Promise<RapportRestauration> {

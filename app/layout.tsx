@@ -19,6 +19,7 @@ import './styles/objectifs.css';
 import './styles/carriere.css';
 import './styles/recuperation.css';
 import './styles/moteurs.css';
+import './styles/lab.css';
 import { AvisPolitique } from '@/components/compte/AvisPolitique';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { ThemeInitial } from '@/components/layout/ThemeInitial';
