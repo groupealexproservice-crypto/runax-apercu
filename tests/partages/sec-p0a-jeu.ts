@@ -14,7 +14,7 @@ import { genererDonneesFictives } from '../../scripts/donnees-fictives';
 export const LE = new Date('2026-12-28T15:00:00.000Z');
 
 /** Jeton d'invitation au club fictif : la base n'en garde que l'empreinte. */
-export const JETON = 'jeton-fictif-du-club';
+export const JETON = 'jeton-fictif-du-club'.padEnd(43, '-');
 
 export type Ligne = Record<string, unknown>;
 
@@ -134,8 +134,11 @@ function donneesCompletes(graine = 5): Donnees {
   return donnees;
 }
 
-/** Le jeu fictif complet, un club ouvert à tous et des sorties à venir en plus, chaque texte remplacé par une marque. */
-export function donneesMarquees(): Donnees {
+/**
+ * Le jeu fictif complet, un club ouvert à tous et des sorties à venir en plus, chaque texte remplacé par une marque.
+ * `completer` y ajoute des lignes juste avant : elles sont marquées aussi.
+ */
+export function donneesMarquees(completer: (donnees: Donnees) => void = () => undefined): Donnees {
   const donnees = donneesCompletes();
   const { clubs = [], clubMembres = [], evenementsSportifs = [], challenges = [], sorties } = donnees;
   const [prive] = clubs;
@@ -256,6 +259,7 @@ export function donneesMarquees(): Donnees {
   organisationInvitations.push({ ...invitation, usagerId: invitee!, expireLe: '2027-01-10T09:00:00.000Z' });
   const parGestion = { ...invitation, geste: 'invitation' as const, acteurId: gestionnaire!, cibleId: invitee! };
   organisationGestes.push({ ...parGestion, id: 'geste-fictif-4' });
+  completer(donnees);
 
   let numero = 1000;
   for (const [collection, ligne] of rangees(donnees)) {
