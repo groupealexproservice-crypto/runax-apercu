@@ -41,7 +41,7 @@ const [A, B, C, N, T, E] = [
 ];
 const PRIVE = 'phrase-privee-du-journal';
 
-const sortie = (id: string, auteurId: string, champs: Partial<SortieStockee>): SortieStockee => ({
+export const sortie = (id: string, auteurId: string, champs: Partial<SortieStockee>): SortieStockee => ({
   id,
   auteurId,
   date: '2026-12-15',

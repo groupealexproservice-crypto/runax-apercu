@@ -159,6 +159,7 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     // Temps visé réparti selon le dénivelé : textes dans lib/i18n/textes/strategie.ts.
     '/mon-espace/performance/strategie',
     // Rapports du laboratoire : textes dans lib/i18n/textes/lab-rapports.ts ; titre et note montrés tels qu'écrits.
+    '/mon-espace/performance/comparer',
     '/mon-espace/performance/rapports',
     '/mon-espace/performance/rapports/[id]',
     '/mon-espace/performance/rapports/[id]/export',

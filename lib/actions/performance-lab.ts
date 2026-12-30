@@ -6,9 +6,11 @@ import { dateDuJour } from '@/lib/domain/validation';
 import { distanceCourseLab, lireDateLab, lireKmLab, lireTempsLab } from '@/lib/domain/saisie-lab';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
+import { validerConditions, validerNoteComparaison } from '@/lib/performance-lab/comparateur';
 import { PROTOCOLES_TEST } from '@/lib/performance-lab/essais';
 import { validerRapport } from '@/lib/performance-lab/rapports';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
+import { garderComparaison, noterConditions, retirerComparaison } from '@/lib/serveur/lab-comparer';
 import { creerRapport, partagerRapport, retirerPartageRapport, supprimerRapport } from '@/lib/serveur/lab-rapports';
 import {
   definirSelectionLab,
@@ -258,4 +260,55 @@ export async function supprimerMonRapport(_etat: EtatForm, formData: FormData): 
   if (!etat.reussi) return etat;
   rafraichirRapport(rapportId);
   redirect(await adresseDansLaLangue(`${RAPPORTS}?avis=supprime`));
+}
+
+const COMPARER = '/mon-espace/performance/comparer';
+
+/** Un geste du comparateur : sa réussite, ou le refus et la panne dits sans perdre la saisie. */
+async function gesteDuComparateur(
+  reussite: 'lab.conditionsSaved' | 'lab.comparisonKept' | 'lab.comparisonRemoved',
+  valeurs: Record<string, string>,
+  ecrire: () => Promise<void>,
+): Promise<EtatForm> {
+  const t = getT(await langueDeLaRequete());
+  try {
+    await ecrire();
+  } catch (erreur) {
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(await langueDeLaRequete()), valeurs };
+    return etatPanneStockage(erreur, true, valeurs, t);
+  }
+  revalidatePath(COMPARER);
+  return { reussi: true, message: t(reussite) };
+}
+
+export async function noterMesConditions(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const usager = await exigerUsager(COMPARER);
+  const valeurs = valeursDe(formData, ['temperature', 'vent']);
+  const lu = validerConditions({ temperature: valeurs.temperature ?? '', vent: valeurs.vent ?? '' }, langue);
+  if (!lu.ok) return { message: getT(langue)('forms.fixFields'), erreurs: erreursPar(lu.erreurs), valeurs };
+  return gesteDuComparateur('lab.conditionsSaved', valeurs, () =>
+    noterConditions(usager.id, texteDe(formData, 'sortieId'), lu.valeur),
+  );
+}
+
+export async function garderMaComparaison(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const usager = await exigerUsager(COMPARER);
+  const valeurs = valeursDe(formData, ['note']);
+  const lu = validerNoteComparaison(valeurs.note ?? '', langue);
+  if (!lu.ok) return { message: getT(langue)('forms.fixFields'), erreurs: erreursPar(lu.erreurs), valeurs };
+  const sorties = [texteDe(formData, 'a'), texteDe(formData, 'b')] as const;
+  return gesteDuComparateur('lab.comparisonKept', valeurs, () =>
+    garderComparaison(usager.id, { sorties, note: lu.valeur }),
+  );
+}
+
+export async function retirerMaComparaison(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const usager = await exigerUsager(COMPARER);
+  const etat = await gesteDuComparateur('lab.comparisonRemoved', {}, () =>
+    retirerComparaison(usager.id, texteDe(formData, 'comparaisonId')),
+  );
+  if (!etat.reussi) return etat;
+  redirect(await adresseDansLaLangue(`${COMPARER}?avis=retiree`));
 }

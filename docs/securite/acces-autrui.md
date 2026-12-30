@@ -40,7 +40,7 @@ Une note de 1 à 10 ne se reconnaît pas dans une page, et un total ne dit pas d
 
 ### Toutes les adresses
 
-Les 135 pages et routes de `app/` ont chacune une fiche (`tests/partages/sec-p0a-pages.ts`) : qui l'ouvre, ce que son code lit, ce qu'elle montre d'autrui, et les vrais identifiants d'objets d'autrui à lui demander. Treize personnes les demandent : visiteur, membre sans lien, administration d'un club, membre du club qui gère une organisation, personne bloquée qui administre une organisation, personne exclue du club, auteur d'un commentaire qui bloque l'autre, coach du suivi actif, ancien coach, athlète suivi, équipe, partenaire, membre d'une autre organisation. Chaque distance, durée, fréquence et sommeil y a une valeur que personne d'autre n'a.
+Les 136 pages et routes de `app/` ont chacune une fiche (`tests/partages/sec-p0a-pages.ts`) : qui l'ouvre, ce que son code lit, ce qu'elle montre d'autrui, et les vrais identifiants d'objets d'autrui à lui demander. Treize personnes les demandent : visiteur, membre sans lien, administration d'un club, membre du club qui gère une organisation, personne bloquée qui administre une organisation, personne exclue du club, auteur d'un commentaire qui bloque l'autre, coach du suivi actif, ancien coach, athlète suivi, équipe, partenaire, membre d'une autre organisation. Chaque distance, durée, fréquence et sommeil y a une valeur que personne d'autre n'a.
 
 À chaque contribution, un objet compte pour ceux que les mêmes personnes lisent, et chaque adresse est lue sous une forme par langue : environ 2 900 réponses et trente secondes par langue sur JSON. PostgreSQL ne rejoue que les adresses dont le code lit autrui. Le passage complet demande tout, sous les deux formes, dans les deux langues.
 

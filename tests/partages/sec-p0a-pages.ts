@@ -556,6 +556,7 @@ export const PAGES: Record<string, Fiche> = {
     lectures: ['coaching.coachingDeAthlete', 'performance-lab.lireVuePerformanceDe'],
     montre: ['labAvis.texte'],
   },
+  'app/mon-espace/performance/comparer/page.tsx': { acces: 'membre', lectures: [], montre: [] },
   'app/mon-espace/performance/rapports/[id]/export/route.ts': {
     acces: 'membre',
     lectures: [],

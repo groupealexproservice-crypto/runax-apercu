@@ -40,6 +40,7 @@ import {
   sortieDeJournal,
   sortiePourLecteur,
 } from '@/lib/serveur/journal';
+import { lireComparateur } from '@/lib/serveur/lab-comparer';
 import { rapportDe, rapportPourCoach, rapportsDe, rapportsPourCoach } from '@/lib/serveur/lab-rapports';
 import { mesuresLabDe } from '@/lib/serveur/mesures-lab';
 import { decisionsPourAuteur, mesuresSurMonProfil, signalementsDe } from '@/lib/serveur/moderation';
@@ -139,6 +140,7 @@ export const LECTURES: Record<string, Appels> = {
   'journal.sortieDeJournal': ({ id, d, o }) => d.sorties.map((s) => () => sortieDeJournal(id, s.id, o)),
   'journal.sortiePourLecteur': ({ vue, id, d, o }) =>
     d.sorties.map((s) => () => sortiePourLecteur({ id, estAdmin: vue.estAdmin }, s.id, o)),
+  'lab-comparer.lireComparateur': ({ id, o }) => [() => lireComparateur(id, o)],
   'lab-rapports.rapportDe': ({ id, d, o }) => (d.labRapports ?? []).map((r) => () => rapportDe(id, r.id, o)),
   'lab-rapports.rapportPourCoach': ({ id, d, o }) =>
     (d.labRapports ?? []).map((r) => () => rapportPourCoach(id, r.id, o)),
