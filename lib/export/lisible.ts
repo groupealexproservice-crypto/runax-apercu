@@ -81,7 +81,7 @@ function rendreValeur(valeur: unknown, presentation: Presentation, cle = ''): st
       const texte = cle === 'bilansRecuperation' && !presentation.recuperation ? t.sansAccordRecuperation : t.aucun;
       return `<em data-etat="liste-vide">${texte}</em>`;
     }
-    return `<ol>${valeur.map((element) => `<li>${rendreValeur(element, presentation)}</li>`).join('')}</ol>`;
+    return `<ol>${valeur.map((element) => `<li>${rendreValeur(element, presentation, cle)}</li>`).join('')}</ol>`;
   }
   if (typeof valeur === 'object' && Object.getPrototypeOf(valeur) === Object.prototype) {
     const entrees = Object.entries(valeur);
