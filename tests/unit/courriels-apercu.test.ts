@@ -53,7 +53,7 @@ describe('aperçu des courriels', () => {
   it('écrit chaque courriel en français et en anglais, sans rien envoyer ni toucher aux données', async () => {
     const dossier = path.join(temporaire, 'apercu');
     const { code, sortie } = await lancer('--dossier', dossier);
-    expect(sortie).toContain('19 courriels écrits, aucun envoyé.');
+    expect(sortie).toContain('20 courriels écrits, aucun envoyé.');
     expect(code).toBe(0);
     expect(capteur.connexions()).toBe(0);
     expect(existsSync(donnees())).toBe(false);
