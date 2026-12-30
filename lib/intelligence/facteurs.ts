@@ -203,8 +203,8 @@ export const CATALOGUE_FACTEURS = {
     en: 'Ten days or more without a logged session. This is not medical advice.',
   },
   'monotonie-elevee': {
-    fr: 'Les charges quotidiennes des 7 derniers jours sont très semblables. Indicateur de régularité, pas de fatigue physiologique.',
-    en: 'Daily loads over the last 7 days are very similar. A regularity indicator, not physiological fatigue.',
+    fr: 'La moyenne des charges quotidiennes des 7 derniers jours vaut au moins deux fois leur écart type : c’est une monotonie de 2 ou plus. Indicateur de régularité, pas de fatigue physiologique.',
+    en: 'The average of the daily loads over the last 7 days is at least twice their standard deviation: a monotony of 2 or more. A regularity indicator, not physiological fatigue.',
   },
   'strava-exclu': {
     fr: 'Les sorties Strava sont exclues avant tout calcul.',

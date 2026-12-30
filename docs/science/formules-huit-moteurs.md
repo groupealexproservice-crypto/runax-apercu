@@ -3,7 +3,8 @@
 Relevé du code le 30 décembre 2026. Il dit ce que chaque moteur calcule, d'où viennent ses nombres et ce qu'il ne sait
 pas. **Aucun moteur n'est validé scientifiquement.** Un résultat est une estimation tirée de déclarations, jamais une
 mesure ni un diagnostic. Détail par moteur : [fiches](fiches-huit-moteurs.md), tirées du contrat écrit dans le code
-(`lib/intelligence/contrat.ts`) et vérifiées par un test ; état : [tableau de maturité](../maturite.md).
+(`lib/intelligence/contrat.ts`) et vérifiées par un test ; état : [tableau de maturité](../maturite.md). Pour une personne
+qualifiée qui ne connaît pas le code : [dossier de validation](dossier-validation-externe.md).
 
 Versions (`lib/intelligence/version.ts`) : Intelligence 7, Digital Athlete 6, Race Predictor 6, Performance Score 5,
 Recovery Index 6, Risk Monitor 3, Adaptive Training 4, Data Hub 5. Les valeurs attendues et les tests qui les rejouent
@@ -116,7 +117,9 @@ Les six composantes sont exigées. S'il en manque une, il n'y a pas de score. Po
 Confiance : élevée à partir de huit courses sur 28 jours, moyenne sinon. Choix du projet.
 
 Limites : « performance » ne mesure aucune vitesse. Un spécialiste du 1 500 m perd 9 points faute de sortie de 15 km. Le
-score décrit surtout l'assiduité au journal.
+score décrit surtout l'assiduité au journal. Quand il s'affiche, il va de 31 à 100, et « qualité » y vaut toujours 10
+points. Doubler son volume d'une quinzaine à l'autre le fait monter de 3 points : 10 gagnés en progression, 7 perdus en
+tolérance. À trancher par une personne qualifiée.
 
 Version 5 : même calcul. L'absence de course de 3 km, qui retire 14 points, a maintenant sa propre explication.
 
@@ -167,6 +170,8 @@ ralentie ; journal de moins de 28 jours.
   les signaux rendus : semaine de charge inconnue, jour sans course notée, effort non noté, fatigue non déclarée.
 - Sept charges quotidiennes égales n'ont pas de monotonie : l'écart type est nul. L'écart type divise par 7, le nombre de
   jours. À trancher par une personne qualifiée.
+- La phrase de la monotonie disait « charges très semblables », même pour des charges de 120 à 480. Elle dit maintenant le
+  calcul : une moyenne d'au moins deux fois l'écart type. Même signal, même version.
 - Limite : l'absence de signal ne rassure sur rien. Aucun signal ne prédit une blessure.
 
 ## 7. Adaptive Training — `adaptatif.ts`

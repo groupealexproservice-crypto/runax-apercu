@@ -338,7 +338,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       'reprise-apres-interruption':
         'Dix jours ou plus sans séance de course enregistrée. Ce n’est pas un avis médical.',
       'monotonie-elevee':
-        'Les charges quotidiennes des 7 derniers jours sont très semblables. Indicateur de régularité, pas de fatigue physiologique.',
+        'La moyenne des charges quotidiennes des 7 derniers jours vaut au moins deux fois leur écart type : c’est une monotonie de 2 ou plus. Indicateur de régularité, pas de fatigue physiologique.',
       'allure-ralentie':
         'L’allure médiane des 7 derniers jours est plus lente de plus de 8 % que celle des 21 jours d’avant. Ce n’est pas un avis médical.',
     },
@@ -540,7 +540,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       'acwr-eleve': 'The acute-to-chronic load ratio is above 1.5. This ratio is not a reliable injury predictor.',
       'reprise-apres-interruption': 'Ten days or more without a logged session. This is not medical advice.',
       'monotonie-elevee':
-        'Daily loads over the last 7 days are very similar. A regularity indicator, not physiological fatigue.',
+        'The average of the daily loads over the last 7 days is at least twice their standard deviation: a monotony of 2 or more. A regularity indicator, not physiological fatigue.',
       'allure-ralentie':
         'Median pace over the last 7 days is more than 8% slower than over the previous 21 days. This is not medical advice.',
     },

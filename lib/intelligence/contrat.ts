@@ -240,6 +240,14 @@ const PERFORMANCE_SCORE = {
       '“Performance” measures no speed: a 3 km run is enough, whatever its pace.',
     ),
     dit(
+      'Quand il s’affiche, le score va de 31 à 100, et « Qualité » y vaut toujours ses 10 points : elle ne distingue personne.',
+      'When shown, the score runs from 31 to 100, and “Quality” always counts for its full 10 points: it sets no one apart.',
+    ),
+    dit(
+      'Un volume qui double d’une quinzaine à l’autre fait monter le score de 3 points : 10 gagnés en progression, 7 perdus en tolérance.',
+      'Volume that doubles from one fortnight to the next raises the score by 3 points: 10 gained in progress, 7 lost in tolerance.',
+    ),
+    dit(
       'Sans course de 15 km, le score perd 9 points, même pour une personne qui prépare un 1 500 m.',
       'Without a 15 km run, the score loses 9 points, even for someone training for 1,500 m.',
     ),

@@ -115,6 +115,8 @@ Trois courses sur 28 jours, dont une avant et une pendant les 14 derniers jours,
 ### Limites
 
 - « Performance » ne mesure aucune vitesse : une course de 3 km suffit, quelle que soit son allure.
+- Quand il s’affiche, le score va de 31 à 100, et « Qualité » y vaut toujours ses 10 points : elle ne distingue personne.
+- Un volume qui double d’une quinzaine à l’autre fait monter le score de 3 points : 10 gagnés en progression, 7 perdus en tolérance.
 - Sans course de 15 km, le score perd 9 points, même pour une personne qui prépare un 1 500 m.
 - Il ne mesure ni la forme ni la santé, et ne lit ni la discipline ni les tests validés.
 - Les seuils et les nombres sans source sont un choix du projet, à revoir par une personne qualifiée.

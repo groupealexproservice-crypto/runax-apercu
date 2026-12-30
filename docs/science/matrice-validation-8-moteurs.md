@@ -6,7 +6,7 @@ Aucun moteur n’est déclaré terminé. `termine: false` reste le contrat (`lib
 
 ## Versions d’aujourd’hui
 
-Le reste de ce document décrit les commits audités le 27 décembre : une version citée à côté d’un commit est celle de ce commit. Depuis, les moteurs ont changé. Règles actuelles : [formules](formules-huit-moteurs.md).
+Le reste de ce document décrit les commits audités le 27 décembre : une version citée à côté d’un commit est celle de ce commit. Depuis, les moteurs ont changé. Règles actuelles : [formules](formules-huit-moteurs.md) et [fiches](fiches-huit-moteurs.md). Relecture par une personne qualifiée : [dossier de validation](dossier-validation-externe.md).
 
 | Moteur            | Fichier                | Version |
 | ----------------- | ---------------------- | ------- |
