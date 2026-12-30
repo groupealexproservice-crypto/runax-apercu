@@ -8,16 +8,13 @@
  * un objet représente ceux que les mêmes personnes peuvent lire, et trois lecteurs suffisent à une page dont le code ne lit
  * rien d'autrui. `RUNAX_P0A_COMPLET=1` demande tout, partout, sous les deux formes : à jouer avant une mise en ligne.
  */
-import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { pageTraduite } from '../../lib/i18n/pages';
-import { NOM_COOKIE } from '../../lib/serveur/sessions';
 import { donneesDuTexte, jeuHttp, permise, type JeuHttp, type Lecteur } from '../partages/sec-p0a-lecteurs';
 import { INEXISTANT, issueAttendue, PAGES, type Fiche, type Objet } from '../partages/sec-p0a-pages';
-import { basePourHttp, demarrer } from './sec-p0a-serveur';
+import { adresseDans, basePourHttp, demandeur, demarrer, type Reponse } from './sec-p0a-serveur';
 
 const COMPLET = process.env.RUNAX_P0A_COMPLET === '1';
 /** Images et fichiers publics : les seuls qu'un intermédiaire peut garder. */
@@ -25,36 +22,6 @@ const PUBLIQUES = /^app\/(challenges\/\[slug\]\/partage\.png|partage\.png|manife
 
 /** Le détail d'une alerte est gardé en français : la page anglaise écrit une phrase d'après son code (libelleAlerte). */
 const EN_FRANCAIS = new Set(['alertesSuivi.detail']);
-
-const enAnglais = (chemin: string) => `/en${chemin === '/' ? '' : chemin}`;
-/** L'adresse dans cette langue ; null si la page n'y est pas publiée : elle doit alors être introuvable pour tous. */
-function adresseDans(langue: 'fr' | 'en', chemin: string): string | null {
-  if (langue === 'fr' || /^\/(api|manifest|partage\.png|robots|sitemap)/.test(chemin)) return chemin;
-  return pageTraduite(langue, chemin) ? enAnglais(chemin) : null;
-}
-
-interface Reponse {
-  statut: number;
-  vers: string;
-  cache: string;
-  type: string;
-  corps: string;
-}
-
-/** Une navigation du site : le navigateur dit avoir déjà la mise en page de la rubrique, le serveur ne rend que la page. */
-function navigation(chemin: string, page: string): { chemin: string; entetes: Record<string, string> } {
-  const rubrique = page.split(/[/?]/)[1] ?? '';
-  const ailleurs = ['ailleurs', { children: ['__PAGE__', {}] }];
-  const arbre = encodeURIComponent(
-    JSON.stringify(['', { children: rubrique ? [rubrique, { children: ailleurs }] : ailleurs }]),
-  );
-  // Next exige l'empreinte de ces en-têtes dans l'adresse, et renvoie sinon vers la bonne adresse.
-  const cle = createHash('sha256').update(`0,0,${arbre},0`).digest().subarray(0, 12).toString('base64url');
-  return {
-    chemin: `${chemin}${chemin.includes('?') ? '&' : '?'}_rsc=${cle}`,
-    entetes: { RSC: '1', 'Next-Router-State-Tree': arbre },
-  };
-}
 
 /** Ce que la personne obtient, sous l'une ou l'autre forme : la page, un renvoi ou un refus. */
 function issueDe(r: Reponse): string {
@@ -96,16 +63,18 @@ function routeDe(fichier: string): string {
   return fixes[fichier] ?? (fichier.replace(/^app/, '').replace(/\/(page|route)\.tsx?$/, '') || '/');
 }
 
-/** Un objet par groupe que les mêmes personnes peuvent lire et que le site traite pareil. */
+/** Un objet par groupe que les mêmes personnes peuvent lire et que le site traite pareil, d'abord ceux d'un des lecteurs. */
 function representants(objets: readonly Objet[], fiche: Fiche, jeu: JeuHttp): readonly Objet[] {
   if (COMPLET) return objets;
+  const aUnLecteur = ({ temoin }: Objet) => jeu.lecteurs.some((l) => l.id !== '' && l.id === temoin?.a);
   const groupes = new Map<string, Objet>();
-  for (const objet of objets) {
-    const { temoin, valeur } = objet;
-    const ligne = temoin?.ligne ?? {};
-    const lisible = jeu.lecteurs.map((l) => (temoin ? permise(l, temoin, fiche.lectures, jeu.liens) : ''));
-    const traits = ['partage', 'origine', 'masquee', 'statut', 'acces', 'masque'].map((nom) => ligne[nom]);
-    const groupe = temoin ? JSON.stringify([lisible, traits, objet.etat]) : valeur;
+  for (const objet of [...objets].sort((x, y) => Number(aUnLecteur(y)) - Number(aUnLecteur(x)))) {
+    const { temoin, valeur, etat } = objet;
+    const autres = jeu.lecteurs.map(
+      (l) => temoin && l.id !== temoin.a && permise(l, temoin, fiche.lectures, jeu.liens),
+    );
+    const traits = ['partage', 'origine', 'masquee', 'statut', 'acces', 'masque'].map((nom) => temoin?.ligne[nom]);
+    const groupe = temoin ? JSON.stringify([autres, traits, etat]) : valeur;
     if (!groupes.has(groupe)) groupes.set(groupe, objet);
   }
   const uns = [...groupes.values()];
@@ -137,28 +106,21 @@ test('SEC-P0-A : toutes les adresses, pour chaque rôle', async ({}, info) => {
   });
   try {
     let lues = 0;
-    const lire = async (chemin: string, lecteur: Lecteur, rsc: boolean): Promise<Reponse> => {
-      const adresse = adresseDans(langue, chemin) ?? enAnglais(chemin);
-      const demande = rsc ? navigation(adresse, chemin) : { chemin: adresse, entetes: {} };
-      const cookie: Record<string, string> = lecteur.jeton ? { cookie: `${NOM_COOKIE}=${lecteur.jeton}` } : {};
-      const r = await fetch(serveur.baseURL + demande.chemin, {
-        redirect: 'manual',
-        headers: { ...cookie, ...demande.entetes },
-      });
-      const entete = (nom: string) => r.headers.get(nom) ?? '';
+    const demander = demandeur(serveur.baseURL, langue);
+    const lire = (chemin: string, lecteur: Lecteur, rsc: boolean) => {
       lues += 1;
-      return {
-        statut: r.status,
-        vers: entete('location'),
-        cache: entete('cache-control'),
-        type: entete('content-type'),
-        corps: await r.text(),
-      };
+      return demander(chemin, lecteur.jeton, rsc);
     };
 
     const ecarts: string[] = [];
     const montre = new Map<string, Set<string>>();
-    const refus = new Map<string, Promise<string>>();
+    /** La réponse à un objet qui n'existe pas, demandée une fois par page, par personne et par forme. */
+    const inexistants = new Map<string, Promise<Reponse>>();
+    const lireInexistant = (chemin: string, lecteur: Lecteur, rsc: boolean) => {
+      const cle = [chemin, lecteur.role, rsc].join();
+      if (!inexistants.has(cle)) inexistants.set(cle, lire(chemin, lecteur, rsc));
+      return inexistants.get(cle)!;
+    };
     const taches: (() => Promise<void>)[] = [];
     let rang = 0;
     for (const [fichier, fiche] of Object.entries(PAGES)) {
@@ -174,7 +136,7 @@ test('SEC-P0-A : toutes les adresses, pour chaque rôle', async ({}, info) => {
           const formes = !fichier.endsWith('page.tsx') ? [false] : COMPLET ? [false, true] : [moitie];
           for (const rsc of formes) {
             taches.push(async () => {
-              const r = await lire(chemin, lecteur, rsc);
+              const r = await (objet?.valeur === INEXISTANT ? lireInexistant : lire)(chemin, lecteur, rsc);
               const noter = (quoi: string) =>
                 ecarts.push(`${chemin} · ${lecteur.role} · ${rsc ? 'RSC' : 'HTML'} : ${quoi}`);
               const valeur = objet?.valeur ?? '';
@@ -195,16 +157,11 @@ test('SEC-P0-A : toutes les adresses, pour chaque rôle', async ({}, info) => {
               if (temoin && issue === 'page' && !temoinLu) noter(`${temoin.champ} absent de la page qui le doit`);
 
               if (issue !== 'refus 404' || !objet || valeur === INEXISTANT || !traduite) return;
-              const cle = [fichier, lecteur.role, rsc].join();
               const temoinDuRefus = chemin.replace(encodeURIComponent(valeur), INEXISTANT);
-              if (!refus.has(cle))
-                refus.set(
-                  cle,
-                  lire(temoinDuRefus, lecteur, rsc).then((x) => x.corps),
-                );
-              const inexistant = refusNormalise((await refus.get(cle))!, INEXISTANT);
-              if (refusNormalise(r.corps, valeur) !== inexistant)
+              const inexistant = await lireInexistant(temoinDuRefus, lecteur, rsc);
+              if (refusNormalise(r.corps, valeur) !== refusNormalise(inexistant.corps, INEXISTANT)) {
                 noter('refus différent de celui d’un objet inexistant');
+              }
             });
           }
         }
