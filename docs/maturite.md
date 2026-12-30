@@ -191,16 +191,16 @@ La part est le nombre de critères remplis sur le nombre de critères applicable
 
 ## Moteurs
 
-| Nom               | Critères remplis | Part | Ce qui manque                                                                                                                                                                                                                                        | Dépend de                                 |
-| ----------------- | ---------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Intelligence      | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Réunit les sept autres ; mêmes manques. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique | Les sept autres moteurs                   |
-| Digital Athlete   | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Habitudes, contraintes et préférences. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique  | Journal, profil de coureur, tests validés |
-| Race Predictor    | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Dénivelé, météo et terrain. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique             | Journal, tests, course visée              |
-| Performance Score | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Tests validés et discipline. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique            | Journal avec effort ressenti              |
-| Recovery Index    | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Fréquence cardiaque et variabilité. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique     | Accord récupération, bilans               |
-| Risk Monitor      | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Antécédents ; volontairement non lus. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique   | Journal, bilans avec accord               |
-| Adaptive Training | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Contenu du plan enregistré. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique             | Séances prévues, charge, bilans           |
-| Data Hub          | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Montres. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique                                | Journal, imports                          |
+| Nom               | Critères remplis | Part | Ce qui manque                                                                                                                                                                                                                                                                        | Dépend de                                 |
+| ----------------- | ---------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| Intelligence      | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Réunit les sept autres ; mêmes manques. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique                                 | Les sept autres moteurs                   |
+| Digital Athlete   | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Volume visé et disponibilités du profil ; préférences jamais demandées. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique | Journal, profil de coureur, tests validés |
+| Race Predictor    | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Météo et dénivelé de la course visée. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique                                   | Journal, tests, course visée              |
+| Performance Score | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Tests validés et discipline. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique                                            | Journal avec effort ressenti              |
+| Recovery Index    | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Fréquence cardiaque et variabilité. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique                                     | Accord récupération, bilans               |
+| Risk Monitor      | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Antécédents ; volontairement non lus. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique                                   | Journal, bilans avec accord               |
+| Adaptive Training | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Contenu du plan enregistré. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique                                             | Séances prévues, charge, bilans           |
+| Data Hub          | 7 / 10           | 70 % | Toutes les entrées attendues sont lues : Montres. Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée. Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique                                                                | Journal, imports                          |
 
 ### Intelligence
 
@@ -224,7 +224,7 @@ La part est le nombre de critères remplis sur le nombre de critères applicable
 - [x] Même lecture en JSON et PostgreSQL : `tests/postgres/huit-moteurs-serveur.test.ts`
 - [x] Affiché avec ses limites, dans les deux langues : `app/mon-espace/intelligence/page.tsx`
 - [x] Lecture testée dans un navigateur : `tests/e2e/sci-cinq-moteurs.spec.ts`
-- [ ] Toutes les entrées attendues sont lues : Habitudes, contraintes et préférences
+- [ ] Toutes les entrées attendues sont lues : Volume visé et disponibilités du profil ; préférences jamais demandées
 - [ ] Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée
 - [ ] Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique
 
@@ -237,7 +237,7 @@ La part est le nombre de critères remplis sur le nombre de critères applicable
 - [x] Même lecture en JSON et PostgreSQL : `tests/postgres/huit-moteurs-serveur.test.ts`
 - [x] Affiché avec ses limites, dans les deux langues : `app/mon-espace/intelligence/page.tsx`
 - [x] Lecture testée dans un navigateur : `tests/e2e/sci-cinq-moteurs.spec.ts`
-- [ ] Toutes les entrées attendues sont lues : Dénivelé, météo et terrain
+- [ ] Toutes les entrées attendues sont lues : Météo et dénivelé de la course visée
 - [ ] Comparé à des données réelles, avec accord : Aucune donnée réelle utilisée
 - [ ] Validé par une personne qualifiée en sciences du sport : Aucune validation scientifique
 

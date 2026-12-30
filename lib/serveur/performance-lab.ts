@@ -19,7 +19,7 @@ import { passagesObjectif } from '@/lib/performance-lab/race';
 import { dateDuJour, estDateIso } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import { profilPourMoteurs } from './profil-moteurs';
+import { courseViseePourMoteurs, profilPourMoteurs } from './profil-moteurs';
 import { versJournal, versJournalPourIa } from './journal';
 import { noterRevocation, objetSeanceLab } from './revocations/noter';
 import type { AffectationStockee, SortieStockee } from './modele';
@@ -90,7 +90,7 @@ async function lireMoteursDans(
     autorisees.filter((s) => s.sport === 'course'),
     aujourdhui,
   );
-  const course = await d.labCourses.trouver({ usagerId });
+  const cible = await courseViseePourMoteurs(d, usagerId);
   const profil = await profilPourMoteurs(d, usagerId);
   const tests = await d.labTests.liste({ usagerId });
   const { choix, conflit } = selectionEffortPrediction(
@@ -102,6 +102,7 @@ async function lireMoteursDans(
       doublonDe: s.doublonDe,
       sport: s.sport,
       deniveleM: s.deniveleM,
+      terrain: s.terrain,
     })),
     tests.map((t) => ({
       protocole: t.protocole,
@@ -118,6 +119,7 @@ async function lireMoteursDans(
         dureeS: choix.effort.dureeS,
         date: choix.effort.date,
         deniveleM: choix.effort.deniveleM,
+        terrain: choix.effort.terrain,
       }
     : null;
   return assemblerMoteurs({
@@ -125,7 +127,7 @@ async function lireMoteursDans(
     effort,
     sourcePrediction: choix?.source,
     conflitTest: conflit,
-    distanceCibleM: course?.distanceM ?? null,
+    ...cible,
     // Les mêmes mesures qu'Intelligence, sauf la fatigue déclarée : une donnée de santé ne sort pas de son usage accepté.
     ...mesurerRisque(retenues, aujourdhui),
     fatigueDeclaree: null,

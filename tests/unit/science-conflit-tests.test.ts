@@ -24,14 +24,14 @@ describe('SCI-ORDRE : restitution d’un groupe de tests contradictoire', () => 
     expect(selection).toEqual({ choix: null, conflit: { date: TEST.date, protocole: TEST.protocole } });
     const prediction = predireCourseIntelligence(null, 10_000, JOUR, { conflitTest: selection.conflit });
     expect(prediction).toMatchObject({
-      version: 5,
+      version: 6,
       estimeS: null,
       source: null,
       effort: null,
       confiance: 'insuffisante',
       conflitTest: selection.conflit,
     });
-    expect(VERSIONS_MOTEURS.course).toBe(5);
+    expect(VERSIONS_MOTEURS.course).toBe(6);
     expect(VERSIONS_MOTEURS.athlete).toBe(6);
     expect(raisonsConfiance(prediction)).toEqual([]);
     const fr = renderToStaticMarkup(createElement(RaisonsConfiance, { prediction, langue: 'fr' }));

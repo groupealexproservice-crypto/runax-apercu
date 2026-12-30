@@ -18,19 +18,30 @@ export function ExplicationConflitTest({ conflit, langue }: { conflit?: ConflitT
   );
 }
 
-/** Pourquoi la confiance de l'estimation baisse et, séparément, pourquoi un groupe de tests a été écarté. */
-export function RaisonsConfiance({ prediction, langue }: { prediction: PredictionCourse; langue: Locale }) {
+interface Raisons {
+  prediction: PredictionCourse;
+  langue: Locale;
+}
+
+/** Pourquoi la confiance de l'estimation baisse. */
+export function ListeRaisons({ prediction, langue }: Raisons) {
   const raisons = raisonsConfiance(prediction);
+  if (raisons.length === 0) return null;
+  return (
+    <ul className="small">
+      {raisons.map((raison) => (
+        <li key={raison.code}>{raison[langue]}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** Ces raisons et, séparément, pourquoi un groupe de tests a été écarté. */
+export function RaisonsConfiance({ prediction, langue }: Raisons) {
   return (
     <>
       <ExplicationConflitTest conflit={prediction.conflitTest} langue={langue} />
-      {raisons.length === 0 ? null : (
-        <ul className="small">
-          {raisons.map((raison) => (
-            <li key={raison.code}>{raison[langue]}</li>
-          ))}
-        </ul>
-      )}
+      <ListeRaisons prediction={prediction} langue={langue} />
     </>
   );
 }

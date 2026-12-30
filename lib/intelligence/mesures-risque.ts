@@ -7,7 +7,9 @@ import { rpeEleve } from '@/lib/domain/charge';
 import { allureRalentie } from '@/lib/performance-lab/signaux';
 import { chargeFenetre, monotonieFoster, rapportChargeAigueChronique } from './charge-interne';
 import { dansFenetre, joursAvant, joursEntre } from './dates';
-import type { EntreeSignaux } from './risque';
+import { expliquerFacteur, type CodeFacteur, type FacteurExplique } from './facteurs';
+import { rpeValide } from './filtres';
+import type { CodeSignal, EntreeSignaux } from './risque';
 
 export interface SeanceRisque {
   date: string;
@@ -54,4 +56,50 @@ export function mesurerRisque(retenues: readonly SeanceRisque[], aujourdhui: str
     monotonie: charges7 === null ? null : monotonieFoster(charges7),
     allureRalentie: allureRalentie(retenues, aujourdhui),
   };
+}
+
+/** Un signal que les données ne permettent pas de vérifier. Son absence dans la liste des signaux ne dit alors rien. */
+export interface SignalNonCalcule {
+  code: CodeSignal;
+  motif: FacteurExplique;
+}
+
+/**
+ * Les signaux que `signauxPrudents` ne pouvait pas donner, et pourquoi. « Aucun signal » et « pas de quoi vérifier » ne
+ * se confondent plus. Aucun seuil propre : une mesure `null` n’est pas calculable, deux efforts élevés restent la règle.
+ */
+export function signauxNonCalcules(
+  retenues: readonly SeanceRisque[],
+  aujourdhui: string,
+  fatigueDeclaree: number | null,
+): SignalNonCalcule[] {
+  const mesures = mesurerRisque(retenues, aujourdhui);
+  const recentes = retenues.filter((s) => dansFenetre(s.date, joursAvant(aujourdhui, 7), aujourdhui));
+  const sansEffort = recentes.filter((s) => !rpeValide(s.rpe)).length;
+  const motifs: [CodeSignal, CodeFacteur | null][] = [
+    [
+      'charge-hausse',
+      mesures.chargeRecente === null || mesures.chargePrecedente === null || mesures.chargePrecedente <= 0
+        ? 'charge-non-comparable'
+        : null,
+    ],
+    // Un effort non noté ne compte que s’il pouvait faire passer le seuil des deux séances.
+    [
+      'rpe-eleve',
+      mesures.seancesRpeEleve < 2 && mesures.seancesRpeEleve + sansEffort >= 2 ? 'efforts-non-notes' : null,
+    ],
+    ['fatigue-declaree', fatigueDeclaree === null ? 'fatigue-non-declaree' : null],
+    ['acwr-eleve', mesures.acwr === null ? 'charge-quotidienne-incomplete' : null],
+    ['reprise-apres-interruption', mesures.joursSansSeance === null ? 'derniere-course-inconnue' : null],
+    [
+      'monotonie-elevee',
+      mesures.monotonie !== null
+        ? null
+        : chargesQuotidiennes(recentes, aujourdhui, 7) === null
+          ? 'charge-quotidienne-incomplete'
+          : 'charges-identiques',
+    ],
+    ['allure-ralentie', mesures.allureRalentie === null ? 'allure-non-comparable' : null],
+  ];
+  return motifs.flatMap(([code, motif]) => (motif === null ? [] : [{ code, motif: expliquerFacteur(motif) }]));
 }

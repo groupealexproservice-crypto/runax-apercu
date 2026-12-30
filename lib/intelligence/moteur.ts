@@ -5,7 +5,7 @@
  * Les charges comparables suivent le contrat RUNAX SCIENTIFIC CORE.
  */
 
-import { usageIaAutorise, type OrigineSortie } from '@/lib/domain/sorties';
+import { usageIaAutorise, type OrigineSortie, type TerrainSortie } from '@/lib/domain/sorties';
 import {
   adapterDepuisIntelligence,
   envelopperScore,
@@ -22,7 +22,7 @@ import { dansFenetre, estDateIso, joursAvant } from './dates';
 import { AVERTISSEMENT_NON_MEDICAL, expliquerFacteurs, type FacteurExplique } from './facteurs';
 import { seancesAutorisees } from './filtres';
 import { lireHub, type LectureHub } from './hub';
-import { mesurerRisque } from './mesures-risque';
+import { mesurerRisque, signauxNonCalcules, type SignalNonCalcule } from './mesures-risque';
 import { scorePerformance, type ScorePerformance } from './performance-score';
 import { selectionEffortPrediction, predireCourseIntelligence, type PredictionCourse } from './prediction-course';
 import { fatigueDeclareeDuJour, indiceRecuperation, type BilanIndex, type IndiceRecuperation } from './recovery-index';
@@ -38,6 +38,7 @@ export interface SortieIntelligence {
   sport: string;
   origine: OrigineSortie;
   deniveleM?: number | null;
+  terrain?: TerrainSortie | null;
 }
 
 export interface InstantaneIntelligence {
@@ -51,6 +52,8 @@ export interface InstantaneIntelligence {
   recuperation: IndiceRecuperation;
   prediction: PredictionCourse;
   signaux: SignalPrudent[];
+  /** Signaux que les données ne permettent pas de vérifier : leur absence de la liste ne rassure sur rien. */
+  signauxNonCalcules: SignalNonCalcule[];
   athlete: AthleteNumerique;
   hub: LectureHub;
   adaptation: PropositionAdaptation;
@@ -84,6 +87,7 @@ export function assemblerIntelligence(entree: {
   accordRecuperation: boolean;
   bilans: readonly BilanIndex[];
   distanceCibleM: number | null;
+  terrainVise?: TerrainSortie | null;
   discipline: string | null;
   objectif: string | null;
   versionProfil: number | null;
@@ -123,6 +127,7 @@ export function assemblerIntelligence(entree: {
     source: choix?.source,
     conflitTest: conflit,
     joursSansSeance,
+    terrainVise: entree.terrainVise,
   });
   const facteursCodes = [
     ...(stravaExclues > 0 ? ['strava-exclu'] : []),
@@ -147,6 +152,7 @@ export function assemblerIntelligence(entree: {
     }),
     prediction,
     signaux: signauxPrudents({ ...mesures, fatigueDeclaree: fatigue }),
+    signauxNonCalcules: signauxNonCalcules(retenues, entree.aujourdhui, fatigue),
     athlete: assemblerAthleteNumerique({
       aujourdhui: entree.aujourdhui,
       discipline: entree.discipline,

@@ -6,18 +6,18 @@ Aucun moteur n’est déclaré terminé. `termine: false` reste le contrat (`lib
 
 ## Versions d’aujourd’hui
 
-Le reste de ce document décrit les commits audités le 27 décembre : une version citée à côté d’un commit est celle de ce commit. Depuis, les moteurs ont changé. Règles actuelles : [formules](formules-huit-moteurs.md).
+Le reste de ce document décrit les commits audités le 27 décembre : une version citée à côté d’un commit est celle de ce commit. Depuis, les moteurs ont changé. Règles actuelles : [formules](formules-huit-moteurs.md) et [fiches](fiches-huit-moteurs.md). Relecture par une personne qualifiée : [dossier de validation](dossier-validation-externe.md).
 
 | Moteur            | Fichier                | Version |
 | ----------------- | ---------------------- | ------- |
-| Intelligence      | `moteur.ts`            | 6       |
+| Intelligence      | `moteur.ts`            | 7       |
 | Performance Score | `performance-score.ts` | 5       |
 | Recovery Index    | `recovery-index.ts`    | 6       |
 | Adaptive Training | `adaptatif.ts`         | 4       |
 | Digital Athlete   | `athlete-numerique.ts` | 6       |
-| Race Predictor    | `prediction-course.ts` | 5       |
+| Race Predictor    | `prediction-course.ts` | 6       |
 | Risk Monitor      | `risque.ts`            | 3       |
-| Data Hub          | `hub.ts`               | 4       |
+| Data Hub          | `hub.ts`               | 5       |
 
 ## Périmètre et non-duplication avec la PR nº 39
 

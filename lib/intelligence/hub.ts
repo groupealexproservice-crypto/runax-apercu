@@ -1,9 +1,10 @@
 /**
- * RUNAX Data Hub — lecture canonique du journal autorisé, version 4.
+ * RUNAX Data Hub — lecture canonique du journal autorisé, version 5.
  * Unités : mètre et seconde. Jour civil : America/Montreal.
  * Strava est exclu même si l’appelant l’a laissé passer.
  *
  * Version 4 : une sortie datée d’après le jour lu ne compte qu’à partir de sa date, comme dans les autres moteurs.
+ * Version 5 : mêmes nombres ; un total inconnu dit ce qui manque, la distance ou la durée d’une sortie.
  */
 
 import { expliquerFacteurs, type FacteurExplique } from './facteurs';
@@ -18,7 +19,7 @@ export interface SortieHub {
 }
 
 export interface LectureHub {
-  version: 4;
+  version: 5;
   uniteDistance: 'm';
   uniteDuree: 's';
   fuseau: 'America/Montreal';
@@ -73,9 +74,11 @@ export function lireHub(sorties: readonly SortieHub[], aujourdhui?: string): Lec
     'hub-unites',
     ...(stravaExclues > 0 ? ['strava-exclu'] : []),
     ...(doublons > 0 ? ['doublon-ignore'] : []),
+    ...(metresIncomplets ? ['distance-inconnue'] : []),
+    ...(dureeIncomplete ? ['duree-inconnue'] : []),
   ];
   return {
-    version: 4,
+    version: 5,
     uniteDistance: 'm',
     uniteDuree: 's',
     fuseau: 'America/Montreal',

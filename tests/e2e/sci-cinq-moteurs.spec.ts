@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '../../lib/domain/validation';
 import { verifierAccessibilite } from './controles';
+import { controlerEcran } from './ecrans';
 import { ouvrirMembre } from './membres';
 import { PORT_LANGUES_E2E } from './serveurs';
 
@@ -9,6 +10,7 @@ import { PORT_LANGUES_E2E } from './serveurs';
  * données suffisantes (la raison, jamais un résultat), puis la valeur calculée à la main et sa limite. Les journaux sont
  * fictifs. Les calculs sont écrits à côté de chaque attente ; docs/science/formules-huit-moteurs.md donne les règles.
  * Le dernier parcours compare cette page au laboratoire : même journal, mêmes raisons, mêmes signaux.
+ * Chaque chiffre est lu sous son mot : observé, estimé, recommandé ou règle (`sous`).
  */
 
 // Le second serveur publie les deux langues.
@@ -26,6 +28,7 @@ interface Course {
   duree: string;
   effort?: string;
   activite?: string;
+  terrain?: string;
 }
 
 async function membre(browser: Browser, testInfo: TestInfo, usage: string, parcours: (page: Page) => Promise<void>) {
@@ -39,10 +42,11 @@ async function membre(browser: Browser, testInfo: TestInfo, usage: string, parco
 }
 
 /** Saisit une sortie à la main et rend son adresse. */
-async function saisir(page: Page, { jours, km, duree, effort, activite }: Course): Promise<string> {
+async function saisir(page: Page, { jours, km, duree, effort, activite, terrain }: Course): Promise<string> {
   await page.goto('/mon-espace/sorties/nouvelle');
   await page.getByLabel('Date').fill(ilYA(jours));
   if (activite) await page.getByLabel('Activité').selectOption({ label: activite });
+  if (terrain) await page.getByLabel(/^Terrain/).selectOption({ label: terrain });
   await page.getByLabel('Titre').fill(`Sortie fictive ${km} km`);
   await page.getByLabel('Distance (km)').fill(km);
   await page.getByLabel('Durée', { exact: true }).fill(duree);
@@ -65,6 +69,14 @@ async function expliquer(carte: Locator, titre: string): Promise<Locator> {
   const explication = carte.locator('details[open]');
   await expect(explication).toBeVisible();
   return explication;
+}
+
+/** Vérifie qu'un texte se lit sous ce mot, et pas ailleurs dans la fiche. */
+async function sous(carte: Locator, mot: string, texte: string) {
+  const groupe = carte.locator('[data-nature]').filter({ hasText: texte });
+  await expect(groupe).toHaveCount(1);
+  await expect(groupe.locator('.badge')).toHaveText(mot);
+  await expect(groupe.locator('.badge')).toBeVisible();
 }
 
 test('Performance Score : sans données, la raison ; avec quatre courses, 64 sur 100 et ses composantes', async ({
@@ -109,6 +121,12 @@ test('Performance Score : sans données, la raison ; avec quatre courses, 64 sur
     const pourquoi = await expliquer(plein, 'D’où vient ce score ?');
     await expect(pourquoi).toContainText(`4 courses, du ${enFrancais(27)} au ${enFrancais(0)}.`);
     await expect(pourquoi).toContainText('Ces poids sont un choix du produit, pas un résultat d’étude.');
+    await sous(plein, 'Estimé', 'Score estimé : 64/100');
+    await sous(plein, 'Observé', '4 courses, du');
+    await sous(plein, 'Règle', 'régularité 25 %');
+    // La légende de la page dit ce que ces mots veulent dire.
+    await page.getByText('Observé, estimé, recommandé, règle : que veulent dire ces mots ?').click();
+    await expect(page.getByText('Proposé par une règle. Rien ne change sans vous.')).toBeVisible();
     await verifierAccessibilite(page);
 
     const pleinEn = await fiche(page, 'en', 'Progress score');
@@ -120,6 +138,9 @@ test('Performance Score : sans données, la raison ; avec quatre courses, 64 sur
     const why = await expliquer(pleinEn, 'Where does this score come from?');
     await expect(why).toContainText(`4 runs, from ${enAnglais(27)} to ${enAnglais(0)}.`);
     await expect(why).toContainText('These weights are a product choice, not a research result.');
+    await sous(pleinEn, 'Estimated', 'Estimated score: 64/100');
+    await sous(pleinEn, 'Observed', '4 runs, from');
+    await sous(pleinEn, 'Rule', 'regularity 25%');
     await verifierAccessibilite(page);
   });
 });
@@ -170,6 +191,9 @@ test('Race Predictor : sans cible ni course qui convienne, aucun temps ; puis 50
     const pourquoi = await expliquer(estimee, 'D’où vient cette estimation ?');
     await expect(pourquoi).toContainText('Formule de Riegel (1981)');
     await expect(pourquoi).toContainText('Plus ou moins 3 %. Cette largeur est un choix du produit');
+    await sous(estimee, 'Estimé', 'Estimation pour 10 km : 50:40');
+    await sous(estimee, 'Observé', '8 km en 40:00');
+    await sous(estimee, 'Règle', 'Formule de Riegel (1981)');
     await verifierAccessibilite(page);
 
     const estimeeEn = await fiche(page, 'en', 'Race estimate');
@@ -180,7 +204,48 @@ test('Race Predictor : sans cible ni course qui convienne, aucun temps ; puis 50
     await expect(estimeeEn).toContainText('This is not a promised time.');
     const why = await expliquer(estimeeEn, 'Where does this estimate come from?');
     await expect(why).toContainText('Plus or minus 3%. This width is a product choice');
+    await sous(estimeeEn, 'Estimated', 'Estimate for 10 km: 50:40');
+    await sous(estimeeEn, 'Observed', '8 km in 40:00');
     await verifierAccessibilite(page);
+  });
+});
+
+test('Race Predictor : couru sur route, visé en sentier, la même raison sur les deux pages et le même temps', async ({
+  browser,
+}, testInfo) => {
+  await membre(browser, testInfo, 'terrain', async (page) => {
+    await page.goto('/mon-espace/objectifs/nouveau');
+    await page.getByLabel('Date').fill(ajouterJoursIso(AUJOURDHUI, 30));
+    await page.getByLabel('Distance', { exact: true }).selectOption({ label: '10 km' });
+    await page.getByLabel('Terrain').selectOption({ label: 'Sentier' });
+    await page.getByLabel('Priorité').selectOption('A');
+    await page.getByRole('button', { name: 'Ajouter l’objectif' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Course de 10 km');
+    await saisir(page, { jours: 5, km: '8', duree: '40:00', effort: '4', terrain: 'Route' });
+
+    for (const [langue, titre, estimation, raison, mot, terrains] of [
+      [
+        ...(['fr', 'Estimation de course'] as const),
+        // Le temps du premier parcours, sans terrain : 2 400 s × (10 / 8)^1,06 = 3 040 s.
+        'Estimation pour 10 km : 50:40, fourchette de 49:09 à 52:11. Confiance : moyenne.',
+        'La course visée et l’effort source n’ont pas le même terrain, et le calcul n’en tient pas compte. La confiance baisse.',
+        ...(['Observé', 'Terrain de l’effort : route. Terrain de la course visée : sentier.'] as const),
+      ],
+      [
+        ...(['en', 'Race estimate'] as const),
+        'Estimate for 10 km: 50:40, range 49:09 to 52:11. Confidence: moderate.',
+        'The target race and the source effort are on different terrain, and the calculation ignores it. Confidence drops.',
+        ...(['Observed', 'Terrain of the effort: road. Target race terrain: trail.'] as const),
+      ],
+    ] as const) {
+      const carte = await fiche(page, langue, titre);
+      await expect(carte.getByTestId('prediction')).toHaveText(estimation);
+      await expect(carte.locator('[data-testid="prediction"] + ul > li')).toHaveText([raison]);
+      await sous(carte, mot, terrains);
+      await controlerEcran(page, `terrain-${langue}`);
+      await page.goto(langue === 'en' ? '/en/mon-espace/performance' : '/mon-espace/performance');
+      await expect(page.locator('[data-testid="lab-prediction"] + ul > li')).toHaveText([raison]);
+    }
   });
 });
 
@@ -231,6 +296,9 @@ test('Adaptive Training : charge inconnue, aucune proposition ; charge en hausse
     await expect(pourquoi).toContainText('520 sur les 7 derniers jours, 160 sur les 7 jours d’avant.');
     await expect(pourquoi).toContainText('Non lue : pas de bilan aujourd’hui, ou pas d’accord.');
     await expect(pourquoi).toContainText('Ces seuils sont un choix du produit.');
+    await sous(alleger, 'Recommandé', 'Un allègement est proposé');
+    await sous(alleger, 'Estimé', '520 sur les 7 derniers jours');
+    await sous(alleger, 'Observé', 'Il y a 1 jour.');
     await verifierAccessibilite(page);
 
     const allegerEn = await fiche(page, 'en', 'Proposed adaptation');
@@ -241,6 +309,9 @@ test('Adaptive Training : charge inconnue, aucune proposition ; charge en hausse
     await expect(await expliquer(allegerEn, 'Why this proposal?')).toContainText(
       '520 over the last 7 days, 160 over the 7 days before.',
     );
+    await sous(allegerEn, 'Recommended', 'An easier block is proposed');
+    await sous(allegerEn, 'Estimated', '520 over the last 7 days');
+    await sous(allegerEn, 'Observed', '1 day ago.');
     await verifierAccessibilite(page);
   });
 });
@@ -273,6 +344,9 @@ test('Digital Athlete : portrait vide, niveau indéterminé, puis volumes, allur
     );
     await expect(plein).toContainText('Pratique régulière selon le volume et l’allure des 28 derniers jours.');
     await expect(plein).toContainText('Le niveau ne tient compte ni de l’âge, ni du terrain, ni du dénivelé.');
+    await sous(plein, 'Observé', '29 km connus');
+    await sous(plein, 'Estimé', 'Pratique régulière selon');
+    await expect(plein).toContainText('Du profil, seuls la discipline et l’objectif sont lus');
     await expect(await expliquer(plein, 'Comment ce portrait est-il calculé ?')).toContainText(
       'Ces bornes sont un choix du produit.',
     );
@@ -283,6 +357,7 @@ test('Digital Athlete : portrait vide, niveau indéterminé, puis volumes, allur
     await expect(pleinEn).toContainText('Over 7 days: 8 km. Over 28 days: 24 km. Median pace over 28 days: 5:30 /km.');
     await expect(pleinEn).toContainText('Regular practice based on volume and pace over the last 28 days.');
     await expect(pleinEn).toContainText('The level ignores age, terrain and elevation.');
+    await expect(pleinEn).toContainText('From the profile, only the discipline and the goal are read');
     await expect(await expliquer(pleinEn, 'How is this picture calculated?')).toContainText(
       'These limits are a product choice.',
     );
@@ -350,7 +425,7 @@ test('Race Predictor et Risk Monitor : mêmes raisons et mêmes signaux sur Inte
       const intelligence = {
         estimation: await estimation.getByTestId('prediction').innerText(),
         raisons: await estimation.locator('[data-testid="prediction"] + ul > li').allInnerTexts(),
-        signaux: await (await fiche(page, langue, noms.signaux)).locator('h2 + ul > li').allInnerTexts(),
+        signaux: await (await fiche(page, langue, noms.signaux)).getByTestId('signal').allInnerTexts(),
       };
       await page.goto(langue === 'en' ? '/en/mon-espace/performance' : '/mon-espace/performance');
       const titre = page.getByRole('heading', { name: noms.lab, exact: true });
@@ -383,11 +458,21 @@ test('Race Predictor et Risk Monitor : mêmes raisons et mêmes signaux sur Inte
       ],
       signaux: [
         'Moins de 28 jours de journal. Les comparaisons de charge restent incomplètes.',
-        'Dix jours ou plus sans séance. Une reprise progressive est proposée, sans promesse médicale.',
+        'Dix jours ou plus sans séance de course enregistrée. Ce n’est pas un avis médical.',
       ],
     });
     await expect(page.getByText('La fatigue déclarée n’est pas lue ici : c’est une donnée de santé.')).toBeVisible();
     await verifierAccessibilite(page);
+    const signaux = await fiche(page, 'fr', 'Signaux prudents');
+    await sous(signaux, 'Observé', 'Dix jours ou plus sans séance');
+    await expect(await expliquer(signaux, 'Quels signaux n’ont pas pu être vérifiés, et pourquoi ?')).toContainText(
+      'Charge en hausse',
+    );
+    const signals = await fiche(page, 'en', 'Cautious signals');
+    await sous(signals, 'Observed', 'Ten days or more without a logged session');
+    await expect(await expliquer(signals, 'Which signals could not be checked, and why?')).toContainText(
+      'Load increase',
+    );
     expect(await lire('en')).toEqual({
       estimation: 'Estimate for 42.2 km: 3:53:07, range 3:39:08 to 4:07:06. Confidence: moderate.',
       lab: 'Estimate for the target distance: 3:53:07, range 3:39:08 to 4:07:06. Confidence: moderate.',
@@ -397,7 +482,7 @@ test('Race Predictor et Risk Monitor : mêmes raisons et mêmes signaux sur Inte
       ],
       signaux: [
         'Fewer than 28 days of log. Load comparisons remain incomplete.',
-        'Ten days or more without a session. A gradual return is proposed, with no medical promise.',
+        'Ten days or more without a logged session. This is not medical advice.',
       ],
     });
 

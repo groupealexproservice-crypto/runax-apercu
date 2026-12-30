@@ -315,6 +315,15 @@ export function courseDuLaboratoire<T extends Objectif>(objectifs: readonly T[],
 
 type Reprise = Omit<Objectif, 'id'>;
 
+/** L'objectif qui représente la course visée du laboratoire : même jour et même distance, une priorité A d'abord. */
+export function objectifDeLaCourse(
+  objectifs: readonly Objectif[],
+  { date, distanceM }: Pick<CourseSuivie, 'date' | 'distanceM'>,
+): Objectif | null {
+  const memes = objectifs.filter((o) => o.nature === 'course' && o.date === date && o.distanceM === distanceM);
+  return memes.find((o) => o.priorite === 'A' && o.etat !== 'abandonne') ?? memes[0] ?? null;
+}
+
 /**
  * Ce que la course visée du laboratoire apporte à la liste. Personne ne la retape, et rien ne s'en perd :
  * - aucun objectif ne la porte : elle en devient un, de priorité A (`id` null) ;
@@ -326,8 +335,7 @@ export function repriseDuLaboratoire(
   { date, distanceM, objectifS, resultatS }: CourseSuivie,
   fuseau: string,
 ): { id: null; champs: Reprise } | { id: string; champs: Partial<Reprise> } {
-  const memes = objectifs.filter((o) => o.nature === 'course' && o.date === date && o.distanceM === distanceM);
-  const porteur = memes.find((o) => o.priorite === 'A' && o.etat !== 'abandonne') ?? memes[0];
+  const porteur = objectifDeLaCourse(objectifs, { date, distanceM });
   if (!porteur) {
     return {
       id: null,

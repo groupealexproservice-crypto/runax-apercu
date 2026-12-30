@@ -315,13 +315,20 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
       reference: 'personnelle',
       facteurs: ['fatigue-au-dessus-de-la-reference', 'sommeil-suffisant', 'qualite-sommeil-faible'],
     });
-    // La fatigue du jour, sous le seuil de 4, est lue par l’adaptation sans changer sa proposition.
-    expect(avec.adaptation.base.fatigueDeclaree).toBe(3);
-    expect({
-      ...avec,
-      recuperation: null,
-      adaptation: { ...avec.adaptation, base: { ...avec.adaptation.base, fatigueDeclaree: null } },
-    }).toEqual({ ...sans, recuperation: null });
+    // La fatigue du jour, sous le seuil de 4, est lue par l’adaptation sans changer sa proposition. L’accord ne change
+    // rien d’autre que les deux endroits qui disaient ne pas la connaître.
+    expect(sans.adaptation.facteurs).toEqual(['fatigue-non-declaree']);
+    expect(sans.signauxNonCalcules.map((s) => s.code)).toContain('fatigue-declaree');
+    expect(avec).toEqual({
+      ...sans,
+      recuperation: avec.recuperation,
+      adaptation: {
+        ...sans.adaptation,
+        base: { ...sans.adaptation.base, fatigueDeclaree: 3 },
+        ...{ facteurs: [], explications: [] },
+      },
+      signauxNonCalcules: sans.signauxNonCalcules.filter((s) => s.code !== 'fatigue-declaree'),
+    });
     // Même accord chez l’autre compte, aucun bilan : aucun indice, et aucun emprunt.
     expect((await lireIntelligenceDe('bea', le())).recuperation).toMatchObject({
       valeur: null,
@@ -465,7 +472,7 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
       source: 'effort-journal',
       diagnostic: false,
     });
-    expect(prediction.effort).toEqual({ distanceM: 5_000, dureeS: 1440, date: '2026-12-09' });
+    expect(prediction.effort).toEqual({ distanceM: 5_000, dureeS: 1440, date: '2026-12-09', terrain: 'route' });
     expect(prediction.marge).toBe(cible > 10_000 ? 0.06 : 0.03);
   });
 
@@ -541,7 +548,7 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
       expect(intelligence.prediction).toMatchObject({ estimeS: 3000, source: 'effort-journal' });
       expect(lab.prediction).toMatchObject({ estimeS: 3000, source: 'effort-journal' });
       for (const prediction of [intelligence.prediction, lab.prediction]) {
-        expect(prediction.version).toBe(5);
+        expect(prediction.version).toBe(6);
         expect(prediction.conflitTest).toEqual({ protocole: '10km', date: '2026-12-16' });
         expect(prediction.facteurs).toContain('tests-contradictoires');
         expect(prediction.explications.find((f) => f.code === 'tests-contradictoires')).toMatchObject({

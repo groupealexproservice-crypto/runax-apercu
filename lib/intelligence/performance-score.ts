@@ -6,7 +6,7 @@
  * - progression 20 % : volume des 14 derniers jours contre les 14 d'avant, borné ;
  * - performance 20 % : un effort récent d'au moins 3 km existe ;
  * - endurance 15 % : une sortie d'au moins 15 km dans les 28 jours ;
- * - qualité 10 % : part des séances avec un effort ressenti ;
+ * - qualité 10 % : un effort ressenti noté à chaque séance ; s’il en manque un, pas de score ;
  * - tolérance 10 % : pas de hausse de charge de plus de 30 % d'une période à l'autre.
  *
  * Les six composantes sont exigées. Aucune renormalisation. Une donnée absente

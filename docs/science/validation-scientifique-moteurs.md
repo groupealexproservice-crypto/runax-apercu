@@ -29,7 +29,7 @@ Un test technique n’est pas une validation scientifique. `tests/unit/reference
 - L’effort ressenti (RPE de 1 à 10) est déclaré par l’athlète.
 - Une estimation de chrono suppose une forme et des conditions comparables.
 - Un débutant, un athlète régulier et un athlète avancé peuvent partager les mêmes formules ; seuls les libellés de niveau et certaines propositions changent.
-- Une interruption de plus de dix jours déclenche une proposition de reprise, pas un constat de guérison.
+- Une interruption de dix jours ou plus déclenche une proposition de reprise, pas un constat de guérison.
 
 ## Références physiologiques et méthodologiques
 
@@ -47,33 +47,33 @@ Les pondérations du Performance Score (régularité 25 %, progression 20 %, per
 
 ## Les huit moteurs
 
-### 1. BENEX Intelligence Engine (`lib/intelligence/moteur.ts`, version 6)
+### 1. RUNAX Intelligence Engine (`lib/intelligence/moteur.ts`, version 7)
 
 Agrège les sept autres moteurs. Exclut Strava avant tout calcul. Produit un instantané déterministe, les versions, les charges, l’ACWR lorsqu’il est calculable, et l’avertissement non médical. Un bilan futur n’entre ni dans l’indice, ni dans l’adaptation, ni dans les signaux. Un jour d’entraînement sans charge calculable empêche la monotonie : ce jour n’est pas traité comme un zéro.
 
-### 2. BENEX Performance Score (`lib/intelligence/performance-score.ts`, version 5)
+### 2. RUNAX Performance Score (`lib/intelligence/performance-score.ts`, version 5)
 
 Sans trois courses autorisées sur 28 jours, le score reste vide. Le score est borné entre 0 et 100. Les six composantes sont exigées : aucune renormalisation. Un RPE ou une durée manquants rendent le score `null` et la confiance `insuffisante`. Le niveau `debutant` / `regulier` / `avance` est descriptif : volume des 28 jours et allure médiane. Il ne classe pas la santé.
 
 Cas limites : journal trop court ; Strava et doublons ignorés ; débutant sans sortie de 15 km (l’endurance reste partielle, sans en faire un défaut) ; hausse de charge de plus de 30 % (tolérance 0,3) ; durée absente (score incomparable, jamais un score plus haut).
 
-### 3. BENEX Recovery Index (`lib/intelligence/recovery-index.ts`, version 6)
+### 3. RUNAX Recovery Index (`lib/intelligence/recovery-index.ts`, version 6)
 
 Sans accord, l’indice reste vide, même si des bilans existent. Avec accord, le dernier bilan est comparé à la moyenne personnelle. Sans historique, la confiance est insuffisante. L’indice va de 5 à 72. S’il manque la fatigue, la durée ou la qualité du sommeil au dernier bilan, l’indice reste vide : aucune valeur n’est inventée. Un bilan sans mesure valide ne compte pas dans la confiance.
 
 Cas limites : bilan futur ignoré ; champs manquants signalés ; fatigue au-dessus de la référence ; sommeil sous la référence ; charge en hausse.
 
-### 4. BENEX Adaptive Training (`lib/intelligence/adaptatif.ts`, version 4)
+### 4. RUNAX Adaptive Training (`lib/intelligence/adaptatif.ts`, version 4)
 
 Produit une proposition (`aucune`, `alleger`, `recuperer`, `reprendre`), ou `indisponible` si une donnée nécessaire n’est pas connue. `appliquee` reste toujours faux. Priorité : interruption ≥ 10 jours, puis fatigue déclarée ≥ 4, puis hausse de charge > 30 %, puis au moins deux séances manquées en 14 jours.
 
 La reprise après interruption ou après blessure n’est pas une promesse médicale.
 
-### 5. BENEX Digital Athlete (`lib/intelligence/athlete-numerique.ts`, version 6)
+### 5. RUNAX Digital Athlete (`lib/intelligence/athlete-numerique.ts`, version 6)
 
 Représentation statistique : séances, mètres, volumes 7 et 28 jours, allure médiane, niveau descriptif, dernier test validé par un humain. Ce n’est pas un double biologique.
 
-### 6. BENEX Race Predictor (`lib/intelligence/prediction-course.ts`, version 5)
+### 6. RUNAX Race Predictor (`lib/intelligence/prediction-course.ts`, version 6)
 
 Un test validé est préféré à un effort du journal. Sinon, l’effort autorisé dont l’équivalent Riegel sur 10 km est le plus rapide est retenu. L’estimation est refusée si la distance source est inférieure à 1 500 m, si l’allure sort de 2:30 à 12:00 par km, ou si les données viennent de Strava.
 
@@ -81,11 +81,11 @@ Fourchette : 3 % si le rapport des distances est entre 0,5 et 2 ; 6 % sinon ; 8 
 
 Invariant : sur la même distance, Riegel rend le temps source.
 
-### 7. BENEX Risk Monitor (`lib/intelligence/risque.ts`, version 3)
+### 7. RUNAX Risk Monitor (`lib/intelligence/risque.ts`, version 3)
 
 Signaux prudents : historique court, hausse de charge, RPE élevé, fatigue déclarée, ACWR > 1,5, reprise après interruption, monotonie ≥ 2, allure ralentie de plus de 8 %. Une mesure inconnue ou impossible n’allume aucun signal. Chaque signal porte `diagnostic: false`. L’absence de signal n’est pas une assurance.
 
-### 8. BENEX Data Hub (`lib/intelligence/hub.ts`, version 4)
+### 8. RUNAX Data Hub (`lib/intelligence/hub.ts`, version 5)
 
 Lit le journal en mètres, secondes, jour civil `America/Montreal`. Compte les sources, les doublons et les séances retenues. Exclut Strava même si l’appelant l’a laissé passer. Une distance ou une durée absente laisse le total correspondant vide, jamais à zéro. Une sortie datée d’après le jour lu ne compte qu’à partir de sa date.
 
