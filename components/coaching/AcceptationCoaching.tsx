@@ -46,7 +46,13 @@ export function AcceptationCoaching({ affectationId }: { affectationId: string }
           {typographierPour(langue, t.ceQueNeVoitPas)}
         </p>
       </section>
-      <ChampCase id={`${id}-avertissement`} nom="avertissement" label={t.caseAvertissement} erreur={e.avertissement} />
+      <ChampCase
+        id={`${id}-avertissement`}
+        nom="avertissement"
+        label={t.caseAvertissement}
+        defaut={etat.valeurs?.avertissement === 'on'}
+        erreur={e.avertissement}
+      />
       <div className="btn-row">
         <button type="submit" className="btn btn--sm btn--primary" disabled={enCours}>
           {t.accepter}

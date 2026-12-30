@@ -73,7 +73,13 @@ export function AccordRecuperation({
 
       {!accordeLe || !aJour ? (
         <form action={actionAccord} className="form">
-          <ChampCase id={`${id}-accord`} nom="accord" label={t.caseAccord} erreur={e.accord} />
+          <ChampCase
+            id={`${id}-accord`}
+            nom="accord"
+            label={t.caseAccord}
+            defaut={etatAccord.valeurs?.accord === 'on'}
+            erreur={e.accord}
+          />
           <div className="btn-row">
             <button type="submit" className="btn btn--primary" disabled={accordEnCours}>
               {t.donner}
