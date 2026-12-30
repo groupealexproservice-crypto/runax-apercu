@@ -13,7 +13,7 @@ import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import type { TestProject } from 'vitest/node';
 import { appliquerMigrations } from '../../scripts/db-migrer.mjs';
-import { executer, SCHEMA_DE_TEST, urlDeBase } from './connexion';
+import { executer, sansAttendreLeDisque, SCHEMA_DE_TEST, urlDeBase } from './connexion';
 
 declare module 'vitest' {
   export interface ProvidedContext {
@@ -29,6 +29,7 @@ export default async function preparerModele(projet: TestProject): Promise<(() =
     return undefined;
   }
   const prefixe = `runax_vitest_${randomBytes(4).toString('hex')}`;
+  const remettreLeDisque = await sansAttendreLeDisque(url);
 
   const nettoyer = async () => {
     const client = new pg.Client({ connectionString: url });
@@ -42,6 +43,7 @@ export default async function preparerModele(projet: TestProject): Promise<(() =
     } finally {
       await client.end();
     }
+    await remettreLeDisque();
   };
 
   try {
