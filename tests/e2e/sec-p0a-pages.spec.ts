@@ -6,7 +6,8 @@
  * Requêtes HTTP directes, sans navigateur : le projet « chromium » joue le français, « mobile » l'anglais. Le passage court
  * partage le travail entre les deux langues : chaque lecteur reçoit une adresse en HTML dans l'une et en RSC dans l'autre,
  * un objet représente ceux que les mêmes personnes peuvent lire, et trois lecteurs suffisent à une page dont le code ne lit
- * rien d'autrui. `RUNAX_P0A_COMPLET=1` demande tout, partout, sous les deux formes : à jouer avant une mise en ligne.
+ * rien d'autrui. PostgreSQL ne rejoue que les adresses dont le code lit autrui. `RUNAX_P0A_COMPLET=1` demande tout, partout,
+ * sous les deux formes : à jouer avant une mise en ligne.
  */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -17,6 +18,8 @@ import { INEXISTANT, issueAttendue, PAGES, type Fiche, type Objet } from '../par
 import { adresseDans, basePourHttp, demandeur, demarrer, type Reponse } from './sec-p0a-serveur';
 
 const COMPLET = process.env.RUNAX_P0A_COMPLET === '1';
+const jouee = (fiche: Fiche) =>
+  COMPLET || process.env.RUNAX_STOCKAGE?.trim() !== 'postgres' || fiche.lectures.length + fiche.montre.length > 0;
 /** Images et fichiers publics : les seuls qu'un intermédiaire peut garder. */
 const PUBLIQUES = /^app\/(challenges\/\[slug\]\/partage\.png|partage\.png|manifest|robots|sitemap)/;
 
@@ -123,7 +126,7 @@ test('SEC-P0-A : toutes les adresses, pour chaque rôle', async ({}, info) => {
     };
     const taches: (() => Promise<void>)[] = [];
     let rang = 0;
-    for (const [fichier, fiche] of Object.entries(PAGES)) {
+    for (const [fichier, fiche] of Object.entries(PAGES).filter(([, f]) => jouee(f))) {
       const lecteurs =
         COMPLET || fiche.lectures.length || fiche.montre.length || fiche.objets
           ? jeu.lecteurs
@@ -174,7 +177,7 @@ test('SEC-P0-A : toutes les adresses, pour chaque rôle', async ({}, info) => {
     );
     info.annotations.push({ type: 'SEC-P0-A', description: `${lues} réponses relues (${langue})` });
     for (const [fichier, fiche] of Object.entries(PAGES)) {
-      if (adresseDans(langue, routeDe(fichier)) === null) continue;
+      if (!jouee(fiche) || adresseDans(langue, routeDe(fichier)) === null) continue;
       const vus = [...(montre.get(fichier) ?? [])].sort().join(', ');
       const attendus = fiche.montre.filter((champ) => langue === 'fr' || !EN_FRANCAIS.has(champ));
       if (vus !== attendus.sort().join(', ')) ecarts.push(`${fichier} montre ${vus || 'rien'}`);
