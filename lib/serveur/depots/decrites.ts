@@ -69,6 +69,13 @@ import {
 import { TERRAINS_SORTIE } from '@/lib/domain/sorties';
 import { locales } from '@/lib/i18n/locales';
 import { AVIS_MAX, STATUTS_AVIS_LAB } from '@/lib/performance-lab/coaching';
+import {
+  NOTE_COMPARAISON_MAX,
+  TEMPERATURE_MAX,
+  TEMPERATURE_MIN,
+  VENTS,
+} from '@/lib/performance-lab/comparateur-bornes';
+import { NOTE_RAPPORT_MAX, TITRE_RAPPORT_MAX } from '@/lib/performance-lab/rapports-bornes';
 import { CONTEXTE_MAX, PROTOCOLE_MAX } from '@/lib/performance-lab/essais';
 import { TYPES_REVOCATION, type LignesDecrites, type NomDecrit } from '../modele-decrit';
 import {
@@ -889,6 +896,76 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
         respecte: (a) => [...a.texte].length >= 1 && [...a.texte].length <= AVIS_MAX,
       },
     ],
+  },
+  labConditions: {
+    table: 'lab_conditions',
+    champs: {
+      sortieId: texte,
+      usagerId: texte,
+      temperatureC: entierOuNul,
+      vent: listeOuNulle(VENTS),
+      modifieLe: horodatage,
+    },
+    cle: ['sortieId'],
+    references: { sortieId: cascade('sorties'), usagerId: cascade('usagers') },
+    export: { section: 'performanceLab' },
+    controles: [
+      {
+        nom: 'lab_conditions_temperature_c_check',
+        respecte: ({ temperatureC: t }) => t === null || (t >= TEMPERATURE_MIN && t <= TEMPERATURE_MAX),
+      },
+      { nom: 'lab_conditions_presence_check', respecte: (c) => c.temperatureC !== null || c.vent !== null },
+    ],
+  },
+  labComparaisons: {
+    table: 'lab_comparaisons',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      sortieAId: texte,
+      sortieBId: texte,
+      note: texte,
+      creeLe: horodatage,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'lab_comparaisons_paire_key', champs: ['sortieAId', 'sortieBId'] }],
+    references: { usagerId: cascade('usagers'), sortieAId: cascade('sorties'), sortieBId: cascade('sorties') },
+    export: { section: 'performanceLab' },
+    longueurs: { note: NOTE_COMPARAISON_MAX },
+    controles: [{ nom: 'lab_comparaisons_paire_check', respecte: (c) => c.sortieAId < c.sortieBId }],
+  },
+  labRapports: {
+    table: 'lab_rapports',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      titre: texte,
+      note: texte,
+      debut: date,
+      fin: date,
+      contenu: objet,
+      creeLe: horodatage,
+    },
+    cle: ['id'],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'performanceLab' },
+    longueurs: { titre: TITRE_RAPPORT_MAX, note: NOTE_RAPPORT_MAX },
+    controles: [{ nom: 'lab_rapports_periode_check', respecte: (r) => r.fin >= r.debut }],
+  },
+  labRapportsPartages: {
+    table: 'lab_rapports_partages',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      rapportId: texte,
+      affectationId: texte,
+      accordeLe: horodatage,
+      retireLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'lab_rapports_partages_en_cours_key', champs: ['rapportId'], si: (p) => p.retireLe === null }],
+    references: { usagerId: cascade('usagers'), rapportId: cascade('labRapports') },
+    export: { section: 'performanceLab' },
   },
   coachEchanges: {
     table: 'coach_echanges',

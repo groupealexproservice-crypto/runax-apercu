@@ -393,7 +393,7 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
         expect.objectContaining({ coach: 'test-coach', statut: 'publie' }),
       ]);
 
-      await stockage.transaction((d) => retirerCoachingDe(d, 'athlete'));
+      await stockage.transaction((d) => retirerCoachingDe(d, 'athlete', MAINTENANT));
 
       expect(await stockage.lire((d) => d.affectations.toutes())).toEqual([]);
       expect(await stockage.lire((d) => d.programmes.impliquant('coach'))).toEqual([]);

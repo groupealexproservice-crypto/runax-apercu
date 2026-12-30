@@ -751,6 +751,24 @@
     "shareSaved": "Sessions shared with the coach have been updated.",
     "noteDrafted": "Note saved as a draft. The athlete cannot see it yet.",
     "notePublished": "Note published. The athlete sees it on the Performance page.",
-    "testValidated": "Test validated. It can now enter the readings."
+    "testValidated": "Test validated. It can now enter the readings.",
+    "periodDate": "Choose a date that has already passed.",
+    "periodWeeks": "Choose from 1 to {max} weeks.",
+    "periodOverlap": "The two periods overlap. Choose an earlier one.",
+    "reportTooLong": "Write {max} characters at most.",
+    "reportNotFound": "This report cannot be found or is already deleted.",
+    "reportLimit": "You already keep {max} reports. Delete one before creating another.",
+    "reportDeleted": "Report deleted. Your log has not changed.",
+    "reportShared": "Report shared. Your coach can read it.",
+    "reportUnshared": "Sharing withdrawn. Your coach can no longer open this report.",
+    "reportShareBlocked": "This report cannot be shared with this coach.",
+    "runMissing": "One of these runs is no longer in your log.",
+    "sameRun": "Choose two different runs.",
+    "invalidTemperature": "Enter a whole temperature, from −40 to 50 °C.",
+    "conditionsSaved": "Conditions saved.",
+    "comparisonKept": "Comparison kept.",
+    "comparisonRemoved": "Comparison removed. Your two runs stay in the log.",
+    "comparisonNotFound": "This comparison cannot be found or is already removed.",
+    "comparisonLimit": "You already keep {max} comparisons. Remove one before keeping another."
   }
 }

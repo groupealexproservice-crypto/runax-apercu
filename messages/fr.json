@@ -751,6 +751,24 @@
     "shareSaved": "Séances partagées avec le coach mises à jour.",
     "noteDrafted": "Avis enregistré en brouillon. L’athlète ne le voit pas encore.",
     "notePublished": "Avis publié. L’athlète le voit sur sa page Performance.",
-    "testValidated": "Test validé. Il peut maintenant entrer dans les lectures."
+    "testValidated": "Test validé. Il peut maintenant entrer dans les lectures.",
+    "periodDate": "Choisissez une date déjà passée.",
+    "periodWeeks": "Choisissez de 1 à {max} semaines.",
+    "periodOverlap": "Les deux périodes se chevauchent. Choisissez-en une plus tôt.",
+    "reportTooLong": "Écrivez au plus {max} caractères.",
+    "reportNotFound": "Ce rapport est introuvable ou déjà supprimé.",
+    "reportLimit": "Vous gardez déjà {max} rapports. Supprimez-en un avant d’en créer un autre.",
+    "reportDeleted": "Rapport supprimé. Votre journal n’a pas changé.",
+    "reportShared": "Rapport partagé. Votre coach peut le lire.",
+    "reportUnshared": "Partage retiré. Votre coach ne peut plus ouvrir ce rapport.",
+    "reportShareBlocked": "Ce rapport ne peut pas être partagé avec ce coach.",
+    "runMissing": "L’une de ces sorties n’est plus dans votre journal.",
+    "sameRun": "Choisissez deux sorties différentes.",
+    "invalidTemperature": "Indiquez une température entière, de −40 à 50 °C.",
+    "conditionsSaved": "Conditions enregistrées.",
+    "comparisonKept": "Comparaison gardée.",
+    "comparisonRemoved": "Comparaison retirée. Vos deux sorties restent au journal.",
+    "comparisonNotFound": "Cette comparaison est introuvable ou déjà retirée.",
+    "comparisonLimit": "Vous gardez déjà {max} comparaisons. Retirez-en une avant d’en garder une autre."
   }
 }

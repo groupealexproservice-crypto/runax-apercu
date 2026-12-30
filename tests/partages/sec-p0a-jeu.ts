@@ -43,6 +43,8 @@ const TEXTES: Record<string, readonly [proprietaire: string, ...champs: string[]
   labProfils: ['usagerId', 'objectif'],
   labTests: ['usagerId', 'contexte'],
   labAvis: ['coachId', 'texte'],
+  labRapports: ['usagerId', 'titre', 'note'],
+  labComparaisons: ['usagerId', 'note'],
   chaussures: ['usagerId', 'nom'],
   coachEchanges: ['usagerId', 'question', 'reponse'],
   objectifsCourse: ['usagerId', 'titre', 'note'],
@@ -119,6 +121,10 @@ function donneesCompletes(graine = 5): Donnees {
   for (const avis of donnees.labAvis ?? []) Object.assign(avis, duSuivi, { athleteId, coachId });
   for (const test of donnees.labTests ?? []) Object.assign(test, duSuivi, { usagerId: athleteId });
   for (const course of donnees.labCourses ?? []) Object.assign(course, duSuivi, { usagerId: athleteId });
+  for (const rapport of donnees.labRapports ?? []) Object.assign(rapport, { usagerId: athleteId });
+  for (const partage of donnees.labRapportsPartages ?? []) {
+    Object.assign(partage, duSuivi, { usagerId: athleteId, retireLe: null });
+  }
   donnees.labSelection = [{ usagerId: athleteId, sortieId: seance.id }];
   donnees.partagesSuivi = CATEGORIES_PARTAGE.map((categorie) => ({
     id: `sec2-partage-${categorie}`,
@@ -201,6 +207,18 @@ export function donneesMarquees(completer: (donnees: Donnees) => void = () => un
   labTests.push({ ...labTests[0]!, ...avant, id: 'test-d-avant' });
   bilansRecuperation.push({ ...bilansRecuperation[0]!, ...avant, dateBilan: '2026-01-02', sommeilMin: 431 });
   alertesSuivi.push({ ...alertesSuivi[0]!, id: 'alerte-de-sante', code: 'mots-cles' });
+  // Deux rapports du laboratoire montrés au coach ; un gardé pour soi, un repris, un montré pendant un suivi terminé.
+  const { labRapports = [], labRapportsPartages = [] } = donnees;
+  const [rapport, montre] = [labRapports[0]!, labRapportsPartages[0]!];
+  for (const [id, partage] of Object.entries({
+    'rapport-montre': {},
+    'rapport-garde': null,
+    'rapport-repris': { retireLe: '2026-12-27T15:00:00.000Z' },
+    'rapport-d-un-ancien-suivi': { affectationId: 'suivi-termine' },
+  })) {
+    labRapports.push({ ...rapport, id });
+    if (partage) labRapportsPartages.push({ ...montre, ...partage, id: `partage-${id}`, rapportId: id });
+  }
 
   // Deux décisions sur un commentaire : l'une sur une sortie fermée par un blocage, l'autre sur une sortie encore lisible.
   const surCommentaire = donnees.decisions?.find((x) => x.cibleType === 'commentaire');

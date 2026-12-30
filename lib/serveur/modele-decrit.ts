@@ -14,6 +14,7 @@ import type { AccesAvantage, StatutMarque, StatutPartenariat } from '@/lib/domai
 import type { Locale } from '@/lib/i18n/locales';
 import type { SourceLab } from '@/lib/performance-lab/contrat';
 import type { StatutAvisLab } from '@/lib/performance-lab/coaching';
+import type { Vent } from '@/lib/performance-lab/comparateur-bornes';
 import type { FicheStage, JourStage, MotifFermeture, StatutStage } from '@/lib/domain/stages';
 
 /** Challenge collectif de l'équipe. Textes dans les deux langues ; dates civiles dans son fuseau. */
@@ -525,6 +526,47 @@ export interface LabAvisStocke {
   affectationId: string | null;
 }
 
+/** Température et vent d'une sortie, notés à la main. Seule la personne les lit. */
+export interface LabConditionsStockees {
+  sortieId: string;
+  usagerId: string;
+  temperatureC: number | null;
+  vent: Vent | null;
+  modifieLe: string;
+}
+
+/** Deux sorties gardées ensemble, avec une note que seule la personne lit. Le plus petit identifiant d'abord. */
+export interface LabComparaisonStockee {
+  id: string;
+  usagerId: string;
+  sortieAId: string;
+  sortieBId: string;
+  note: string;
+  creeLe: string;
+}
+
+/** Rapport figé d'une période. `contenu` : lib/performance-lab/rapports.ts. `note` n'est jamais montrée au coach. */
+export interface LabRapportStocke {
+  id: string;
+  usagerId: string;
+  titre: string;
+  note: string;
+  debut: string;
+  fin: string;
+  contenu: object;
+  creeLe: string;
+}
+
+/** Rapport montré au coach d'un suivi. Un retrait garde la ligne et sa date ; seule une ligne ouverte donne à lire. */
+export interface LabRapportPartageStocke {
+  id: string;
+  usagerId: string;
+  rapportId: string;
+  affectationId: string;
+  accordeLe: string;
+  retireLe: string | null;
+}
+
 /** Objectif d'une personne, vu d'elle seule : ses champs sont dans lib/domain/objectifs.ts. */
 export interface ObjectifCourseStocke extends Objectif {
   usagerId: string;
@@ -660,6 +702,10 @@ export interface LignesDecrites {
   labTests: LabTestStocke;
   labSelection: LabSelectionStockee;
   labAvis: LabAvisStocke;
+  labConditions: LabConditionsStockees;
+  labComparaisons: LabComparaisonStockee;
+  labRapports: LabRapportStocke;
+  labRapportsPartages: LabRapportPartageStocke;
   coachEchanges: CoachEchangeStocke;
   partagesSuivi: PartageSuiviStocke;
   chaussures: ChaussureStockee;

@@ -11,7 +11,7 @@
 import { createHash } from 'node:crypto';
 import { open, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
-import type { PartageSuiviStocke } from '../modele-decrit';
+import type { LabRapportPartageStocke, PartageSuiviStocke } from '../modele-decrit';
 import { NOM_FICHIER, NOM_FICHIER_REPRISE } from '../stockage';
 import { chiffrerVersFichier, dechiffrerVersFichier, type CleSauvegarde } from './chiffrement';
 import {
@@ -118,8 +118,12 @@ export interface OptionsRestaurationFichier {
 
 /** Marque la copie en quarantaine. Même règle que pour PostgreSQL : aucun partage ne revient ouvert, il a pu être retiré depuis la sauvegarde. */
 async function fermerPartagesEtMarquer(chemin: string, sha256: string): Promise<number> {
-  const donnees = JSON.parse(await readFile(chemin, 'utf8')) as { partagesSuivi?: Partial<PartageSuiviStocke>[] };
-  const ouverts = (donnees.partagesSuivi ?? []).filter((partage) => !partage.retireLe);
+  const donnees = JSON.parse(await readFile(chemin, 'utf8')) as {
+    partagesSuivi?: Partial<PartageSuiviStocke>[];
+    labRapportsPartages?: Partial<LabRapportPartageStocke>[];
+  };
+  const partages = [...(donnees.partagesSuivi ?? []), ...(donnees.labRapportsPartages ?? [])];
+  const ouverts = partages.filter((partage) => !partage.retireLe);
   const instant = new Date().toISOString();
   for (const partage of ouverts) partage.retireLe = instant;
   const fichier = await open(chemin, 'w', 0o600);

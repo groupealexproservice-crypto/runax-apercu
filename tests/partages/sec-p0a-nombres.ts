@@ -27,6 +27,8 @@ const PROPRIETAIRES: Record<string, string> = {
   labPrevus: 'usagerId',
   labCourses: 'usagerId',
   labTests: 'usagerId',
+  labConditions: 'usagerId',
+  labRapports: 'usagerId',
   chaussures: 'usagerId',
   objectifsCourse: 'usagerId',
   academieEssais: 'usagerId',

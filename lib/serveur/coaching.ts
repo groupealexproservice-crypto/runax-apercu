@@ -160,6 +160,7 @@ async function terminerAffectation(d: Depots, affectation: AffectationStockee, m
   await d.affectations.modifier(affectation.id, { statut: 'terminee', termineeLe: instant });
   await d.programmes.archiverPubliesDePaire(affectation.coachId, affectation.athleteId, instant);
   await d.partagesSuivi.modifier({ affectationId: affectation.id, retireLe: null }, { retireLe: instant });
+  await d.labRapportsPartages.modifier({ affectationId: affectation.id, retireLe: null }, { retireLe: instant });
 }
 
 /**
@@ -682,8 +683,18 @@ export async function affectationsPourEquipe(vue: Vue, options?: OptionsStockage
   });
 }
 
-/** Retire le rôle, les affectations et les programmes liés à un compte. Appelée dans la transaction de suppression. */
-export async function retirerCoachingDe(d: Depots, usagerId: string): Promise<void> {
+/**
+ * Retire le rôle, les affectations et les programmes liés à un compte. Appelée dans la transaction de suppression. Les
+ * rapports que ses athlètes lui montraient sont repris : leurs lignes restent, elles ne doivent pas se dire ouvertes.
+ */
+export async function retirerCoachingDe(d: Depots, usagerId: string, maintenant: Date): Promise<void> {
+  const suivis = (await d.affectations.impliquant(usagerId)).map(({ id }) => id);
+  if (suivis.length > 0) {
+    await d.labRapportsPartages.modifier(
+      { affectationId: suivis, retireLe: null },
+      { retireLe: maintenant.toISOString() },
+    );
+  }
   await d.coachs.supprimer(usagerId);
   await d.affectations.supprimerImpliquant(usagerId);
   await d.programmes.supprimerImpliquant(usagerId);
