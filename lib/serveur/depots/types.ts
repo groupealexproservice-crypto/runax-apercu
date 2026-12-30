@@ -266,6 +266,8 @@ export interface DepotSorties {
   parId(id: string, options?: OptionsLecture): Promise<SortieStockee | null>;
   parIds(ids: readonly string[]): Promise<SortieStockee[]>;
   deAuteur(auteurId: string): Promise<SortieStockee[]>;
+  /** Celles de ce jour ou d'après. */
+  deAuteurDepuis(auteurId: string, jour: string): Promise<SortieStockee[]>;
   /** Grandeurs du rapport privé et clés techniques de déduplication uniquement, pour ce propriétaire.
    * L'historique retenu précède le découpage en fenêtre ; aucune sortie Strava ni ligne complète. */
   pourRapportChargeVolumeDe(auteurId: string): Promise<SortiePourRapportChargeVolume[]>;

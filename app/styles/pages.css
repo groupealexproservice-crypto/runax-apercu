@@ -490,6 +490,11 @@
   font-size: var(--display-sm);
   font-variant-numeric: tabular-nums;
 }
+/* Une valeur dite en mots n'a pas la taille d'un nombre : elle serait coupée au milieu d'un mot. */
+.resume-grille strong.mot {
+  font-family: inherit;
+  font-size: var(--fs-md);
+}
 .resume-grille span {
   color: var(--muted);
   font-size: var(--fs-sm);

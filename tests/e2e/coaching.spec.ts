@@ -68,6 +68,18 @@ async function envoyerMessage(page: Page, texte: string): Promise<void> {
   await expect(page.getByLabel('Message', { exact: true })).toHaveValue('');
 }
 
+/** Écrit une sortie d'aujourd'hui, de trente minutes, dans le journal de cette personne. */
+async function noterUneSortie(page: Page, titre: string, km: string, notes = ''): Promise<void> {
+  await page.goto('/mon-espace/sorties/nouvelle');
+  await page.getByLabel('Date').fill(dateDuJour(new Date()));
+  await page.getByLabel('Titre').fill(titre);
+  await page.getByLabel('Distance (km)').fill(km);
+  await page.getByLabel('Durée', { exact: true }).fill('30:00');
+  await page.getByLabel('Notes (facultatif)').fill(notes);
+  await page.getByRole('button', { name: 'Enregistrer la sortie' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(titre);
+}
+
 /** Rejoue exactement l'action d'alerte capturée, avec la session du coach, sans endpoint inventé. */
 async function rejouerDecision(page: Page, originale: Request): Promise<void> {
   const entetes = originale.headers();
@@ -289,16 +301,8 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await pageAthlete.getByLabel(/J’accepte que RUNAX garde mes bilans de récupération/).check();
     await pageAthlete.getByRole('button', { name: 'Accepter les bilans de récupération' }).click();
     await expect(pageAthlete.getByRole('status').filter({ hasText: 'Accord enregistré.' })).toBeVisible();
-    const noterUneDouleur = async (titreSortie: string, km: string) => {
-      await pageAthlete.goto('/mon-espace/sorties/nouvelle');
-      await pageAthlete.getByLabel('Date').fill(dateDuJour(new Date()));
-      await pageAthlete.getByLabel('Titre').fill(titreSortie);
-      await pageAthlete.getByLabel('Distance (km)').fill(km);
-      await pageAthlete.getByLabel('Durée', { exact: true }).fill('30:00');
-      await pageAthlete.getByLabel('Notes (facultatif)').fill('Douleur synthétique de test.');
-      await pageAthlete.getByRole('button', { name: 'Enregistrer la sortie' }).click();
-      await expect(pageAthlete.getByRole('heading', { level: 1 })).toHaveText(titreSortie);
-    };
+    const noterUneDouleur = (titreSortie: string, km: string) =>
+      noterUneSortie(pageAthlete, titreSortie, km, 'Douleur synthétique de test.');
     await noterUneDouleur('Course fictive SEC-P0-A', '5,5');
     await pageAthlete.goto('/mon-espace/pilotage');
     // Le poste affiche deux lectures : tout le journal, pour la personne seule, et le suivi, avec le statut du coach.
@@ -448,6 +452,36 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await expect(pageCoach.getByRole('heading', { name: titre })).toHaveCount(0);
     await expect(pageCoach.getByRole('button', { name: 'Publier' })).toHaveCount(0);
     await verifierAccessibilite(pageCoach);
+
+    // 10. Une deuxième personne suivie : la vue d'ensemble donne à chacune ses propres totaux, et rien d'avant son suivi.
+    const pageTiers = tiersSession.page;
+    const ensemble = pageCoach.getByRole('region', { name: 'Vue d’ensemble' });
+    await pageCoach.goto('/mon-espace/coach');
+    await expect(pageCoach.getByRole('heading', { name: 'Mes athlètes' })).toBeVisible();
+    await expect(ensemble).toHaveCount(0);
+    await adminSession.page.goto('/administration/coachs');
+    await adminSession.page.getByLabel('Pseudo du coach').fill(coach.pseudo);
+    await adminSession.page.getByLabel('Pseudo de l’athlète').fill(tiers.pseudo);
+    await adminSession.page.getByRole('button', { name: 'Proposer l’affectation' }).click();
+    await expect(adminSession.page.getByRole('status').filter({ hasText: 'Proposition envoyée' })).toBeVisible();
+    await pageTiers.goto('/mon-espace/coaching');
+    await pageTiers.getByLabel('J’ai lu cet avertissement et je l’accepte.').check();
+    await pageTiers.getByRole('button', { name: 'Accepter' }).click();
+    await expect(pageTiers.getByRole('status').filter({ hasText: 'Coaching accepté' })).toBeVisible();
+    await noterUneSortie(pageTiers, 'Course fictive de la vue d’ensemble', '7,5');
+    await pageCoach.goto('/mon-espace/coach');
+    const ligneDe = (compte: CompteTest) =>
+      ensemble.getByRole('row').filter({ has: pageCoach.getByRole('link', { name: compte.pseudo, exact: true }) });
+    await expect(ensemble.getByRole('row')).toHaveCount(3);
+    await expect(ligneDe(tiers)).toContainText(/7,5\skm/);
+    await expect(ligneDe(tiers)).toContainText('1 activité');
+    await expect(ligneDe(athlete)).toContainText(/0\skm/);
+    await expect(ligneDe(athlete)).toContainText('Avant votre suivi');
+    // Le titre d'une sortie n'y paraît pas : ce sont des totaux.
+    await expect(ensemble).not.toContainText('Course fictive de la vue d’ensemble');
+    await verifierAccessibilite(pageCoach);
+    await ligneDe(tiers).getByRole('link').click();
+    await expect(pageCoach.getByRole('heading', { level: 1 })).toContainText(tiers.pseudo);
   } finally {
     for (const session of [adminSession, coachSession, athleteSession, tiersSession]) {
       // Après un délai dépassé, la fermeture échoue aussi et cacherait la vraie erreur.

@@ -531,6 +531,7 @@ export function depotsSurClient(client: Client): Depots {
       },
       parIds: (ids) => sortiesOu(client, 'id = ANY($1)', [[...ids]]),
       deAuteur: (auteurId) => sortiesOu(client, 'auteur_id = $1', [auteurId]),
+      deAuteurDepuis: (auteurId, jour) => sortiesOu(client, 'auteur_id = $1 AND date_sortie >= $2', [auteurId, jour]),
       pourRapportChargeVolumeDe: (auteurId) =>
         lignes(
           client,

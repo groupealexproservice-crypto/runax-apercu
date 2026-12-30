@@ -708,6 +708,10 @@ legend {
 .table--dates tr:last-child th[scope='row'] {
   border-bottom: 0;
 }
+/* Plusieurs colonnes de texte : chaque cellule passe à la ligne plutôt que de cacher les dernières colonnes. */
+.table--texte td {
+  white-space: normal;
+}
 .table td.r,
 .table th.r {
   text-align: right;

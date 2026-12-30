@@ -53,6 +53,7 @@ export const FERMEES: Record<string, string[]> = {
     'coaching.coachingDeAthlete',
     'coaching.espaceCoachPour',
     'coaching.programmesPubliesPour',
+    'journal.ensemblePourCoach',
     'journal.journalPourCoach',
     'journal.sortiePourLecteur',
     'lab-rapports.rapportPourCoach',

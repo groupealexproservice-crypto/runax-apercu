@@ -62,8 +62,26 @@ jamais envoyée. Le partage se ferme par le geste contraire, la suppression du r
 suppression d'un des deux comptes et la restauration d'une sauvegarde ; le journal des révocations garde chaque retrait. Un nouveau suivi ou un
 déblocage ne rouvre rien.
 
+## Parcours d'une course
+
+La page de stratégie lit un fichier GPX **dans le navigateur**. Aucune position ne part : seuls la distance, la montée de chaque tronçon et
+101 altitudes, réparties du départ à l'arrivée, sont envoyées et gardées avec la stratégie. Règles dans `lib/performance-lab/parcours.ts`.
+
+- Un seul parcours par fichier. Il faut une altitude sur neuf points sur dix au moins ; sinon la page le dit et ne remplit rien.
+- La montée suit la règle du journal : seules les hausses de 3 m ou plus comptent.
+- La distance est celle que la personne a écrite, si le fichier la mesure à 2 % près. Sinon, celle du fichier, et la page le dit.
+- De deux à six tronçons, qui finissent à un kilomètre entier : la page prend le plus petit nombre qui laisse au plus un dixième de la
+  variation de la montée au kilomètre. Chacun se corrige à la main.
+
+## Vue d'ensemble du coach
+
+L'espace coach montre ses athlètes dans un même tableau : alertes à examiner, volume des sept derniers jours et des sept d'avant, charge,
+dernière activité, course visée. Chaque ligne suit les règles du journal et de la course visée lus un à un, et ne donne que des totaux : ni
+titre, ni note, ni fréquence cardiaque. Une semaine que le suivi ne couvre pas en entier le dit. Les alertes viennent d'abord, puis l'ordre
+alphabétique : le site ne classe pas les personnes et ne leur donne ni note ni couleur de risque.
+
 ## Ce qui reste
 
-- Les limites marquées « choix du site » n'ont été relues par aucune personne qualifiée en sciences du sport.
+- Les limites marquées « choix du site », et celles de la lecture d'un parcours, n'ont été relues par aucune personne qualifiée en sciences du sport.
 - La page ne sait pas si une sortie comprend des pauses : elle compare la durée du journal.
 - Température et vent se notent à la main. Aucune météo n'est demandée à un service extérieur.

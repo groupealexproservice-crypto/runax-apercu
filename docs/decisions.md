@@ -3687,6 +3687,26 @@ Le calcul des allures selon le dénivelé ne gardait rien : la saisie restait da
 - **Écarté** : montrer une stratégie au coach. C'est une décision du fondateur.
 - **Contrôle** : `tests/partages/strategies-course.ts`, `tests/unit/strategies-ecrans.test.ts`, `tests/e2e/strategie.spec.ts`.
 
+## Le parcours d'une course se lit dans l'appareil (30 décembre 2026)
+
+Couper une course en tronçons demandait de connaître son relief et de tout écrire à la main.
+
+- **Le fichier ne quitte pas le navigateur.** Un parcours dit souvent où une personne habite ou s'entraîne : aucune position n'est envoyée.
+- **Le site propose, la personne corrige** : distance, tronçons et montées restent des champs ordinaires.
+- **Sans altitudes, rien n'est rempli.** Écarté : les demander à un service extérieur, qui recevrait le parcours.
+- **Limites choisies par le site**, à faire relire : 2 % entre la distance écrite et celle du fichier, neuf dixièmes des altitudes, un dixième
+  de la variation laissée de côté.
+- **Contrôle** : `tests/unit/parcours-course.test.ts`, `tests/e2e/strategie.spec.ts`.
+
+## Un coach voit tous ses athlètes, sans classement (30 décembre 2026)
+
+Un coach devait ouvrir chaque journal pour savoir qui avait couru.
+
+- **Des totaux seulement**, sous les mêmes règles que chaque journal lu à part. Une semaine lue en partie le dit.
+- **Les alertes à examiner d'abord, puis l'ordre alphabétique.** Écarté : un rang, une note, une couleur de risque ; aucun n'est validé.
+- **Une pastille verte accompagnait « Données insuffisantes »** : elle est devenue neutre.
+- **Contrôle** : `tests/partages/ensemble-coach.ts`, `tests/unit/ensemble-coach.test.ts`, `tests/e2e/coaching.spec.ts`.
+
 ## Une lecture qui change porte un autre numéro (28 décembre 2026)
 
 La version d'un moteur monte dès que, pour les mêmes entrées, un nombre, un état, un code ou une confiance rendus changent. Un champ

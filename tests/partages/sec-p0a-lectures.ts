@@ -36,6 +36,7 @@ import { lireIntelligenceDe, memoireCoachDe } from '@/lib/serveur/intelligence';
 import {
   journalDe,
   journalEtActivitesChargeDe,
+  ensemblePourCoach,
   journalPourCoach,
   sortieDeJournal,
   sortiePourLecteur,
@@ -138,6 +139,7 @@ export const LECTURES: Record<string, Appels> = {
   'intelligence.memoireCoachDe': ({ id, o }) => [() => memoireCoachDe(id, o)],
   'journal.journalDe': ({ id, o }) => [() => journalDe(id, o)],
   'journal.journalEtActivitesChargeDe': ({ id, o }) => [() => journalEtActivitesChargeDe(id, o)],
+  'journal.ensemblePourCoach': ({ id, o }) => [() => ensemblePourCoach(id, o)],
   'journal.journalPourCoach': ({ id, d, o }) => d.usagers.map((u) => () => journalPourCoach(id, u.id, o)),
   'journal.sortieDeJournal': ({ id, d, o }) => d.sorties.map((s) => () => sortieDeJournal(id, s.id, o)),
   'journal.sortiePourLecteur': ({ vue, id, d, o }) =>

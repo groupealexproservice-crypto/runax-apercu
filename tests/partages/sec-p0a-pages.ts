@@ -444,6 +444,7 @@ export const PAGES: Record<string, Fiche> = {
     acces: 'membre',
     lectures: [
       'coaching.athletesDeCoach',
+      'journal.ensemblePourCoach',
       'journal.journalPourCoach',
       'pilotage.alertesDesAthletes',
       'recuperation.bilansPourCoach',

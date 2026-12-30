@@ -170,6 +170,8 @@ const MONTRES: Record<string, string[]> = {
   // Au coach, l'écart d'allure qu'il a proposé.
   'comptes.exporterDonnees': ['deltaSecKm'],
   'communaute.sortieCommunautaire': [...SEANCE, 'deniveleM'],
+  // Des totaux sur sept jours, et la distance de la course visée.
+  'journal.ensemblePourCoach': ['charge', 'distanceM', 'dureeCourseS', 'dureeS'],
   'journal.journalPourCoach': CHEZ_LE_COACH,
   'journal.sortiePourLecteur': [...CHEZ_LE_COACH, 'deniveleM'],
   'lab-rapports.rapportPourCoach': [
