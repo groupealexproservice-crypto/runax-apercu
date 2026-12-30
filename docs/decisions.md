@@ -3781,3 +3781,10 @@ La tâche PostgreSQL de GitHub était coupée à 25 minutes avant la fin de ses 
 tests, il n'attend plus que le disque confirme chaque écriture. La tâche finit en 20 minutes, avec les mêmes tests et les mêmes parcours. Le
 réglage ne s'applique que dans GitHub Actions et sur `localhost`, jamais sur un poste ni sur une vraie base (`tests/unit/disque-de-la-ci.test.ts`).
 **Écarté** : allonger la limite, retirer des parcours, changer le workflow sans l'accord du dirigeant.
+
+## Le serveur garde ses connexions plus longtemps que le répartiteur (30 décembre 2026)
+
+`next start` ferme une connexion inactive après 5 secondes. Un répartiteur garde les siennes plus longtemps (90 secondes pour Traefik, 60 pour
+celui d'Amazon, par défaut) : il peut envoyer une demande sur une connexion que le serveur vient de fermer, et la personne reçoit une erreur
+passagère. Un parcours de GitHub l'a montré. Le serveur les garde maintenant 100 secondes, partout où l'application démarre. **Écarté** : rejouer
+la demande dans les essais, ce qui aurait caché le défaut. Un répartiteur réglé au-delà de 100 secondes demanderait de relever cette durée.

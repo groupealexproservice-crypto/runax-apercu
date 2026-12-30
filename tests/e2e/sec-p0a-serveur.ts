@@ -107,14 +107,27 @@ async function arreter(processus: ChildProcess): Promise<void> {
   }
 }
 
-export async function demarrer(dossier: string, env: Record<string, string>) {
+export async function demarrer(
+  dossier: string,
+  env: Record<string, string>,
+  essais = 3,
+): Promise<{ baseURL: string; sorties: () => string; fermer: () => Promise<void> }> {
   const port = await portLibre();
   // Même origine que les réécritures Next.js (sinon le proxy est traversé une deuxième fois en français).
   // localhost reste strictement local, comme le harnais FR/EN officiel.
   const baseURL = `http://localhost:${port}`;
   const processus = spawn(
     process.execPath,
-    [resolve('node_modules/next/dist/bin/next'), 'start', '-H', 'localhost', '-p', String(port)],
+    [
+      resolve('node_modules/next/dist/bin/next'),
+      'start',
+      '--keepAliveTimeout',
+      '100000',
+      '-H',
+      'localhost',
+      '-p',
+      String(port),
+    ],
     {
       // Pas de configuration réelle héritée : courriels console, aucune tâche automatique, aucun paiement.
       env: {
@@ -142,7 +155,12 @@ export async function demarrer(dossier: string, env: Record<string, string>) {
   try {
     for (let i = 0; i < 120; i++) {
       if (erreurLancement) throw erreurLancement;
-      if (processus.exitCode !== null || processus.signalCode !== null) break;
+      if (processus.exitCode !== null || processus.signalCode !== null) {
+        await attendre(50);
+        // Le port trouvé libre a pu être pris avant que le serveur ne l'ouvre : on en cherche un autre.
+        if (essais > 1 && sorties.includes('EADDRINUSE')) return await demarrer(dossier, env, essais - 1);
+        break;
+      }
       try {
         const r = await fetch(`${baseURL}/mon-espace/export`, { redirect: 'manual', signal: AbortSignal.timeout(500) });
         const statut = r.status;

@@ -83,7 +83,7 @@ export default defineConfig({
   webServer: [
     {
       // Le serveur de production doit avoir été construit (npm run build) avant les tests.
-      command: `npx next start -p ${PORT}`,
+      command: `npx next start --keepAliveTimeout 100000 -p ${PORT}`,
       url: `http://localhost:${PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
@@ -93,7 +93,7 @@ export default defineConfig({
       // Second serveur, anglais publié (RUNAX_LANGUES=fr,en) : seulement pour tests/e2e/langues.spec.ts. Le premier
       // garde la configuration livrée par défaut (français seul). Données dans un sous-dossier, vidé avec le premier ;
       // tâches arrêtées : la file des courriels n'est traitée que par le premier serveur.
-      command: `npx next start -p ${PORT_LANGUES_E2E}`,
+      command: `npx next start --keepAliveTimeout 100000 -p ${PORT_LANGUES_E2E}`,
       url: `http://localhost:${PORT_LANGUES_E2E}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
@@ -107,7 +107,7 @@ export default defineConfig({
     {
       // Troisième serveur : l'espace des organisations ouvert (docs/organisations.md), pour
       // tests/e2e/organisations-ouvertes.spec.ts. Il traite ses courriels : accepter demande une adresse confirmée.
-      command: `npx next start -p ${PORT_ORGANISATIONS_E2E}`,
+      command: `npx next start --keepAliveTimeout 100000 -p ${PORT_ORGANISATIONS_E2E}`,
       url: `http://localhost:${PORT_ORGANISATIONS_E2E}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

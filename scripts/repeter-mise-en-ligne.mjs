@@ -146,11 +146,15 @@ const portLibre = () =>
 /** Démarre le serveur construit. Renvoie son port quand /api/sante répond, ou ce qu'il a écrit s'il s'est arrêté. */
 async function demarrer(dossier, env) {
   const port = await portLibre();
-  const processus = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(port)], {
-    cwd: dossier,
-    env,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  const processus = spawn(
+    process.execPath,
+    ['node_modules/next/dist/bin/next', 'start', '--keepAliveTimeout', '100000', '-p', String(port)],
+    {
+      cwd: dossier,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  );
   let sortie = '';
   for (const flux of [processus.stdout, processus.stderr]) flux.on('data', (morceau) => (sortie += morceau));
   const fini = new Promise((resoudre) => processus.once('exit', resoudre));

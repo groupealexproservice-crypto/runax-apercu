@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build && node scripts/migrer-apercu-heberge.mjs",
-    "start": "next start",
+    "start": "next start --keepAliveTimeout 100000",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",

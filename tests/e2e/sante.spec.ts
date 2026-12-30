@@ -8,4 +8,6 @@ test('la route de santé répond « ok », sans donnée et sans mise en cache', 
   expect(reponse.headers()['cache-control']).toBe('no-store');
   expect(reponse.headers()['content-type']).toContain('application/json');
   expect(await reponse.json()).toEqual({ etat: 'ok' });
+  // Plus longtemps que le répartiteur ne garde les siennes (tests/unit/connexions-inactives.test.ts).
+  expect(reponse.headers()['keep-alive']).toBe('timeout=100');
 });

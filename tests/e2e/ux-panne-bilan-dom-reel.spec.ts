@@ -222,7 +222,16 @@ async function demarrer(dossier: string, env: Record<string, string>) {
   const baseURL = `http://localhost:${port}`;
   const processus = spawn(
     process.execPath,
-    [resolve('node_modules/next/dist/bin/next'), 'start', '-H', 'localhost', '-p', String(port)],
+    [
+      resolve('node_modules/next/dist/bin/next'),
+      'start',
+      '--keepAliveTimeout',
+      '100000',
+      '-H',
+      'localhost',
+      '-p',
+      String(port),
+    ],
     {
       env: {
         PATH: process.env.PATH ?? '',
