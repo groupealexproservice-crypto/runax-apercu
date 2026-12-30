@@ -5,7 +5,7 @@
  * Les charges comparables suivent le contrat RUNAX SCIENTIFIC CORE.
  */
 
-import { usageIaAutorise, type OrigineSortie } from '@/lib/domain/sorties';
+import { usageIaAutorise, type OrigineSortie, type TerrainSortie } from '@/lib/domain/sorties';
 import {
   adapterDepuisIntelligence,
   envelopperScore,
@@ -38,6 +38,7 @@ export interface SortieIntelligence {
   sport: string;
   origine: OrigineSortie;
   deniveleM?: number | null;
+  terrain?: TerrainSortie | null;
 }
 
 export interface InstantaneIntelligence {
@@ -86,6 +87,7 @@ export function assemblerIntelligence(entree: {
   accordRecuperation: boolean;
   bilans: readonly BilanIndex[];
   distanceCibleM: number | null;
+  terrainVise?: TerrainSortie | null;
   discipline: string | null;
   objectif: string | null;
   versionProfil: number | null;
@@ -125,6 +127,7 @@ export function assemblerIntelligence(entree: {
     source: choix?.source,
     conflitTest: conflit,
     joursSansSeance,
+    terrainVise: entree.terrainVise,
   });
   const facteursCodes = [
     ...(stravaExclues > 0 ? ['strava-exclu'] : []),

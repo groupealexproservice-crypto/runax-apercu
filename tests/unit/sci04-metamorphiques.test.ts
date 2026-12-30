@@ -11,8 +11,16 @@ import { assemblerAthleteNumerique } from '@/lib/intelligence/athlete-numerique'
 import { seancesAutorisees } from '@/lib/intelligence/filtres';
 import { assemblerIntelligence, type SortieIntelligence } from '@/lib/intelligence/moteur';
 import { scorePerformance } from '@/lib/intelligence/performance-score';
-import { predireCourseIntelligence, type EffortSource, type TestCourse } from '@/lib/intelligence/prediction-course';
+import {
+  predireCourseIntelligence,
+  type EffortSource,
+  type PredictionCourse,
+  type TestCourse,
+} from '@/lib/intelligence/prediction-course';
 import { indiceRecuperation, type BilanIndex } from '@/lib/intelligence/recovery-index';
+
+const TERRAINS = ['route', 'sentier', 'piste', 'tapis', 'mixte'] as const;
+type Terrain = (typeof TERRAINS)[number] | null;
 
 interface Donnees {
   aujourdhui: string;
@@ -21,6 +29,7 @@ interface Donnees {
   tests: TestCourse[];
   prevus: { date: string }[];
   cible: number;
+  terrainVise?: Terrain;
 }
 
 const NOMS = [
@@ -30,10 +39,10 @@ const NOMS = [
 type Lectures = Record<string, unknown>;
 
 /** Les huit lectures d'un même jour, chacune à part : un essai qui échoue nomme son moteur. */
-function lire({ aujourdhui, sorties, bilans, tests, prevus, cible }: Donnees): Lectures {
+function lire({ aujourdhui, sorties, bilans, tests, prevus, cible, terrainVise }: Donnees): Lectures {
   const faites = seancesAutorisees(sorties, aujourdhui).map((s) => s.date);
   const tout = assemblerIntelligence({
-    ...{ aujourdhui, sorties, bilans, tests, accordRecuperation: true, distanceCibleM: cible },
+    ...{ aujourdhui, sorties, bilans, tests, accordRecuperation: true, distanceCibleM: cible, terrainVise },
     ...{ discipline: 'route', objectif: null, versionProfil: 1 },
     seancesManquees: compterSeancesManquees(prevus, faites, aujourdhui),
   });
@@ -70,6 +79,8 @@ function tirer(graine: number): Donnees {
   const de = hasard(graine);
   const entre = (min: number, max: number) => min + Math.floor(de() * (max - min + 1));
   const complet = graine % 3 !== 0;
+  const sol = hasard(graine + 900);
+  const terrain = (): Terrain => [...TERRAINS, null][Math.floor(sol() * 6)] ?? null;
   const sorties: SortieIntelligence[] = [];
   for (let jours = 0; jours < 60; jours += 1) {
     if (graine % 5 !== 0 && de() < 0.5) continue;
@@ -77,9 +88,11 @@ function tirer(graine: number): Donnees {
     const sortie = course(jours, {
       ...{ distanceM, dureeS: Math.round((distanceM / 1000) * entre(240, 420)) },
       ...{ rpe: complet || de() < 0.8 ? entre(1, 10) : null, deniveleM: de() < 0.5 ? null : entre(0, 300) },
-      origine: de() < 0.5 ? 'saisie' : 'fichier',
+      ...{ origine: de() < 0.5 ? 'saisie' : 'fichier', terrain: terrain() },
     });
     sorties.push(sortie);
+    // La même boucle courue deux fois, dont le terrain n'est pas noté pareil.
+    if (sol() < 0.3) sorties.push({ ...sortie, terrain: terrain() });
     // Deux boucles le même jour, au mètre et à la seconde près, dont une seule monte : la personne a dit « distinctes ».
     if (de() < 0.3) sorties.push({ ...sortie, deniveleM: sortie.deniveleM === null ? 120 : null });
   }
@@ -102,6 +115,7 @@ function tirer(graine: number): Donnees {
         : [],
     prevus: Array.from({ length: entre(0, 6) }, () => ({ date: ilYA(entre(0, 20)) })),
     cible: entre(1500, 42_195),
+    terrainVise: terrain(),
   };
 }
 const JOURNAUX = Array.from({ length: 60 }, (_, graine) => tirer(graine + 1));
@@ -276,6 +290,63 @@ describe('copies et autres activités', () => {
       expect(plus?.metres).toBe((seul?.metres ?? 0) + 120_000);
       expect(plus?.dureeS).toBe((seul?.dureeS ?? 0) + 28_800);
     });
+  });
+});
+
+describe('le terrain : une raison de moindre confiance, jamais une correction', () => {
+  const estimer = (d: Donnees, effort: Terrain, vise: Terrain) => {
+    const sorties = d.sorties.map((s) => ({ ...s, terrain: effort }));
+    return lire({ ...d, sorties, terrainVise: vise })['Race Predictor'] as PredictionCourse;
+  };
+
+  it('quels que soient les deux terrains, le temps et la fourchette restent les mêmes', () => {
+    JOURNAUX.forEach((d, i) => {
+      const { estimeS, basS, hautS, marge } = estimer(d, null, null);
+      for (const effort of TERRAINS) {
+        for (const vise of TERRAINS) {
+          const lu = estimer(d, effort, vise);
+          expect(lu, `journal ${i + 1}, ${effort}, ${vise}`).toMatchObject({ estimeS, basS, hautS, marge });
+        }
+      }
+    });
+  });
+
+  it('deux terrains connus et différents baissent la confiance ; le même, ou un inconnu, ne change rien', () => {
+    let comparees = 0;
+    for (const d of JOURNAUX.filter(({ tests }) => tests.length === 0)) {
+      const { estimeS, confiance, facteurs } = estimer(d, null, null);
+      if (estimeS === null) continue;
+      comparees += 1;
+      for (const [effort, vise] of [
+        ['route', 'route'],
+        ['tapis', 'tapis'],
+        ['route', null],
+        [null, 'sentier'],
+      ] as const) {
+        expect(estimer(d, effort, vise)).toMatchObject({ confiance, facteurs });
+      }
+      for (const [effort, vise] of [
+        ['route', 'sentier'],
+        ['sentier', 'route'],
+        ['tapis', 'piste'],
+      ] as const) {
+        const autre = estimer(d, effort, vise);
+        expect(autre.confiance).toBe('moyenne');
+        expect(autre.facteurs.filter((code) => !facteurs.includes(code))).toEqual(['terrain-different']);
+      }
+    }
+    expect(comparees).toBeGreaterThanOrEqual(30);
+  });
+
+  it('un test validé n’a pas de terrain noté : aucun n’est comparé', () => {
+    const avecTests = JOURNAUX.filter(({ tests }) => tests.length > 0);
+    expect(avecTests.length).toBeGreaterThanOrEqual(10);
+    for (const d of avecTests) {
+      const lu = estimer(d, 'route', 'sentier');
+      expect([lu.source, lu.effort?.terrain, lu.facteurs.includes('terrain-different')]).toEqual([
+        ...['test-valide', undefined, false],
+      ]);
+    }
   });
 });
 

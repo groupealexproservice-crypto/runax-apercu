@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '../../lib/domain/validation';
 import { verifierAccessibilite } from './controles';
+import { controlerEcran } from './ecrans';
 import { ouvrirMembre } from './membres';
 import { PORT_LANGUES_E2E } from './serveurs';
 
@@ -27,6 +28,7 @@ interface Course {
   duree: string;
   effort?: string;
   activite?: string;
+  terrain?: string;
 }
 
 async function membre(browser: Browser, testInfo: TestInfo, usage: string, parcours: (page: Page) => Promise<void>) {
@@ -40,10 +42,11 @@ async function membre(browser: Browser, testInfo: TestInfo, usage: string, parco
 }
 
 /** Saisit une sortie à la main et rend son adresse. */
-async function saisir(page: Page, { jours, km, duree, effort, activite }: Course): Promise<string> {
+async function saisir(page: Page, { jours, km, duree, effort, activite, terrain }: Course): Promise<string> {
   await page.goto('/mon-espace/sorties/nouvelle');
   await page.getByLabel('Date').fill(ilYA(jours));
   if (activite) await page.getByLabel('Activité').selectOption({ label: activite });
+  if (terrain) await page.getByLabel(/^Terrain/).selectOption({ label: terrain });
   await page.getByLabel('Titre').fill(`Sortie fictive ${km} km`);
   await page.getByLabel('Distance (km)').fill(km);
   await page.getByLabel('Durée', { exact: true }).fill(duree);
@@ -207,6 +210,45 @@ test('Race Predictor : sans cible ni course qui convienne, aucun temps ; puis 50
   });
 });
 
+test('Race Predictor : couru sur route, visé en sentier, la même raison sur les deux pages et le même temps', async ({
+  browser,
+}, testInfo) => {
+  await membre(browser, testInfo, 'terrain', async (page) => {
+    await page.goto('/mon-espace/objectifs/nouveau');
+    await page.getByLabel('Date').fill(ajouterJoursIso(AUJOURDHUI, 30));
+    await page.getByLabel('Distance', { exact: true }).selectOption({ label: '10 km' });
+    await page.getByLabel('Terrain').selectOption({ label: 'Sentier' });
+    await page.getByLabel('Priorité').selectOption('A');
+    await page.getByRole('button', { name: 'Ajouter l’objectif' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Course de 10 km');
+    await saisir(page, { jours: 5, km: '8', duree: '40:00', effort: '4', terrain: 'Route' });
+
+    for (const [langue, titre, estimation, raison, mot, terrains] of [
+      [
+        ...(['fr', 'Estimation de course'] as const),
+        // Le temps du premier parcours, sans terrain : 2 400 s × (10 / 8)^1,06 = 3 040 s.
+        'Estimation pour 10 km : 50:40, fourchette de 49:09 à 52:11. Confiance : moyenne.',
+        'La course visée et l’effort source n’ont pas le même terrain, et le calcul n’en tient pas compte. La confiance baisse.',
+        ...(['Observé', 'Terrain de l’effort : route. Terrain de la course visée : sentier.'] as const),
+      ],
+      [
+        ...(['en', 'Race estimate'] as const),
+        'Estimate for 10 km: 50:40, range 49:09 to 52:11. Confidence: moderate.',
+        'The target race and the source effort are on different terrain, and the calculation ignores it. Confidence drops.',
+        ...(['Observed', 'Terrain of the effort: road. Target race terrain: trail.'] as const),
+      ],
+    ] as const) {
+      const carte = await fiche(page, langue, titre);
+      await expect(carte.getByTestId('prediction')).toHaveText(estimation);
+      await expect(carte.locator('[data-testid="prediction"] + ul > li')).toHaveText([raison]);
+      await sous(carte, mot, terrains);
+      await controlerEcran(page, `terrain-${langue}`);
+      await page.goto(langue === 'en' ? '/en/mon-espace/performance' : '/mon-espace/performance');
+      await expect(page.locator('[data-testid="lab-prediction"] + ul > li')).toHaveText([raison]);
+    }
+  });
+});
+
 test('Adaptive Training : charge inconnue, aucune proposition ; charge en hausse, un allègement seulement proposé', async ({
   browser,
 }, testInfo) => {
@@ -304,6 +346,7 @@ test('Digital Athlete : portrait vide, niveau indéterminé, puis volumes, allur
     await expect(plein).toContainText('Le niveau ne tient compte ni de l’âge, ni du terrain, ni du dénivelé.');
     await sous(plein, 'Observé', '29 km connus');
     await sous(plein, 'Estimé', 'Pratique régulière selon');
+    await expect(plein).toContainText('Du profil, seuls la discipline et l’objectif sont lus');
     await expect(await expliquer(plein, 'Comment ce portrait est-il calculé ?')).toContainText(
       'Ces bornes sont un choix du produit.',
     );
@@ -314,6 +357,7 @@ test('Digital Athlete : portrait vide, niveau indéterminé, puis volumes, allur
     await expect(pleinEn).toContainText('Over 7 days: 8 km. Over 28 days: 24 km. Median pace over 28 days: 5:30 /km.');
     await expect(pleinEn).toContainText('Regular practice based on volume and pace over the last 28 days.');
     await expect(pleinEn).toContainText('The level ignores age, terrain and elevation.');
+    await expect(pleinEn).toContainText('From the profile, only the discipline and the goal are read');
     await expect(await expliquer(pleinEn, 'How is this picture calculated?')).toContainText(
       'These limits are a product choice.',
     );

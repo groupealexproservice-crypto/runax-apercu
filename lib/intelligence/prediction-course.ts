@@ -9,9 +9,11 @@
  * Version 5 : le groupe de tests contradictoire de rang maximal est écarté, avec raison visible.
  * Version 6 : sans effort utilisable, le motif dit qu’il manque, et non plus la méthode d’un calcul qui n’a pas eu lieu.
  * Entre deux courses égales dont une seule a du dénivelé, l’ordre du journal ne décide plus (`seancesAutorisees`).
+ * Un effort et une course visée de terrains connus et différents baissent la confiance ; le temps ne change pas.
  */
 
 import { predireRiegel } from '@/lib/domain/riegel';
+import type { TerrainSortie } from '@/lib/domain/sorties';
 import { selectionDernierTest, PROTOCOLE_VITESSE_CRITIQUE, type ConflitTest } from '@/lib/performance-lab/essais';
 import { joursEntre } from './dates';
 import { expliquerFacteurs, type FacteurExplique } from './facteurs';
@@ -23,6 +25,7 @@ export interface OptionsPrediction {
   source?: 'test-valide' | 'effort-journal';
   joursSansSeance?: number | null;
   conflitTest?: ConflitTest | null;
+  terrainVise?: TerrainSortie | null;
 }
 
 export interface EffortSource {
@@ -33,6 +36,7 @@ export interface EffortSource {
   doublonDe?: string | null;
   sport?: string;
   deniveleM?: number | null;
+  terrain?: TerrainSortie | null;
 }
 
 export interface TestCourse {
@@ -54,7 +58,9 @@ export interface PredictionCourse {
   confiance: ConfiancePrediction;
   source: 'test-valide' | 'effort-journal' | null;
   /** Effort dont part l’estimation, et demi-largeur de la fourchette (0,03 pour 3 %). Absents sans estimation. */
-  effort: { distanceM: number; dureeS: number; date: string; deniveleM?: number } | null;
+  effort: { distanceM: number; dureeS: number; date: string; deniveleM?: number; terrain?: TerrainSortie } | null;
+  /** Terrain noté de la course visée. Absent s’il est inconnu, ou sans estimation. */
+  terrainVise?: TerrainSortie;
   marge: number | null;
   hypotheses: string;
   hypothesesEn: string;
@@ -216,6 +222,8 @@ export function predireCourseIntelligence(
   const joursConnus = jours !== null && Number.isInteger(jours) && jours >= 0;
   const { deniveleM } = effort;
   const deniveleConnu = deniveleM !== null && deniveleM !== undefined && Number.isFinite(deniveleM) && deniveleM > 0;
+  const terrain = effort.terrain ?? null;
+  const terrainVise = options.terrainVise ?? null;
   const rapport = distanceCibleM / effort.distanceM;
   // Une condition qui baisse la confiance porte toujours un code : aucune baisse muette.
   const baisses = [
@@ -223,6 +231,7 @@ export function predireCourseIntelligence(
     ...(rapport < 0.7 || rapport > 1.5 ? ['distance-eloignee'] : []),
     ...(effort.distanceM < 3000 ? ['effort-moins-de-3km'] : []),
     ...(deniveleConnu ? ['effort-avec-denivele'] : []),
+    ...(terrain !== null && terrainVise !== null && terrain !== terrainVise ? ['terrain-different'] : []),
     ...(joursConnus ? [] : ['interruption-inconnue']),
     ...(joursConnus && jours >= 10 ? ['reprise-confiance-baisse'] : []),
   ];
@@ -249,7 +258,9 @@ export function predireCourseIntelligence(
       dureeS: effort.dureeS,
       date: effort.date,
       ...(deniveleConnu ? { deniveleM } : {}),
+      ...(terrain === null ? {} : { terrain }),
     },
+    ...(terrainVise === null ? {} : { terrainVise }),
     marge,
     // Le dénivelé est observé, l'hypothèse ne l'est pas : le nombre est rendu avec l'effort.
     hypotheses: deniveleConnu ? `${HYPOTHESES_FR} ${DENIVELE_FR}` : HYPOTHESES_FR,

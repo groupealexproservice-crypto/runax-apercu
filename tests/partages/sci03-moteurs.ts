@@ -472,7 +472,7 @@ export function suiteSci03Moteurs(fabrique: FabriqueStockage): void {
       source: 'effort-journal',
       diagnostic: false,
     });
-    expect(prediction.effort).toEqual({ distanceM: 5_000, dureeS: 1440, date: '2026-12-09' });
+    expect(prediction.effort).toEqual({ distanceM: 5_000, dureeS: 1440, date: '2026-12-09', terrain: 'route' });
     expect(prediction.marge).toBe(cible > 10_000 ? 0.06 : 0.03);
   });
 

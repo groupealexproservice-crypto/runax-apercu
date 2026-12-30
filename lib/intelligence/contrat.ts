@@ -153,7 +153,12 @@ const NOMS = {
   chargePrecedente: dit('Charge des 7 jours d’avant', 'Load over the 7 days before'),
   joursSansSeance: dit('Jours depuis la dernière course', 'Days since the last run'),
   strava: dit('Sorties Strava laissées de côté', 'Strava runs left out'),
+  terrainVise: dit('Terrain de la course visée', 'Target race terrain'),
 } as const;
+const TERRAIN_NON_COMPARE = dit(
+  'Le terrain n’est pas comparé, et rien ne le signale.',
+  'Terrain is not compared, and nothing flags it.',
+);
 
 const ECARTE_COURSES = dit(
   'Les sorties Strava, les doublons, les autres sports et les dates futures.',
@@ -545,6 +550,10 @@ const DIGITAL_ATHLETE = {
       'The level ignores age, sex, terrain and elevation: a trail runner may be misclassified.',
     ),
     dit(
+      'Du profil, seuls la discipline et l’objectif sont lus : ni le volume visé, ni les disponibilités, ni l’historique.',
+      'From the profile, only the discipline and the goal are read: not the target volume, the availability or the history.',
+    ),
+    dit(
       'Ce portrait n’est pas un double biologique : il décrit un journal, pas un corps.',
       'This picture is not a biological twin: it describes a log, not a body.',
     ),
@@ -592,6 +601,14 @@ const RACE_PREDICTOR = {
       ),
     ),
     accepte(
+      'effort.terrain',
+      dit('Terrain de cet effort', 'Terrain of that effort'),
+      'texte',
+      'journal',
+      TERRAIN_NON_COMPARE,
+    ),
+    accepte('terrainVise', NOMS.terrainVise, 'texte', 'course-visee', TERRAIN_NON_COMPARE),
+    accepte(
       'joursSansSeance',
       NOMS.joursSansSeance,
       'jour',
@@ -638,6 +655,7 @@ const RACE_PREDICTOR = {
     'distance-eloignee',
     'effort-moins-de-3km',
     'effort-avec-denivele',
+    'terrain-different',
     'interruption-inconnue',
     'reprise-confiance-baisse',
   ],
@@ -652,11 +670,17 @@ const RACE_PREDICTOR = {
     rend('effort.dureeS', dit('Temps de l’effort', 'Time of the effort'), 's', 'observee'),
     rend('effort.date', dit('Jour de l’effort', 'Day of the effort'), 'jour', 'observee'),
     rend('effort.deniveleM', dit('Dénivelé de l’effort', 'Elevation of the effort'), 'm', 'observee'),
+    rend('effort.terrain', dit('Terrain de l’effort', 'Terrain of the effort'), 'texte', 'observee'),
+    rend('terrainVise', NOMS.terrainVise, 'texte', 'observee'),
   ],
   limites: [
     dit(
       'La formule suppose la même forme et les mêmes conditions. Dénivelé, météo et terrain ne changent pas le temps calculé.',
       'The formula assumes the same fitness and the same conditions. Elevation, weather and terrain do not change the calculated time.',
+    ),
+    dit(
+      'Le dénivelé de la course visée n’est pas demandé, et un test validé n’a pas de terrain noté : une différence peut passer inaperçue.',
+      'The target race’s elevation is not asked for, and a validated test has no recorded terrain: a difference may go unnoticed.',
     ),
     dit(
       'La fourchette est illustrative : ce n’est pas un intervalle statistique, et la confiance n’est pas une chance de réussir.',
@@ -862,6 +886,7 @@ const INTELLIGENCE = {
       'course-visee',
       dit('Pas d’estimation de course.', 'No race estimate.'),
     ),
+    accepte('terrainVise', NOMS.terrainVise, 'texte', 'course-visee', TERRAIN_NON_COMPARE),
     accepte(
       'tests',
       dit('Tests validés par une personne', 'Tests validated by a person'),

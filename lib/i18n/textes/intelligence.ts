@@ -38,6 +38,8 @@ interface TextesIntelligence {
   predictionEffort: string;
   predictionCible: string;
   predictionDenivele: string;
+  predictionTerrains: string;
+  terrainInconnu: string;
   predictionValeur: string;
   predictionSourceTest: string;
   predictionSourceJournal: string;
@@ -163,6 +165,8 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     predictionEffort: '{distance} km en {temps}, le {date}.',
     predictionCible: 'Distance visée : {distance} km.',
     predictionDenivele: 'Dénivelé noté : {n} m, absent du calcul.',
+    predictionTerrains: 'Terrain de l’effort : {effort}. Terrain de la course visée : {vise}.',
+    terrainInconnu: 'inconnu',
     predictionValeur:
       'Estimation pour {distance} km : {estime}, fourchette de {bas} à {haut}. Confiance : {confiance}.',
     predictionSourceTest: 'Source : dernier test validé par une personne.',
@@ -185,7 +189,8 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     athleteProfil: 'Discipline : {discipline}. Objectif : {objectif}.',
     athleteTest: 'Dernier test validé : {protocole}, {date}.',
     athleteSansTest: 'Aucun test validé par une personne.',
-    athleteAbsents: 'Habitudes, contraintes et préférences : indisponibles.',
+    athleteAbsents:
+      'Du profil, seuls la discipline et l’objectif sont lus : ni le volume visé, ni les disponibilités, ni l’historique.',
     hubTitre: 'Hub de données',
     hubTexte: {
       un: '{n} séance lue, toutes activités comprises. Doublons écartés des totaux : {doublons}.',
@@ -312,6 +317,8 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     predictionEffort: '{distance} km in {temps}, on {date}.',
     predictionCible: 'Target distance: {distance} km.',
     predictionDenivele: 'Elevation logged: {n} m, not in the calculation.',
+    predictionTerrains: 'Terrain of the effort: {effort}. Target race terrain: {vise}.',
+    terrainInconnu: 'unknown',
     predictionValeur: 'Estimate for {distance} km: {estime}, range {bas} to {haut}. Confidence: {confiance}.',
     predictionSourceTest: 'Source: latest test validated by a person.',
     predictionSourceJournal: 'Source: best comparable run in the authorized log.',
@@ -333,7 +340,8 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     athleteProfil: 'Discipline: {discipline}. Goal: {objectif}.',
     athleteTest: 'Latest validated test: {protocole}, {date}.',
     athleteSansTest: 'No test validated by a person.',
-    athleteAbsents: 'Habits, constraints, and preferences: unavailable.',
+    athleteAbsents:
+      'From the profile, only the discipline and the goal are read: not the target volume, the availability or the history.',
     hubTitre: 'Data hub',
     hubTexte: {
       un: '{n} session read, all activities included. Duplicates left out of the totals: {doublons}.',

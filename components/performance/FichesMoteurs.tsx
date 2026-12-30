@@ -6,6 +6,7 @@
 import { Lien } from '@/components/i18n/Langue';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
 import { libelleDiscipline } from '@/lib/domain/onboarding';
+import { libelleTerrain, type TerrainSortie } from '@/lib/domain/sorties';
 import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
 import { ajouterJoursIso, formaterDateLongue } from '@/lib/domain/validation';
 import type { Locale } from '@/lib/i18n/locales';
@@ -196,6 +197,8 @@ export function FichePrediction({ lu, langue }: Fiche) {
   const { prediction } = lu;
   const { estimeS, basS, hautS, distanceCibleM, effort, marge } = prediction;
   const estimee = estimeS !== null && basS !== null && hautS !== null && distanceCibleM !== null;
+  const terrain = (note: TerrainSortie | undefined) =>
+    note === undefined ? t.terrainInconnu : libelleTerrain(note, langue).toLowerCase();
   return (
     <article className="seance-jour pile">
       <h2>{t.predictionTitre}</h2>
@@ -242,6 +245,14 @@ export function FichePrediction({ lu, langue }: Fiche) {
               ].join(' ')}
             </p>
           ) : null}
+          {effort?.terrain === undefined && prediction.terrainVise === undefined ? null : (
+            <p className="small">
+              {remplir(t.predictionTerrains, {
+                effort: terrain(effort?.terrain),
+                vise: terrain(prediction.terrainVise),
+              })}
+            </p>
+          )}
           <ExplicationConflitTest conflit={prediction.conflitTest} langue={langue} />
         </Chiffres>
       )}

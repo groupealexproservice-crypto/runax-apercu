@@ -3,6 +3,7 @@
  * LabV1 n'est pas modifié.
  */
 
+import type { TerrainSortie } from '@/lib/domain/sorties';
 import type { ConflitTest } from './essais';
 import { assemblerAthleteNumerique, type AthleteNumerique } from './athlete-numerique';
 import { lireHub, type LectureHub } from './hub';
@@ -28,6 +29,7 @@ export function assemblerMoteurs(entree: {
   conflitTest?: ConflitTest | null;
   joursSansSeance?: number | null;
   distanceCibleM: number | null;
+  terrainVise?: TerrainSortie | null;
   chargeRecente: number | null;
   chargePrecedente: number | null;
   seancesRpeEleve: number;
@@ -49,6 +51,7 @@ export function assemblerMoteurs(entree: {
       source: entree.sourcePrediction,
       conflitTest: entree.conflitTest,
       joursSansSeance: entree.joursSansSeance,
+      terrainVise: entree.terrainVise,
     }),
     signaux: signauxPrudents({
       chargeRecente: entree.chargeRecente,

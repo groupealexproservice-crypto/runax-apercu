@@ -242,6 +242,10 @@ export const CATALOGUE_FACTEURS = {
     fr: 'L’effort source a du dénivelé, et le calcul n’en tient pas compte. La confiance baisse.',
     en: 'The source effort has elevation, and the calculation ignores it. Confidence drops.',
   },
+  'terrain-different': {
+    fr: 'La course visée et l’effort source n’ont pas le même terrain, et le calcul n’en tient pas compte. La confiance baisse.',
+    en: 'The target race and the source effort are on different terrain, and the calculation ignores it. Confidence drops.',
+  },
   'interruption-inconnue': {
     fr: 'Le nombre de jours depuis la dernière course n’est pas connu. La confiance baisse.',
     en: 'The number of days since the last run is unknown. Confidence drops.',

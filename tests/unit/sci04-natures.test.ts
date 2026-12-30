@@ -47,6 +47,10 @@ const LECTURES: Record<string, InstantaneIntelligence> = {
   'une fatigue forte': lire({ bilans: [{ date: JOUR, fatigue: 5, sommeilMin: 300, qualiteSommeil: 1 }] }),
   'une interruption': lire({ sorties: [course(12, { rpe: null }), course(30)], seancesManquees: 3 }),
   'une donnée manquante': lire({ sorties: [course(1, { dureeS: 0 }), course(4)] }),
+  'un autre terrain': lire({
+    sorties: [course(2, { terrain: 'route' }), course(9), course(16), course(23)],
+    terrainVise: 'sentier',
+  }),
   'aucune donnée': lire(vide),
 };
 
@@ -151,6 +155,11 @@ describe('chaque chiffre de l’écran des moteurs dit ce qu’il est', () => {
     ['quatre courses', '8 km en 40:00', '8 km in 40:00', 'observee'],
     ['quatre courses', 'Dénivelé noté : 254 m', 'Elevation logged: 254 m', 'observee'],
     ['quatre courses', 'Plus ou moins 3 %', 'Plus or minus 3%', 'estimee'],
+    [
+      ...['un autre terrain', 'Terrain de l’effort : route. Terrain de la course visée : sentier.'],
+      ...['Terrain of the effort: road. Target race terrain: trail.', 'observee'],
+    ] as [string, string, string, string],
+    ['un autre terrain', 'n’ont pas le même terrain', 'are on different terrain', 'estimee'],
     ['un test validé', '5 km en 24:00', '5 km in 24:00', 'observee'],
     ['un test validé', 'Dernier test validé', 'Latest validated test', 'observee'],
     ['deux tests contradictoires', 'Tests validés contradictoires', 'Conflicting validated tests', 'observee'],

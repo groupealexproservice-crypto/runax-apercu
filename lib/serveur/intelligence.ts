@@ -16,7 +16,7 @@ import {
 import type { Locale } from '@/lib/i18n/locales';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import { profilPourMoteurs } from './profil-moteurs';
+import { courseViseePourMoteurs, profilPourMoteurs } from './profil-moteurs';
 import { versJournalPourIa } from './journal';
 import { autoriser } from './limitation';
 import type { CoachEchangeStocke } from './modele-decrit';
@@ -56,7 +56,7 @@ async function lireIntelligenceEtContratDans(
     : [];
   const profil = await profilPourMoteurs(d, usagerId);
   const tests = await d.labTests.liste({ usagerId });
-  const course = await d.labCourses.trouver({ usagerId });
+  const cible = await courseViseePourMoteurs(d, usagerId);
   const prevus = await d.labPrevus.liste({ usagerId });
   const datesJournal = seancesAutorisees(
     sorties.filter((s) => usageIaAutorise(s.origine)),
@@ -73,10 +73,11 @@ async function lireIntelligenceEtContratDans(
       sport: s.sport,
       origine: s.origine,
       deniveleM: s.deniveleM,
+      terrain: s.terrain,
     })),
     accordRecuperation: accord,
     bilans,
-    distanceCibleM: course?.distanceM ?? null,
+    ...cible,
     ...profil,
     tests: tests.map((t) => ({
       protocole: t.protocole,

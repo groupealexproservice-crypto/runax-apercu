@@ -46,6 +46,7 @@ interface Donnees {
   accord: boolean;
   tests: TestCourse[];
   cible: number | null;
+  terrainVise: 'route' | 'sentier' | null;
   discipline: string | null;
   objectif: string | null;
   seancesManquees: number | null;
@@ -60,7 +61,7 @@ interface Donnees {
 
 const course = (jours: number, champs: Partial<SortieIntelligence> = {}): SortieIntelligence => ({
   ...{ date: ilYA(jours), distanceM: 6000, dureeS: 1800, rpe: 4, deniveleM: 40 },
-  ...{ doublonDe: null, sport: 'course', origine: 'saisie' },
+  ...{ doublonDe: null, sport: 'course', origine: 'saisie', terrain: 'route' },
   ...champs,
 });
 const chaqueJour = (jours: number, champs: (i: number) => Partial<SortieIntelligence>) =>
@@ -81,6 +82,7 @@ const COMPLET: Donnees = {
   accord: true,
   tests: [essai()],
   cible: 5000,
+  terrainVise: 'route',
   discipline: 'route',
   objectif: 'courir 10 km',
   seancesManquees: 0,
@@ -108,6 +110,7 @@ const estimation = (d: Donnees) => {
     source: choix?.source,
     conflitTest: conflit,
     joursSansSeance: d.joursSansSeance,
+    terrainVise: d.terrainVise,
   });
 };
 const risque = (d: Donnees) => {
@@ -126,6 +129,7 @@ const intelligence = (d: Donnees) =>
       accordRecuperation: d.accord,
       bilans: d.bilans,
       distanceCibleM: d.cible,
+      terrainVise: d.terrainVise,
     },
     ...{ discipline: d.discipline, objectif: d.objectif, versionProfil: 1, tests: d.tests },
     seancesManquees: d.seancesManquees,
@@ -201,6 +205,7 @@ const RETRAITS: Record<string, Retrait> = {
   'effort.dureeS': deLEffort('dureeS'),
   'effort.date': deLEffort('date'),
   'effort.deniveleM': duJournal('deniveleM', null),
+  'effort.terrain': duJournal('terrain', null),
   accord: () => ({ accord: false }),
   accordRecuperation: () => ({ accord: false }),
   'bilan.date': (d) => ({ bilans: d.bilans.map((b) => ({ ...b, date: '' })) }),
@@ -219,12 +224,14 @@ const RETRAITS: Record<string, Retrait> = {
   discipline: () => ({ discipline: null }),
   objectif: () => ({ objectif: null }),
   distanceCibleM: () => ({ cible: null }),
+  terrainVise: () => ({ terrainVise: null }),
 };
 
-/** Deux entrées ne se lisent que dans une situation donnée. */
+/** Trois entrées ne se lisent que dans une situation donnée. */
 const SITUATION: Record<string, Partial<Donnees>> = {
-  // Le dénivelé vient du journal : un test validé passerait devant.
+  // Le dénivelé et le terrain viennent du journal : un test validé passerait devant.
   'race-predictor effort.deniveleM': { tests: [] },
+  'race-predictor effort.terrain': { tests: [] },
   // Le niveau ne change que la phrase d'un allègement, au début d'une pratique.
   'adaptive-training niveau': { chargeRecente: 400, niveau: 'debutant' },
 };
@@ -279,6 +286,7 @@ const DE_LA_COURSE: Partial<Donnees>[] = [
   { cible: 42_195 },
   { tests: [essai({ distanceM: 2000, dureeS: 540 })], cible: 3000 },
   { tests: [] },
+  { tests: [], terrainVise: 'sentier' },
   { journal: [course(10)] },
 ];
 /** Journaux et bilans qui, ensemble, font dire à chaque moteur tout ce qu'il peut dire. */

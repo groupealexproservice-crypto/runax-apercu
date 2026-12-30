@@ -291,7 +291,7 @@ export const MOTEURS: Moteur[] = [
     'lib/intelligence/athlete-numerique.ts',
     'tests/unit/intelligence.test.ts',
     'tests/e2e/sci-cinq-moteurs.spec.ts',
-    'Habitudes, contraintes et préférences',
+    'Volume visé et disponibilités du profil ; préférences jamais demandées',
     'Journal, profil de coureur, tests validés',
   ),
   moteur(
@@ -299,7 +299,7 @@ export const MOTEURS: Moteur[] = [
     'lib/intelligence/prediction-course.ts',
     'tests/unit/sci02-riegel-references.test.ts',
     'tests/e2e/sci-cinq-moteurs.spec.ts',
-    'Dénivelé, météo et terrain',
+    'Météo et dénivelé de la course visée',
     'Journal, tests, course visée',
   ),
   moteur(

@@ -25,6 +25,7 @@ Réunit les sept autres lectures d’un même jour et y ajoute la charge et la d
 | Accord « récupération »                   | oui ou non    | accords de la personne | Aucun bilan n’est lu : pas d’indice de récupération, pas de fatigue du jour. |
 | Bilans de récupération                    | liste         | bilan déclaré          | Pas d’indice de récupération ni de fatigue du jour.                          |
 | Distance de la course visée               | mètre         | course visée           | Pas d’estimation de course.                                                  |
+| Terrain de la course visée                | mot           | course visée           | Le terrain n’est pas comparé, et rien ne le signale.                         |
 | Tests validés par une personne            | liste         | test validé            | L’estimation part du journal.                                                |
 | Séances prévues sans course, sur 14 jours | nombre        | séances prévues        | Pas de réponse d’Adaptive Training quand aucune règle précédente ne joue.    |
 | Discipline du profil                      | mot           | profil de coureur      | Pas de discipline dans le portrait.                                          |
@@ -264,6 +265,7 @@ Une course pour les sommes, une course avec sa durée pour l’allure, trois cou
 ### Limites
 
 - Le niveau ignore l’âge, le sexe, le terrain et le dénivelé : un coureur de sentier peut être mal classé.
+- Du profil, seuls la discipline et l’objectif sont lus : ni le volume visé, ni les disponibilités, ni l’historique.
 - Ce portrait n’est pas un double biologique : il décrit un journal, pas un corps.
 - Les seuils et les nombres sans source sont un choix du projet, à revoir par une personne qualifiée.
 
@@ -281,6 +283,8 @@ Une estimation du temps sur la distance visée, avec une fourchette, à partir d
 | Jour de la course               | date ou jours | journal ou test validé | S’abstient : `effort-absent`                                                    |
 | Tests validés par une personne  | liste         | test validé            | L’estimation part de la course du journal qui vaut le meilleur temps sur 10 km. |
 | Dénivelé de cet effort          | mètre         | journal                | La confiance ne baisse pas : un dénivelé inconnu n’est pas signalé.             |
+| Terrain de cet effort           | mot           | journal                | Le terrain n’est pas comparé, et rien ne le signale.                            |
+| Terrain de la course visée      | mot           | course visée           | Le terrain n’est pas comparé, et rien ne le signale.                            |
 | Jours depuis la dernière course | date ou jours | journal                | La confiance baisse, et la raison est écrite.                                   |
 
 Jamais lu : les sorties Strava, les doublons, les autres sports, les dates futures, un effort de moins de 1 500 m ou hors de 2:30 à 12:00 par km, et le test de vitesse critique.
@@ -317,10 +321,13 @@ Une distance visée, et un test validé ou une course d’au moins 1 500 m entre
 | Temps de l’effort             | seconde        | observé |
 | Jour de l’effort              | date ou jours  | observé |
 | Dénivelé de l’effort          | mètre          | observé |
+| Terrain de l’effort           | mot            | observé |
+| Terrain de la course visée    | mot            | observé |
 
 ### Limites
 
 - La formule suppose la même forme et les mêmes conditions. Dénivelé, météo et terrain ne changent pas le temps calculé.
+- Le dénivelé de la course visée n’est pas demandé, et un test validé n’a pas de terrain noté : une différence peut passer inaperçue.
 - La fourchette est illustrative : ce n’est pas un intervalle statistique, et la confiance n’est pas une chance de réussir.
 - Une sortie facile peut servir d’effort si le journal n’a rien de mieux : l’estimation est alors lente.
 - Les seuils et les nombres sans source sont un choix du projet, à revoir par une personne qualifiée.

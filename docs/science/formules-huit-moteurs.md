@@ -48,7 +48,8 @@ Réunit les sept lectures et reprend la proposition d'Adaptive Training. Aucune 
 
 Version 6 : le nombre de sorties Strava non lues s'arrête au jour de la lecture.
 
-Version 7 : reprend le motif de Race Predictor 6 quand aucun effort ne convient. Mêmes nombres.
+Version 7 : reprend les motifs de Race Predictor 6, quand aucun effort ne convient ou quand les terrains diffèrent. Mêmes
+nombres.
 
 ## 2. Digital Athlete — `athlete-numerique.ts`
 
@@ -69,7 +70,8 @@ Version 7 : reprend le motif de Race Predictor 6 quand aucun effort ne convient.
   de 2:30 à 12:00/km. Choix du projet.
 - Fourchette : ± 3 % si la cible fait entre la moitié et le double de la source, ± 6 % sinon, ± 8 % si l'effort a plus de
   90 jours. Choix du projet ; ce n'est pas un intervalle statistique.
-- Limite : dénivelé, météo et terrain ne sont pas dans le calcul. Un dénivelé connu baisse seulement la confiance.
+- Limite : dénivelé, météo et terrain ne sont pas dans le calcul. Un dénivelé noté, ou deux terrains notés et différents,
+  baissent seulement la confiance.
 - Confiance : élevée, sauf si une raison la baisse à moyenne. Elle décrit les données lues, pas une chance de réussir le
   temps. Bornes : choix du projet.
 
@@ -79,6 +81,7 @@ Version 7 : reprend le motif de Race Predictor 6 quand aucun effort ne convient.
 | la distance visée fait moins de 0,7 fois ou plus de 1,5 fois celle de l'effort | `distance-eloignee`        |
 | l'effort fait moins de 3 km                                                    | `effort-moins-de-3km`      |
 | l'effort a un dénivelé noté                                                    | `effort-avec-denivele`     |
+| l'effort et la course visée ont deux terrains notés, et différents             | `terrain-different`        |
 | la date de la dernière course n'est pas connue                                 | `interruption-inconnue`    |
 | la dernière course date de dix jours ou plus                                   | `reprise-confiance-baisse` |
 
@@ -93,7 +96,9 @@ la confiance mathématique de l'effort de repli.
 Version 6 : mêmes nombres. Sans effort utilisable, le motif était « l'estimation suit la formule de Riegel », alors qu'il
 n'y a pas d'estimation. Il dit maintenant ce qui manque : `effort-absent`, ou `cible-absente` pour la distance visée.
 Entre deux courses de même date, distance et durée dont une seule a du dénivelé, l'ordre du journal décidait de la
-confiance. La course dénivelée est maintenant toujours retenue, et le dit.
+confiance. La course dénivelée est maintenant toujours retenue, et le dit. Le terrain de la course visée vient de
+l'objectif qui la représente, celui de l'effort vient du journal. S'il en manque un, rien n'est comparé : un test validé
+n'a pas de terrain noté, une course visée écrite au laboratoire non plus. Le même temps est rendu dans tous les cas.
 
 ## 4. Performance Score — `performance-score.ts`
 
@@ -176,6 +181,27 @@ compte pas comme séance faite ; rien n'est modifié dans le plan.
 Sommes et comptes par source. Une distance ou une durée absente rend le total inconnu. Limite : aucune montre reliée.
 Version 4 : une sortie datée de demain (la saisie l'admet, pour les voyages) ne compte qu'à partir de sa date, comme dans
 les autres moteurs. Version 5 : mêmes nombres ; un total inconnu dit ce qui manque, la distance ou la durée.
+
+## Entrées attendues et pas encore lues
+
+Une entrée n'est ajoutée que si elle se lit sans coefficient ni seuil nouveau. Relevé du 30 décembre 2026.
+
+| Moteur            | Entrée                              | Lisible sans coefficient nouveau ?                                                                                  | Fait ?                                                                                             |
+| ----------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Race Predictor    | Terrain de l'effort et de la course | Oui : deux terrains notés et différents sont une raison de moindre confiance                                        | **Oui**, sans corriger le temps                                                                    |
+| Race Predictor    | Dénivelé de la course visée         | Oui, pour le dire seulement                                                                                         | Non : le produit ne le demande pas. Il faut une colonne et une question de plus                    |
+| Race Predictor    | Météo                               | Non : aucune donnée, et la corriger demanderait un coefficient                                                      | Non                                                                                                |
+| Digital Athlete   | Volume visé et disponibilités       | Oui : il suffirait de les montrer                                                                                   | Non : la politique de confidentialité annonce le profil pour l'Académie. Elle doit le dire d'abord |
+| Digital Athlete   | Habitudes                           | Ce que la personne court est déjà lu dans le journal. Le volume du profil est un but, pas une habitude              | Déjà lu                                                                                            |
+| Digital Athlete   | Préférences                         | Aucune question ne les demande                                                                                      | Non                                                                                                |
+| Performance Score | Tests validés et discipline         | Non : il faudrait un poids pour les tests et une norme par discipline                                               | Non                                                                                                |
+| Recovery Index    | Fréquence cardiaque et variabilité  | Non : il faudrait une référence et un seuil. La variabilité n'est pas recueillie ; la fréquence a son propre accord | Non                                                                                                |
+| Risk Monitor      | Antécédents de blessure             | Non : une donnée de santé, sans règle qui s'en serve                                                                | Volontairement non                                                                                 |
+| Adaptive Training | Contenu des séances prévues         | Lisible, mais aucune règle ne s'en sert : dire qu'une séance est trop dure demanderait un seuil                     | Non                                                                                                |
+| Data Hub          | Montres                             | Non : un service extérieur, un compte et un accord                                                                  | Non                                                                                                |
+
+`tests/partages/sci04-entrees.ts` joue la lecture du terrain sur les deux stockages, et vérifie que ni le volume visé, ni
+les disponibilités, ni l'historique, ni le nom ou la note d'une course visée n'arrivent aux moteurs.
 
 ## Sources
 
