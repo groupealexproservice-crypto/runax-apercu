@@ -19,6 +19,7 @@ export default defineConfig({
     environment: 'node',
     // Un test qui oublierait de choisir son dossier n'écrit jamais dans les données locales (.donnees).
     env: { RUNAX_DATA_DIR: join(tmpdir(), `runax-tests-${process.pid}`) },
+    setupFiles: ['tests/dossier-par-fichier.ts'],
     testTimeout: 30_000,
     hookTimeout: 30_000,
   },
