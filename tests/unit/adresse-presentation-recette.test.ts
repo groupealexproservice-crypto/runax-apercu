@@ -18,15 +18,16 @@ const env = {
   RUNAX_ASSISTANT: 'false',
   RUNAX_CONCOURS_REELS: 'false',
 };
+const environnement = { NODE_ENV: 'test' as const, ...env };
 describe('alias de présentation isolé', () => {
   test('identité technique sans marqueur, racine avec configuration stricte', () => {
-    expect(adressePresentationRecette(technique, {})).toBe(technique);
-    expect(adressePresentationRecette(technique, env)).toBe('https://runax.ca');
+    expect(adressePresentationRecette(technique, { NODE_ENV: 'test' })).toBe(technique);
+    expect(adressePresentationRecette(technique, environnement)).toBe('https://runax.ca');
   });
   test.each(Object.keys(env))('refuse la valeur manquante ou altérée de %s', (nom) => {
-    expect(() => adressePresentationRecette(technique, { ...env, [nom]: 'incorrect' })).toThrow();
+    expect(() => adressePresentationRecette(technique, { ...environnement, [nom]: 'incorrect' })).toThrow();
   });
   test('refuse la racine comme identité technique', () => {
-    expect(() => adressePresentationRecette('https://runax.ca', env)).toThrow();
+    expect(() => adressePresentationRecette('https://runax.ca', environnement)).toThrow();
   });
 });
