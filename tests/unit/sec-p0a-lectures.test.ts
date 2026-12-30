@@ -5,8 +5,10 @@ import { vi } from 'vitest';
 import { creerStockageJson } from '@/lib/serveur/depots/json';
 import type { Donnees } from '@/lib/serveur/modele';
 import { creerMagasin, NOM_FICHIER } from '@/lib/serveur/stockage';
+import { suiteCourrielsDAutrui } from '../partages/sec-p0a-courriels';
 import { suiteLecturesDeLEquipe } from '../partages/sec-p0a-equipe';
 import { suiteLecturesDAutrui, type BaseDeTest } from '../partages/sec-p0a-lectures';
+import { suiteNombresDAutrui } from '../partages/sec-p0a-nombres';
 
 vi.mock('server-only', () => ({}));
 
@@ -21,5 +23,7 @@ const ouvrir = async (donnees: Donnees): Promise<BaseDeTest> => {
   };
 };
 
-suiteLecturesDAutrui(ouvrir);
+suiteLecturesDAutrui(ouvrir, 'tout');
 suiteLecturesDeLEquipe(ouvrir);
+suiteNombresDAutrui(ouvrir, true);
+suiteCourrielsDAutrui(ouvrir);
