@@ -26,6 +26,7 @@ import {
 } from '@/lib/domain/sorties';
 import type { DessinSortie } from '@/lib/domain/trace-stockee';
 import { ajouterJoursIso, dateDuJour } from '@/lib/domain/validation';
+import { comparerBlocs, type ChoixPeriodes, type ComparaisonBlocs } from '@/lib/performance-lab/blocs';
 import { noterEvenement } from './audit';
 import { actualiserContributions } from './contributions';
 import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
@@ -336,6 +337,29 @@ export async function ensemblePourCoach(
       });
     }
     return lignes;
+  });
+}
+
+/**
+ * Deux périodes d'un athlète, comparées pour le coach de ce suivi, sous les règles de journalPourCoach. La réponse ne porte
+ * qu'un pseudo et des sommes : aucune sortie, aucun titre, aucune fréquence cardiaque. Null sans suivi en cours.
+ */
+export async function periodesPourCoach(
+  coachId: string,
+  affectationId: string,
+  choix: ChoixPeriodes | null,
+  options?: OptionsStockage,
+): Promise<{ pseudo: string; blocs: ComparaisonBlocs | null } | null> {
+  return stockageDe(options).lire(async (d) => {
+    const athleteId = (await d.affectations.parId(affectationId))?.athleteId;
+    const suivi = athleteId === undefined ? null : await suiviActifDe(d, coachId, athleteId);
+    if (!athleteId || suivi?.id !== affectationId) return null;
+    const lisibles = versJournal(await lisiblesPourCoach(d, suivi, await d.sorties.deAuteur(athleteId)));
+    const depuis = (await partagesDuSuivi(d, suivi)).includes('journal') ? null : jourDebutDuSuivi(suivi);
+    return {
+      pseudo: (await d.usagers.parId(athleteId))?.pseudo ?? '',
+      blocs: choix && comparerBlocs(lisibles, choix, dateDuJour(maintenantDe(options)), depuis),
+    };
   });
 }
 

@@ -92,6 +92,12 @@ dernière activité, course visée. Chaque ligne suit les règles du journal et 
 titre, ni note, ni fréquence cardiaque. Une semaine que le suivi ne couvre pas en entier le dit. Les alertes viennent d'abord, puis l'ordre
 alphabétique : le site ne classe pas les personnes et ne leur donne ni note ni couleur de risque.
 
+## Deux périodes d'un athlète, pour son coach
+
+Le coach du suivi en cours compare deux périodes de son athlète, avec les mêmes règles que l'athlète. La page ne rend que des sommes, tirées de ce
+que le coach peut lire du journal. Une période commencée avant le suivi le dit et n'a pas d'écart, sauf si l'athlète montre tout son journal. Rien
+n'est gardé : une copie chez le coach survivrait à la fin du suivi. Pour garder des chiffres, l'athlète fait un rapport et le montre.
+
 ## Ce qui reste
 
 - Les limites marquées « choix du site », celles de la lecture d'un parcours et celles d'une répétition n'ont été relues par aucune personne qualifiée en sciences du sport.

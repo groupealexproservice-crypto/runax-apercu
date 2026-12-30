@@ -50,7 +50,8 @@ export interface Bloc {
   minutes: Record<BandeEffort, number>;
 }
 
-export const RESERVES_BLOCS = ['periode-en-cours', 'periode-vide', 'effort-incomplet'] as const;
+/** « avant-suivi » n'existe que pour un coach, qui ne lit pas toujours le journal d'avant son suivi. */
+export const RESERVES_BLOCS = ['periode-en-cours', 'periode-vide', 'avant-suivi', 'effort-incomplet'] as const;
 export type ReserveBlocs = (typeof RESERVES_BLOCS)[number];
 
 export interface ComparaisonBlocs {
@@ -64,9 +65,9 @@ export function natureDesSommes({ seances, declarees }: Bloc): 'mesuree' | 'decl
   return declarees === 0 ? 'mesuree' : declarees === seances ? 'declaree' : 'mixte';
 }
 
-/** Une période pas finie ou sans séance se lit, mais ne se compare pas. */
+/** Une période pas finie, sans séance ou lue en partie se lit, mais ne se compare pas. */
 export function periodesComparables(reserves: readonly ReserveBlocs[]): boolean {
-  return !reserves.includes('periode-en-cours') && !reserves.includes('periode-vide');
+  return reserves.every((reserve) => reserve === 'effort-incomplet');
 }
 
 /** Les dernières semaines finies, et autant de semaines juste avant. */
@@ -94,11 +95,28 @@ export function finDePeriode(debut: string, semaines: number): string {
   return ajouterJoursIso(debut, 7 * semaines - 1);
 }
 
-export function validerPeriodes(
-  saisie: { debutA: string; debutB: string; semaines: string },
+export interface SaisiePeriodes {
+  debutA: string;
+  debutB: string;
+  semaines: string;
+}
+
+/** Ce que montre le formulaire, et le choix qu'il vaut. Un champ vide reprend les périodes proposées. */
+export function choixDesPeriodes(
+  saisie: SaisiePeriodes,
   aujourdhui: string,
   langue: Locale,
-): Resultat<ChoixPeriodes> {
+): { saisie: SaisiePeriodes; choix: Resultat<ChoixPeriodes> } {
+  const parDefaut = periodesParDefaut(aujourdhui);
+  const montree = {
+    debutA: saisie.debutA || parDefaut.debutA,
+    debutB: saisie.debutB || parDefaut.debutB,
+    semaines: saisie.semaines || String(parDefaut.semaines),
+  };
+  return { saisie: montree, choix: validerPeriodes(montree, aujourdhui, langue) };
+}
+
+export function validerPeriodes(saisie: SaisiePeriodes, aujourdhui: string, langue: Locale): Resultat<ChoixPeriodes> {
   const t = getT(langue);
   const erreurs: ErreurChamp[] = [];
   const debuts = (['debutA', 'debutB'] as const).map((champ) => {
@@ -157,16 +175,19 @@ export function lireBloc(sorties: readonly SeanceDeBloc[], debut: string, semain
   };
 }
 
+/** `depuis` : premier jour que la personne qui lit peut voir ; null si elle voit tout. */
 export function comparerBlocs(
   sorties: readonly SeanceDeBloc[],
   { debutA, debutB, semaines }: ChoixPeriodes,
   aujourdhui: string,
+  depuis: string | null = null,
 ): ComparaisonBlocs {
   const avant = lireBloc(sorties, debutA, semaines, aujourdhui);
   const apres = lireBloc(sorties, debutB, semaines, aujourdhui);
   const reserves: ReserveBlocs[] = [];
   if (apres.fin >= aujourdhui) reserves.push('periode-en-cours');
   if (avant.seances === 0 || apres.seances === 0) reserves.push('periode-vide');
+  if (depuis !== null && avant.debut < depuis) reserves.push('avant-suivi');
   if (avant.sansEffort > 0 || apres.sansEffort > 0) reserves.push('effort-incomplet');
   return { avant, apres, reserves };
 }

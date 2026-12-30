@@ -3719,6 +3719,15 @@ Un coach devait ouvrir chaque journal pour savoir qui avait couru.
 - **Une pastille verte accompagnait « Données insuffisantes »** : elle est devenue neutre.
 - **Contrôle** : `tests/partages/ensemble-coach.ts`, `tests/unit/ensemble-coach.test.ts`, `tests/e2e/coaching.spec.ts`.
 
+## Le coach compare deux périodes sans rien garder (30 décembre 2026)
+
+Un coach ne voyait deux périodes que si l'athlète lui montrait un rapport.
+
+- **Des sommes seulement**, tirées de ce que son accès au journal couvre. Une période lue en partie le dit et n'a pas d'écart.
+- **Rien n'est gardé.** Écarté : un rapport composé et conservé par le coach. Il survivrait à la fin du suivi et au retrait de l'accord ; un
+  rapport reste à l'athlète, qui le montre et le reprend.
+- **Contrôle** : `tests/partages/periodes-coach.ts`, `tests/unit/periodes-coach.test.ts`, `tests/e2e/parcours-laboratoire.spec.ts`.
+
 ## Une lecture qui change porte un autre numéro (28 décembre 2026)
 
 La version d'un moteur monte dès que, pour les mêmes entrées, un nombre, un état, un code ou une confiance rendus changent. Un champ

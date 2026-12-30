@@ -1027,12 +1027,14 @@ describe('espace coach, dans chaque langue', () => {
           return [entete, ...suite.slice(0, -fin.length)];
         }),
       ).toEqual(meta);
-      // Le fil d'Ariane mène à la liste des athlètes et la mention santé à l'avertissement, dans la langue.
+      // Le fil d'Ariane mène à la liste des athlètes, la mention santé à l'avertissement et le laboratoire à la comparaison de
+      // deux périodes, dans la langue.
       const prefixe = langue === 'en' ? '/en' : '';
       expect(liens(html)).toEqual([
         prefixe || '/',
         `${prefixe}/mon-espace/coach`,
         `${prefixe}/legal/avertissement-sante`,
+        `${prefixe}/mon-espace/coach/athletes/affectation-test/periodes`,
       ]);
       expect(html).not.toContain('role="status"');
       if (langue === 'en') verifierAnglais(html);

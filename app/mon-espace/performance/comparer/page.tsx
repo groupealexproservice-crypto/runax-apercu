@@ -11,6 +11,7 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesComparer } from '@/lib/i18n/textes/lab-comparer';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
+import { choixDesPeriodes, comparerBlocs } from '@/lib/performance-lab/blocs';
 import { lireComparateur } from '@/lib/serveur/lab-comparer';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -35,6 +36,13 @@ export default async function Page({ searchParams }: Props) {
   const quoi = CHOIX.find((choix) => choix === lire('quoi')) ?? 'sorties';
   const { sorties, tests, gardees } = await lireComparateur(usager.id);
   const [a, b] = [lire('a'), lire('b')];
+  const aujourdhui = dateDuJour(new Date());
+  const periodes = choixDesPeriodes(
+    { debutA: lire('debutA'), debutB: lire('debutB'), semaines: lire('semaines') },
+    aujourdhui,
+    langue,
+  );
+  const blocs = periodes.choix.ok ? comparerBlocs(sorties, periodes.choix.valeur, aujourdhui) : null;
   return (
     <>
       <PageHero
@@ -71,9 +79,20 @@ export default async function Page({ searchParams }: Props) {
             <ComparerTests tests={tests} a={a} b={b} langue={langue} />
           ) : (
             <ComparerPeriodes
-              sorties={sorties}
-              saisie={{ debutA: lire('debutA'), debutB: lire('debutB'), semaines: lire('semaines') }}
-              aujourdhui={dateDuJour(new Date())}
+              demande={periodes}
+              blocs={blocs}
+              caches={{ quoi }}
+              suite={
+                blocs && (
+                  <p>
+                    <Lien
+                      href={`/mon-espace/performance/rapports?debut=${blocs.apres.debut}&semaines=${periodes.saisie.semaines}`}
+                    >
+                      {t.periodes.garder}
+                    </Lien>
+                  </p>
+                )
+              }
               langue={langue}
             />
           )}

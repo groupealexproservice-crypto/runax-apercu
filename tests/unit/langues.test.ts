@@ -1544,6 +1544,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/coach',
       '/mon-espace/coach/athletes/abc',
       '/mon-espace/coach/athletes/abc?avis=programme-publie',
+      '/mon-espace/coach/athletes/abc/periodes',
       '/communaute/sorties/abc',
       '/communaute/membres/test-membre',
     ]) {
@@ -1697,6 +1698,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/carriere/document',
       '/mon-espace/coach',
       '/mon-espace/coach/athletes/[id]',
+      '/mon-espace/coach/athletes/[id]/periodes',
       '/mon-espace/coach/rapports/[id]',
       '/mon-espace/coaching',
       '/mon-espace/confidentialite',

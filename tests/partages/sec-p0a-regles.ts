@@ -304,6 +304,7 @@ export const AUTRUI: Record<string, Record<string, Regle>> = {
   },
   'journal.ensemblePourCoach': { 'usagers.pseudo': suiviActif },
   'journal.journalPourCoach': JOURNAL,
+  'journal.periodesPourCoach': { 'usagers.pseudo': suiviActif },
   'journal.sortiePourLecteur': JOURNAL,
   'lab-rapports.rapportPourCoach': { 'labRapports.titre': rapportMontre, 'usagers.pseudo': suiviActif },
   'lab-rapports.rapportsPourCoach': { 'labRapports.titre': rapportMontre },

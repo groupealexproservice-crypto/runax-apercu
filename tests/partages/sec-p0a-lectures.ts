@@ -8,7 +8,10 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MODULES } from '@/lib/domain/academie';
 import type { Vue } from '@/lib/domain/communaute';
+import { lundiDe } from '@/lib/domain/performance';
 import { PERIODES_RECUPERATION } from '@/lib/domain/tendance-recuperation';
+import { ajouterJoursIso } from '@/lib/domain/validation';
+import type { ChoixPeriodes } from '@/lib/performance-lab/blocs';
 import type { Stockage } from '@/lib/serveur/depots';
 import type { Donnees } from '@/lib/serveur/modele';
 import { abonnementDe } from '@/lib/serveur/abonnement';
@@ -38,6 +41,7 @@ import {
   journalEtActivitesChargeDe,
   ensemblePourCoach,
   journalPourCoach,
+  periodesPourCoach,
   sortieDeJournal,
   sortiePourLecteur,
 } from '@/lib/serveur/journal';
@@ -98,6 +102,18 @@ export type Appels = (x: Lecteur) => (() => Promise<unknown>)[];
 
 const PERIODES = ['2024', '2024-02', '2026', '2026-01', '2026-02', '2026-03'];
 
+/** Deux périodes qui, à elles deux, prennent toutes les sorties du jeu. */
+function toutLeJeu({ sorties }: Donnees): ChoixPeriodes {
+  const dates = sorties.map(({ date }) => date).sort();
+  const debutA = lundiDe(dates[0] ?? '') ?? '';
+  let [semaines, debutB] = [1, ajouterJoursIso(debutA, 7)];
+  while (ajouterJoursIso(debutB, 7 * semaines) <= (dates.at(-1) ?? '')) {
+    semaines += 1;
+    debutB = ajouterJoursIso(debutA, 7 * semaines);
+  }
+  return { debutA, debutB, semaines };
+}
+
 /** Toutes les lectures ouvertes à une personne connectée, par fichier de lib/serveur et par nom. */
 export const LECTURES: Record<string, Appels> = {
   'abonnement.abonnementDe': ({ id, o }) => [() => abonnementDe(id, o)],
@@ -142,6 +158,8 @@ export const LECTURES: Record<string, Appels> = {
   'journal.journalEtActivitesChargeDe': ({ id, o }) => [() => journalEtActivitesChargeDe(id, o)],
   'journal.ensemblePourCoach': ({ id, o }) => [() => ensemblePourCoach(id, o)],
   'journal.journalPourCoach': ({ id, d, o }) => d.usagers.map((u) => () => journalPourCoach(id, u.id, o)),
+  'journal.periodesPourCoach': ({ id, d, o }) =>
+    (d.affectations ?? []).map((a) => () => periodesPourCoach(id, a.id, toutLeJeu(d), o)),
   'journal.sortieDeJournal': ({ id, d, o }) => d.sorties.map((s) => () => sortieDeJournal(id, s.id, o)),
   'journal.sortiePourLecteur': ({ vue, id, d, o }) =>
     d.sorties.map((s) => () => sortiePourLecteur({ id, estAdmin: vue.estAdmin }, s.id, o)),

@@ -175,7 +175,7 @@ export default async function Page({
             <p>{t.aucuneCourseLab}</p>
           )}
 
-          <RapportsPartages rapports={rapports} langue={langue} />
+          <RapportsPartages affectationId={id} rapports={rapports} langue={langue} />
 
           <TestsLabCoach
             affectationId={id}
