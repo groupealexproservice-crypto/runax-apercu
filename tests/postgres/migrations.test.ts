@@ -91,6 +91,7 @@ const TABLES = [
   'stage_interets',
   'stage_jours',
   'stages',
+  'strategies_course',
   'syntheses_hebdo',
   'tirages',
   'usagers',

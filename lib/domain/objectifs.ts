@@ -100,6 +100,8 @@ const ECRITURES_USUELLES: Readonly<Record<number, number>> = {
   21_100: 21_097.5,
   42_200: 42_195,
 };
+/** La distance officielle derrière une écriture courante ; les autres restent telles quelles. */
+export const distanceUsuelle = (metres: number): number => ECRITURES_USUELLES[metres] ?? metres;
 
 /** Distance choisie, en mètres ; null sans distance, undefined si les kilomètres écrits ne se lisent pas. */
 function lireDistance(choix: string, autre: string): number | null | undefined {
@@ -108,7 +110,7 @@ function lireDistance(choix: string, autre: string): number | null | undefined {
   const km = lireNombre(autre);
   if (km === null || km > DISTANCE_MAX_KM) return undefined;
   const metres = Math.round(km * 1000);
-  return metres < 1 ? undefined : (ECRITURES_USUELLES[metres] ?? metres);
+  return metres < 1 ? undefined : distanceUsuelle(metres);
 }
 
 /**

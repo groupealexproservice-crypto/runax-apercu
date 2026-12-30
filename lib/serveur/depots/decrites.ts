@@ -110,6 +110,8 @@ import {
 import { courrielValide } from '@/lib/domain/comptes';
 import { ESSAIS_QUIZ_MAX } from '@/lib/domain/academie';
 import { ajouterJoursIso } from '@/lib/domain/validation';
+import { TERRAINS_STRATEGIE } from '@/lib/performance-lab/strategie';
+import { NOM_STRATEGIE_MAX } from '@/lib/performance-lab/strategies-gardees';
 
 /** Ce qu'une ligne peut désigner : un compte, une sortie, un plan, un club, un événement, ou une autre table décrite. */
 export type Cible = 'usagers' | 'sorties' | 'plans' | 'clubs' | 'evenementsSportifs' | NomDecrit;
@@ -1267,6 +1269,33 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
         nom: 'references_allure_decision_check',
         respecte: (r) => (r.statut === 'a-valider') === (r.decideeLe === null),
       },
+    ],
+  },
+  strategiesCourse: {
+    table: 'strategies_course',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      objectifId: texte,
+      nom: texte,
+      distanceM: nombre,
+      tempsS: entier,
+      terrain: liste(TERRAINS_STRATEGIE),
+      troncons: objet,
+      ravitaillements: objet,
+      creeLe: horodatage,
+      modifieLe: horodatage,
+    },
+    cle: ['id'],
+    references: { usagerId: cascade('usagers'), objectifId: cascade('objectifsCourse') },
+    export: { section: 'strategiesCourse' },
+    controles: [
+      {
+        nom: 'strategies_course_nom_check',
+        respecte: (s) => s.nom !== '' && [...s.nom].length <= NOM_STRATEGIE_MAX,
+      },
+      { nom: 'strategies_course_distance_m_check', respecte: (s) => s.distanceM > 0 },
+      { nom: 'strategies_course_temps_s_check', respecte: (s) => s.tempsS > 0 },
     ],
   },
 };

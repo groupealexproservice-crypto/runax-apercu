@@ -20,6 +20,7 @@ import {
   type RefusStrategie,
   type StrategieLue,
 } from '@/lib/performance-lab/strategie';
+import type { Comparaison } from '@/lib/performance-lab/strategies-gardees';
 
 /** Kilomètres au mètre près, comme la personne les a écrits : « 42,195 ». */
 function formaterKm(distanceM: number, langue: Locale): string {
@@ -92,6 +93,65 @@ export function Repartition({ course, langue }: { course: StrategieLue; langue: 
         ]}
       />
     </section>
+  );
+}
+
+/** Après la course : le prévu à côté du réalisé, tronçon par tronçon si la sortie le permet, sinon le total et pourquoi. */
+export function PrevuRealise({ comparaison, langue }: { comparaison: Comparaison; langue: Locale }) {
+  const { resultat, fiche } = textesStrategie[langue];
+  const t = fiche.realise;
+  if (comparaison === 'avant') return <p>{t.attente}</p>;
+  if (comparaison === 'autreDistance') return <p>{t.autreDistance}</p>;
+  const { totalS, ecartS, source, troncons, raison } = comparaison;
+  const explication = raison === null ? null : t.raisons[raison];
+  if (totalS === null || ecartS === null) return <p>{remplir(t.sansTemps, { raison: explication ?? '' })}</p>;
+  const sens = ecartS === 0 ? t.ecart.aucun : ecartS > 0 ? t.ecart.plus : t.ecart.moins;
+  const entre = ({ min, max }: Plage) => {
+    const [a, b] = [formaterTemps(min), formaterTemps(max)];
+    return a === b ? a : remplir(resultat.entre, { min: a, max: b });
+  };
+  return (
+    <>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={t.legende}>
+        <table className="table table--dates">
+          <caption className="visually-hidden">{t.legende}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t.troncon}</th>
+              <th scope="col">{t.prevu}</th>
+              <th scope="col">{t.realise}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {troncons?.map(({ finM, distanceM, prevuS, realiseS }) => (
+              <tr key={finM}>
+                <th scope="row">
+                  {remplir(resultat.ligne, {
+                    debut: formaterKm(finM - distanceM, langue),
+                    fin: formaterKm(finM, langue),
+                  })}
+                </th>
+                <td>{entre(prevuS)}</td>
+                <td>{formaterTemps(realiseS)}</td>
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">{t.arrivee}</th>
+              <td>{formaterTemps(totalS - ecartS)}</td>
+              <td>{formaterTemps(totalS)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        {remplir(sens, { ecart: formaterTemps(Math.abs(ecartS)) })} {t.constat}
+      </p>
+      <p>
+        {explication ? `${remplir(t.totalSeul, { raison: explication })} ` : null}
+        {troncons && source === 'saisie' ? t.deuxSources : t.source[source]}
+        {troncons ? ` ${t.mesure}` : null}
+      </p>
+    </>
   );
 }
 

@@ -778,5 +778,16 @@
     "noteDrafted": "Note saved as a draft. The athlete cannot see it yet.",
     "notePublished": "Note published. The athlete sees it on the Performance page.",
     "testValidated": "Test validated. It can now enter the readings."
+  },
+  "raceStrategy": {
+    "notFound": "This strategy cannot be found.",
+    "changed": "This strategy has changed since the page was opened. Reload it.",
+    "noRace": "Choose an upcoming race from your goals.",
+    "distance": "The strategy must have the same distance as the chosen race.",
+    "max": "You already keep {max} strategies for this race. Delete one to keep another.",
+    "name": "Give it a name of {max} characters at most.",
+    "invalid": "These sections give no pace. Correct them, then calculate again.",
+    "renamed": "Strategy renamed.",
+    "refuelSaved": "Refuelling saved."
   }
 }

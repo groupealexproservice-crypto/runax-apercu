@@ -8,6 +8,9 @@
 -- - Une ligne par version de l'allure de référence d'une personne : la performance choisie, ce qu'elle est devenue et, pendant un
 --   suivi, le coach dont l'accord est attendu. Distance, durée et jour sont copiés : modifier ou effacer la sortie ne change aucune
 --   allure en silence. Une seule version est en vigueur, une seule attend.
+-- - Une ligne par stratégie de course gardée : son nom, son objectif, le parcours et le temps visé tels que la personne les a
+--   écrits, et ses ravitaillements prévus et pris. Les allures se recalculent : elles ne sont pas gardées. Supprimer l'objectif
+--   supprime ses stratégies.
 -- - Comme sur les plans, `affectation_id` nomme le suivi sans référence : un suivi effacé ne doit pas effacer l'historique.
 
 CREATE TABLE ajustements_allure (
@@ -66,3 +69,20 @@ CREATE UNIQUE INDEX references_allure_en_vigueur_key ON references_allure (usage
 CREATE UNIQUE INDEX references_allure_a_valider_key ON references_allure (usager_id) WHERE statut = 'a-valider';
 CREATE INDEX references_allure_sortie_idx ON references_allure (sortie_id) WHERE sortie_id IS NOT NULL;
 CREATE INDEX references_allure_coach_idx ON references_allure (coach_id) WHERE coach_id IS NOT NULL;
+
+CREATE TABLE strategies_course (
+  id text PRIMARY KEY,
+  ordre bigint GENERATED ALWAYS AS IDENTITY,
+  usager_id text NOT NULL REFERENCES usagers (id) ON DELETE CASCADE,
+  objectif_id text NOT NULL REFERENCES objectifs_course (id) ON DELETE CASCADE,
+  nom text NOT NULL CHECK (nom <> '' AND char_length(nom) <= 80),
+  distance_m double precision NOT NULL CHECK (distance_m > 0),
+  temps_s integer NOT NULL CHECK (temps_s > 0),
+  terrain text NOT NULL CHECK (terrain IN ('route', 'montagne')),
+  troncons json NOT NULL,
+  ravitaillements json NOT NULL,
+  cree_le timestamptz NOT NULL,
+  modifie_le timestamptz NOT NULL
+);
+CREATE INDEX strategies_course_usager_idx ON strategies_course (usager_id);
+CREATE INDEX strategies_course_objectif_idx ON strategies_course (objectif_id);

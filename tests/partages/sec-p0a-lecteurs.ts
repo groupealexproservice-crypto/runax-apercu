@@ -109,6 +109,7 @@ const NOMBRES: Record<string, readonly [proprietaire: string, ...champs: string[
   objectifsCourse: ['usagerId', 'distanceM', 'objectifS', 'resultatS'],
   bilansRecuperation: ['athleteId', 'sommeilMin'],
   referencesAllure: ['usagerId', 'distanceM', 'dureeS'],
+  strategiesCourse: ['usagerId', 'distanceM', 'tempsS'],
 };
 /** Un nombre se lit avec un autre champ de sa ligne : la règle de ce champ vaut pour lui, sauf s'il a la sienne. */
 const AVEC: Record<string, readonly string[]> = {

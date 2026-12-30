@@ -15,6 +15,8 @@ import type { AccesAvantage, StatutMarque, StatutPartenariat } from '@/lib/domai
 import type { StatutAjustement } from '@/lib/domain/plans-enregistres';
 import type { OrigineReference, StatutReference } from '@/lib/domain/references-allure';
 import type { Locale } from '@/lib/i18n/locales';
+import type { TerrainStrategie, Troncon } from '@/lib/performance-lab/strategie';
+import type { Ravitaillement } from '@/lib/performance-lab/strategies-gardees';
 import type { SourceLab } from '@/lib/performance-lab/contrat';
 import type { StatutAvisLab } from '@/lib/performance-lab/coaching';
 import type { FicheStage, JourStage, MotifFermeture, StatutStage } from '@/lib/domain/stages';
@@ -670,6 +672,23 @@ export interface ReferenceAllureStockee {
   decideeLe: string | null;
 }
 
+/** Stratégie de course gardée pour un objectif (0041). */
+export interface StrategieCourseStockee {
+  id: string;
+  usagerId: string;
+  objectifId: string;
+  nom: string;
+  distanceM: number;
+  /** Temps visé, en secondes. */
+  tempsS: number;
+  terrain: TerrainStrategie;
+  /** Du départ à l'arrivée. */
+  troncons: { v: 1; items: Troncon[] };
+  ravitaillements: { v: 1; items: Ravitaillement[] };
+  creeLe: string;
+  modifieLe: string;
+}
+
 /** Toutes les tables décrites, dans l'ordre d'import : une table ne désigne que des tables d'avant elle. */
 export interface LignesDecrites {
   campagnes: CampagneStockee;
@@ -721,6 +740,7 @@ export interface LignesDecrites {
   organisationGestes: GesteOrganisationStocke;
   ajustementsAllure: AjustementAllureStocke;
   referencesAllure: ReferenceAllureStockee;
+  strategiesCourse: StrategieCourseStockee;
 }
 
 export type NomDecrit = keyof LignesDecrites;

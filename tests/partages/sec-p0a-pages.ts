@@ -52,6 +52,8 @@ const sorties = (d: Donnees) => d.sorties.map((s) => objet(s.id, 'sorties.titre'
 const plans = (d: Donnees) => (d.plans ?? []).map((p) => objet(p.id, 'plans.titre', p.usagerId, p));
 const objectifs = (d: Donnees) =>
   (d.objectifsCourse ?? []).map((o) => objet(o.id, 'objectifsCourse.titre', o.usagerId, o));
+const strategies = (d: Donnees) =>
+  (d.strategiesCourse ?? []).map((s) => objet(s.id, 'strategiesCourse.nom', s.usagerId, s));
 const suivis = (d: Donnees) =>
   (d.affectations ?? []).map((a): Objet => {
     const athlete = d.usagers.find((u) => u.id === a.athleteId)!;
@@ -549,6 +551,12 @@ export const PAGES: Record<string, Fiche> = {
     acces: 'membre',
     lectures: ['coaching.coachingDeAthlete', 'performance-lab.lireVuePerformanceDe'],
     montre: ['labAvis.texte'],
+  },
+  'app/mon-espace/performance/strategie/[id]/page.tsx': {
+    acces: 'membre',
+    lectures: [],
+    montre: [],
+    objets: strategies,
   },
   'app/mon-espace/performance/strategie/page.tsx': { acces: 'membre', lectures: [], montre: [] },
   'app/mon-espace/pilotage/page.tsx': { acces: 'membre', lectures: [], montre: [] },

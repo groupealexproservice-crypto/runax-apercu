@@ -778,5 +778,16 @@
     "noteDrafted": "Avis enregistré en brouillon. L’athlète ne le voit pas encore.",
     "notePublished": "Avis publié. L’athlète le voit sur sa page Performance.",
     "testValidated": "Test validé. Il peut maintenant entrer dans les lectures."
+  },
+  "raceStrategy": {
+    "notFound": "Cette stratégie est introuvable.",
+    "changed": "Cette stratégie a changé depuis l’ouverture de la page. Rechargez-la.",
+    "noRace": "Choisissez une course à venir parmi vos objectifs.",
+    "distance": "La stratégie doit avoir la même distance que la course choisie.",
+    "max": "Vous gardez déjà {max} stratégies pour cette course. Supprimez-en une pour en garder une autre.",
+    "name": "Donnez un nom de {max} caractères au plus.",
+    "invalid": "Ces tronçons ne donnent aucune allure. Corrigez-les, puis calculez de nouveau.",
+    "renamed": "Stratégie renommée.",
+    "refuelSaved": "Ravitaillements enregistrés."
   }
 }

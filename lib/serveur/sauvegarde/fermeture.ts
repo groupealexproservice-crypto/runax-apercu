@@ -105,6 +105,7 @@ export const EFFET_REPRISE: Record<Exclude<keyof Donnees, 'version' | 'reprise'>
   organisationGestes: 'sans-acces',
   ajustementsAllure: 'sans-acces',
   referencesAllure: 'sans-acces',
+  strategiesCourse: 'sans-acces',
 };
 
 const ACCORDS_FERMES = ['sante', 'recuperation'] as const;

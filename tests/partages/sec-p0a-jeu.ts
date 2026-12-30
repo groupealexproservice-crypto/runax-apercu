@@ -51,6 +51,7 @@ const TEXTES: Record<string, readonly [proprietaire: string, ...champs: string[]
   // Créée par l'équipe : son nom n'est à personne non plus.
   organisations: ['compte', 'nom'],
   ajustementsAllure: ['coachId', 'raison'],
+  strategiesCourse: ['usagerId', 'nom'],
 };
 const ADRESSES = ['courriel', 'courrielEnAttente', 'courrielARetablir', 'destinataire'];
 /** Dix chiffres : assez pour qu'aucun identifiant tiré au hasard par le site ne ressemble à une marque. */

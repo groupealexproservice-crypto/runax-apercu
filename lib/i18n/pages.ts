@@ -157,6 +157,7 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/zones',
     // Temps visé réparti selon le dénivelé : textes dans lib/i18n/textes/strategie.ts.
     '/mon-espace/performance/strategie',
+    '/mon-espace/performance/strategie/[id]',
     // Notifications : textes dans lib/i18n/textes/avis.ts.
     '/mon-espace/notifications',
     // Partenaires des challenges : la page publique et l'espace d'une marque ; textes dans lib/i18n/textes/partenaires.ts,

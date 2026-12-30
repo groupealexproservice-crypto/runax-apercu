@@ -1562,6 +1562,34 @@ function referencesFictives(
   ];
 }
 
+/** Deux scénarios fictifs pour une même course ; le premier a un ravitaillement noté. */
+function strategiesFictives(
+  objectifs: Required<CollectionsDecrites>['objectifsCourse'],
+): Required<CollectionsDecrites>['strategiesCourse'] {
+  const course = objectifs.find((o) => o.nature === 'course');
+  if (!course?.distanceM) throw new Error('Le jeu fictif n’a plus de course parmi les objectifs.');
+  const { usagerId, id: objectifId, distanceM, creeLe } = course;
+  const items = [
+    { distanceM: 4000, monteeM: 20 },
+    { distanceM: distanceM - 4000, monteeM: 60 },
+  ];
+  const scenario = {
+    ...{ usagerId, objectifId, distanceM, terrain: 'route' as const, troncons: { v: 1 as const, items } },
+    ...{ creeLe, modifieLe: creeLe },
+  };
+  const eau = { placeM: 4000, prevu: 'Verre d’eau fictif', pris: 'Verre d’eau fictif' };
+  return [
+    {
+      ...{ ...scenario, id: 'strategie-fictive-1', nom: 'Scénario fictif prudent', tempsS: 6400 },
+      ravitaillements: { v: 1, items: [eau] },
+    },
+    {
+      ...{ ...scenario, id: 'strategie-fictive-2', nom: 'Scénario fictif égal', tempsS: 6300 },
+      ravitaillements: { v: 1, items: [] },
+    },
+  ];
+}
+
 /** Stages fictifs dans leurs quatre états, et ce que deux personnes en ont demandé. */
 function stagesFictifs(
   equipe: string,
@@ -1700,6 +1728,44 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
   const athleteId = sortie.auteurId;
   const coachId = athleteId === coachPrefere ? coachSecours : coachPrefere;
   const quand = '2026-12-20T15:00:00.000Z';
+  const objectifsCourse: Required<CollectionsDecrites>['objectifsCourse'] = [
+    {
+      id: 'objectif-fictif-1',
+      usagerId: athleteId,
+      nature: 'course' as const,
+      titre: 'Course fictive du parc',
+      date: sortie.date,
+      fuseau: 'America/Montreal',
+      distanceM: 21_097.5,
+      priorite: 'B' as const,
+      objectifS: 6300,
+      terrain: 'mixte' as const,
+      note: 'Note fictive.',
+      etat: 'couru' as const,
+      resultatS: 6275,
+      sortieId: sortie.id,
+      creeLe: quand,
+      modifieLe: quand,
+    },
+    {
+      id: 'objectif-fictif-2',
+      usagerId: athleteId,
+      nature: 'personnel' as const,
+      titre: 'But fictif',
+      date: '2027-06-01',
+      fuseau: 'Europe/Paris',
+      distanceM: null,
+      priorite: 'C' as const,
+      objectifS: null,
+      terrain: null,
+      note: '',
+      etat: 'prevu' as const,
+      resultatS: null,
+      sortieId: null,
+      creeLe: quand,
+      modifieLe: quand,
+    },
+  ];
   return {
     labProfils: [
       {
@@ -1782,44 +1848,8 @@ function performanceLabFictif(coachPrefere: string, coachSecours: string, sortie
         temoinLe: null,
       },
     ],
-    objectifsCourse: [
-      {
-        id: 'objectif-fictif-1',
-        usagerId: athleteId,
-        nature: 'course' as const,
-        titre: 'Course fictive du parc',
-        date: sortie.date,
-        fuseau: 'America/Montreal',
-        distanceM: 21_097.5,
-        priorite: 'B' as const,
-        objectifS: 6300,
-        terrain: 'mixte' as const,
-        note: 'Note fictive.',
-        etat: 'couru' as const,
-        resultatS: 6275,
-        sortieId: sortie.id,
-        creeLe: quand,
-        modifieLe: quand,
-      },
-      {
-        id: 'objectif-fictif-2',
-        usagerId: athleteId,
-        nature: 'personnel' as const,
-        titre: 'But fictif',
-        date: '2027-06-01',
-        fuseau: 'Europe/Paris',
-        distanceM: null,
-        priorite: 'C' as const,
-        objectifS: null,
-        terrain: null,
-        note: '',
-        etat: 'prevu' as const,
-        resultatS: null,
-        sortieId: null,
-        creeLe: quand,
-        modifieLe: quand,
-      },
-    ],
+    objectifsCourse,
+    strategiesCourse: strategiesFictives(objectifsCourse),
     labSelection: [{ usagerId: athleteId, sortieId: sortie.id }],
     partagesSuivi: [
       {

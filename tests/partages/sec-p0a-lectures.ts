@@ -70,6 +70,7 @@ import {
 } from '@/lib/serveur/social';
 import { pageSortieClub, prochainesSortiesDe } from '@/lib/serveur/sorties-club';
 import { catalogueStages, mesDemandes, stagePour } from '@/lib/serveur/stages';
+import { strategieDe, strategiesDe } from '@/lib/serveur/strategies-course';
 import { correspondantsDe, filPour, profilCoureurDe } from '@/lib/serveur/suivi';
 import { lireTendance } from '@/lib/serveur/tendance-recuperation';
 import { testsTerrainDe } from '@/lib/serveur/tests-terrain';
@@ -190,6 +191,9 @@ export const LECTURES: Record<string, Appels> = {
   'stages.catalogueStages': ({ o }) => [() => catalogueStages(o)],
   'stages.mesDemandes': ({ id, o }) => [() => mesDemandes(id, o)],
   'stages.stagePour': ({ vue, d, o }) => (d.stages ?? []).map((s) => () => stagePour(s.slug, vue, o)),
+  'strategies-course.strategieDe': ({ id, d, o }) =>
+    (d.strategiesCourse ?? []).map((x) => () => strategieDe(id, x.id, o)),
+  'strategies-course.strategiesDe': ({ id, o }) => [() => strategiesDe(id, o)],
   'suivi.correspondantsDe': ({ id, o }) => [() => correspondantsDe(id, o)],
   'suivi.filPour': ({ id, d, o }) => d.usagers.map((u) => () => filPour(id, u.id, o)),
   'suivi.profilCoureurDe': ({ id, o }) => [() => profilCoureurDe(id, o)],

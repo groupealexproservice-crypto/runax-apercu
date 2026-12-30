@@ -86,6 +86,7 @@ const TABLES = [
   'organisation_gestes',
   'ajustements_allure',
   'references_allure',
+  'strategies_course',
 ];
 
 /**
