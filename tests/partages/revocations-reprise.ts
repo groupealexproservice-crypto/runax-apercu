@@ -135,10 +135,14 @@ export function suitePreuveReprise(ouvrir: () => Promise<AtelierPreuve>): void {
       // Tout ce qui était chez l'hébergeur disparaît, base en service comprise : il reste une copie, le poste et la clé.
       await rm(temoin(), { recursive: true });
       const bonne = outil(['verifier', '--de', poste], cle);
-      expect(bonne).toMatchObject({ code: 0, sortie: expect.stringContaining('Copie lisible, suite entière') });
+      // Lisible et entière, mais aucune ancre gardée ailleurs ne la date : rien n'est prouvé, et le code le dit aussi.
+      expect(bonne).toMatchObject({ code: 1, sortie: expect.stringContaining('Copie lisible, suite entière') });
+      expect(bonne.sortie).toContain('Retraits prouvés jusqu’à : rien.');
       expect(bonne.sortie).toContain('runax:revocations-ancre numero=4');
       expect(bonne.sortie).not.toContain(cle);
-      expect(outil(['verifier', '--de', poste], Buffer.alloc(32, 8).toString('base64')).code).toBe(1);
+      const mauvaiseCle = outil(['verifier', '--de', poste], Buffer.alloc(32, 8).toString('base64'));
+      expect(mauvaiseCle).toMatchObject({ code: 1, sortie: expect.stringContaining('Refus') });
+      expect(mauvaiseCle.sortie).not.toContain('Copie lisible');
       const [, , ...suite] = options('2026-12-20T10:02:00Z');
       const essai = copie.lancer(['--temoin', poste, ...suite, '--appliquer'], env);
       expect(essai).toMatchObject({ code: 0, sortie: expect.stringContaining('complète jusqu’à la coupure') });
