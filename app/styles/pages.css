@@ -514,6 +514,12 @@
   border-radius: var(--r-md);
 }
 
+.profil-parcours {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+}
+
 /* Import : choix exprès pour les positions GPS et zones de confidentialité (C4) */
 .choix-gps {
   display: grid;
@@ -739,13 +745,11 @@
   min-width: 0;
   max-width: 100%;
 }
-.zone-import input[type='file'] {
-  max-width: 100%;
+.zone-import input[type='file'],
+.field input[type='file'] {
+  width: 100%;
   font: inherit;
 }
 .outil {
   grid-template-columns: minmax(0, 1fr);
-}
-.zone-import input[type='file'] {
-  width: 100%;
 }

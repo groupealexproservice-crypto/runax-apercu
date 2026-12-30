@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '../../lib/domain/validation';
+import { cote, gpxDeTest, type ParcoursDeTest } from '../partages/parcours-gpx';
 import { defautsAuClavier, verifierAccessibilite } from './controles';
 import { ouvrirMembre, pseudoDeTest, remplirInscription } from './membres';
 import { PORT_LANGUES_E2E } from './serveurs';
@@ -120,14 +121,48 @@ test('un temps visé se répartit selon les montées, et une saisie incomplète 
   }
 });
 
-test('une stratégie gardée se retrouve avec sa course, puis à côté du temps réalisé', async ({ browser }, testInfo) => {
-  testInfo.setTimeout(60_000);
+test('un fichier du parcours remplit la stratégie, qui se garde avec sa course et se compare au temps réalisé', async ({
+  browser,
+}, testInfo) => {
+  testInfo.setTimeout(90_000);
   const { contexte, page } = await ouvrirMembre(browser, testInfo, 'strat-gardee', { baseURL: SERVEUR });
-  const calcul =
-    '/mon-espace/performance/strategie?distance=10&temps=50:00&terrain=route&fin1=4&montee1=20&fin2=6&montee2=100&monteeArrivee=0';
+  const envois: string[] = [];
+  page.on('request', (requete) => envois.push(`${requete.url()} ${requete.postData() ?? ''}`));
+  const profil = page.getByRole('img', { name: 'Profil d’altitude du parcours, de 10 à 130 m' });
   try {
-    // 1. Sans course de cette distance, la page le dit ; la course du jour ajoutée, la stratégie se garde avec elle.
-    await page.goto(calcul);
+    // 1. Un fichier sans altitude ne remplit rien et le dit. Le bon remplit la distance et les tronçons, à relire avant le calcul.
+    await page.goto('/mon-espace/performance/strategie');
+    const fichier = page.getByLabel('Remplir depuis un fichier GPX du parcours (facultatif)');
+    const choisir = (parcours: ParcoursDeTest) =>
+      fichier.setInputFiles({
+        name: 'parcours.gpx',
+        mimeType: 'application/gpx+xml',
+        buffer: Buffer.from(gpxDeTest(parcours)),
+      });
+    await choisir({ metres: 10_000 });
+    await expect(fichier).toHaveAccessibleDescription(/Ce fichier n’a pas de profil d’altitude/);
+    await expect(page.getByLabel('Distance (km)')).toHaveValue('');
+    await choisir({ metres: 10_150, altitude: cote(4060, 6090, 120), pas: 10.15 });
+    await expect(page.getByText('Parcours lu : 10 km et 120 m de montée, en 3 tronçons.')).toContainText(
+      'Le fichier mesure 10,15 km : ses tronçons sont ramenés à la distance de la course.',
+    );
+    await expect(fichier).not.toHaveAccessibleDescription(/profil d’altitude :/);
+    await expect(profil).toBeVisible();
+    await expect(page.getByLabel('Fin du tronçon 2 (km)')).toHaveValue('6');
+    await expect(page.getByLabel('Montée du tronçon 2 (m)')).toHaveValue('120');
+    await verifierAccessibilite(page);
+    await page.getByLabel('Temps visé').fill('50:00');
+    await page.getByLabel('Terrain').selectOption('route');
+    await page.getByRole('button', { name: 'Calculer les allures' }).click();
+    await expect(page.getByRole('region', { name: 'Vos allures, tronçon par tronçon' })).toContainText(
+      '10 km en 50:00, 120 m de montée. Route.',
+    );
+    await expect(profil).toBeVisible();
+    const calcul = page.url();
+    // Ni le fichier ni une position n'ont quitté le navigateur.
+    expect(envois.filter((envoi) => /46\.0|73\.5|trkpt/.test(envoi))).toEqual([]);
+
+    // 2. Sans course de cette distance, la page le dit ; la course du jour ajoutée, la stratégie se garde avec elle.
     await expect(page.getByText('Vos objectifs n’ont aucune course à venir de cette distance.')).toBeVisible();
     await page.getByRole('link', { name: 'Ajouter un objectif' }).click();
     await page.getByLabel('Date').fill(dateDuJour(new Date()));
@@ -140,9 +175,10 @@ test('une stratégie gardée se retrouve avec sa course, puis à côté du temps
     await page.getByRole('button', { name: 'Garder cette stratégie' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Départ prudent' })).toBeVisible();
     await expect(page.getByText('Après la course, notez votre résultat dans l’objectif.')).toBeVisible();
+    await expect(profil).toBeVisible();
     const fiche = new URL(page.url()).pathname;
 
-    // 2. Un ravitaillement placé après l'arrivée est refusé sans rien perdre ; corrigé, il reste.
+    // 3. Un ravitaillement placé après l'arrivée est refusé sans rien perdre ; corrigé, il reste.
     const enregistrer = page.getByRole('button', { name: 'Enregistrer les ravitaillements' });
     await page.getByLabel('Lieu 1 (km)').fill('12');
     await page.getByLabel('Prévu 1').fill('Eau, 200 ml');
@@ -155,7 +191,7 @@ test('une stratégie gardée se retrouve avec sa course, puis à côté du temps
     await verifierAccessibilite(page);
     expect(await defautsAuClavier(page)).toEqual([]);
 
-    // 3. Le temps officiel noté, le total se lit à côté du temps visé, et la page dit pourquoi les tronçons manquent.
+    // 4. Le temps officiel noté, le total se lit à côté du temps visé, et la page dit pourquoi les tronçons manquent.
     await page.goto(objectif);
     await page.getByLabel('Temps officiel').fill('50:55');
     await page.getByRole('button', { name: 'Enregistrer le résultat' }).click();
@@ -168,7 +204,7 @@ test('une stratégie gardée se retrouve avec sa course, puis à côté du temps
     await expect(page.getByLabel('Planned 1')).toHaveValue('Eau, 200 ml');
     await verifierAccessibilite(page);
 
-    // 4. Supprimée, elle quitte la page du calcul ; l'objectif et son résultat restent.
+    // 5. Supprimée, elle quitte la page du calcul ; l'objectif et son résultat restent.
     await page.getByText('Delete this strategy').click();
     await page.getByRole('button', { name: 'Delete permanently' }).click();
     await expect(page).toHaveURL(/\/en\/mon-espace\/performance\/strategie$/);

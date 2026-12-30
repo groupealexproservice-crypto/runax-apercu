@@ -1,5 +1,6 @@
 /** Textes de la répartition d'un temps visé selon le dénivelé. Même forme dans les deux langues ; aucune promesse. */
 import { textesParLangue } from '@/lib/i18n/typographie';
+import type { RefusParcours } from '@/lib/performance-lab/parcours';
 import type { RefusStrategie, TerrainStrategie } from '@/lib/performance-lab/strategie';
 import type { RaisonTotal, RefusRavitaillement } from '@/lib/performance-lab/strategies-gardees';
 
@@ -37,6 +38,12 @@ interface TextesStrategie {
     refuse: string;
     premierChamp: string;
   };
+  profil: {
+    /** Marques « {min} », « {max} ». */
+    image: string;
+    /** Marques « {min} », « {max} ». */
+    legende: string;
+  };
   form: {
     titre: string;
     /** Marque « {date} ». */
@@ -51,6 +58,16 @@ interface TextesStrategie {
     tronconsTitre: string;
     /** Marque « {max} ». */
     tronconsAide: string;
+    fichier: {
+      champ: string;
+      aide: string;
+      /** Marques « {km} », « {montee} », « {n} ». */
+      lu: string;
+      /** Marque « {mesure} ». */
+      mesure: string;
+      /** Marque « {max} » pour « long » et « tropGros ». */
+      refus: Record<RefusParcours | 'tropGros', string>;
+    };
     /** Marque « {n} ». */
     fin: string;
     /** Marque « {n} ». */
@@ -169,6 +186,10 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
       refuse: 'Aucune allure calculée : corrigez les champs signalés.',
       premierChamp: 'Aller au premier champ à corriger',
     },
+    profil: {
+      image: 'Profil d’altitude du parcours, de {min} à {max} m',
+      legende: 'Altitude lue dans le fichier, de {min} à {max} m. Un trait marque la fin de chaque tronçon.',
+    },
     form: {
       titre: 'Votre parcours',
       reprise: 'Distance et temps repris de votre course visée du {date}. Vous pouvez les changer ici.',
@@ -182,6 +203,22 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
       tronconsTitre: 'Tronçons',
       tronconsAide:
         'Coupez le parcours là où la pente change, en {max} tronçons au plus. Écrivez 0 quand ça ne monte pas, et laissez vides les lignes en trop.',
+      fichier: {
+        champ: 'Remplir depuis un fichier GPX du parcours (facultatif)',
+        aide: 'Votre navigateur lit ce fichier : il n’est pas envoyé, et ses positions non plus. La montée vient de ses altitudes, sans les variations de moins de 3 m ; le chiffre de l’organisation peut différer.',
+        lu: 'Parcours lu : {km} km et {montee} m de montée, en {n} tronçons. Relisez les champs, puis calculez.',
+        mesure: 'Le fichier mesure {mesure} km : ses tronçons sont ramenés à la distance de la course.',
+        refus: {
+          illisible: 'Ce fichier n’a pas pu être lu. Choisissez un fichier GPX.',
+          sansTrace: 'Ce fichier ne contient aucun parcours.',
+          plusieurs: 'Ce fichier contient plusieurs parcours. Choisissez-en un qui ne contient que votre course.',
+          altitudes:
+            'Ce fichier n’a pas de profil d’altitude : la montée ne se calcule pas. Écrivez les tronçons à la main.',
+          court: 'Ce parcours ne dépasse pas un kilomètre : il n’y a rien à couper.',
+          long: 'Ce parcours dépasse {max} km.',
+          tropGros: 'Ce fichier dépasse {max} Mo.',
+        },
+      },
       fin: 'Fin du tronçon {n} (km)',
       montee: 'Montée du tronçon {n} (m)',
       monteeArrivee: 'Montée du dernier tronçon, jusqu’à l’arrivée (m)',
@@ -316,6 +353,10 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
       refuse: 'No pace calculated: correct the fields marked below.',
       premierChamp: 'Go to the first field to correct',
     },
+    profil: {
+      image: 'Elevation profile of the course, from {min} to {max} m',
+      legende: 'Elevation read from the file, from {min} to {max} m. A line marks the end of each section.',
+    },
     form: {
       titre: 'Your course',
       reprise: 'Distance and time taken from your target race on {date}. You can change them here.',
@@ -329,6 +370,21 @@ export const textesStrategie = textesParLangue<TextesStrategie>({
       tronconsTitre: 'Sections',
       tronconsAide:
         'Cut the course where the slope changes, into {max} sections at most. Enter 0 where it does not climb, and leave extra lines empty.',
+      fichier: {
+        champ: 'Fill in from a GPX file of the course (optional)',
+        aide: 'Your browser reads this file: neither the file nor its positions are sent. The climb comes from its elevations, without variations under 3 m; the organiser’s figure may differ.',
+        lu: 'Course read: {km} km and {montee} m of climbing, in {n} sections. Check the fields, then calculate.',
+        mesure: 'The file measures {mesure} km: its sections are scaled to the race distance.',
+        refus: {
+          illisible: 'This file could not be read. Choose a GPX file.',
+          sansTrace: 'This file contains no course.',
+          plusieurs: 'This file contains several courses. Choose one that only contains your race.',
+          altitudes: 'This file has no elevation profile: the climb cannot be calculated. Enter the sections by hand.',
+          court: 'This course is no longer than one kilometre: there is nothing to cut.',
+          long: 'This course is longer than {max} km.',
+          tropGros: 'This file is larger than {max} MB.',
+        },
+      },
       fin: 'End of section {n} (km)',
       montee: 'Climb in section {n} (m)',
       monteeArrivee: 'Climb in the last section, up to the finish (m)',

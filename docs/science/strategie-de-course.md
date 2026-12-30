@@ -14,7 +14,7 @@ Ce qu’elle ne fait pas :
   lit l’autre.
 - Elle n’enregistre rien : la saisie reste dans l’adresse de la page. La distance et le temps sont repris de la course visée
   du laboratoire si elle est à venir, et se changent librement.
-  Une fois la session finie, la connexion et l’inscription rouvrent cette adresse avec toute la saisie.
+  Une fois la session finie, la connexion et l’inscription rouvrent cette adresse avec toute la saisie, sauf le profil.
 - Elle ne lit ni le journal, ni Strava. Aucun moteur ne lit ce calcul : aucun numéro de version ne monte.
 
 ## Formule
@@ -45,6 +45,24 @@ Le calcul est fait avec les deux rapports du terrain. D’un rapport à l’autr
 descendre (le signe de sa variation est celui de `m × Σd − d × Σm`) : les deux résultats bornent donc tous les rapports
 intermédiaires. Ces bornes disent l’écart entre deux études, **pas une marge d’erreur**. La page ne demande pas le sexe et
 donne les deux valeurs.
+
+## Parcours lu dans un fichier GPX
+
+Le fichier est lu par le navigateur (`lib/performance-lab/parcours.ts`). Il n’est ni envoyé, ni gardé, et ses positions non
+plus : la page n’envoie que les tronçons et le profil d’altitude, que la personne relit et change avant le calcul.
+
+| Règle                                                                                                              | Nature                             |
+| ------------------------------------------------------------------------------------------------------------------ | ---------------------------------- |
+| Une trace, sinon une route ; un fichier qui en contient plusieurs est refusé                                       | Aucune distance additionnée à tort |
+| La montée est celle du journal : une variation d’altitude de moins de 3 m n’est pas comptée                        | Même règle partout                 |
+| Moins de neuf points sur dix avec une altitude, ou une altitude qui ne varie jamais : aucun parcours               | Choix du site                      |
+| La distance écrite, sinon 5 km, 10 km, le semi ou le marathon, est gardée si le fichier la mesure à 2 % près       | Choix du site                      |
+| Les tronçons finissent à des kilomètres entiers de la course : la sortie du jour y donne un temps après l’arrivée  | Choix du site                      |
+| De toutes les coupes, celle où la montée par kilomètre varie le moins dans chaque tronçon (somme des carrés)       | Calcul exact, sans hasard          |
+| Deux tronçons au moins, six au plus, et pas un de plus que ce qui décrit neuf dixièmes des écarts entre kilomètres | Choix du site                      |
+| Le profil garde une altitude à chaque centième du parcours                                                         | Choix du site                      |
+
+La montée d’un fichier et celle qu’annonce l’organisation peuvent différer : les altitudes ne viennent pas des mêmes relevés.
 
 ## Recoupements, hors du calcul
 
@@ -85,7 +103,8 @@ La page affiche donc 4:51 à 4:53, puis 5:36 à 5:48, puis 4:45 à 4:49. En mont
 
 - Les rapports de montagne viennent de records. Ils peuvent ne pas convenir à une personne qui court moins vite.
 - La descente, la chaleur, le vent, l’altitude, le sol et la fatigue ne sont pas comptés.
-- La montée est celle que la personne écrit : une carte et une montre peuvent en donner deux valeurs différentes.
+- La montée est celle que la personne écrit, ou celle de son fichier : une carte et une montre peuvent en donner deux valeurs
+  différentes.
 
 ## À faire confirmer par une personne qualifiée
 
@@ -97,6 +116,8 @@ La page affiche donc 4:51 à 4:53, puis 5:36 à 5:48, puis 4:45 à 4:49. En mont
 
 - `tests/unit/strategie-course.test.ts` : exemple ci-dessus, temps total exact, pente égale partout, tronçon coupé en deux,
   chaque refus.
+- `tests/unit/parcours-course.test.ts` : coupes comparées à toutes les coupes possibles, montée égale à celle du journal sur
+  quarante reliefs, distance officielle, chaque refus.
 - `tests/partages/performance-lab-serveur.ts`, sur les deux stockages : la course visée se lit par la personne seule.
 - `tests/e2e/strategie.spec.ts` : ordinateur et téléphone, français et anglais, accessibilité.
 

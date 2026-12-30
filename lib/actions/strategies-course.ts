@@ -51,7 +51,7 @@ export async function garderMaStrategie(_etat: EtatForm, formData: FormData): Pr
   const saisie = valeursDe(formData, CHAMPS_STRATEGIE);
   const valeurs = valeursDe(formData, ['nom', 'objectifId']);
   let id = '';
-  const reponse = await faire(adresseStrategie(saisie), valeurs, async (usagerId) => {
+  const reponse = await faire(adresseStrategie({ ...saisie, profil: '' }), valeurs, async (usagerId) => {
     const strategie = lireStrategie(saisie);
     if ('erreurs' in strategie) throw ErreurMetier.traduite('raceStrategy.invalid');
     const { nom = '', objectifId = '' } = valeurs;

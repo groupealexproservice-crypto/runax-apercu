@@ -94,6 +94,23 @@ export interface StrategieLue {
   tempsS: number;
   terrain: TerrainStrategie;
   troncons: Troncon[];
+  /** Altitudes à intervalles égaux, du départ à l'arrivée : seulement si le parcours vient d'un fichier (./parcours.ts). */
+  profil?: number[];
+}
+
+/** Altitudes gardées d'un parcours : une à chaque centième de sa longueur. Choix du produit. */
+export const POINTS_PROFIL = 101;
+
+/** Le profil dans un champ : la distance de la course, puis les altitudes en mètres. */
+export const ecrireProfil = (distanceM: number, altitudes: readonly number[]): string =>
+  [Math.round(distanceM), ...altitudes].join('.');
+
+/** Un profil qui n'est pas celui de cette distance, ou qu'aucun fichier ne donnerait, est ignoré : il illustre, sans compter. */
+export function lireProfil(champ: string, distanceM: number): number[] | null {
+  const [distance, ...lues] = champ.split('.');
+  const altitudes = lues.map((lue) => (/^-?\d{1,4}$/.test(lue) ? Number(lue) : Number.NaN));
+  if (distance !== String(Math.round(distanceM)) || altitudes.length !== POINTS_PROFIL) return null;
+  return altitudes.every((altitude) => altitude >= -500 && altitude <= 9000) ? altitudes : null;
 }
 
 type Champs = Readonly<Record<string, string | undefined>>;
@@ -107,6 +124,7 @@ export const CHAMPS_STRATEGIE: readonly string[] = [
   'terrain',
   ...LIGNES_STRATEGIE.flatMap((n) => [`fin${n}`, `montee${n}`]),
   MONTEE_ARRIVEE,
+  'profil',
 ];
 
 /**
@@ -168,5 +186,6 @@ export function lireStrategie(champs: Champs): StrategieLue | { erreurs: Erreurs
   const troncons = distanceM === null ? [] : lireTroncons(champs, distanceM, lus);
   Object.assign(erreurs, lus);
   if (distanceM === null || tempsS === null || !terrain || Object.keys(erreurs).length > 0) return { erreurs };
-  return { distanceM, tempsS, terrain, troncons };
+  const profil = lireProfil(champs.profil ?? '', distanceM);
+  return { distanceM, tempsS, terrain, troncons, ...(profil ? { profil } : {}) };
 }

@@ -45,6 +45,7 @@ import { titreDuPlan } from '@/lib/domain/plans-enregistres';
 import { lundiDe } from '@/lib/domain/performance';
 import { TERRAINS_SORTIE, TYPES_SORTIE } from '@/lib/domain/sorties';
 import { composerRapport } from '@/lib/performance-lab/rapports';
+import { POINTS_PROFIL } from '@/lib/performance-lab/strategie';
 import type {
   AffectationStockee,
   AvisIncidentStocke,
@@ -1579,10 +1580,12 @@ function strategiesFictives(
     ...{ usagerId, objectifId, distanceM, terrain: 'route' as const, troncons: { v: 1 as const, items } },
     ...{ creeLe, modifieLe: creeLe },
   };
+  const profil = Array.from({ length: POINTS_PROFIL }, (_, i) => 20 + Math.round(30 * Math.sin(i / 9)));
   const eau = { placeM: 4000, prevu: 'Verre d’eau fictif', pris: 'Verre d’eau fictif' };
   return [
     {
       ...{ ...scenario, id: 'strategie-fictive-1', nom: 'Scénario fictif prudent', tempsS: 6400 },
+      troncons: { ...scenario.troncons, profil },
       ravitaillements: { v: 1, items: [eau] },
     },
     {

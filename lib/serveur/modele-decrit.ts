@@ -724,8 +724,8 @@ export interface StrategieCourseStockee {
   /** Temps visé, en secondes. */
   tempsS: number;
   terrain: TerrainStrategie;
-  /** Du départ à l'arrivée. */
-  troncons: { v: 1; items: Troncon[] };
+  /** Du départ à l'arrivée ; le profil d'altitude, seulement si le parcours vient d'un fichier. */
+  troncons: { v: 1; items: Troncon[]; profil?: number[] };
   ravitaillements: { v: 1; items: Ravitaillement[] };
   creeLe: string;
   modifieLe: string;

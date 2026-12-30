@@ -296,6 +296,7 @@ export const champsExportLisible = {
   priorite: ['Priorité', 'Priority'],
   pris: ['Pris', 'Taken'],
   profil: ['Profil', 'Profile'],
+  profilAltitude: ['Profil d’altitude (m)', 'Elevation profile (m)'],
   profilCoureur: ['Profil de coureur', 'Runner profile'],
   profilPublic: ['Profil visible publiquement', 'Public profile'],
   programmesRecus: ['Programmes reçus', 'Programs received'],

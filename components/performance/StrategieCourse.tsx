@@ -1,5 +1,7 @@
 /** Temps visé réparti selon le dénivelé : le tableau, ce qu'il ne sait pas, et le formulaire. Rendu serveur, sans script. */
 import { Explication } from '@/components/performance/Explication';
+import { ImportParcours } from '@/components/performance/ImportParcours';
+import { ProfilParcours } from '@/components/performance/ProfilParcours';
 import { formaterDecimal } from '@/components/performance/ZonesAllure';
 import { ChampChoix, ChampTexte } from '@/components/ui/Champs';
 import { formaterEntier } from '@/lib/domain/formats';
@@ -47,6 +49,7 @@ export function Repartition({ course, langue }: { course: StrategieLue; langue: 
           terrain: form.terrains[course.terrain],
         })}
       </p>
+      {course.profil ? <ProfilParcours profil={course.profil} troncons={course.troncons} langue={langue} /> : null}
       <div className="table-wrap" tabIndex={0} role="region" aria-label={t.legende}>
         <table className="table table--dates">
           <caption className="visually-hidden">{t.legende}</caption>
@@ -198,6 +201,8 @@ export function FormulaireStrategie({
       />
       <h3>{t.tronconsTitre}</h3>
       <p>{remplir(t.tronconsAide, { max: TRONCONS_MAX })}</p>
+      <ImportParcours />
+      <input type="hidden" name="profil" defaultValue={champs.profil ?? ''} />
       {LIGNES_STRATEGIE.map((n) => (
         <div className="champs-cote-a-cote" key={n}>
           <ChampTexte {...champ(`fin${n}`, remplir(t.fin, { n }))} inputMode="decimal" autoComplete="off" />
