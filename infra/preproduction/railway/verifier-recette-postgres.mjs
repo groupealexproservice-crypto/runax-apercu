@@ -47,6 +47,9 @@ try {
   await root.end();
 }
 const domaine = 'recette-fictive.up.railway.app';
+const alias = process.argv.includes('--alias-racine') ? 'runax.ca' : undefined;
+const publicApercu = process.argv.includes('--public');
+const hote = alias || domaine;
 const cle = 'runax:preuve-locale-uniquement';
 const digest = createHash('sha256').update(cle).digest();
 const recette = configurerRecette(
@@ -58,7 +61,9 @@ const recette = configurerRecette(
     RUNAX_RECETTE_PROJET_ID: 'test',
     RAILWAY_ENVIRONMENT_ID: 'test',
     RUNAX_RECETTE_ENV_ID: 'test',
-    RAILWAY_PUBLIC_DOMAIN: domaine,
+    RAILWAY_PUBLIC_DOMAIN: alias || domaine,
+    ...(alias ? { RUNAX_RECETTE_ALIAS_HOTE: alias, RUNAX_RECETTE_DOMAINE_TECHNIQUE: domaine } : {}),
+    RUNAX_RECETTE_ACCUEIL_PUBLIC: String(publicApercu),
     RUNAX_RECETTE_SHA_ATTENDU: sha,
     RUNAX_RECETTE_ACCES_SHA256: digest.toString('hex'),
     RUNAX_RECETTE_DB_PASSWORD: adresse.password,
@@ -140,21 +145,23 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
   assert.equal(ready, true);
-  gate = creerPortail({ domaine, digest, backendPort });
+  gate = creerPortail({ domaine, alias, publicApercu, digest, backendPort });
   gate.listen(0, '127.0.0.1');
   await once(gate, 'listening');
   const gatePort = gate.address().port;
-  function appel(chemin, authentifie) {
+  function appel(chemin, authentifie, { methode = 'GET', entetes = {} } = {}) {
     return new Promise((resolve, reject) => {
       const req = request(
         {
           hostname: '127.0.0.1',
           port: gatePort,
           path: chemin,
+          method: methode,
           headers: {
-            Host: domaine,
+            Host: hote,
             'x-forwarded-proto': 'https',
             ...(authentifie ? { Authorization: 'Basic ' + Buffer.from(cle).toString('base64') } : {}),
+            ...entetes,
           },
         },
         (res) => {
@@ -180,9 +187,48 @@ try {
     '/favicon.ico',
   ]) {
     const reponse = await appel(chemin, false);
-    assert.equal(reponse.status, 401, chemin);
+    assert.equal(reponse.status, publicApercu && ['/', '/en'].includes(chemin) ? 200 : 401, chemin);
     assert.equal(reponse.headers['x-robots-tag'], 'noindex, nofollow');
     assert.equal(reponse.headers['cache-control'], 'private, no-store');
+  }
+  if (publicApercu) {
+    const actifs = new Set();
+    for (const chemin of ['/', '/en', '/espaces', '/en/espaces']) {
+      const page = await appel(chemin, false, {
+        entetes: { Cookie: 'runax-session=faux', 'x-runax-recette-public': 'forged' },
+      });
+      assert.equal(page.status, 200, chemin);
+      assert.match(page.body, /RUNAX/);
+      assert.match(page.body, /Aperçu public RUNAX|Public RUNAX preview/);
+      assert.ok(!page.body.includes(domaine));
+      assert.equal(page.headers['set-cookie'], undefined);
+      for (const m of page.body.matchAll(
+        /(?:src|href)="(\/_next\/static\/[^"]+|\/(?:apple-icon\.png|icon\.svg)\?[^"]+)"/g,
+      ))
+        actifs.add(m[1]);
+    }
+    assert.ok(actifs.size > 10);
+    for (const chemin of actifs) {
+      const r = await appel(chemin, false);
+      assert.equal(r.status, 200, chemin);
+      assert.equal(r.headers['set-cookie'], undefined);
+    }
+    for (const chemin of [
+      '/api/sante',
+      '/mon-espace',
+      '/compte/inscription',
+      '/?x=1',
+      '/en?_rsc=x',
+      '/_next/static/inconnu.js',
+    ])
+      assert.equal((await appel(chemin, false)).status, 401, chemin);
+    assert.equal((await appel('/', false, { methode: 'POST', entetes: { origin: 'https://' + hote } })).status, 401);
+    assert.equal((await appel('/', false, { entetes: { rsc: '1' } })).status, 403);
+    console.log(
+      'PREUVE: accueil/espaces FR/EN publics 4/4, ' +
+        actifs.size +
+        ' actifs réels, cookies isolés, API/compte/actions/RSC fermés.',
+    );
   }
   for (const chemin of ['/', '/en', '/api/sante', '/compte/connexion', '/en/compte/inscription']) {
     const reponse = await appel(chemin, true);
@@ -193,9 +239,9 @@ try {
   }
   const membre = await appel('/mon-espace', true);
   assert.ok([302, 303, 307, 308].includes(membre.status));
-  assert.ok(membre.headers.location.startsWith(`https://${domaine}/`));
+  assert.ok(membre.headers.location.startsWith(`https://${hote}/`));
   console.log(
-    `PREUVE: Next réel au SHA ${sha} sur PG 16, 8 refus Basic, 5 réponses 200 FR/EN/API, espace membre encore protégé.`,
+    `PREUVE: Next réel au SHA ${sha} sur PG 16, surfaces privées refusées, 5 réponses 200 FR/EN/API, espace membre encore protégé.`,
   );
 } finally {
   if (gate) {
