@@ -28,8 +28,8 @@ ligne** : le domaine montre encore l'ancienne boutique. Rien n'est fusionné dan
    classée fait échouer les tests. **Reste** : ce qu'un formulaire répond, une relecture par une autre personne, et le passage
    complet rejoué sur le candidat final (`docs/securite/acces-autrui.md`). NO-GO jusque-là.
 2. **SEC-P0-B** : une copie restaurée reste fermée. Le journal qui prouverait les accords retirés depuis est construit et testé,
-   pas activé. Sa dernière ancre a 26 heures au plus, sinon le serveur ne démarre pas. Il lui faut un support hors de l'hébergeur,
-   deux gardiens de clé, une alerte avant l'échéance de l'ancre et une durée de garde validée
+   pas activé. Sa dernière ancre a 26 heures au plus, sinon le serveur ne démarre pas ; `etat --alerter`, à planifier chaque heure,
+   prévient l'équipe avant. Il lui faut un support hors de l'hébergeur, deux gardiens de clé et une durée de garde validée
    (`docs/operations/sec-p0b-journal-revocations.md`, `docs/operations/sec-p0b-support-et-conservation.md`). NO-GO.
 3. **Aucun hébergement ouvert** pour Next.js et PostgreSQL. Coûts et choix : `docs/cout-hebergement.md`. C'est une dépense, donc
    une décision. Une préproduction privée, avec des comptes fictifs, est prête à installer sur un serveur Docker existant, après
@@ -39,7 +39,8 @@ ligne** : le domaine montre encore l'ancienne boutique. Rien n'est fusionné dan
 5. **Relectures** : juriste, personne qualifiée en santé, personne qualifiée en sciences du sport. Aucune n'est faite.
 6. **Décision écrite** du dirigeant, sur le SHA exact à servir.
 
-La bascule, geste par geste : `docs/operations/bascule-runax-ca.md`. Les retours, un par élément :
+Ce que le fondateur doit décider, en quatre pages : `docs/operations/dossier-go-runax-2027.md`. La bascule, geste par geste :
+`docs/operations/bascule-runax-ca.md`. Les retours, un par élément :
 `docs/operations/retour-{application,dns,boutique,base}.md`. La répétition locale : `scripts/repeter-mise-en-ligne.mjs`.
 
 ### Reprendre
