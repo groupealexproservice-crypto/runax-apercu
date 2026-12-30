@@ -27,7 +27,7 @@ function echapper(texte: string): string {
   return texte.replace(/[&<>"']/g, (caractere) => entites[caractere]!);
 }
 
-/** Un même mot dit parfois deux choses : « blocs.avant » est une période, « avant » une allure. Le nom précis d'abord. */
+/** Un même mot dit parfois deux choses : « blocs.avant » est une période, « seances.avant » des allures. Le nom précis d'abord. */
 function libelle(nom: string, langue: Locale, dans = ''): string {
   const precis = `${dans}.${nom}`;
   const cle = Object.hasOwn(champsExportLisible, precis) ? precis : nom;

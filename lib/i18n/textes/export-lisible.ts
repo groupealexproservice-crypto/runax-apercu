@@ -353,6 +353,8 @@ export const champsExportLisible = {
   sansEffort: ['Séances sans effort noté', 'Sessions without a rated effort'],
   sansTerrain: ['Courses sans terrain noté', 'Runs without a noted surface'],
   seances: ['Séances', 'Sessions'],
+  'seances.apres': ['Allures après (s/km)', 'Paces after (s/km)'],
+  'seances.avant': ['Allures avant (s/km)', 'Paces before (s/km)'],
   seancesRpe: ['Séances avec effort perçu', 'Sessions with perceived exertion'],
   seancesStructurees: ['Séances structurées', 'Structured sessions'],
   secondFacteurActif: ['Second facteur actif', 'Two-factor authentication enabled'],

@@ -305,8 +305,18 @@ export function suiteStructureExportLisible(): void {
       [...rendreExportLisible(donnees, langue).matchAll(/<dt>([^<]*)<\/dt><dd><span class="valeur">(\d)</g)].map(
         ([, nom, valeur]) => `${valeur} ${nom}`,
       );
-    expect(lus('fr')).toEqual(['1 Période d’avant', '2 Période du rapport', '3 Avant', '4 Après']);
-    expect(lus('en')).toEqual(['1 Period before', '2 Period of the report', '3 Before', '4 After']);
+    expect(lus('fr')).toEqual([
+      '1 Période d’avant',
+      '2 Période du rapport',
+      '3 Allures avant (s/km)',
+      '4 Allures après (s/km)',
+    ]);
+    expect(lus('en')).toEqual([
+      '1 Period before',
+      '2 Period of the report',
+      '3 Paces before (s/km)',
+      '4 Paces after (s/km)',
+    ]);
   });
 
   it('refuse une nouvelle clé imbriquée, les propriétés héritées et un tracé hors format', () => {
