@@ -1,6 +1,13 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { POLITIQUE_VERSION } from '../../lib/domain/comptes';
+import { creerStockageJson } from '../../lib/serveur/depots/json';
+import { creerPoolPostgres, creerStockagePostgres } from '../../lib/serveur/depots/postgres';
+import { DUREE_SESSION_MS, empreinteJeton, NOM_COOKIE, nouveauJeton } from '../../lib/serveur/sessions';
+import { creerMagasin } from '../../lib/serveur/stockage';
+import { usagerDeTest } from '../partages/stockages';
 import { refuserTemoins } from './controles';
-import { ouvrirMembre } from './membres';
+import { pseudoDeTest } from './membres';
 import { PORT_LANGUES_E2E } from './serveurs';
 
 /**
@@ -82,6 +89,35 @@ function largeursDe(projet: string): number[] {
   return projet === 'mobile' ? LARGEURS.telephone : LARGEURS.ordinateur;
 }
 
+/** Une vraie session du serveur bilingue, indépendante du délai du formulaire d’inscription. */
+async function preparerSessionMembre(): Promise<string> {
+  const postgres = process.env.RUNAX_STOCKAGE?.trim() === 'postgres';
+  const url = process.env.RUNAX_DATABASE_URL;
+  // Le global setup limite cette URL à une base locale de test avant l’exécution des parcours.
+  if (postgres && !url) throw new Error('Base PostgreSQL locale du parcours absente.');
+  const stockage =
+    postgres && url
+      ? creerStockagePostgres(creerPoolPostgres(url, { nomApplication: 'runax-e2e-entete' }))
+      : creerStockageJson(creerMagasin('.donnees-e2e/langues'));
+  const maintenant = new Date();
+  const membre = usagerDeTest(randomUUID(), pseudoDeTest('entete'), maintenant.toISOString());
+  const jeton = nouveauJeton();
+  try {
+    await stockage.transaction(async (depots) => {
+      await depots.usagers.inserer({ ...membre, politiqueVersion: POLITIQUE_VERSION, courrielVerifieLe: null });
+      await depots.sessions.inserer({
+        empreinte: empreinteJeton(jeton),
+        usagerId: membre.id,
+        creeLe: maintenant.toISOString(),
+        expireLe: new Date(maintenant.getTime() + DUREE_SESSION_MS).toISOString(),
+      });
+    });
+    return jeton;
+  } finally {
+    await stockage.fermer();
+  }
+}
+
 test('visiteur : l’en-tête tient sur une ligne à toutes les largeurs, dans les deux langues', async ({
   browser,
 }, testInfo) => {
@@ -101,11 +137,20 @@ test('visiteur : l’en-tête tient sur une ligne à toutes les largeurs, dans l
 test('membre connecté : l’en-tête tient sur une ligne à toutes les largeurs, dans les deux langues', async ({
   browser,
 }, testInfo) => {
-  const { contexte, page } = await ouvrirMembre(browser, testInfo, 'entete', { baseURL: SERVEUR_BILINGUE });
+  const jeton = await preparerSessionMembre();
+  const contexte = await browser.newContext({ ...testInfo.project.use, baseURL: SERVEUR_BILINGUE });
   try {
+    await contexte.addCookies([
+      { name: NOM_COOKIE, value: jeton, url: SERVEUR_BILINGUE, httpOnly: true, sameSite: 'Lax' },
+    ]);
+    const page = await contexte.newPage();
+    expect((await page.goto('/mon-espace'))?.ok()).toBe(true);
+    await expect(page).toHaveURL(/\/mon-espace$/);
     await page.goto('/outils');
+    await expect(page.locator('.hdr__act .hdr__form')).toHaveCount(1);
     expect(await defautsEnTete(page, largeursDe(testInfo.project.name))).toEqual([]);
     await page.goto('/en/outils');
+    await expect(page.locator('.hdr__act .hdr__form')).toHaveCount(1);
     expect(await defautsEnTete(page, largeursDe(testInfo.project.name))).toEqual([]);
   } finally {
     await contexte.close();
