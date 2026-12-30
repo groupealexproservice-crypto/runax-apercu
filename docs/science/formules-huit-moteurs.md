@@ -76,6 +76,8 @@ la confiance mathématique de l'effort de repli.
 
 Version 6 : mêmes nombres. Sans effort utilisable, le motif était « l'estimation suit la formule de Riegel », alors qu'il
 n'y a pas d'estimation. Il dit maintenant ce qui manque : `effort-absent`, ou `cible-absente` pour la distance visée.
+Entre deux courses de même date, distance et durée dont une seule a du dénivelé, l'ordre du journal décidait de la
+confiance. La course dénivelée est maintenant toujours retenue, et le dit.
 
 ## 4. Performance Score — `performance-score.ts`
 

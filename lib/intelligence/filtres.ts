@@ -13,6 +13,7 @@ export interface SeanceFiltrable {
   doublonDe: string | null;
   sport?: string;
   origine?: string;
+  deniveleM?: number | null;
 }
 
 export function estOrigineStrava(origine: string | undefined): boolean {
@@ -44,8 +45,21 @@ export function seanceAutorisee(seance: SeanceFiltrable, aujourdhui: string): bo
   return true;
 }
 
+const nombre = (valeur: number | null | undefined) =>
+  valeur !== null && valeur !== undefined && Number.isFinite(valeur) ? valeur : 0;
+
+/**
+ * Rang qui ne dépend que des séances, jamais de leur place dans le journal. À égalité de date, de distance et de durée, la
+ * plus dénivelée passe devant : si l’estimation retient celle-là, elle le dit et sa confiance baisse ; l’autre le tairait.
+ */
+function rangStable(a: SeanceFiltrable, b: SeanceFiltrable): number {
+  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+  return a.distanceM - b.distanceM || nombre(a.dureeS) - nombre(b.dureeS) || nombre(b.deniveleM) - nombre(a.deniveleM);
+}
+
+/** Les courses que les moteurs peuvent lire, dans un ordre qui ne dépend pas de celui du journal. */
 export function seancesAutorisees<T extends SeanceFiltrable>(seances: readonly T[], aujourdhui: string): T[] {
-  return seances.filter((s) => seanceAutorisee(s, aujourdhui));
+  return seances.filter((s) => seanceAutorisee(s, aujourdhui)).sort(rangStable);
 }
 
 export function trierParDatePuisDistance<T extends { date: string; distanceM: number }>(seances: readonly T[]): T[] {

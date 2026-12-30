@@ -8,6 +8,7 @@
  * Version 4 : chaque baisse de confiance donne sa raison. Les nombres et les niveaux de confiance n’ont pas changé.
  * Version 5 : le groupe de tests contradictoire de rang maximal est écarté, avec raison visible.
  * Version 6 : sans effort utilisable, le motif dit qu’il manque, et non plus la méthode d’un calcul qui n’a pas eu lieu.
+ * Entre deux courses égales dont une seule a du dénivelé, l’ordre du journal ne décide plus (`seancesAutorisees`).
  */
 
 import { predireRiegel } from '@/lib/domain/riegel';
