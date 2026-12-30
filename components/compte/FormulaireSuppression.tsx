@@ -26,6 +26,7 @@ export function FormulaireSuppression() {
         id={`${id}-confirmation`}
         nom="confirmation"
         label={remplir(t.libelle, { mot: MOTS_CONFIRMATION_SUPPRESSION[langue] })}
+        defaut={etat.valeurs?.confirmation}
         erreur={e.confirmation}
         requis
         autoComplete="off"

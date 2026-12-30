@@ -30,6 +30,7 @@ import {
 } from '@/lib/serveur/securite-compte';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { texteDe, type EtatForm } from './formulaire';
+import { sousPanne } from './panne-stockage';
 
 const UNE_HEURE = 60 * 60 * 1000;
 const QUART_D_HEURE = 15 * 60 * 1000;
@@ -72,152 +73,170 @@ export async function demanderLienReinitialisation(_etat: EtatForm, formData: Fo
     return { erreurs: { courriel: t('account.errors.invalidEmail') }, message: t('forms.fixFields'), valeurs };
   }
   const ip = await adresseClient();
-  return avecDureeMinimale(DUREE_REPONSE_DEMANDE_MS, async () => {
-    // Les deux limites valent pour toute adresse, qu'elle ait un compte ou non : leur message ne révèle rien.
-    if (
-      !(await autoriser(`lien-ip:${ip}`, 20, UNE_HEURE)) ||
-      !(await autoriser(`lien-courriel:${courriel}`, 5, UNE_HEURE))
-    ) {
-      return { message: t('account.errors.tooManyRequests'), valeurs };
-    }
-    await demanderReinitialisation(courriel);
-    return {
-      reussi: true,
-      message: t('account.success.linkRequested', { minutes: VALIDITE_LIEN_MINUTES.reinitialisation }),
-      valeurs,
-    };
-  });
+  // Une panne répond la même chose pour toute adresse, et dans la même durée.
+  return avecDureeMinimale(DUREE_REPONSE_DEMANDE_MS, () =>
+    sousPanne({ sujet: 'lien', valeurs }, async (ecrire) => {
+      // Les deux limites valent pour toute adresse, qu'elle ait un compte ou non : leur message ne révèle rien.
+      if (
+        !(await autoriser(`lien-ip:${ip}`, 20, UNE_HEURE)) ||
+        !(await autoriser(`lien-courriel:${courriel}`, 5, UNE_HEURE))
+      ) {
+        return { message: t('account.errors.tooManyRequests'), valeurs };
+      }
+      await ecrire(() => demanderReinitialisation(courriel));
+      return {
+        reussi: true,
+        message: t('account.success.linkRequested', { minutes: VALIDITE_LIEN_MINUTES.reinitialisation }),
+        valeurs,
+      };
+    }),
+  );
 }
 
 export async function reinitialiser(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  if (!(await autoriser(`reinitialisation-ip:${await adresseClient()}`, 30, QUART_D_HEURE))) {
-    return { message: t('account.errors.tooManyAttempts') };
-  }
-  const motDePasse = texteDe(formData, 'motDePasse');
-  const erreurs = erreurConfirmation(motDePasse, texteDe(formData, 'confirmation'), langue);
-  if (erreurs) return { erreurs, message: t('forms.fixFields') };
-  try {
-    await reinitialiserMotDePasse(texteDe(formData, 'jeton'), motDePasse);
-  } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
-    throw erreur;
-  }
-  // Toutes les sessions sont fermées : celle de ce navigateur aussi.
-  await effacerSession();
-  redirect(await adresseDansLaLangue('/compte/connexion?reinitialise=1'));
+  return sousPanne({ sujet: 'reinitialisation', avant: 'motDePasse' }, async (ecrire) => {
+    if (!(await autoriser(`reinitialisation-ip:${await adresseClient()}`, 30, QUART_D_HEURE))) {
+      return { message: t('account.errors.tooManyAttempts') };
+    }
+    const motDePasse = texteDe(formData, 'motDePasse');
+    const erreurs = erreurConfirmation(motDePasse, texteDe(formData, 'confirmation'), langue);
+    if (erreurs) return { erreurs, message: t('forms.fixFields') };
+    try {
+      await ecrire(() => reinitialiserMotDePasse(texteDe(formData, 'jeton'), motDePasse));
+    } catch (erreur) {
+      if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+      throw erreur;
+    }
+    // Toutes les sessions sont fermées : celle de ce navigateur aussi.
+    await effacerSession();
+    redirect(await adresseDansLaLangue('/compte/connexion?reinitialise=1'));
+  });
 }
 
 export async function changerMonMotDePasse(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  const usager = await usagerCourant();
-  if (!usager) return { message: t('account.errors.signInToChangePassword') };
-  if (!(await essaiMotDePasseActuelPermis(usager.id))) return { message: t('account.errors.tooManyAttempts') };
-  const actuel = texteDe(formData, 'actuel');
-  const nouveau = texteDe(formData, 'motDePasse');
-  if (actuel === '') {
-    return { erreurs: { actuel: t('account.errors.currentPasswordMissing') }, message: t('forms.fixFields') };
-  }
-  const erreurs = erreurConfirmation(nouveau, texteDe(formData, 'confirmation'), langue);
-  if (erreurs) return { erreurs, message: t('forms.fixFields') };
-  try {
-    const { jeton } = await changerMotDePasse(usager.id, { actuel, nouveau });
-    await poserSession(jeton);
-  } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
-    throw erreur;
-  }
-  return { reussi: true, message: t('account.success.passwordChanged') };
+  return sousPanne({ sujet: 'motDePasse', avant: 'motDePasse' }, async (ecrire) => {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('account.errors.signInToChangePassword') };
+    if (!(await essaiMotDePasseActuelPermis(usager.id))) return { message: t('account.errors.tooManyAttempts') };
+    const actuel = texteDe(formData, 'actuel');
+    const nouveau = texteDe(formData, 'motDePasse');
+    if (actuel === '') {
+      return { erreurs: { actuel: t('account.errors.currentPasswordMissing') }, message: t('forms.fixFields') };
+    }
+    const erreurs = erreurConfirmation(nouveau, texteDe(formData, 'confirmation'), langue);
+    if (erreurs) return { erreurs, message: t('forms.fixFields') };
+    try {
+      const { jeton } = await ecrire(() => changerMotDePasse(usager.id, { actuel, nouveau }));
+      await poserSession(jeton);
+    } catch (erreur) {
+      if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+      throw erreur;
+    }
+    return { reussi: true, message: t('account.success.passwordChanged') };
+  });
 }
 
 export async function confirmerMonAdresse(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  if (!(await autoriser(`verification-ip:${await adresseClient()}`, 30, QUART_D_HEURE))) {
-    return { message: t('account.errors.tooManyAttempts') };
-  }
-  try {
-    await confirmerAdresse(texteDe(formData, 'jeton'));
-  } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
-    throw erreur;
-  }
-  return { reussi: true, message: t('account.success.addressConfirmed') };
+  return sousPanne({ sujet: 'adresse' }, async (ecrire) => {
+    if (!(await autoriser(`verification-ip:${await adresseClient()}`, 30, QUART_D_HEURE))) {
+      return { message: t('account.errors.tooManyAttempts') };
+    }
+    try {
+      await ecrire(() => confirmerAdresse(texteDe(formData, 'jeton')));
+    } catch (erreur) {
+      if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+      throw erreur;
+    }
+    return { reussi: true, message: t('account.success.addressConfirmed') };
+  });
 }
 
 export async function renvoyerMaConfirmation(_etat: EtatForm): Promise<EtatForm> {
   const t = getT(await langueDeLaRequete());
-  const usager = await usagerCourant();
-  if (!usager) return { message: t('account.errors.signInForNewLink') };
-  const resultat = await renvoyerConfirmation(usager.id);
-  if (resultat === 'deja-confirmee') return { reussi: true, message: t('account.success.alreadyConfirmed') };
-  if (resultat === 'limite') return { message: t('account.errors.threeLinks') };
-  return {
-    reussi: true,
-    message: t('account.success.newLinkSent', { hours: heures(VALIDITE_LIEN_MINUTES.verification) }),
-  };
+  return sousPanne({ sujet: 'lien' }, async (ecrire) => {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('account.errors.signInForNewLink') };
+    const resultat = await ecrire(() => renvoyerConfirmation(usager.id));
+    if (resultat === 'deja-confirmee') return { reussi: true, message: t('account.success.alreadyConfirmed') };
+    if (resultat === 'limite') return { message: t('account.errors.threeLinks') };
+    return {
+      reussi: true,
+      message: t('account.success.newLinkSent', { hours: heures(VALIDITE_LIEN_MINUTES.verification) }),
+    };
+  });
 }
 
 export async function demanderMonChangementAdresse(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  const usager = await usagerCourant();
-  if (!usager) return { message: t('account.errors.signInToChangeAddress') };
   const nouvelle = normaliserCourriel(texteDe(formData, 'nouvelle'));
-  const motDePasse = texteDe(formData, 'motDePasse');
   const valeurs = { nouvelle };
-  const erreurs: Record<string, string> = {};
-  if (!courrielValide(nouvelle)) erreurs.nouvelle = t('account.errors.invalidEmail');
-  if (motDePasse === '') erreurs.motDePasse = t('account.errors.currentPasswordMissing');
-  if (Object.keys(erreurs).length > 0) return { erreurs, message: t('forms.fixFields'), valeurs };
-  if (!(await essaiMotDePasseActuelPermis(usager.id))) return { message: t('account.errors.tooManyAttempts'), valeurs };
-  try {
-    const resultat = await demanderChangementAdresse(usager.id, { nouvelle, motDePasse });
-    if (resultat === 'limite') return { message: t('account.errors.threeLinks'), valeurs };
-  } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
-    throw erreur;
-  }
-  revalidatePath('/mon-espace/securite');
-  return {
-    reussi: true,
-    message: t('account.success.changeRequested', {
-      address: nouvelle,
-      hours: heures(VALIDITE_LIEN_MINUTES['changement-adresse']),
-    }),
-  };
+  return sousPanne({ sujet: 'changementAdresse', valeurs, avant: 'motDePasse' }, async (ecrire) => {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('account.errors.signInToChangeAddress') };
+    const motDePasse = texteDe(formData, 'motDePasse');
+    const erreurs: Record<string, string> = {};
+    if (!courrielValide(nouvelle)) erreurs.nouvelle = t('account.errors.invalidEmail');
+    if (motDePasse === '') erreurs.motDePasse = t('account.errors.currentPasswordMissing');
+    if (Object.keys(erreurs).length > 0) return { erreurs, message: t('forms.fixFields'), valeurs };
+    if (!(await essaiMotDePasseActuelPermis(usager.id)))
+      return { message: t('account.errors.tooManyAttempts'), valeurs };
+    try {
+      const resultat = await ecrire(() => demanderChangementAdresse(usager.id, { nouvelle, motDePasse }));
+      if (resultat === 'limite') return { message: t('account.errors.threeLinks'), valeurs };
+    } catch (erreur) {
+      if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
+      throw erreur;
+    }
+    revalidatePath('/mon-espace/securite');
+    return {
+      reussi: true,
+      message: t('account.success.changeRequested', {
+        address: nouvelle,
+        hours: heures(VALIDITE_LIEN_MINUTES['changement-adresse']),
+      }),
+    };
+  });
 }
 
 export async function annulerMonChangementAdresse(_etat: EtatForm): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  const usager = await usagerCourant();
-  if (!usager) return { message: t('account.errors.signInToEditSettings') };
-  try {
-    await annulerChangementAdresse(usager.id);
-  } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
-    throw erreur;
-  }
-  revalidatePath('/mon-espace/securite');
-  return { reussi: true, message: t('account.success.changeCancelled') };
+  return sousPanne({ sujet: 'changementAdresse' }, async (ecrire) => {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('account.errors.signInToEditSettings') };
+    try {
+      await ecrire(() => annulerChangementAdresse(usager.id));
+    } catch (erreur) {
+      if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+      throw erreur;
+    }
+    revalidatePath('/mon-espace/securite');
+    return { reussi: true, message: t('account.success.changeCancelled') };
+  });
 }
 
 export async function confirmerMaNouvelleAdresse(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  if (!(await autoriser(`changement-adresse-ip:${await adresseClient()}`, 30, QUART_D_HEURE))) {
-    return { message: t('account.errors.tooManyAttempts') };
-  }
-  try {
-    await confirmerChangementAdresse(texteDe(formData, 'jeton'));
-  } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
-    throw erreur;
-  }
-  return { reussi: true, message: t('account.success.newAddressConfirmed') };
+  return sousPanne({ sujet: 'adresse' }, async (ecrire) => {
+    if (!(await autoriser(`changement-adresse-ip:${await adresseClient()}`, 30, QUART_D_HEURE))) {
+      return { message: t('account.errors.tooManyAttempts') };
+    }
+    try {
+      await ecrire(() => confirmerChangementAdresse(texteDe(formData, 'jeton')));
+    } catch (erreur) {
+      if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+      throw erreur;
+    }
+    return { reussi: true, message: t('account.success.newAddressConfirmed') };
+  });
 }
 
 /**
@@ -227,33 +246,37 @@ export async function confirmerMaNouvelleAdresse(_etat: EtatForm, formData: Form
 export async function retablirMonAncienneAdresse(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  if (!(await autoriser(`retablissement-ip:${await adresseClient()}`, 30, QUART_D_HEURE))) {
-    return { message: t('account.errors.tooManyAttempts') };
-  }
-  const motDePasse = texteDe(formData, 'motDePasse');
-  const erreurs = erreurConfirmation(motDePasse, texteDe(formData, 'confirmation'), langue);
-  if (erreurs) return { erreurs, message: t('forms.fixFields') };
-  try {
-    await retablirAncienneAdresse(texteDe(formData, 'jeton'), motDePasse);
-  } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
-    throw erreur;
-  }
-  await effacerSession();
-  redirect(await adresseDansLaLangue('/compte/connexion?retabli=1'));
+  return sousPanne({ sujet: 'retablissement', avant: 'motDePasse' }, async (ecrire) => {
+    if (!(await autoriser(`retablissement-ip:${await adresseClient()}`, 30, QUART_D_HEURE))) {
+      return { message: t('account.errors.tooManyAttempts') };
+    }
+    const motDePasse = texteDe(formData, 'motDePasse');
+    const erreurs = erreurConfirmation(motDePasse, texteDe(formData, 'confirmation'), langue);
+    if (erreurs) return { erreurs, message: t('forms.fixFields') };
+    try {
+      await ecrire(() => retablirAncienneAdresse(texteDe(formData, 'jeton'), motDePasse));
+    } catch (erreur) {
+      if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+      throw erreur;
+    }
+    await effacerSession();
+    redirect(await adresseDansLaLangue('/compte/connexion?retabli=1'));
+  });
 }
 
 export async function choisirLangueCourriels(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langueDeLaPage = await langueDeLaRequete();
   const t = getT(langueDeLaPage);
-  const usager = await usagerCourant();
-  if (!usager) return { message: t('account.errors.signInToEditSettings') };
   const langue = texteDe(formData, 'langue');
-  try {
-    await changerLangueCourriels(usager.id, langue);
-  } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langueDeLaPage), valeurs: { langue } };
-    throw erreur;
-  }
-  return { reussi: true, message: t('account.success.emailLanguageSaved'), valeurs: { langue } };
+  return sousPanne({ sujet: 'reglage', valeurs: { langue } }, async (ecrire) => {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('account.errors.signInToEditSettings') };
+    try {
+      await ecrire(() => changerLangueCourriels(usager.id, langue));
+    } catch (erreur) {
+      if (erreur instanceof ErreurMetier) return { message: erreur.dans(langueDeLaPage), valeurs: { langue } };
+      throw erreur;
+    }
+    return { reussi: true, message: t('account.success.emailLanguageSaved'), valeurs: { langue } };
+  });
 }
