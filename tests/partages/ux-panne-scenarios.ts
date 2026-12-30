@@ -18,6 +18,7 @@ import { alluresDe, planDe } from '@/lib/serveur/plans-enregistres';
 import { referenceDe } from '@/lib/serveur/references-allure';
 import { codeCourant } from '@/lib/serveur/second-facteur';
 import { empreinteJeton } from '@/lib/serveur/sessions';
+import { repetitionsDe } from '@/lib/serveur/repetitions-course';
 import { strategieDe } from '@/lib/serveur/strategies-course';
 
 export type Champs = Readonly<Record<string, string | readonly string[]>>;
@@ -242,6 +243,7 @@ const DEMANDE: Champs = {
   message: 'Nous aimerions soutenir un challenge de course à pied.',
   accord: 'on',
 };
+const REPETITION = { ravitaillement: 'Eau fictive', bilan: 'Bilan fictif' };
 const STRATEGIE: Champs = {
   distance: '10',
   temps: '50:00',
@@ -297,6 +299,7 @@ const nomsDe = (champs: Champs) => Object.keys(champs);
 /** Empreinte de ce qu'une page montre d'un objectif ou d'une stratégie : un envoi sans elle est refusé. */
 const versionObjectif = async (id: string) => String((await objectifDe('ana', id))?.objectif.version);
 const versionStrategie = async (id: string) => String((await strategieDe('ana', id))?.strategie.version);
+const versionRepetition = async (id: string) => String((await repetitionsDe('ana', id))?.repetitions[0]?.version);
 
 const jeton = (type: 'verification' | 'reinitialisation' | 'changement-adresse' | 'retablissement-adresse') =>
   `lien-${type}-fictif`;
@@ -610,6 +613,15 @@ export const MONDES: Readonly<Record<string, Monde>> = {
     async batir(m) {
       const champs = { rapportId: m.note('rapport'), affectationId: m.note('affectation') };
       await m.jouer('performance-lab.partagerMonRapport', 'ana', champs);
+    },
+  },
+  repetition: {
+    sur: 'objectif',
+    async batir(m) {
+      const champs = { ...REPETITION, objectifId: m.note('objectif'), id: '', version: '', sortieId: m.note('sortie') };
+      await m.jouer('repetitions-course.noterMaRepetition', 'ana', champs);
+      m.noter('repetition', m.neuf('repetitionsCourse'));
+      m.noter('versionRepetition', await versionRepetition(m.note('objectif')));
     },
   },
   strategie: {
@@ -1823,6 +1835,40 @@ export const SCENARIOS: readonly Scenario[] = [
     monde: 'labo',
     qui: 'ana',
     champs: (note) => ({ comparaisonId: note('comparaison') }),
+  }),
+  ...cas(
+    'repetitions-course.noterMaRepetition',
+    {
+      cas: 'nouvelle',
+      monde: 'objectif',
+      qui: 'ana',
+      champs: (note) => ({
+        ...REPETITION,
+        objectifId: note('objectif'),
+        id: '',
+        version: '',
+        sortieId: note('sortie'),
+      }),
+      garde: ['sortieId', ...nomsDe(REPETITION)],
+    },
+    {
+      cas: 'notes changées',
+      monde: 'repetition',
+      qui: 'ana',
+      champs: (note) => ({
+        ...REPETITION,
+        objectifId: note('objectif'),
+        id: note('repetition'),
+        version: note('versionRepetition'),
+        bilan: 'Autre bilan fictif',
+      }),
+      garde: nomsDe(REPETITION),
+    },
+  ),
+  ...cas('repetitions-course.supprimerMaRepetition', {
+    monde: 'repetition',
+    qui: 'ana',
+    champs: (note) => ({ objectifId: note('objectif'), id: note('repetition') }),
   }),
   ...cas('strategies-course.garderMaStrategie', {
     monde: 'objectif',
