@@ -1,6 +1,6 @@
 /** Réglages du journal des révocations : ensemble ou pas du tout. Sans eux, l'application marche comme avant. */
 import path from 'node:path';
-import { lireAncres, type Ancre } from './ancres';
+import { AGE_MAX_ANCRE_MS, lireAncres, type Ancre } from './ancres';
 
 export class ErreurConfigurationRevocations extends Error {}
 
@@ -13,11 +13,17 @@ export interface ConfigurationRevocations {
   premiereActivation: boolean;
   /** Ancre gardée dans les réglages, hors de la base et du témoin : le journal doit la contenir. */
   ancre: Ancre | null;
+  /** Au-delà de cet âge, l'ancre est périmée et la base reste fermée. */
+  ageMaxAncreMs: number;
 }
 
 /** Une autorisation oubliée dans les réglages ne doit pas ressortir un jour de sinistre : elle vaut deux jours. */
 const DUREE_AUTORISATION_MS = 48 * 60 * 60 * 1000;
 const JOUR = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Deux battements au moins ; trois jours au plus : une limite plus longue éteindrait le contrôle sans le dire. */
+const AGE_ANCRE_HEURES = { min: 2, max: 72 };
+const HEURE_MS = 60 * 60 * 1000;
 
 const BASE64_32_OCTETS = /^[A-Za-z0-9+/]{43}=$/;
 
@@ -71,8 +77,16 @@ export function lireConfigurationRevocations(
       'RUNAX_REVOCATIONS_ANCRE est une ligne « runax:revocations-ancre … » du journal du serveur, entière, ou rien.',
     );
   }
+  const texteAge = env.RUNAX_REVOCATIONS_ANCRE_AGE_MAX_HEURES?.trim() ?? '';
+  const heures = texteAge === '' ? AGE_MAX_ANCRE_MS / HEURE_MS : Number(texteAge);
+  if (!Number.isInteger(heures) || heures < AGE_ANCRE_HEURES.min || heures > AGE_ANCRE_HEURES.max) {
+    throw new ErreurConfigurationRevocations(
+      `RUNAX_REVOCATIONS_ANCRE_AGE_MAX_HEURES est un nombre entier d’heures, de ${AGE_ANCRE_HEURES.min} à ${AGE_ANCRE_HEURES.max}, ou rien.`,
+    );
+  }
   return {
     ancre: ancres[0] ?? null,
+    ageMaxAncreMs: heures * HEURE_MS,
     cle: Buffer.from(cle, 'base64'),
     precedentes: precedentes.map((c) => Buffer.from(c, 'base64')),
     dossier: path.resolve(dossier),

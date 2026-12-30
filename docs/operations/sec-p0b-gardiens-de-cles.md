@@ -36,8 +36,8 @@ Les noms peuvent rester hors de ce dépôt, qui est public. Une clé, un fichier
 2. Vérifier : `npm run revocations -- verifier --de <dossier du poste>`. Cette commande n'a pas besoin de la base et n'écrit rien.
 3. Reporter la ligne d'ancre affichée dans `RUNAX_REVOCATIONS_ANCRE` et dans le registre de l'équipe.
 
-**Si un jour est sauté**, l'ancre devient périmée. Les retraits faits depuis peuvent disparaître sans que l'ancre le montre. Ce que cela
-change :
+**Si un jour est sauté**, l'ancre dépasse 26 heures : elle est périmée. Le site en marche continue, mais **il ne redémarrera pas** tant que
+l'ancre n'est pas reportée. Ce qu'une ancre prouve :
 
 | Situation                                | Prouvé jusqu'à        | Ce qui reste inconnu                                         |
 | ---------------------------------------- | --------------------- | ------------------------------------------------------------ |
@@ -46,9 +46,26 @@ change :
 | Fin du témoin effacée, ancre à jour      | Rien : perte détectée | Tout est tenu pour inconnu                                   |
 | **Fin du témoin effacée, ancre périmée** | L'ancre périmée       | **Le retrait effacé n'apparaît nulle part**                  |
 
-Dans les quatre cas, une copie restaurée par la commande prévue reste en quarantaine. Mais dans le dernier, une
-base ramenée en arrière **sans** cette commande, par un outil de l'hébergeur par exemple, pourrait démarrer. Joué sur JSON et PostgreSQL :
-`tests/partages/revocations-echeance.ts`.
+Dans les quatre cas, une copie restaurée par la commande prévue reste en quarantaine. Une base ramenée en arrière **sans** cette
+commande, par un outil de l'hébergeur par exemple, est refusée au démarrage dans ces quatre cas aussi. **Il reste un trou** : si la base
+et le témoin reviennent ensemble à un moment qui suit l'ancre des réglages, et que cette ancre a moins de 26 heures, le serveur démarre et
+les retraits de l'intervalle sont perdus. Plus l'ancre est récente, plus le trou est petit. Après toute intervention de l'hébergeur sur la
+base ou le disque, reporter d'abord la dernière ligne d'ancre gardée **ailleurs que chez lui**, puis redémarrer.
+
+## Après un arrêt long
+
+Quand le site est resté arrêté plus de 26 heures, il refuse de démarrer (« ancre périmée »). **Jamais pour une base restaurée** : elle suit
+`docs/sauvegardes.md` et reste en quarantaine.
+
+1. **La personne qui déploie** lit l'heure de l'arrêt chez l'hébergeur ou dans le journal du serveur, jamais dans la base.
+2. Elle cherche dans le journal du serveur la dernière ligne `runax:revocations-ancre`, et la met dans `RUNAX_REVOCATIONS_ANCRE`.
+3. **RUNAX** confirme par écrit que la base et le témoin n'ont été ni restaurés, ni ramenés en arrière, ni remplacés.
+4. La personne qui déploie lance `npm run revocations -- apres-arret --depuis <heure de l'arrêt>`, en UTC, comme `2026-12-28T10:00:00Z`.
+5. Réponse « Journal daté. » : mettre la ligne affichée dans `RUNAX_REVOCATIONS_ANCRE` et dans le registre, puis lancer `etat`.
+6. `etat` répond « La base et son témoin concordent. » : redémarrer.
+
+Toute autre réponse : ne rien relancer, le site reste fermé et RUNAX décide. « Plus de deux heures avant l’arrêt déclaré » veut dire que
+la base est plus ancienne que l'arrêt, ou que le témoin était déjà en panne : dans les deux cas, des retraits peuvent manquer.
 
 ## Essai avant activation, puis tous les trois mois
 

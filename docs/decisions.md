@@ -3546,6 +3546,11 @@ Conception, pannes jouées et limites : `docs/operations/sec-p0b-journal-revocat
 - **Première activation sur autorisation** : sans elle, une base et un témoin vides sont refusés, car un sinistre laisse la même image.
   L'autorisation est une date et expire en deux jours.
 - **Une ancre dans les réglages** : une base qui ne la contient pas ne s'ouvre pas, et aucun second journal ne s'ouvre.
+- **Une ancre de plus de 26 heures ferme** (29 décembre) : au démarrage et dans `etat`, elle ne prouve plus que le journal est à jour. L'âge
+  est celui de l'entrée signée. Sans ancre ou avec une horloge reculée, fermé aussi. Après un arrêt long, une personne déclare l'heure de
+  l'arrêt (`apres-arret`). Reste, dans la limite, une base et un témoin ramenés ensemble en arrière : il faut un support extérieur.
+- **Un battement par heure depuis la dernière ancre**, et non depuis la dernière entrée : un service actif n'en écrivait aucune.
+- **Une seule règle de conservation** (`conservation.ts`), la plus prudente des deux qui existaient. Simulation : rien n'efface.
 - **`fermer-acces` lit le témoin** et dit ce qui est prouvé. Le résultat n'ouvre rien et n'efface rien.
 - **Une copie JSON en quarantaine** garde aussi les inscriptions hors club, que sa lecture retirait.
 - **Reste au dirigeant** : le support du témoin et de sa copie dehors, la durée de garde. Proposition :

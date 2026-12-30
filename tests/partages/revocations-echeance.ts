@@ -211,7 +211,7 @@ export function suiteEcheance(fabrique: FabriqueStockage): void {
       }
     });
 
-    it('fin du témoin effacée avec ses confirmations : l’ancre à jour le voit, l’ancre périmée non', async () => {
+    it('fin du témoin effacée avec ses confirmations : l’ancre à jour le voit, l’ancre périmée ferme aussi', async () => {
       const { ancres } = lireAncres(lignes.join('\n'));
       const [perimee, aJour] = [ancres[0]!, ancres.at(-1)!];
       expect([perimee.numero, aJour.numero]).toEqual([1, 5]);
@@ -234,8 +234,8 @@ export function suiteEcheance(fabrique: FabriqueStockage): void {
           temoin: { ...creerTemoinDossier(dossier, CLES), toutLire: async () => tronque },
         }).controler();
       expect(await demarrer(aJour)).toContain('des réglages manque à la base');
-      // LIMITE connue : une base ramenée en arrière sans mise en quarantaine s'ouvrirait ici.
-      expect(await demarrer(perimee)).toBeNull();
+      // Jusqu'au 29 décembre 2026, cette base ramenée en arrière s'ouvrait. Ce qui reste : tests/partages/revocations-fraicheur.ts.
+      expect(await demarrer(perimee)).toBe(`ancre périmée : les retraits faits après ${perimee.le} sont inconnus.`);
     });
 
     it('point de départ retouché, déplacé ou d’une autre clé : rien n’est prouvé', async () => {

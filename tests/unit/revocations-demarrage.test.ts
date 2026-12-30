@@ -17,6 +17,7 @@ describe('réglages du journal des révocations', () => {
       dossier: DOSSIER,
       premiereActivation: false,
       ancre: null,
+      ageMaxAncreMs: 26 * 3_600_000,
       precedentes: [],
     });
     // L'autorisation vaut le jour dit et le lendemain (UTC). Oubliée, elle expire ; en avance, elle ne vaut pas encore.
@@ -29,6 +30,20 @@ describe('réglages du journal des révocations', () => {
     expect(
       ['2026-12-27T23:59:59Z', '2026-12-28T00:00:00Z', '2026-12-29T23:59:59Z', '2026-12-30T00:00:00Z'].map(vaut),
     ).toEqual([false, true, true, false]);
+  });
+
+  it('âge permis de l’ancre : de deux heures à trois jours', () => {
+    const lu = (heures: string) =>
+      lireConfigurationRevocations({
+        RUNAX_REVOCATIONS_CLE: CLE,
+        RUNAX_REVOCATIONS_DOSSIER: DOSSIER,
+        RUNAX_REVOCATIONS_ANCRE_AGE_MAX_HEURES: heures,
+      })!.ageMaxAncreMs / 3_600_000;
+    expect(['', '2', '72'].map(lu)).toEqual([26, 2, 72]);
+    // Une limite trop longue éteindrait le contrôle ; illisible, elle ne vaut pas « sans limite ».
+    for (const heures of ['0', '1', '73', '8760', '-26', '26.5', 'Infinity', 'deux']) {
+      expect(() => lu(heures), heures).toThrow('RUNAX_REVOCATIONS_ANCRE_AGE_MAX_HEURES');
+    }
   });
 
   it.each([

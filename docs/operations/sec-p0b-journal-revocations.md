@@ -14,11 +14,13 @@ l'application se comporte comme avant. Options comparées : `sec-p0b-options-rep
 4. **Un seul lot d'avance.** Le témoin n'a jamais plus d'une transaction d'avance sur la base ; ce qui a été interrompu est repris, dans
    une transaction à part, avant toute nouvelle écriture.
 5. **Un battement par heure**, numéroté lui aussi. Il date le journal, et une ligne `runax:revocations-ancre` (numéro, empreinte,
-   heure) part dans le journal du serveur.
+   heure) part dans le journal du serveur. L'heure se compte depuis la dernière ancre : des retraits fréquents ne la repoussent pas.
 6. **Une base plus ancienne que son témoin ne s'ouvre pas**, même sans marque de quarantaine : clone, restauration par l'hébergeur,
    retour en arrière. Contrôle au démarrage, puis à chaque tour de tâches : ramenée en arrière en marche, elle arrête le serveur.
 7. **Une base qui porte un journal ne s'ouvre pas sans ses réglages** : des retraits seraient faits sans preuve, sans que rien le dise.
-8. **Une copie hors de l'hébergement** : `npm run revocations -- copier --vers <dossier>`. Les fichiers partent déjà chiffrés ; la clé ne
+8. **Une ancre trop vieille ferme aussi.** Au démarrage et dans `etat`, l'entrée signée que l'ancre désigne doit avoir 26 heures au plus.
+   Au-delà : « ancre périmée : les retraits faits après … sont inconnus ». Sans ancre, ou avec une horloge reculée : fermé aussi.
+9. **Une copie hors de l'hébergement** : `npm run revocations -- copier --vers <dossier>`. Les fichiers partent déjà chiffrés ; la clé ne
    les accompagne pas ; rien n'est remplacé. Un fichier illisible ou disparu à la source est signalé.
 
 ## Ce qu'une entrée contient
@@ -46,13 +48,16 @@ entrée du geste que la base raconte déjà (accord retiré, suppression inscrit
 | 300 retraits simultanés                                        | Suite continue, aucun refus                                                                                                                                                             |
 | Fichier disparu, tronqué, altéré, recopié, réordonné           | Rien n'est prouvé : tout reste fermé                                                                                                                                                    |
 | Derniers fichiers disparus                                     | Vus par leur confirmation, ou par l'ancre du journal du serveur                                                                                                                         |
+| Base et témoin ramenés ensemble en arrière                     | Refusés si l'ancre des réglages est postérieure, ou si elle a plus de 26 heures. Entre les deux : voir plus bas, n° 7                                                                   |
+| Arrêt de plus de 26 heures                                     | Fermé, jusqu'à ce qu'une personne déclare l'heure de l'arrêt (`apres-arret`)                                                                                                            |
 | Base perdue                                                    | Prouvé jusqu'à la dernière ancre ; la suite est déclarée inconnue, tout reste fermé                                                                                                     |
 | Base et témoin perdus                                          | La copie hors de l'hébergement prouve jusqu'à sa dernière ancre                                                                                                                         |
 | Accord redonné après un retrait                                | L'accord de la copie reste retiré ; les anciennes données ne reviennent pas                                                                                                             |
 | Horloge en avance, ancre retouchée                             | La preuve est déclarée incomplète                                                                                                                                                       |
+| Horloge reculée, ou entrée datée du futur                      | Fermé au démarrage, jusqu'à ce que l'heure soit juste                                                                                                                                   |
 
-Ces cas sont joués sur JSON et sur PostgreSQL : `tests/partages/revocations.ts` et `tests/partages/revocations-attaque.ts`. Le second
-vient d'une contre-lecture hostile de la première version : 22 de ses 27 tests communs y échouaient. Le protocole a été refait.
+Ces cas sont joués sur JSON et sur PostgreSQL : `tests/partages/revocations.ts`, `tests/partages/revocations-fraicheur.ts` et
+`tests/partages/revocations-attaque.ts`. Le dernier vient d'une contre-lecture hostile de la première version : 22 de ses 27 tests communs y échouaient. Le protocole a été refait.
 
 Une seconde contre-lecture, sur le protocole refait, a trouvé 12 défauts de plus (`tests/partages/revocations-relecture.ts`) : 11 sont
 corrigés, le douzième est la coupure entre deux écritures décrite plus haut. Un explorateur coupe après chaque appel au témoin et à la
@@ -100,14 +105,32 @@ journal. Retirée ou fausse, le serveur refuse de démarrer et rien n'est prouv�
 5. **Tout n'y est pas** : mots de passe, blocages, rôles, invitations, connexions, profil public, départ d'un club et avertissement du
    coaching n'ont pas d'entrée. À la reprise, `fermer-acces` ferme la plupart pour tout le monde.
 6. **Les retraits d'avant l'activation** ne sont pas couverts : une copie antérieure à l'ouverture du journal ne prouve rien.
-7. **La fin du témoin effacée avec sa confirmation** ne se voit que par une ancre. Le démarrage compare celle de
-   `RUNAX_REVOCATIONS_ANCRE`, si elle est réglée : ce qui a suivi cette ancre n'est pas vu. La reprise compare toutes celles du journal
-   du serveur.
-8. **Une horloge en avance** retarde le battement suivant d'autant, et rend la preuve incomplète pour cette période.
+7. **Le risque qui reste à l'intérieur de la limite.** Base et témoin ramenés ensemble en arrière, confirmations comprises, à un moment qui
+   suit l'ancre des réglages : tout concorde, le serveur démarre, et les retraits faits entre ce moment et le retour en arrière sont
+   perdus sans que rien le montre. Des accès retirés sont de nouveau ouverts. La fenêtre va jusqu'à 26 heures ; elle tombe à une heure
+   environ si la personne règle la **dernière** ligne d'ancre, lue ailleurs que chez l'hébergeur. Un test le montre (« LIMITE »). Seul
+   un support extérieur, que la même restauration ne ramène pas en arrière, ferme cette fenêtre. Il n'est ni choisi ni branché.
+8. **L'âge de l'ancre se lit sur l'horloge de la machine.** Une horloge reculée se voit à la dernière entrée du journal, sauf si la base et
+   le témoin ont reculé avec elle. Une horloge en avance date le journal trop loin : fermé jusqu'à ce que l'heure vraie la rattrape.
 9. **Une base sans journal et un témoin vide** sont refusés, sauf si `RUNAX_REVOCATIONS_PREMIERE_ACTIVATION` porte la date du
    jour ou de la veille (UTC). Oubliée dans les réglages, elle expire seule. Pendant ces deux jours, ce cas n'est vu
-   que si `RUNAX_REVOCATIONS_ANCRE` est réglée : elle interdit d'ouvrir un second journal.
+   que si `RUNAX_REVOCATIONS_ANCRE` est réglée : elle interdit d'ouvrir un second journal. Redater l'activation ne remplace jamais une
+   ancre : un journal ouvert depuis plus de 26 heures reste fermé sans elle.
 10. **« Complet » n'ouvre rien.** Aucun code ne lève une quarantaine. Cette décision reste à prendre.
+
+## La fraîcheur, en détail
+
+- **Limite** : `RUNAX_REVOCATIONS_ANCRE_AGE_MAX_HEURES`, un entier de 2 à 72, 26 par défaut. C'est une hypothèse, à valider. Plus longue,
+  elle éteindrait le contrôle sans le dire ; elle est donc bornée.
+- **Conséquence** : un redémarrage, voulu ou non, plus de 26 heures après la dernière mise à jour de l'ancre laisse le site fermé jusqu'à
+  ce qu'une personne la reporte. Une instance en marche, elle, continue.
+- **Première activation et reprise sont deux gestes.** Le premier jour, l'ouverture du journal tient lieu d'ancre. Ensuite, il en faut une.
+  Une ancre, même fraîche, n'ouvre jamais un journal ; une date d'activation ne remplace jamais une ancre.
+- **Après un arrêt long** : `npm run revocations -- apres-arret --depuis <instant>`. Une personne déclare l'heure de l'arrêt, lue chez
+  l'hébergeur. La commande juge l'ancre à cette heure-là, exige une entrée dans les deux heures d'avant (un service en marche bat toutes
+  les heures) et aucune après, puis date le journal et affiche la nouvelle ancre. Elle refuse tout autre cas, sans rien écrire.
+- **Ce que la personne atteste, la commande ne peut pas le vérifier** : une fausse heure d'arrêt, choisie juste après une base ramenée en
+  arrière, serait acceptée.
 
 ## Reste à faire avant toute validation
 

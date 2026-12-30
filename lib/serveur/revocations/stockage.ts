@@ -23,7 +23,7 @@ import {
   type ClesRevocations,
   type EntreeRevocation,
 } from './journal';
-import { ligneAncre, type Ancre } from './ancres';
+import { AGE_MAX_ANCRE_MS, fraicheurAncre, ligneAncre, type Ancre } from './ancres';
 import { revocationsNotees } from './noter';
 import type { Temoin } from './temoin';
 
@@ -39,6 +39,10 @@ const REPOS_TEMOIN_MS = 30_000;
 const FACTEUR_LECTURE = 15;
 
 export const BATTEMENT_MS = 60 * 60 * 1000;
+/** Au plus entre deux entrées d'un service en marche : un battement, et un tour des tâches (une heure au plus, taches.ts). */
+const SILENCE_MAX_MS = 2 * BATTEMENT_MS;
+
+const INJOIGNABLE = 'témoin des révocations injoignable.';
 
 /** Attente au plus derrière les retraits des autres ; au-delà, celui-ci a lieu et sa preuve attend. */
 const ATTENTE_FILE_MS = 10_000;
@@ -65,6 +69,21 @@ export interface ContexteRevocations {
   premiereActivation?: boolean;
   /** Le journal a déjà atteint cette ancre : une base qui ne l'a pas est ancienne, ou vide après un sinistre. */
   ancre?: Ancre | null;
+  /**
+   * Vrai dans l'application (depots/index.ts) : sans ancre, la base ne s'ouvre pas. Seule exception, un journal que la première
+   * activation, encore autorisée, vient d'ouvrir. Sinon, retirer l'ancre des réglages suffirait à éviter le contrôle.
+   */
+  ancreExigee?: boolean;
+  /** Âge au plus de l'entrée signée que l'ancre désigne ; AGE_MAX_ANCRE_MS par défaut. */
+  ageMaxAncreMs?: number;
+}
+
+/** Ce que le contrôle établit. */
+export interface Examen {
+  /** Pourquoi cette base reste fermée, ou null. */
+  refus: string | null;
+  /** Date signée de l'entrée que l'ancre désigne : tout retrait fait jusque-là est connu. Null : aucune ancre ne le prouve. */
+  prouveJusquA: string | null;
 }
 
 export interface StockageJournalise extends Stockage {
@@ -76,6 +95,14 @@ export interface StockageJournalise extends Stockage {
   /** Raison pour laquelle cette base ne peut pas servir avec ce témoin, ou null. N'écrit rien. `enCoursAccepte` : un seul
    * lot en trop, non confirmé, ne compte pas ; à n'employer qu'après `resoudre`, quand une autre instance écrit. */
   controler(options?: { enCoursAccepte?: boolean }): Promise<string | null>;
+  /** Le même contrôle, avec l'heure jusqu'à laquelle les retraits sont prouvés. */
+  examiner(options?: { enCoursAccepte?: boolean }): Promise<Examen>;
+  /**
+   * Après un arrêt plus long que l'âge permis de l'ancre. Une personne atteste que plus rien n'a écrit depuis `arret` ; l'ancre et la
+   * dernière entrée sont jugées à cette heure-là, puis le journal est daté : la nouvelle ancre part au journal du serveur. Rend la
+   * raison du refus, ou null. N'ouvre jamais un journal : la première activation est un autre geste.
+   */
+  daterApresArret(arret: Date): Promise<string | null>;
   /** Reprend un retrait interrompu entre le témoin et la base. Vrai si quelque chose a été appliqué. */
   resoudre(): Promise<boolean>;
   /** Réécrit au témoin les entrées que la base possède et qu'il a perdues. Ne remplace rien. */
@@ -501,7 +528,44 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
 
   const lignes = () => base.lire((d) => d.revocations.liste());
 
-  async function controler({ enCoursAccepte = false } = {}): Promise<string | null> {
+  const refuser = (refus: string): Examen => ({ refus, prouveJusquA: null });
+
+  /**
+   * La base et son témoin concordent : sont-ils à jour ? Ramenés en arrière ensemble, ils concordent aussi. Une ancre récente,
+   * gardée ailleurs, borne ce qui a pu disparaître ; elle ne dit rien de ce qui l'a suivie. Une horloge reculée est un doute : fermé.
+   */
+  function fraicheur(locales: readonly EntreeRevocation[], arret: Date | null): Examen {
+    const reference = (arret ?? horloge()).getTime();
+    const ageDe = (entree: EntreeRevocation) => reference - Date.parse(entree.le);
+    const derniere = locales.at(-1);
+    if (derniere && !(ageDe(derniere) >= 0)) {
+      return refuser(
+        arret
+          ? `une entrée est datée du ${derniere.le}, après l’arrêt déclaré.`
+          : `une entrée est datée du ${derniere.le}, dans le futur : horloge reculée, âge de l’ancre inconnu.`,
+      );
+    }
+    // Un service qui tournait jusqu'à cet arrêt battait encore : une base plus ancienne se voit à sa dernière entrée.
+    if (arret && derniere && ageDe(derniere) > SILENCE_MAX_MS) {
+      return refuser(
+        `la dernière entrée date du ${derniere.le}, plus de deux heures avant l’arrêt déclaré : base plus ancienne, ou journal déjà interrompu.`,
+      );
+    }
+    const { ancre } = contexte;
+    // Datée par l'entrée signée que l'ancre désigne, jamais par le texte des réglages. Sans ancre, l'ouverture en tient lieu.
+    const repere = ancre ? locales.find((l) => l.numero === ancre.numero) : locales[0];
+    const recente = repere && fraicheurAncre(ageDe(repere), contexte.ageMaxAncreMs ?? AGE_MAX_ANCRE_MS) === 'fraiche';
+    if (ancre) {
+      if (repere && recente) return { refus: null, prouveJusquA: repere.le };
+      return refuser(`ancre périmée : les retraits faits après ${repere?.le ?? ancre.le} sont inconnus.`);
+    }
+    if (contexte.ancreExigee && repere && !(recente && activable)) {
+      return refuser('aucune ancre dans les réglages : rien ne prouve que ce journal est à jour.');
+    }
+    return { refus: null, prouveJusquA: null };
+  }
+
+  async function examiner({ enCoursAccepte = false, arret = null as Date | null } = {}): Promise<Examen> {
     const voir = seance({ insister: true, facteur: FACTEUR_LECTURE });
     try {
       // Le témoin d'abord, la base ensuite : ce qui est confirmé au témoin doit déjà être dans la base.
@@ -509,14 +573,14 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
       const fin = lecture.entrees.at(-1)?.numero ?? 0;
       const locales = await lignes();
       if (defautsDeSuite(cles, locales.map(sansRemise)).length > 0) {
-        return 'journal des révocations altéré dans la base.';
+        return refuser('journal des révocations altéré dans la base.');
       }
       // Avant l'autorisation d'activation : une ancre connue dit qu'un journal existait.
       const { ancre } = contexte;
       if (ancre) {
         const atteinte = locales.find((l) => l.numero === ancre.numero);
         if (atteinte?.empreinte !== ancre.empreinte || atteinte.le !== ancre.le) {
-          return `l’ancre ${ancre.numero} des réglages manque à la base : base ancienne, ou journal perdu.`;
+          return refuser(`l’ancre ${ancre.numero} des réglages manque à la base : base ancienne, ou journal perdu.`);
         }
       }
       if (
@@ -526,36 +590,60 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
         lecture.confirme === 0 &&
         lecture.illisibles.length === 0
       ) {
-        return 'ni la base ni le témoin ne portent de journal, et la première activation n’est pas autorisée.';
+        return refuser('ni la base ni le témoin ne portent de journal, et la première activation n’est pas autorisée.');
       }
-      if (lecture.illisibles.length > 0) return `témoin illisible à l’entrée ${lecture.illisibles[0]}.`;
+      if (lecture.illisibles.length > 0) return refuser(`témoin illisible à l’entrée ${lecture.illisibles[0]}.`);
       const parNumero = new Map(lecture.entrees.map((e) => [e.numero, e]));
       for (const ligne of locales) {
         // Écrite pendant ce contrôle par une autre instance : elle est relue une à une.
         const presente =
           parNumero.get(ligne.numero) ?? (ligne.numero > fin ? await voir((t) => t.lire(ligne.numero)) : null);
         if (presente ? !memeEntree(presente, sansRemise(ligne)) : ligne.temoinLe !== null) {
-          return `témoin incomplet ou différent de la base à l’entrée ${ligne.numero}.`;
+          return refuser(`témoin incomplet ou différent de la base à l’entrée ${ligne.numero}.`);
         }
       }
-      if (defautsDeSuite(cles, lecture.entrees).length > 0) return 'témoin des révocations altéré.';
+      if (defautsDeSuite(cles, lecture.entrees).length > 0) return refuser('témoin des révocations altéré.');
       const tete = locales.at(-1)?.numero ?? 0;
       const enPlus = Math.max(fin, lecture.confirme) - tete;
       const premiereEnPlus = parNumero.get(tete + 1);
-      if (enCoursAccepte && premiereEnPlus && lecture.confirme <= tete && fin <= premiereEnPlus.finLot) return null;
-      if (enPlus > 0) return `base plus ancienne que son témoin (${enPlus} entrée(s) de retard) : ouverture interdite.`;
-      return null;
+      const enCours = enCoursAccepte && premiereEnPlus && lecture.confirme <= tete && fin <= premiereEnPlus.finLot;
+      if (enPlus > 0 && !enCours) {
+        return refuser(`base plus ancienne que son témoin (${enPlus} entrée(s) de retard) : ouverture interdite.`);
+      }
+      return fraicheur(locales, arret);
     } catch (erreur) {
-      if (erreur instanceof TemoinInjoignable) return 'témoin des révocations injoignable.';
+      if (erreur instanceof TemoinInjoignable) return refuser(INJOIGNABLE);
       throw erreur;
     }
+  }
+
+  async function battre({ force = false } = {}): Promise<boolean> {
+    const { etat, ouverte } = await reprendre();
+    if (etat === 'ancienne') throw new ErreurBaseAncienne();
+    if (etat === 'panne') return false;
+    if (ouverte) return true;
+    const fait = await executer(
+      async (d) => {
+        await verrouiller(d);
+        // Depuis la dernière ancre, pas depuis la dernière entrée : des retraits fréquents repousseraient la preuve sans fin.
+        const filtre = { type: ['ouverture', 'battement'] as const };
+        const [datee] = await d.revocations.liste(filtre, { recentes: true, limite: 1 });
+        const age = datee ? horloge().getTime() - Date.parse(datee.le) : Infinity;
+        return { resultat: null, demandes: force || age >= BATTEMENT_MS ? [anonyme('battement')] : [] };
+      },
+      // Un battement non remis ne daterait rien : il est annulé, le prochain tour recommencera.
+      { exigerTemoin: true },
+    );
+    if (fait.entree) console_.info(ligneAncre(fait.entree));
+    return fait.entree !== null;
   }
 
   return {
     type: base.type,
     lire: (action) => base.lire(action),
     fermer: () => base.fermer(),
-    controler,
+    examiner,
+    controler: async (options) => (await examiner(options)).refus,
     async transaction(action) {
       const { resultat } = await executer(async (d) => ({
         resultat: await action(d),
@@ -563,23 +651,14 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
       }));
       return resultat;
     },
-    async battre({ force = false } = {}) {
-      const { etat, ouverte } = await reprendre();
-      if (etat === 'ancienne') throw new ErreurBaseAncienne();
-      if (etat === 'panne') return false;
-      if (ouverte) return true;
-      const fait = await executer(
-        async (d) => {
-          await verrouiller(d);
-          const derniere = await derniereDe(d);
-          const age = derniere ? horloge().getTime() - Date.parse(derniere.le) : Infinity;
-          return { resultat: null, demandes: force || age >= BATTEMENT_MS ? [anonyme('battement')] : [] };
-        },
-        // Un battement non remis ne daterait rien : il est annulé, le prochain tour recommencera.
-        { exigerTemoin: true },
-      );
-      if (fait.entree) console_.info(ligneAncre(fait.entree));
-      return fait.entree !== null;
+    battre,
+    async daterApresArret(arret) {
+      if (!contexte.ancre) return 'aucune ancre dans les réglages : un arrêt ne se déclare que sur une ancre connue.';
+      if (!(arret.getTime() <= horloge().getTime())) return 'l’heure d’arrêt est illisible ou future.';
+      await reprendre({ insister: true });
+      const { refus } = await examiner({ arret });
+      if (refus !== null) return refus;
+      return (await battre({ force: true })) ? null : INJOIGNABLE;
     },
     resoudre: async () => (await reprendre({ insister: true })).appliquees > 0,
     async reparer() {

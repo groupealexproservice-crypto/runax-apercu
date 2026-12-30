@@ -37,7 +37,8 @@ Aucun compte n'est créé.
 2. **Copie** : poste de l'équipe au début, une fois par jour, par `npm run revocations -- copier --vers <dossier>`. Puis stockage
    verrouillé, quand un budget sera accordé.
 3. **Clés** : deux gardiens désignés par la direction (`sec-p0b-gardiens-de-cles.md`). Jamais avec les sauvegardes, le témoin ou sa copie.
-4. **Ancre** : après chaque copie, la dernière ligne `runax:revocations-ancre` va dans `RUNAX_REVOCATIONS_ANCRE`, chez l'hébergeur, et
+4. **Ancre** : une fois par jour au moins, sans quoi le serveur ne redémarre plus (limite de 26 heures). Après chaque copie, la dernière
+   ligne `runax:revocations-ancre` va dans `RUNAX_REVOCATIONS_ANCRE`, chez l'hébergeur, et
    dans le registre de l'équipe. Une base qui ne la contient pas ne s'ouvre plus.
 
 Avec une copie par jour, jusqu'à 24 heures de retraits peuvent rester inconnus si l'hébergeur perd tout. Dans ce cas, les accès restent
