@@ -25,6 +25,7 @@ Ce dossier prépare une préproduction reproductible et l’infrastructure comme
 ## Lire ensuite
 
 - [Hébergement, sauvegarde, restauration, retour arrière](hebergement.md)
+- [Préproduction privée sur un serveur déjà payé : installer, changer de version, retirer](serveur-existant.md)
 - [Santé de préproduction](sante.md)
 - [Intégrations externes](integrations.md)
 - [Facturation fermée](facturation.md)

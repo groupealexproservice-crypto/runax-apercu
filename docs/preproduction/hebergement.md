@@ -49,8 +49,8 @@ Si le schéma n’a pas changé, redéployer l’ancien commit suffit. Sinon, il
 
 ## Ce qui n’existe pas
 
-- Aucun site Hostinger de préproduction n’a pu être listé : l’appel de lecture Hostinger a expiré.
-- Aucun VPS, aucune base hébergée, aucun stockage externe des copies.
+- Aucune préproduction en ligne. Un serveur Docker déjà payé existe, pour une autre application (lu le 29 décembre 2026). La pile qui peut s’y ajouter est prête et essayée en local, sans y être installée : [préproduction sur un serveur déjà payé](serveur-existant.md).
+- Aucune base hébergée, aucun stockage externe des copies.
 - Docker n’est pas installé sur la machine de ce lot : l’image et le healthcheck compose n’ont pas été exécutés ici. Le job GitHub de cette pile est la preuve attendue, une fois terminé.
 - Sauvegarde et restauration fichier rejouées le 26 décembre 2026 sur un dossier jetable : copie chiffrée, restauration vérifiée, refus si `RUNAX_ENVIRONNEMENT=production`.
 - `https://benex-athletic-production.up.railway.app/fr` répond encore l’ancien aperçu du 18 décembre 2026. Ce n’est pas cette plateforme. Railway n’est pas authentifié dans cet environnement.
