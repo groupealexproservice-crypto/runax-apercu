@@ -58,6 +58,7 @@ const GESTES = nommees({
     'ajouterSeanceStructuree deciderAllure dupliquerPlanDe enregistrerPlanPour modifierPlanDe placerPlanDe proposerAllure ' +
     'revenirAllure supprimerPlanDe',
   recuperation: 'enregistrerBilanDuJour',
+  'references-allure': 'adopterReference deciderReference effacerReferences',
   'second-facteur': 'activerSecondFacteur preparerSecondFacteur retirerSecondFacteur',
   'securite-compte':
     'annulerChangementAdresse changerLangueCourriels changerMotDePasse demanderChangementAdresse renvoyerConfirmation',

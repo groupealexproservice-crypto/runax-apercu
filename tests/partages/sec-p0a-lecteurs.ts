@@ -108,6 +108,7 @@ const NOMBRES: Record<string, readonly [proprietaire: string, ...champs: string[
   labPrevus: ['usagerId', 'distanceM', 'dureeS'],
   objectifsCourse: ['usagerId', 'distanceM', 'objectifS', 'resultatS'],
   bilansRecuperation: ['athleteId', 'sommeilMin'],
+  referencesAllure: ['usagerId', 'distanceM', 'dureeS'],
 };
 /** Un nombre se lit avec un autre champ de sa ligne : la règle de ce champ vaut pour lui, sauf s'il a la sienne. */
 const AVEC: Record<string, readonly string[]> = {
@@ -117,6 +118,7 @@ const AVEC: Record<string, readonly string[]> = {
   'labTests.dureeS': ['labTests.contexte'],
   'labCourses.distanceM': ['labCourses.objectifS'],
   'sorties.deniveleM': ['sorties.titre'],
+  'referencesAllure.dureeS': ['referencesAllure.distanceM'],
   // Les tours, sans leur fréquence cardiaque, se lisent avec le dessin du parcours.
   'sorties.tours': ['sorties.traceGps'],
   'plans.plan': ['plans.titre'],

@@ -20,6 +20,7 @@ import {
   revenirAllure,
   supprimerPlanDe,
 } from '@/lib/serveur/plans-enregistres';
+import { adopterReference, deciderReference, effacerReferences } from '@/lib/serveur/references-allure';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { texteDe, valeursDe, type EtatForm } from './formulaire';
 import { etatPanneStockage } from './panne-stockage';
@@ -278,6 +279,63 @@ export async function proposerEcartCoach(_etat: EtatForm, formData: FormData): P
   }
   revalidatePath(`/mon-espace/coach/athletes/${affectationId}`);
   return { reussi: true, message: t('plan.sessions.proposed') };
+}
+
+/** La personne adopte une performance de son journal, ou reprend une référence d'avant. */
+export async function adopterMaReference(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const valeurs = valeursDe(formData, ['source']);
+  let ecritureTentee = false;
+  let statut: Awaited<ReturnType<typeof adopterReference>>;
+  try {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('plan.reference.signIn'), valeurs };
+    ecritureTentee = true;
+    statut = await adopterReference(usager.id, { source: texteDe(formData, 'source'), vu: texteDe(formData, 'vu') });
+  } catch (erreur) {
+    if (ecritureTentee && erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
+    return etatPanneStockage(erreur, ecritureTentee, valeurs, t);
+  }
+  revalidatePath(`/mon-espace/plans/${texteDe(formData, 'planId')}`);
+  return { reussi: true, message: t(statut === 'a-valider' ? 'plan.reference.asked' : 'plan.reference.adopted') };
+}
+
+/** Efface la référence de la personne et tout son historique. */
+export async function effacerMesReferences(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const t = getT(await langueDeLaRequete());
+  let ecritureTentee = false;
+  try {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('plan.reference.signIn') };
+    ecritureTentee = true;
+    await effacerReferences(usager.id);
+  } catch (erreur) {
+    return etatPanneStockage(erreur, ecritureTentee, {}, t);
+  }
+  revalidatePath(`/mon-espace/plans/${texteDe(formData, 'planId')}`);
+  return { reussi: true, message: t('plan.reference.erased') };
+}
+
+/** Le coach accepte ou refuse une référence plus rapide. */
+export async function repondreReference(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const [affectationId, decision] = [texteDe(formData, 'affectationId'), texteDe(formData, 'decision')];
+  let ecritureTentee = false;
+  try {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('plan.reference.signInCoach') };
+    if (decision !== 'accepter' && decision !== 'refuser') return { message: t('plan.sessions.choose') };
+    ecritureTentee = true;
+    const reponse = { referenceId: texteDe(formData, 'referenceId'), accepter: decision === 'accepter' };
+    await deciderReference(usager.id, affectationId, reponse);
+  } catch (erreur) {
+    if (ecritureTentee && erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+    return etatPanneStockage(erreur, ecritureTentee, {}, t);
+  }
+  revalidatePath(`/mon-espace/coach/athletes/${affectationId}`);
+  return { reussi: true, message: t(decision === 'accepter' ? 'plan.reference.approved' : 'plan.reference.refused') };
 }
 
 /**

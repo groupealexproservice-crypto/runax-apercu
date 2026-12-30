@@ -5,6 +5,7 @@
  * Traduction à relire (docs/a-confirmer.md, point 7).
  */
 import type { StatutAjustement } from '@/lib/domain/plans-enregistres';
+import type { StatutReference } from '@/lib/domain/references-allure';
 import type { Formes } from '@/lib/i18n/remplir';
 import { textesParLangue } from '@/lib/i18n/typographie';
 
@@ -65,6 +66,41 @@ interface TextesSeances {
     bouton: string;
   };
   /** Côté coach : proposer un écart. */
+  /** Allure de référence. Marques « {km} », « {duree} » et « {date} » d'une performance ; autres marques indiquées. */
+  reference: {
+    /** Et « {choisie} ». */
+    enVigueur: string;
+    voir: string;
+    effacee: string;
+    aChoisir: string;
+    journalVide: string;
+    plusRapide: string;
+    /** Et « {demandee} ». */
+    attente: string;
+    attenteSansCoach: string;
+    choix: string;
+    choixIndice: string;
+    /** Et « {titre} ». */
+    option: string;
+    adopter: string;
+    coachVerra: string;
+    historique: string;
+    /** Et « {n} », « {statut} ». */
+    version: string;
+    statuts: Record<StatutReference, string>;
+    reprendre: string;
+    effacer: string;
+    effacerTexte: string;
+    effacerBouton: string;
+    coach: {
+      titre: string;
+      demandee: string;
+      enVigueur: string;
+      suite: string;
+      accepter: string;
+      refuser: string;
+    };
+  };
   proposition: {
     titre: string;
     texte: string;
@@ -136,6 +172,48 @@ export const textesSeances = textesParLangue<TextesSeances>({
         '{statut} : {ecart}. Les séances prévues après aujourd’hui reprennent exactement leurs allures d’avant. Les séances passées ou faites ne changent pas.',
       bouton: 'Remettre les allures d’avant',
     },
+    reference: {
+      enVigueur: 'Référence en vigueur : {km} km en {duree}, sortie du {date}. Choisie le {choisie}.',
+      voir: 'Ouvrir cette sortie',
+      effacee: 'Cette sortie n’est plus dans votre journal.',
+      aChoisir:
+        'Aucune référence choisie : aucune allure n’est calculée. Choisissez une performance de votre journal, de préférence une course ou un test.',
+      journalVide:
+        'Aucune sortie d’au moins 1 km dans votre journal. Les allures seront calculées à partir d’une sortie réelle.',
+      plusRapide:
+        'Votre journal contient une performance plus rapide : {km} km en {duree}, le {date}. Rien ne change tant que vous ne l’adoptez pas.',
+      attente:
+        'Demandée à votre coach le {demandee} : {km} km en {duree}, sortie du {date}. Vos allures ne changent pas d’ici là.',
+      attenteSansCoach:
+        'Votre demande n’a pas eu de réponse avant la fin du suivi. Pour appliquer cette performance, adoptez-la de nouveau.',
+      choix: 'Performance de référence',
+      choixIndice:
+        'Vos meilleures courses à distance égale, puis les plus récentes. Les sorties de Strava n’y sont pas.',
+      option: '{date} · {titre} · {km} km en {duree}',
+      adopter: 'Adopter cette référence',
+      coachVerra:
+        'Une référence plus rapide attend l’accord de votre coach. Il lit la distance, le temps et la date de cette performance et de celle en vigueur.',
+      historique: 'Historique des références',
+      version: 'Version {n}, {statut} : {km} km en {duree}, sortie du {date}.',
+      statuts: {
+        'a-valider': 'demandée à votre coach',
+        'en-vigueur': 'en vigueur',
+        remplacee: 'remplacée',
+        refusee: 'refusée par votre coach',
+      },
+      reprendre: 'Reprendre la version {n}',
+      effacer: 'Effacer la référence et son historique',
+      effacerTexte: 'Aucune allure ne sera calculée tant que vous n’en choisissez pas une autre. Vos sorties restent.',
+      effacerBouton: 'Effacer définitivement',
+      coach: {
+        titre: 'Allure de référence demandée',
+        demandee: 'L’athlète demande une référence plus rapide : {km} km en {duree}, sortie du {date}.',
+        enVigueur: 'Référence en vigueur : {km} km en {duree}, sortie du {date}.',
+        suite: 'Ses allures d’entraînement calculées en sont tirées. Rien ne change sans votre accord.',
+        accepter: 'Accepter cette référence',
+        refuser: 'Garder la référence en vigueur',
+      },
+    },
     proposition: {
       titre: 'Proposer un écart d’allure',
       texte: 'L’écart n’est appliqué que si l’athlète l’accepte. Les séances déjà passées ne changent pas.',
@@ -200,6 +278,46 @@ export const textesSeances = textesParLangue<TextesSeances>({
       revenirTexte:
         '{statut}: {ecart}. The sessions planned after today get back exactly their previous paces. Past or completed sessions do not change.',
       bouton: 'Restore the previous paces',
+    },
+    reference: {
+      enVigueur: 'Current reference: {km} km in {duree}, run on {date}. Chosen on {choisie}.',
+      voir: 'Open this session',
+      effacee: 'This session is no longer in your log.',
+      aChoisir:
+        'No reference chosen: no pace is calculated. Choose a performance from your log, preferably a race or a test.',
+      journalVide: 'No run of at least 1 km in your log. Paces will be calculated from a real run.',
+      plusRapide:
+        'Your log has a faster performance: {km} km in {duree}, on {date}. Nothing changes until you adopt it.',
+      attente:
+        'Requested from your coach on {demandee}: {km} km in {duree}, run on {date}. Your paces stay the same until then.',
+      attenteSansCoach:
+        'Your request had no answer before the coaching ended. To use this performance, adopt it again.',
+      choix: 'Reference performance',
+      choixIndice: 'Your best runs at equal distance, then the most recent ones. Strava sessions are not listed.',
+      option: '{date} · {titre} · {km} km in {duree}',
+      adopter: 'Adopt this reference',
+      coachVerra:
+        'A faster reference waits for your coach’s approval. Your coach reads the distance, time and date of this performance and of the current one.',
+      historique: 'Reference history',
+      version: 'Version {n}, {statut}: {km} km in {duree}, run on {date}.',
+      statuts: {
+        'a-valider': 'requested from your coach',
+        'en-vigueur': 'current',
+        remplacee: 'replaced',
+        refusee: 'declined by your coach',
+      },
+      reprendre: 'Go back to version {n}',
+      effacer: 'Erase the reference and its history',
+      effacerTexte: 'No pace will be calculated until you choose another one. Your sessions remain.',
+      effacerBouton: 'Erase permanently',
+      coach: {
+        titre: 'Requested reference pace',
+        demandee: 'The athlete asks for a faster reference: {km} km in {duree}, run on {date}.',
+        enVigueur: 'Current reference: {km} km in {duree}, run on {date}.',
+        suite: 'Their calculated training paces are based on it. Nothing changes without your approval.',
+        accepter: 'Accept this reference',
+        refuser: 'Keep the current reference',
+      },
     },
     proposition: {
       titre: 'Suggest a pace change',

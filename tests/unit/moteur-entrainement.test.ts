@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alluresDepuisReference, referenceDuJournal } from '@/lib/domain/allures';
+import { alluresDepuisReference, performancesDuJournal } from '@/lib/domain/allures';
 import { dejaAuJournal, sontLaMemeSortie } from '@/lib/domain/doublons';
 import { comparerSeance } from '@/lib/domain/prevu-realise';
 import { recordsParDistance } from '@/lib/domain/records';
@@ -13,8 +13,8 @@ describe('allures depuis une sortie réelle', () => {
 
   it('ne choisit aucune référence sans sortie d’au moins 1 km', () => {
     expect(
-      referenceDuJournal([{ ...COURUE, titre: 'court', date: '2026-12-02', distanceM: 800, dureeS: 200 }]),
-    ).toBeNull();
+      performancesDuJournal([{ ...COURUE, titre: 'court', date: '2026-12-02', distanceM: 800, dureeS: 200 }]),
+    ).toEqual([]);
   });
 
   it('calcule les zones avec Riegel, sans inventer de temps', () => {

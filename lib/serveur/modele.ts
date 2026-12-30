@@ -997,5 +997,6 @@ export function donneesVides(): Donnees {
     organisationInvitations: [],
     organisationGestes: [],
     ajustementsAllure: [],
+    referencesAllure: [],
   };
 }

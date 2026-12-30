@@ -5,6 +5,9 @@
 -- - Un seul écart attend par plan. Le plan continue de porter cette proposition, sans sa raison, avec l'identifiant de sa ligne.
 -- - Supprimer le plan ou le compte de l'athlète efface ses lignes. Supprimer le compte du coach en retire son nom et sa raison :
 --   l'athlète garde ses allures et le retour.
+-- - Une ligne par version de l'allure de référence d'une personne : la performance choisie, ce qu'elle est devenue et, pendant un
+--   suivi, le coach dont l'accord est attendu. Distance, durée et jour sont copiés : modifier ou effacer la sortie ne change aucune
+--   allure en silence. Une seule version est en vigueur, une seule attend.
 -- - Comme sur les plans, `affectation_id` nomme le suivi sans référence : un suivi effacé ne doit pas effacer l'historique.
 
 CREATE TABLE ajustements_allure (
@@ -40,3 +43,26 @@ CREATE INDEX ajustements_allure_plan_idx ON ajustements_allure (plan_id);
 CREATE INDEX ajustements_allure_affectation_idx ON ajustements_allure (affectation_id);
 CREATE INDEX ajustements_allure_coach_idx ON ajustements_allure (coach_id) WHERE coach_id IS NOT NULL;
 CREATE UNIQUE INDEX ajustements_allure_en_attente_key ON ajustements_allure (plan_id) WHERE statut = 'proposee';
+
+CREATE TABLE references_allure (
+  id text PRIMARY KEY,
+  ordre bigint GENERATED ALWAYS AS IDENTITY,
+  usager_id text NOT NULL REFERENCES usagers (id) ON DELETE CASCADE,
+  version integer NOT NULL CHECK (version > 0),
+  statut text NOT NULL CHECK (statut IN ('a-valider', 'en-vigueur', 'remplacee', 'refusee')),
+  origine text NOT NULL CHECK (origine IN ('journal', 'retour')),
+  distance_m double precision NOT NULL CHECK (distance_m >= 1000),
+  duree_s double precision NOT NULL CHECK (duree_s > 0),
+  realisee_le date NOT NULL,
+  sortie_id text REFERENCES sorties (id) ON DELETE SET NULL,
+  affectation_id text,
+  coach_id text REFERENCES usagers (id) ON DELETE SET NULL,
+  cree_le timestamptz NOT NULL,
+  decidee_le timestamptz,
+  CONSTRAINT references_allure_decision_check CHECK ((statut = 'a-valider') = (decidee_le IS NULL))
+);
+CREATE UNIQUE INDEX references_allure_version_key ON references_allure (usager_id, version);
+CREATE UNIQUE INDEX references_allure_en_vigueur_key ON references_allure (usager_id) WHERE statut = 'en-vigueur';
+CREATE UNIQUE INDEX references_allure_a_valider_key ON references_allure (usager_id) WHERE statut = 'a-valider';
+CREATE INDEX references_allure_sortie_idx ON references_allure (sortie_id) WHERE sortie_id IS NOT NULL;
+CREATE INDEX references_allure_coach_idx ON references_allure (coach_id) WHERE coach_id IS NOT NULL;

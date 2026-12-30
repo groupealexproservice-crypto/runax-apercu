@@ -58,6 +58,7 @@ export const FERMEES: Record<string, string[]> = {
     'pilotage.alertesDesAthletes',
     'pilotage.postePourCoach',
     'plans-enregistres.plansPourCoach',
+    'references-allure.referencePourCoach',
   ],
   'club quitté': [
     'clubs.catalogueClubs',

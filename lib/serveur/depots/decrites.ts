@@ -67,6 +67,7 @@ import {
   VALEUR_LOT_MAX_CENTS,
 } from '@/lib/domain/partenaires';
 import { STATUTS_AJUSTEMENT } from '@/lib/domain/plans-enregistres';
+import { ORIGINES_REFERENCE, STATUTS_REFERENCE } from '@/lib/domain/references-allure';
 import { TERRAINS_SORTIE } from '@/lib/domain/sorties';
 import { locales } from '@/lib/i18n/locales';
 import { AVIS_MAX, STATUTS_AVIS_LAB } from '@/lib/performance-lab/coaching';
@@ -1230,6 +1231,41 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
         nom: 'ajustements_allure_retour_check',
         respecte: (a) =>
           (a.annuleeLe === null) === (a.versionRetour === null) && (a.annuleeLe === null || a.statut === 'acceptee'),
+      },
+    ],
+  },
+  referencesAllure: {
+    table: 'references_allure',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      version: entier,
+      statut: liste(STATUTS_REFERENCE),
+      origine: liste(ORIGINES_REFERENCE),
+      distanceM: nombre,
+      dureeS: nombre,
+      realiseeLe: date,
+      sortieId: texteOuNul,
+      affectationId: texteOuNul,
+      coachId: texteOuNul,
+      creeLe: horodatage,
+      decideeLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    uniques: [
+      { nom: 'references_allure_version_key', champs: ['usagerId', 'version'] },
+      { nom: 'references_allure_en_vigueur_key', champs: ['usagerId'], si: (r) => r.statut === 'en-vigueur' },
+      { nom: 'references_allure_a_valider_key', champs: ['usagerId'], si: (r) => r.statut === 'a-valider' },
+    ],
+    references: { usagerId: cascade('usagers'), sortieId: nul('sorties'), coachId: nul('usagers') },
+    export: { section: 'referencesAllure' },
+    controles: [
+      { nom: 'references_allure_version_check', respecte: (r) => r.version > 0 },
+      { nom: 'references_allure_distance_m_check', respecte: (r) => r.distanceM >= 1000 },
+      { nom: 'references_allure_duree_s_check', respecte: (r) => r.dureeS > 0 },
+      {
+        nom: 'references_allure_decision_check',
+        respecte: (r) => (r.statut === 'a-valider') === (r.decideeLe === null),
       },
     ],
   },

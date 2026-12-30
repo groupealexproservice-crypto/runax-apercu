@@ -80,6 +80,7 @@ const TABLES = [
   'programmes',
   'rappels_envoyes',
   'receptions',
+  'references_allure',
   'revocations',
   'schema_migrations',
   'sessions',

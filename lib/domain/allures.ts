@@ -1,5 +1,6 @@
 /**
- * Allures d'entraînement calculées à partir d'une sortie réelle du journal.
+ * Allures d'entraînement calculées à partir d'une performance réelle que la personne a choisie dans son journal
+ * (./references-allure.ts).
  * La formule de Riegel estime un temps sur une autre distance. Ce n'est pas une promesse de course,
  * et aucune allure n'est produite sans une sortie d'au moins 1 km, avec une durée réelle.
  */
@@ -7,6 +8,12 @@
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { courses, type SortieCourable } from './comptage';
 import { predireRiegel } from './riegel';
+
+/** De quoi estimer un temps sur une autre distance. */
+export interface Performance {
+  distanceM: number;
+  dureeS: number;
+}
 
 export interface SortieReference extends SortieCourable {
   titre: string;
@@ -21,15 +28,12 @@ export interface ZoneAllure {
   allureSKm: number;
 }
 
-export interface AlluresCalculees {
-  reference: SortieReference;
+export interface AlluresCalculees<R extends Performance> {
+  reference: R;
   zones: ZoneAllure[];
 }
 
 const DISTANCE_MIN_M = 1000;
-
-/** Distances standard, en mètres, pour choisir la référence la plus proche d'une course. */
-const DISTANCES_REFERENCE_M = [1500, 3000, 5000, 10000, 21097.5, 42195] as const;
 
 const OBJECTIF_KM: Record<string, number> = {
   '800m': 0.8,
@@ -56,26 +60,19 @@ const ZONES = {
   recuperation: { fr: 'Récupération', en: 'Recovery' },
 } as const satisfies Record<string, Record<Locale, string>>;
 
-function procheDistance(distanceM: number): boolean {
-  return DISTANCES_REFERENCE_M.some((cible) => Math.abs(distanceM - cible) / cible <= 0.03);
+/** Temps équivalent sur 10 km (formule de Riegel) : de quoi comparer deux performances de distances différentes. */
+export function equivalent10km({ distanceM, dureeS }: Performance): number {
+  return predireRiegel(dureeS, distanceM / 1000, 10);
 }
 
-/**
- * Choisit la course de référence : la plus récente parmi celles proches d'une distance standard,
- * sinon la plus récente d'au moins 1 km. Null si le journal n'en contient aucune.
- */
-export function referenceDuJournal(sorties: readonly SortieReference[]): SortieReference | null {
-  const valides = courses(sorties).filter((sortie) => sortie.distanceM >= DISTANCE_MIN_M && sortie.dureeS > 0);
-  const proches = valides.filter((sortie) => procheDistance(sortie.distanceM));
-  const candidates = proches.length > 0 ? proches : valides;
-  let choisie: SortieReference | null = null;
-  for (const sortie of candidates) {
-    if (!choisie || sortie.date > choisie.date) choisie = sortie;
-  }
-  return choisie;
+/** Les courses du journal d'au moins 1 km, de la meilleure à la moins bonne à distance égale. Rien ne s'applique ici. */
+export function performancesDuJournal<S extends SortieReference>(sorties: readonly S[]): S[] {
+  return courses(sorties)
+    .filter((sortie) => sortie.distanceM >= DISTANCE_MIN_M && sortie.dureeS > 0)
+    .sort((a, b) => equivalent10km(a) - equivalent10km(b) || b.date.localeCompare(a.date));
 }
 
-function allurePredite(reference: SortieReference, distanceKm: number): number {
+function allurePredite(reference: Performance, distanceKm: number): number {
   const temps = predireRiegel(reference.dureeS, reference.distanceM / 1000, distanceKm);
   return temps / distanceKm;
 }
@@ -87,11 +84,11 @@ function allurePredite(reference: SortieReference, distanceKm: number): number {
  * sortie longue = endurance fondamentale ; récupération = fondamentale × 1,08 ;
  * allure spécifique = distance de l'objectif, ou de la référence si l'objectif n'a pas de distance.
  */
-export function alluresDepuisReference(
-  reference: SortieReference,
+export function alluresDepuisReference<R extends Performance>(
+  reference: R,
   objectif: string,
   langue: Locale = defaultLocale,
-): AlluresCalculees | null {
+): AlluresCalculees<R> | null {
   if (reference.distanceM < DISTANCE_MIN_M || reference.dureeS <= 0) return null;
   const objectifKm = OBJECTIF_KM[objectif] ?? reference.distanceM / 1000;
   const marathon = allurePredite(reference, 42.195);

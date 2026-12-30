@@ -299,6 +299,27 @@ function vuParCoach(plan: PlanGenere, suivi: AffectationStockee): PlanGenere {
   return proposition && !sienne ? { ...lu, proposition: null } : lu;
 }
 
+/** Le suivi actif de ce coach, sa ligne verrouillée après celle du compte de l'athlète. Refus clair sinon. */
+export async function suiviDuCoach(d: Depots, coachId: string, affectationId: string): Promise<AffectationStockee> {
+  if ((await d.coachs.parUsager(coachId)) === null) throw ErreurMetier.traduite('coaching.notCoach');
+  const affectation = await d.affectations.parId(affectationId);
+  if (!affectation || affectation.coachId !== coachId || affectation.statut !== 'active') {
+    throw ErreurMetier.traduite('coaching.program.notActive');
+  }
+  await d.usagers.verrouiller(affectation.athleteId);
+  // Même ordre compte → affectation que la décision d'alerte ; la fin de suivi prend la ligne du lien.
+  const courante = await d.affectations.parId(affectation.id, { verrouiller: true });
+  if (
+    !courante ||
+    courante.coachId !== coachId ||
+    courante.athleteId !== affectation.athleteId ||
+    courante.statut !== 'active'
+  )
+    throw ErreurMetier.traduite('coaching.program.notActive');
+  if ((await d.coachs.parUsager(coachId)) === null) throw ErreurMetier.traduite('coaching.notCoach');
+  return courante;
+}
+
 /**
  * Le coach propose un écart d’allure, avec sa raison. Rien n’est appliqué tant que l’athlète n’a pas décidé.
  * Seule une affectation active de ce coach autorise la proposition. Elle remplace celle qui attendait sur ce plan.
@@ -320,22 +341,7 @@ export async function proposerAllure(
   }
   const maintenant = maintenantDe(options);
   await stockageDe(options).transaction(async (d) => {
-    if ((await d.coachs.parUsager(coachId)) === null) throw ErreurMetier.traduite('coaching.notCoach');
-    const affectation = await d.affectations.parId(affectationId);
-    if (!affectation || affectation.coachId !== coachId || affectation.statut !== 'active') {
-      throw ErreurMetier.traduite('coaching.program.notActive');
-    }
-    await d.usagers.verrouiller(affectation.athleteId);
-    // Même ordre compte → affectation que la décision d'alerte ; la fin de suivi prend la ligne du lien.
-    const courante = await d.affectations.parId(affectation.id, { verrouiller: true });
-    if (
-      !courante ||
-      courante.coachId !== coachId ||
-      courante.athleteId !== affectation.athleteId ||
-      courante.statut !== 'active'
-    )
-      throw ErreurMetier.traduite('coaching.program.notActive');
-    if ((await d.coachs.parUsager(coachId)) === null) throw ErreurMetier.traduite('coaching.notCoach');
+    const courante = await suiviDuCoach(d, coachId, affectationId);
     const cible = await d.plans.parIdDe(courante.athleteId, planId);
     if (!cible || (await lisiblesParCoach(d, courante, 'plans', [cible])).length === 0)
       throw ErreurMetier.traduite('plan.notFound');
@@ -396,7 +402,7 @@ function empechementDe(
 }
 
 /** Suivi actif de l'athlète, sa ligne verrouillée après celle du compte : il ne peut plus finir avant la fin du geste. */
-async function suiviVerrouille(d: Depots, usagerId: string): Promise<AffectationStockee | null> {
+export async function suiviVerrouille(d: Depots, usagerId: string): Promise<AffectationStockee | null> {
   const suivi = await suiviEnCours(d, usagerId);
   const relu = suivi && (await d.affectations.parId(suivi.id, { verrouiller: true }));
   return relu?.statut === 'active' ? relu : null;

@@ -1470,6 +1470,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
     academieEssais: essaisFictifs(u(3)),
     ...organisationFictive(u(1), u(2), u(3), u(4)),
     ajustementsAllure: ecartsFictifs(affectations, plans),
+    referencesAllure: referencesFictives(affectations, sorties),
   };
   // Comme après la migration 0029 : chaque ligne porte son suivi et son accord, ou null.
   rattacherAuxSuivis(donnees);
@@ -1526,6 +1527,38 @@ function ecartsFictifs(
       ...{ versionAvant: 6, proposeeLe: le(20), decideeLe: le(21) },
     },
     { ...ecart, ...attente, statut: 'proposee', raison: 'Raison fictive : reprise.', versionAvant: 6, decideeLe: null },
+  ];
+}
+
+/** Allures de référence fictives dans leurs quatre états ; la dernière attend le coach du suivi. */
+function referencesFictives(
+  affectations: readonly AffectationStockee[],
+  sorties: readonly SortieStockee[],
+): Required<CollectionsDecrites>['referencesAllure'] {
+  const suivi = affectations.find((a) => a.statut === 'active');
+  if (!suivi) throw new Error('Le jeu fictif n’a plus de suivi actif.');
+  const sortie = sorties.find((s) => s.auteurId === suivi.athleteId && s.origine !== 'strava');
+  const le = (jours: number) => new Date(Date.parse(suivi.proposeeLe) + jours * JOUR).toISOString();
+  const seule = { usagerId: suivi.athleteId, origine: 'journal' as const, sortieId: null };
+  const avant = { ...seule, affectationId: null, coachId: null };
+  const demandee = { ...seule, affectationId: suivi.id, coachId: suivi.coachId };
+  return [
+    {
+      ...{ ...avant, id: 'reference-fictive-1', version: 1, statut: 'remplacee', distanceM: 10_000, dureeS: 3180 },
+      ...{ realiseeLe: le(-30).slice(0, 10), creeLe: le(-20), decideeLe: le(-20) },
+    },
+    {
+      ...{ ...avant, id: 'reference-fictive-2', version: 2, statut: 'en-vigueur', distanceM: 5000, dureeS: 1520 },
+      ...{ realiseeLe: le(-9).slice(0, 10), creeLe: le(-8), decideeLe: le(-8), sortieId: sortie?.id ?? null },
+    },
+    {
+      ...{ ...demandee, id: 'reference-fictive-3', version: 3, statut: 'refusee', distanceM: 5010, dureeS: 1400 },
+      ...{ realiseeLe: le(4).slice(0, 10), creeLe: le(5), decideeLe: le(6) },
+    },
+    {
+      ...{ ...demandee, id: 'reference-fictive-4', version: 4, statut: 'a-valider', distanceM: 10_020, dureeS: 3060 },
+      ...{ realiseeLe: le(30).slice(0, 10), creeLe: le(31), decideeLe: null },
+    },
   ];
 }
 

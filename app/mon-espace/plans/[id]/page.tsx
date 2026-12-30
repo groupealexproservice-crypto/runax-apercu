@@ -1,22 +1,22 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PlanAffiche, TexteDuPlan } from '@/components/entrainement/PlanAffiche';
+import { ReferenceAllure } from '@/components/entrainement/ReferenceAllure';
 import { SeancesStructurees } from '@/components/entrainement/SeancesStructurees';
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { dupliquerMonPlan, supprimerMonPlan } from '@/lib/actions/plans';
-import { alluresDepuisReference, referenceDuJournal } from '@/lib/domain/allures';
-import { formaterKm } from '@/lib/domain/formats';
+import { alluresDepuisReference } from '@/lib/domain/allures';
 import { libelleNiveau } from '@/lib/domain/onboarding';
 import { LIMITE_PLANS_PAR_COMPTE, planDansLaLangue } from '@/lib/domain/plans-enregistres';
-import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
+import { formaterAllure } from '@/lib/domain/temps';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
-import { journalDe } from '@/lib/serveur/journal';
 import { alluresDe, planDe, plansDe } from '@/lib/serveur/plans-enregistres';
+import { referenceDe } from '@/lib/serveur/references-allure';
 import { profilCoureurDe } from '@/lib/serveur/suivi';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -37,8 +37,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const nombre = (await plansDe(usager.id)).length;
   const montre = planDansLaLangue(enregistre, langue);
   const niveau = (await profilCoureurDe(usager.id))?.niveau ?? null;
-  const reference = referenceDuJournal(await journalDe(usager.id));
-  const allures = reference ? alluresDepuisReference(reference, enregistre.plan.parametres.objectif, langue) : null;
+  const reference = await referenceDe(usager.id);
+  const allures = reference.enVigueur
+    ? alluresDepuisReference(reference.enVigueur, enregistre.plan.parametres.objectif, langue)
+    : null;
   const alluresDuPlan = (await alluresDe(usager.id)).find(({ planId }) => planId === enregistre.id);
 
   return (
@@ -77,16 +79,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 : t.plan.allures.sansNiveau}{' '}
               <Lien href="/mon-espace/onboarding">{t.plan.allures.profil}</Lien>
             </p>
+            <ReferenceAllure planId={enregistre.id} reference={reference} />
             {allures ? (
               <>
-                <p>
-                  {remplir(t.plan.allures.reference, {
-                    titre: allures.reference.titre,
-                    km: formaterKm(allures.reference.distanceM, langue),
-                    duree: formaterTemps(allures.reference.dureeS),
-                  })}{' '}
-                  {t.plan.allures.estimation}
-                </p>
                 <ul>
                   {allures.zones.map((zone) => (
                     <li key={zone.id}>
@@ -94,10 +89,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                     </li>
                   ))}
                 </ul>
+                <p>{t.plan.allures.estimation}</p>
               </>
-            ) : (
-              <p>{t.plan.allures.aucune}</p>
-            )}
+            ) : null}
           </section>
           <PlanAffiche plan={montre.plan} langue={montre.langue} languePage={langue} />
           <SeancesStructurees

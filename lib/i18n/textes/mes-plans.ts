@@ -46,12 +46,9 @@ interface TextesMesPlans {
       niveau: string;
       sansNiveau: string;
       profil: string;
-      /** Marques « {titre} », « {km} » et « {duree} ». */
-      reference: string;
       estimation: string;
       /** Marques « {zone} » et « {allure} ». */
       zone: string;
-      aucune: string;
     };
   };
   calendrier: {
@@ -116,12 +113,9 @@ export const textesMesPlans = textesParLangue<TextesMesPlans>({
         niveau: 'Niveau déclaré : {niveau}.',
         sansNiveau: 'Niveau non déclaré.',
         profil: 'Mettre à jour le profil de coureur',
-        reference: 'Référence de votre journal : {titre}, {km} km en {duree}.',
         estimation:
           'Ces allures sont une estimation (formule de Riegel), à valider par un entraîneur. Elles ne remplacent pas un avis médical.',
         zone: '{zone} : {allure}',
-        aucune:
-          'Aucune sortie d’au moins 1 km dans votre journal. Les allures seront calculées à partir d’une sortie réelle.',
       },
     },
     calendrier: {
@@ -183,11 +177,9 @@ export const textesMesPlans = textesParLangue<TextesMesPlans>({
         niveau: 'Declared level: {niveau}.',
         sansNiveau: 'No level declared.',
         profil: 'Update the runner profile',
-        reference: 'Reference from your log: {titre}, {km} km in {duree}.',
         estimation:
           'These paces are an estimate (Riegel formula), to be approved by a coach. They do not replace medical advice.',
         zone: '{zone}: {allure}',
-        aucune: 'No run of at least 1 km in your log. Paces will be calculated from a real run.',
       },
     },
     calendrier: {

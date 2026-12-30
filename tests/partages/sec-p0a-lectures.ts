@@ -59,6 +59,7 @@ import { alertesDesAthletes, posteDe, postePourCoach } from '@/lib/serveur/pilot
 import { alluresDe, planDe, plansDe, plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { lirePeriodes, lireRecap, lireRecapPropose } from '@/lib/serveur/recap';
 import { bilansDe, bilansPourCoach } from '@/lib/serveur/recuperation';
+import { referenceDe, referencePourCoach } from '@/lib/serveur/references-allure';
 import { etatSecondFacteur } from '@/lib/serveur/second-facteur';
 import {
   challengesVisibles,
@@ -171,6 +172,9 @@ export const LECTURES: Record<string, Appels> = {
   'recap.lirePeriodes': ({ id, o }) => [() => lirePeriodes(id, o)],
   'recap.lireRecap': ({ id, o }) => PERIODES.map((periode) => () => lireRecap(id, periode, o)),
   'recap.lireRecapPropose': ({ id, o }) => [() => lireRecapPropose(id, o)],
+  'references-allure.referenceDe': ({ id, o }) => [() => referenceDe(id, o)],
+  'references-allure.referencePourCoach': ({ id, d, o }) =>
+    (d.affectations ?? []).map((a) => () => referencePourCoach(id, a.id, o)),
   'recuperation.bilansDe': ({ id, o }) => [() => bilansDe(id, o)],
   'recuperation.bilansPourCoach': ({ id, d, o }) => d.usagers.map((u) => () => bilansPourCoach(id, u.id, o)),
   'second-facteur.etatSecondFacteur': ({ id, o }) => [() => etatSecondFacteur(id, o)],
@@ -237,7 +241,9 @@ function appelsDe(lecture: string, lecteur: string, d: Donnees, stockage: Stocka
 /** Ce que cette réponse montre d'une autre personne. */
 function autruiDans(reponse: unknown, appel: AppelDe, marques: Map<string, Donnee>): Lue[] {
   const { lecture, rang, d } = appel;
-  const sujet = lecture.endsWith('PourCoach') ? sujetDe(d, d.usagers[rang]?.id ?? '') : null;
+  // Une lecture de coach vise une personne ; celle d'une allure de référence, un suivi.
+  const visee = lecture.startsWith('references-allure') ? d.affectations?.[rang]?.athleteId : d.usagers[rang]?.id;
+  const sujet = lecture.endsWith('PourCoach') ? sujetDe(d, visee ?? '') : null;
   return donneesDans(reponse, marques, sujet)
     .filter((donnee) => donnee.a !== appel.lecteur || donnee.champ === 'effacée')
     .map((donnee) => ({ ...donnee, ...appel }));

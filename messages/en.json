@@ -231,6 +231,20 @@
       "undone": "The sessions planned after today are back to their previous paces.",
       "undoNone": "No upcoming session still has the paces of this change.",
       "undoNotLast": "A more recent change is in effect, or this one is already undone. Reload the page."
+    },
+    "reference": {
+      "signIn": "Sign in to choose your reference pace.",
+      "signInCoach": "Sign in to answer this request.",
+      "notFound": "This performance is no longer in your log. Reload the page.",
+      "same": "This performance is already your reference.",
+      "changed": "Your reference has changed since the page was opened. Reload it.",
+      "gone": "This request no longer needs your decision. Reload the page.",
+      "alert": "A coaching alert is waiting for your decision. Handle it before accepting a faster reference.",
+      "adopted": "Reference adopted. Your paces are based on it.",
+      "asked": "Request sent to your coach. Your paces stay the same until then.",
+      "approved": "Reference accepted. The athlete’s paces are based on it.",
+      "refused": "Request declined. The athlete’s reference does not change.",
+      "erased": "Reference and history erased. Your sessions and plans remain."
     }
   },
   "assistant": {

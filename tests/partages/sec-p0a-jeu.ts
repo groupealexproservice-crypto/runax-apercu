@@ -71,6 +71,9 @@ export const VALEURS: Record<string, readonly [collection: string, champ: string
   qualiteSommeil: ['bilansRecuperation', 'qualiteSommeil', 'athleteId'],
   sommeilMin: ['bilansRecuperation', 'sommeilMin', 'athleteId'],
   objectifS: ['labCourses', 'objectifS', 'usagerId'],
+  // Les deux performances d'une demande lue par le coach : chacune est un objet qui porte sa distance.
+  demandee: ['referencesAllure', 'distanceM', 'usagerId'],
+  enVigueur: ['referencesAllure', 'distanceM', 'usagerId'],
 };
 
 type Rangee = [collection: string, ligne: Ligne, parent: Ligne | null];
@@ -344,7 +347,9 @@ export function sujetDe(donnees: Donnees, id: string): Sujet {
     id,
     ligne: (cle, valeur) => {
       const [collection = '', champ = '', proprietaire = ''] = VALEURS[cle] ?? [];
-      return collections[collection]?.find((ligne) => ligne[champ] === valeur && ligne[proprietaire] === id) ?? {};
+      // Une performance entière se retrouve par son champ.
+      const cherchee = valeur instanceof Object && champ in valeur ? (valeur as Ligne)[champ] : valeur;
+      return collections[collection]?.find((ligne) => ligne[champ] === cherchee && ligne[proprietaire] === id) ?? {};
     },
   };
 }

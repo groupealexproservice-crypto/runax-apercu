@@ -406,6 +406,7 @@ export const PAGES: Record<string, Fiche> = {
       'performance-lab.testsPourCoach',
       'pilotage.postePourCoach',
       'plans-enregistres.plansPourCoach',
+      'references-allure.referencePourCoach',
     ],
     montre: [
       'alertesSuivi.detail',
@@ -414,6 +415,8 @@ export const PAGES: Record<string, Fiche> = {
       'labTests.distanceM',
       'labTests.dureeS',
       'plans.titre',
+      'referencesAllure.distanceM',
+      'referencesAllure.dureeS',
       'sorties.distanceM',
       'sorties.dureeS',
       'usagers.pseudo',

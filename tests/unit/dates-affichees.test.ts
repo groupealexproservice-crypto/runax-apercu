@@ -98,6 +98,7 @@ vi.mock('@/lib/serveur/plans-enregistres', () => ({
   plansPourCoach: serveur('plansDuCoach'),
   alluresDe: serveur('allures'),
 }));
+vi.mock('@/lib/serveur/references-allure', () => ({ referencePourCoach: serveur('demandeReference') }));
 vi.mock('@/lib/serveur/second-facteur', () => ({ etatSecondFacteur: serveur('secondFacteur') }));
 vi.mock('@/lib/serveur/audit', () => ({ journalPourEquipe: serveur('journalEquipe') }));
 vi.mock('@/lib/serveur/avis-incident', () => ({
@@ -140,7 +141,7 @@ vi.mock('@/lib/actions/journal', () => actions('changerPartage', 'supprimerMaSor
 vi.mock('@/lib/actions/pilotage', () => actions('deciderAlerteCoach'));
 vi.mock('@/lib/actions/social', () => actions('actionDeciderSocial'));
 vi.mock('@/lib/actions/plans', () =>
-  actions('ajouterSeanceAuPlan', 'comparerSeance', 'deciderProposition', 'proposerEcartCoach'),
+  actions('ajouterSeanceAuPlan', 'comparerSeance', 'deciderProposition', 'proposerEcartCoach', 'repondreReference'),
 );
 vi.mock('@/lib/actions/second-facteur', () =>
   actions('preparerMonSecondFacteur', 'activerMonSecondFacteur', 'retirerMonSecondFacteur'),
@@ -545,7 +546,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
         },
       ],
     };
-    etat.donnees = { espaceCoach: espace, poste: { alertes: [] }, plansDuCoach: [] };
+    etat.donnees = { espaceCoach: espace, poste: { alertes: [] }, plansDuCoach: [], demandeReference: null };
     const html = await rendre(langue, () =>
       Page({ params: Promise.resolve({ id: 'affectation-test' }), searchParams: Promise.resolve({}) }),
     );

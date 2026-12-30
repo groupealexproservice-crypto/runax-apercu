@@ -1,28 +1,36 @@
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { formaterKm } from '@/lib/domain/formats';
 import type { AlluresDuPlan, EcartEnAttente, EcartPasse } from '@/lib/domain/plans-enregistres';
+import type { ReferenceDuCompte, VersionReference } from '@/lib/domain/references-allure';
 import type { Locale } from '@/lib/i18n/locales';
 import { textes, verifierAnglais } from '../partages/pages-rendues';
 
 /**
  * L'écart d'allure d'un coach, tel que l'athlète et le coach le lisent dans chaque langue : la raison, les allures avant et
- * après, ce qui empêche d'accepter, l'historique et le retour. Les gestes et le stockage sont vérifiés ailleurs
- * (tests/partages/ajustements-allure.ts).
+ * après, ce qui empêche d'accepter, l'historique et le retour. Puis l'allure de référence : d'où elle vient, ce que le journal
+ * propose, ce qui attend le coach et ce qu'il lit. Les gestes et le stockage sont vérifiés ailleurs
+ * (tests/partages/ajustements-allure.ts, references-allure.ts).
  */
 vi.mock('@/lib/actions/plans', () => {
   const geste = async () => ({});
   return {
+    adopterMaReference: geste,
     ajouterSeance: geste,
     comparerSeance: geste,
     deciderProposition: geste,
+    effacerMesReferences: geste,
     proposerEcartCoach: geste,
+    repondreReference: geste,
     revenirAuxAllures: geste,
   };
 });
 const { FournisseurLangue } = await import('@/components/i18n/Langue');
 const { DecisionAllure } = await import('@/components/entrainement/SeancesStructurees');
 const { HistoriqueAllures } = await import('@/components/entrainement/HistoriqueAllures');
+const { ReferenceAllure } = await import('@/components/entrainement/ReferenceAllure');
+const { DemandeReference } = await import('@/components/coaching/DemandeReference');
 const { PropositionAllure } = await import('@/components/coaching/PropositionAllure');
 
 const rendre = (langue: Locale, contenu: ReactNode) =>
@@ -145,6 +153,136 @@ describe('l’écart d’allure, tel qu’il se lit', () => {
       createElement(PropositionAllure, { affectationId: 'affectation-test', plans: [sans] }),
     );
     expect(lu(libre)).not.toContain(remplace);
+    if (langue === 'en') verifierAnglais(html);
+  });
+});
+
+const version = (champs: Partial<VersionReference> = {}): VersionReference => ({
+  ...{ id: 'reference-1', version: 1, statut: 'en-vigueur', origine: 'journal', sortieId: 'sortie-1' },
+  ...{ distanceM: 5000, dureeS: 1200, date: '2027-01-03' },
+  // Le soir du 4 à Montréal, déjà le 5 en temps universel.
+  ...{ demandeeLe: '2027-01-05T02:00:00.000Z', decideeLe: '2027-01-05T02:00:00.000Z' },
+  ...champs,
+});
+const dix = { sortieId: 'sortie-2', titre: 'TITRE-TEST', distanceM: 10_000, dureeS: 2460, date: '2027-01-12' };
+const reference = (champs: Partial<ReferenceDuCompte> = {}): ReferenceDuCompte => ({
+  ...{ vu: '1.1.0', enVigueur: version(), attente: null, choix: [dix], plusRapide: null, coach: false },
+  historique: [version()],
+  ...champs,
+});
+
+describe('l’allure de référence, telle qu’elle se lit', () => {
+  const page = (langue: Locale, champs: Partial<ReferenceDuCompte> = {}) =>
+    rendre(langue, createElement(ReferenceAllure, { planId: 'plan-test', reference: reference(champs) }));
+  const cinq = { fr: formaterKm(5000, 'fr'), en: formaterKm(5000, 'en') };
+  const dixKm = { fr: formaterKm(10_000, 'fr'), en: formaterKm(10_000, 'en') };
+
+  it.each([
+    [
+      'fr',
+      `Référence en vigueur : ${cinq.fr} km en 20:00, sortie du 3 janvier 2027. Choisie le 4 janvier 2027. Ouvrir cette sortie`,
+      `Votre journal contient une performance plus rapide : ${dixKm.fr} km en 41:00, le 12 janvier 2027. Rien ne change tant que vous ne l’adoptez pas.`,
+      `12 janvier 2027 · TITRE-TEST · ${dixKm.fr} km en 41:00`,
+      'Une référence plus rapide attend l’accord de votre coach.',
+      `Demandée à votre coach le 4 janvier 2027 : ${dixKm.fr} km en 41:00, sortie du 12 janvier 2027.`,
+      'Votre demande n’a pas eu de réponse avant la fin du suivi.',
+    ],
+    [
+      'en',
+      `Current reference: ${cinq.en} km in 20:00, run on January 3, 2027. Chosen on January 4, 2027. Open this session`,
+      `Your log has a faster performance: ${dixKm.en} km in 41:00, on January 12, 2027. Nothing changes until you adopt it.`,
+      `January 12, 2027 · TITRE-TEST · ${dixKm.en} km in 41:00`,
+      'A faster reference waits for your coach’s approval.',
+      `Requested from your coach on January 4, 2027: ${dixKm.en} km in 41:00, run on January 12, 2027.`,
+      'Your request had no answer before the coaching ended.',
+    ],
+  ] as const)(
+    'd’où vient celle en vigueur, ce que le journal propose et ce qui attend le coach (%s)',
+    (langue, enVigueur, plusRapide, option, accord, demandee, sansReponse) => {
+      const html = page(langue, { plusRapide: dix });
+      for (const attendu of [enVigueur, plusRapide, option]) expect(lu(html)).toContain(attendu);
+      expect(html).toContain('/mon-espace/journal/sortie-1');
+      expect(html).toContain('name="vu" value="1.1.0"');
+      expect(html).toContain('value="sortie:sortie-2"');
+      // Sans suivi, personne d'autre ne décide ; avec un coach, la page dit d'avance ce qu'il lira.
+      expect(lu(html)).not.toContain(accord);
+      expect(lu(page(langue, { coach: true }))).toContain(accord);
+      const attente = { ...version({ ...dix, id: 'reference-2', statut: 'a-valider' }), suiviTermine: false };
+      const enAttente = lu(page(langue, { attente, plusRapide: dix }));
+      expect(enAttente).toContain(demandee);
+      expect(enAttente).not.toContain(plusRapide);
+      expect(enAttente).not.toContain(sansReponse);
+      expect(lu(page(langue, { attente: { ...attente, suiviTermine: true } }))).toContain(sansReponse);
+      if (langue === 'en') verifierAnglais(html);
+    },
+  );
+
+  it.each([
+    [
+      'fr',
+      'Aucune référence choisie : aucune allure n’est calculée.',
+      'Aucune sortie d’au moins 1 km dans votre journal.',
+    ],
+    ['en', 'No reference chosen: no pace is calculated.', 'No run of at least 1 km in your log.'],
+  ] as const)('sans référence choisie, rien n’est calculé et la page le dit (%s)', (langue, aChoisir, journalVide) => {
+    const rien = { enVigueur: null, historique: [] };
+    expect(lu(page(langue, rien))).toContain(aChoisir);
+    const vide = page(langue, { ...rien, choix: [] });
+    expect(lu(vide)).toContain(journalVide);
+    expect(vide).not.toContain('<form');
+  });
+
+  it.each([
+    [
+      'fr',
+      `Version 1, remplacée : ${dixKm.fr} km en 41:00, sortie du 12 janvier 2027.`,
+      'Reprendre la version 1',
+      'Cette sortie n’est plus dans votre journal.',
+      'Effacer définitivement',
+    ],
+    [
+      'en',
+      `Version 1, replaced: ${dixKm.en} km in 41:00, run on January 12, 2027.`,
+      'Go back to version 1',
+      'This session is no longer in your log.',
+      'Erase permanently',
+    ],
+  ] as const)(
+    'l’historique ramène à une version d’avant et s’efface (%s)',
+    (langue, ligne, reprendre, effacee, effacer) => {
+      const enVigueur = version({ id: 'reference-2', version: 2, sortieId: null });
+      const passee = version({ ...dix, id: 'reference-1', statut: 'remplacee' });
+      const html = page(langue, { vu: '2.2.0', enVigueur, historique: [enVigueur, passee] });
+      for (const attendu of [ligne, reprendre, effacee, effacer]) expect(lu(html)).toContain(attendu);
+      expect(html).toContain('value="version:reference-1"');
+      // Celle en vigueur ne se reprend pas.
+      expect(html).not.toContain('value="version:reference-2"');
+    },
+  );
+
+  it.each([
+    [
+      'fr',
+      `L’athlète demande une référence plus rapide : ${dixKm.fr} km en 41:00, sortie du 12 janvier 2027.`,
+      `Référence en vigueur : ${cinq.fr} km en 20:00, sortie du 3 janvier 2027.`,
+      'Accepter cette référence',
+      'Garder la référence en vigueur',
+    ],
+    [
+      'en',
+      `The athlete asks for a faster reference: ${dixKm.en} km in 41:00, run on January 12, 2027.`,
+      `Current reference: ${cinq.en} km in 20:00, run on January 3, 2027.`,
+      'Accept this reference',
+      'Keep the current reference',
+    ],
+  ] as const)('le coach lit la performance demandée et celle en vigueur, puis répond (%s)', (langue, ...attendus) => {
+    const demande = { id: 'reference-2', demandee: version(dix), enVigueur: version() };
+    const html = rendre(langue, createElement(DemandeReference, { affectationId: 'suivi-test', demande }));
+    for (const attendu of attendus) expect(lu(html)).toContain(attendu);
+    expect(html).toContain('name="referenceId" value="reference-2"');
+    // Le titre d'une sortie n'est jamais montré au coach ici.
+    expect(html).not.toContain('TITRE-TEST');
+    expect(rendre(langue, createElement(DemandeReference, { affectationId: 'suivi-test', demande: null }))).toBe('');
     if (langue === 'en') verifierAnglais(html);
   });
 });

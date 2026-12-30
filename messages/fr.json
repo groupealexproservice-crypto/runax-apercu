@@ -231,6 +231,20 @@
       "undone": "Les séances prévues après aujourd’hui ont repris leurs allures d’avant.",
       "undoNone": "Aucune séance à venir ne porte encore les allures de cet écart.",
       "undoNotLast": "Un écart plus récent est en vigueur, ou celui-ci est déjà annulé. Rechargez la page."
+    },
+    "reference": {
+      "signIn": "Connectez-vous pour choisir votre allure de référence.",
+      "signInCoach": "Connectez-vous pour répondre à cette demande.",
+      "notFound": "Cette performance n’est plus dans votre journal. Rechargez la page.",
+      "same": "Cette performance est déjà votre référence.",
+      "changed": "Votre référence a changé depuis l’ouverture de la page. Rechargez-la.",
+      "gone": "Cette demande n’attend plus votre décision. Rechargez la page.",
+      "alert": "Une alerte de suivi attend votre décision. Traitez-la avant d’accepter une référence plus rapide.",
+      "adopted": "Référence adoptée. Vos allures en sont tirées.",
+      "asked": "Demande envoyée à votre coach. Vos allures ne changent pas d’ici là.",
+      "approved": "Référence acceptée. Les allures de l’athlète en sont tirées.",
+      "refused": "Demande refusée. La référence de l’athlète ne change pas.",
+      "erased": "Référence et historique effacés. Vos sorties et vos plans restent."
     }
   },
   "assistant": {

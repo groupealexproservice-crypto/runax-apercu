@@ -13,6 +13,7 @@ import type {
   EvenementSportifStocke,
   SortieStockee,
 } from '@/lib/serveur/modele';
+import type { ReferenceAllureStockee } from '@/lib/serveur/modele-decrit';
 import { LE, type Donnee } from './sec-p0a-jeu';
 
 /** Les liens entre les personnes, relus dans les lignes gardées. */
@@ -146,6 +147,15 @@ const alerte: Regle = (l, m, x) => {
 };
 const avisRecu: Regle = (l, { ligne }) => ligne.athleteId === l && ligne.statut === 'publie';
 const ecartRecu: Regle = (l, { ligne }) => ligne.usagerId === l;
+/** Une demande qui attend ce coach pendant ce suivi, avec la référence en vigueur ; jamais les versions passées. */
+const demandeDeReference: Regle = (l, { a, ligne }, x) => {
+  const suivi = x.suivi(l, a);
+  const attend = (r: ReferenceAllureStockee) => r.statut === 'a-valider' && r.affectationId === suivi?.id;
+  return (
+    (x.d.referencesAllure ?? []).some(attend) &&
+    (attend(ligne as unknown as ReferenceAllureStockee) || ligne.statut === 'en-vigueur')
+  );
+};
 const journal: Regle = (l, m, x) => m.ligne.origine !== 'strava' && x.duSuivi(l, m, 'journal');
 
 const aBloque: Regle = (l, m, x) => x.d.blocages.some((b) => b.auteurId === l && b.cibleId === m.a);
@@ -298,6 +308,7 @@ export const AUTRUI: Record<string, Record<string, Regle>> = {
     'bilansRecuperation.sommeilMin': (l, m, x) =>
       x.duSuivi(l, m, 'sommeil') && m.ligne.consentementId === x.accord(m.a)?.id,
   },
+  'references-allure.referencePourCoach': { 'referencesAllure.distanceM': demandeDeReference },
   'social.challengesVisibles': CHALLENGE,
   'social.classementChallenge': { 'usagers.pseudo': auClassement },
   'social.evenementsVisibles': EVENEMENT,

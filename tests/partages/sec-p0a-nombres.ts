@@ -31,6 +31,7 @@ const PROPRIETAIRES: Record<string, string> = {
   objectifsCourse: 'usagerId',
   academieEssais: 'usagerId',
   ajustementsAllure: 'usagerId',
+  referencesAllure: 'usagerId',
 };
 /** Celles dont les nombres sont à l'équipe, à un club, à une marque ou à tout un challenge, ou ne font que ranger des lignes. */
 const DE_PERSONNE = [
@@ -176,6 +177,8 @@ const MONTRES: Record<string, string[]> = {
     // Les séances à répétitions, et l'écart d'allure qu'il a proposé.
     ...['deltaSecKm', 'index', 'metres', 'rep', 'seconds', 'targetSecKm'],
   ],
+  // La performance demandée à ce coach, et celle en vigueur à laquelle il la compare.
+  'references-allure.referencePourCoach': ['distanceM', 'dureeS'],
   // Une alerte tirée des séances du suivi : celles d'à côté, privées ou de Strava, n'y changent rien.
   'pilotage.postePourCoach': ['alertes'],
   'recuperation.bilansPourCoach': ['sommeilMin'],
