@@ -309,6 +309,12 @@
   margin-right: 10px;
   color: var(--line-2);
 }
+/* Cible d'au moins 24 px, sans écarter les lignes. */
+.crumbs a {
+  display: inline-block;
+  padding-block: 5px;
+  margin-block: -5px;
+}
 .crumbs a:hover {
   color: var(--chalk);
 }
