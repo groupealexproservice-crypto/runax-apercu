@@ -1,19 +1,19 @@
 # Passation de la plateforme
 
-_Mise à jour : 29 décembre 2026. Cette première partie dit où en est RUNAX et comment reprendre. La suite, écrite le
+_Mise à jour : 30 décembre 2026. Cette première partie dit où en est RUNAX et comment reprendre. La suite, écrite le
 24 décembre, reste pour l'historique : là où les deux se contredisent, c'est cette partie qui vaut._
 
-## État au 29 décembre 2026
+## État au 30 décembre 2026
 
 Le nom public est **RUNAX** et le domaine officiel, `https://runax.ca` (`docs/operations/marque-runax-01.md`). **Rien n'est en
 ligne** : le domaine montre encore l'ancienne boutique. Rien n'est fusionné dans `main`.
 
 | Élément            | Valeur                                                                                                                                                                                                                                                                                                                                    |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Candidat rapproché | Branche `claude/busy-pasteur-tz72ra`, partie de `claude/benex-candidat-unifie` (`bbe674b1`), qui descend de `937bbe30`                                                                                                                                                                                                                    |
+| Candidat rapproché | Branche `feature/claude-runax-candidat-2027`, partie de `56edd47b`, qui réunit `1781248d` et `0baa89d7`. Référence stable en CI : `764545d7` (4/4)                                                                                                                                                                                        |
 | Ce qu'il réunit    | Identité RUNAX, accueil public, cinq espaces et palette, objectifs, saison, stages, quiz, passeport, récupération dans le temps, zones et stratégie de course, moteurs expliqués, journal des révocations, organisations (espace fermé), fiches de mise en ligne et de retour ; les lots de ChatGPT (`1651440a`) et de Codex (`c6e3e863`) |
-| Schéma             | Migrations jusqu'à la 0038 (commentaires suspendus après une reprise). La 0039 est réservée à SEC-ACCORD-VERSION-JOURNAL ; la suivante : 0040                                                                                                                                                                                             |
-| Contrôles          | CI `plateforme-ci` : qualité, parcours JSON, PostgreSQL. Un résultat vaut pour un seul SHA et ne s'hérite pas                                                                                                                                                                                                                             |
+| Schéma             | Migrations jusqu'à la 0039 ; la 0035 est un numéro vide. La suivante : 0040                                                                                                                                                                                                                                                               |
+| Contrôles          | CI `plateforme-ci` : qualité, parcours JSON, PostgreSQL. Un résultat vaut pour un seul SHA et ne s'hérite pas. La tâche PostgreSQL dépasse ses 25 minutes sur une machine lente : le partage en deux est prêt, l'accord du fondateur est attendu (`docs/operations/ci-partage-parcours-postgres.md`)                                      |
 | Registre           | Demande n° 46 : agents, réservations, livraisons                                                                                                                                                                                                                                                                                          |
 | À ne pas toucher   | `main` (`f0ab6e4`), `gh-pages` (`8b8e227`), `937bbe30`, demandes n° 45 et n° 73, en brouillon                                                                                                                                                                                                                                             |
 
@@ -23,15 +23,17 @@ ligne** : le domaine montre encore l'ancienne boutique. Rien n'est fusionné dan
 
 ### Ce qui empêche la mise en ligne
 
-1. **SEC-P0-A** : chaque lecture du serveur est classée, et jouée par des comptes de membres, de coachs et de l'équipe, sur les
-   deux stockages. Une lecture neuve et non classée fait échouer les tests. **Reste à prouver** : les pages entières et les
-   réponses HTTP, les courriels et les images, les nombres courants, une lecture faite pendant qu'un accès se retire
-   (`docs/securite/acces-autrui.md`). NO-GO jusque-là.
+1. **SEC-P0-A** : chaque lecture du serveur, chaque page et chaque route sont classées, et jouées par treize personnes fictives,
+   sur les deux stockages ; nombres, courriels, images et accès retiré pendant une lecture compris. Une adresse neuve et non
+   classée fait échouer les tests. **Reste** : ce qu'un formulaire répond, une relecture par une autre personne, et le passage
+   complet rejoué sur le candidat final (`docs/securite/acces-autrui.md`). NO-GO jusque-là.
 2. **SEC-P0-B** : une copie restaurée reste fermée. Le journal qui prouverait les accords retirés depuis est construit et testé,
-   pas activé : il lui faut un support hors de l'hébergeur et une durée de garde validée
+   pas activé. Sa dernière ancre a 26 heures au plus, sinon le serveur ne démarre pas. Il lui faut un support hors de l'hébergeur,
+   deux gardiens de clé, une alerte avant l'échéance de l'ancre et une durée de garde validée
    (`docs/operations/sec-p0b-journal-revocations.md`, `docs/operations/sec-p0b-support-et-conservation.md`). NO-GO.
 3. **Aucun hébergement ouvert** pour Next.js et PostgreSQL. Coûts et choix : `docs/cout-hebergement.md`. C'est une dépense, donc
-   une décision.
+   une décision. Une préproduction privée, avec des comptes fictifs, est prête à installer sur un serveur Docker existant, après
+   un accord écrit (`docs/preproduction/serveur-existant.md`).
 4. **Courriels** : en production, le serveur exige Amazon SES au Canada, depuis un sous-domaine d'envoi. Aucun compte n'est ouvert.
    Il exige aussi `CONTACT_EMAIL`, `PRIVACY_OFFICER_NAME` et `PRIVACY_OFFICER_EMAIL` : sans eux, il refuse de démarrer.
 5. **Relectures** : juriste, personne qualifiée en santé, personne qualifiée en sciences du sport. Aucune n'est faite.
