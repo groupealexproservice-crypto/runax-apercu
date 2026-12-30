@@ -135,6 +135,8 @@ const OUTILS = nommees({
   partenaires: 'nomsDesManques',
   pilotage: 'lireDecision',
   'rapport-charge-volume-prive': 'compteRapportEssai rapportsEssaiActifs',
+  // Décide seulement du mode de présentation : configuration et marqueur interne du portail, aucune donnée de compte.
+  'recette-publique': 'apercuPublicRecette',
   requete: 'adresseClient',
   sante: 'etatDuStockage',
   sessions: 'NOM_COOKIE',

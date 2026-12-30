@@ -113,8 +113,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             {publicApercu ? (
               <aside className="wrap callout" role="status">
                 {langue === 'fr'
-                  ? 'Aperçu public RUNAX — plateforme en construction. Les comptes, données personnelles et paiements restent fermés au public. Les exemples sont fictifs.'
-                  : 'Public RUNAX preview — platform under development. Accounts, personal data and payments remain closed to the public. Examples are fictional.'}
+                  ? `Aperçu public ${MARQUE} — plateforme en construction. Les comptes, données personnelles et paiements restent fermés au public. Les exemples sont fictifs.`
+                  : `Public ${MARQUE} preview — platform under development. Accounts, personal data and payments remain closed to the public. Examples are fictional.`}
               </aside>
             ) : null}
             {usager && !usager.politiqueAJour ? <AvisPolitique /> : null}
