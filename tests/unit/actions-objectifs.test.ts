@@ -152,7 +152,7 @@ describe('résultat et état', () => {
       reussi: true,
     });
     await envoyer(actions.abandonnerMonObjectif, { id: 'o1' });
-    await envoyer((_etat, formData) => actions.reprendreMonObjectif(formData), { id: 'o1' });
+    await envoyer(actions.reprendreMonObjectif, { id: 'o1' });
     await envoyer(actions.retirerMonResultat, { id: 'o1' });
     expect(await envoyer(actions.supprimerMonObjectif, { id: 'o1' })).toBe('/mon-espace/objectifs');
     expect(etat.appels).toEqual([

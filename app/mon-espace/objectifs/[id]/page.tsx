@@ -9,6 +9,7 @@ import {
   LectureResultat,
   tempsVise,
 } from '@/components/objectifs/Objectifs';
+import { BoutonDeGeste } from '@/components/ui/BoutonDeGeste';
 import { GesteConfirme } from '@/components/ui/GesteConfirme';
 import { PageHero } from '@/components/ui/PageHero';
 import {
@@ -144,12 +145,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 </Lien>
               ) : null}
               {objectif.etat === 'abandonne' ? (
-                <form action={reprendreMonObjectif}>
-                  <input type="hidden" name="id" value={objectif.id} />
-                  <button className="btn btn--primary" type="submit">
-                    {t.reprendre}
-                  </button>
-                </form>
+                <BoutonDeGeste action={reprendreMonObjectif} champs={{ id: objectif.id }} className="btn btn--primary">
+                  {t.reprendre}
+                </BoutonDeGeste>
               ) : null}
             </div>
             {objectif.etat === 'couru' ? (

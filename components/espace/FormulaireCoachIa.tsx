@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useId } from 'react';
+import { BoutonDeGeste } from '@/components/ui/BoutonDeGeste';
 import { ChampTexte, MessageForm } from '@/components/ui/Champs';
 import { demanderCoach, supprimerMemoireCoach } from '@/lib/actions/intelligence';
 import { textesIntelligence } from '@/lib/i18n/textes/intelligence';
@@ -31,10 +32,8 @@ export function FormulaireCoachIa() {
 export function BoutonEffacerMemoire() {
   const t = textesIntelligence[useLangue()];
   return (
-    <form action={supprimerMemoireCoach}>
-      <button className="btn btn--ghost" type="submit">
-        {t.effacer}
-      </button>
-    </form>
+    <BoutonDeGeste action={supprimerMemoireCoach} className="btn btn--ghost">
+      {t.effacer}
+    </BoutonDeGeste>
   );
 }

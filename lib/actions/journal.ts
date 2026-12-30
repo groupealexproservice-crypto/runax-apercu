@@ -24,7 +24,7 @@ import {
 import { autoriser } from '@/lib/serveur/limitation';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, texteDe, valeursDe, type EtatForm } from './formulaire';
-import { stockageIndisponible } from './panne-stockage';
+import { sousPanne, stockageIndisponible } from './panne-stockage';
 
 const UNE_HEURE = 60 * 60 * 1000;
 const SORTIES_PAR_HEURE = 100;
@@ -213,71 +213,84 @@ export async function enregistrerSuivi(_etat: EtatForm, formData: FormData): Pro
 }
 
 /** « Ce sont deux sorties différentes », ou le retour sur cette réponse. Les challenges collectifs en tiennent compte. */
-export async function direSortieDistincte(formData: FormData): Promise<void> {
+export async function direSortieDistincte(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const sortieId = texteDe(formData, 'sortieId');
   const page = `/mon-espace/sorties/${encodeURIComponent(sortieId)}`;
-  const usager = await usagerCourant();
-  if (!usager) redirect(await adresseDansLaLangue(`/compte/connexion?suite=${page}`));
-  try {
-    await definirSortieDistincte(usager.id, sortieId, texteDe(formData, 'distincte') === 'oui');
-  } catch (erreur) {
-    if (!(erreur instanceof ErreurMetier)) throw erreur;
-  }
-  revalidatePath(page);
-  revalidatePath('/challenges');
+  return sousPanne({ sujet: 'sortie' }, async (ecrire) => {
+    const usager = await usagerCourant();
+    if (!usager) redirect(await adresseDansLaLangue(`/compte/connexion?suite=${page}`));
+    try {
+      await ecrire(() => definirSortieDistincte(usager.id, sortieId, texteDe(formData, 'distincte') === 'oui'));
+    } catch (erreur) {
+      if (!(erreur instanceof ErreurMetier)) throw erreur;
+    }
+    revalidatePath(page);
+    revalidatePath('/challenges');
+    return {};
+  });
 }
 
 /** Efface le tracé gardé avec une sortie ; la sortie et ses chiffres restent au journal. */
-export async function supprimerTraceSortie(formData: FormData): Promise<void> {
-  const usager = await usagerCourant();
-  if (!usager) redirect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/sorties'));
-  const sortieId = texteDe(formData, 'sortieId');
-  try {
-    await supprimerTrace(usager.id, sortieId);
-  } catch (erreur) {
-    if (!(erreur instanceof ErreurMetier)) throw erreur;
-  }
-  revalidatePath('/mon-espace/sorties');
-  revalidatePath(`/mon-espace/sorties/${sortieId}`);
+export async function supprimerTraceSortie(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  return sousPanne({ sujet: 'sortie' }, async (ecrire) => {
+    const usager = await usagerCourant();
+    if (!usager) redirect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/sorties'));
+    const sortieId = texteDe(formData, 'sortieId');
+    try {
+      await ecrire(() => supprimerTrace(usager.id, sortieId));
+    } catch (erreur) {
+      if (!(erreur instanceof ErreurMetier)) throw erreur;
+    }
+    revalidatePath('/mon-espace/sorties');
+    revalidatePath(`/mon-espace/sorties/${sortieId}`);
+    return {};
+  });
 }
 
 /** Supprime une sortie du journal, puis revient au journal, dans la langue de la page. */
-export async function supprimerMaSortie(formData: FormData): Promise<void> {
-  const usager = await usagerCourant();
-  if (!usager) redirect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/sorties'));
-  try {
-    await supprimerSortie(usager.id, texteDe(formData, 'sortieId'));
-  } catch (erreur) {
-    if (!(erreur instanceof ErreurMetier)) throw erreur;
-  }
-  revalidatePath('/mon-espace/sorties');
-  revalidatePath('/communaute');
-  redirect(await adresseDansLaLangue('/mon-espace/sorties'));
+export async function supprimerMaSortie(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  return sousPanne({ sujet: 'sortie' }, async (ecrire) => {
+    const usager = await usagerCourant();
+    if (!usager) redirect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/sorties'));
+    try {
+      await ecrire(() => supprimerSortie(usager.id, texteDe(formData, 'sortieId')));
+    } catch (erreur) {
+      if (!(erreur instanceof ErreurMetier)) throw erreur;
+    }
+    revalidatePath('/mon-espace/sorties');
+    revalidatePath('/communaute');
+    redirect(await adresseDansLaLangue('/mon-espace/sorties'));
+  });
 }
 
 /** Change la visibilité d'une sortie ; messages dans la langue de la page (messages/*.json, « run.share »). */
 export async function changerPartage(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
-  const usager = await usagerCourant();
-  if (!usager) return { message: t('run.share.signIn') };
-  const sortieId = texteDe(formData, 'sortieId');
   const partage: Partage = texteDe(formData, 'partage') === 'membres' ? 'membres' : 'prive';
-  const valeurs = { partage };
-  try {
-    await definirPartage(usager.id, sortieId, partage, caseCochee(formData, 'consentement'));
-  } catch (erreur) {
-    if (erreur instanceof ErreurMetier) {
-      const message = erreur.dans(langue);
-      return { erreurs: { consentement: message }, message, valeurs };
-    }
-    throw erreur;
-  }
-  revalidatePath(`/mon-espace/sorties/${sortieId}`);
-  revalidatePath('/communaute');
-  return {
-    reussi: true,
-    message: partage === 'membres' ? t('run.share.shared') : t('run.share.unshared'),
-    valeurs,
-  };
+  return sousPanne(
+    { sujet: 'partage', valeurs: { partage, ...valeursDe(formData, ['consentement']) } },
+    async (ecrire) => {
+      const usager = await usagerCourant();
+      if (!usager) return { message: t('run.share.signIn') };
+      const sortieId = texteDe(formData, 'sortieId');
+      const valeurs = { partage };
+      try {
+        await ecrire(() => definirPartage(usager.id, sortieId, partage, caseCochee(formData, 'consentement')));
+      } catch (erreur) {
+        if (erreur instanceof ErreurMetier) {
+          const message = erreur.dans(langue);
+          return { erreurs: { consentement: message }, message, valeurs };
+        }
+        throw erreur;
+      }
+      revalidatePath(`/mon-espace/sorties/${sortieId}`);
+      revalidatePath('/communaute');
+      return {
+        reussi: true,
+        message: partage === 'membres' ? t('run.share.shared') : t('run.share.unshared'),
+        valeurs,
+      };
+    },
+  );
 }

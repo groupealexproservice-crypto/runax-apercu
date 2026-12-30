@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { AjouterPaire, AttribuerPaire } from '@/components/equipement/FormulairesEquipement';
+import { BoutonDeGeste } from '@/components/ui/BoutonDeGeste';
 import { GesteConfirme } from '@/components/ui/GesteConfirme';
 import { PageHero } from '@/components/ui/PageHero';
 import { rangerPaire, supprimerPaire } from '@/lib/actions/equipement';
@@ -34,17 +35,14 @@ function Paires({ paires, langue }: { paires: Chaussure[]; langue: Locale }) {
               ? t.usage.aucune
               : remplir(paire.sorties === 1 ? t.usage.un : t.usage.plusieurs, { nombre: paire.sorties })}
           </p>
-          <form action={rangerPaire}>
-            <input type="hidden" name="id" value={paire.id} />
-            <input type="hidden" name="ranger" value={paire.rangee ? 'non' : 'oui'} />
-            <button
-              className="btn btn--sm btn--ghost"
-              type="submit"
-              aria-label={`${paire.rangee ? t.reprendre : t.ranger} : ${paire.nom}`}
-            >
-              {paire.rangee ? t.reprendre : t.ranger}
-            </button>
-          </form>
+          <BoutonDeGeste
+            action={rangerPaire}
+            champs={{ id: paire.id, ranger: paire.rangee ? 'non' : 'oui' }}
+            className="btn btn--sm btn--ghost"
+            aria-label={`${paire.rangee ? t.reprendre : t.ranger} : ${paire.nom}`}
+          >
+            {paire.rangee ? t.reprendre : t.ranger}
+          </BoutonDeGeste>
           <GesteConfirme
             action={supprimerPaire}
             champs={{ id: paire.id }}

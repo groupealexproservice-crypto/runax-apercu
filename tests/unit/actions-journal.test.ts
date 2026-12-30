@@ -121,8 +121,8 @@ describe('deux sorties différentes', () => {
   };
 
   it('la réponse de la personne est gardée, et peut être reprise', async () => {
-    await actions.direSortieDistincte(formulaire({ sortieId: 's1', distincte: 'oui' }));
-    await actions.direSortieDistincte(formulaire({ sortieId: 's1', distincte: 'non' }));
+    await actions.direSortieDistincte({}, formulaire({ sortieId: 's1', distincte: 'oui' }));
+    await actions.direSortieDistincte({}, formulaire({ sortieId: 's1', distincte: 'non' }));
     expect(etat.distinctes).toEqual([
       ['u1', 's1', true],
       ['u1', 's1', false],
@@ -131,7 +131,7 @@ describe('deux sorties différentes', () => {
 
   it('sans compte, la connexion est demandée', async () => {
     etat.connecte = false;
-    await expect(actions.direSortieDistincte(formulaire({ sortieId: 's1', distincte: 'oui' }))).rejects.toThrow(
+    await expect(actions.direSortieDistincte({}, formulaire({ sortieId: 's1', distincte: 'oui' }))).rejects.toThrow(
       '/compte/connexion?suite=/mon-espace/sorties/s1',
     );
     expect(etat.distinctes).toEqual([]);

@@ -51,7 +51,13 @@ export function FormulairePartage({
         </div>
       </fieldset>
       {autorise ? (
-        <ChampCase id={`${id}-consentement`} nom="consentement" label={t.consentement} erreur={e.consentement} />
+        <ChampCase
+          id={`${id}-consentement`}
+          nom="consentement"
+          label={t.consentement}
+          defaut={etat.valeurs?.consentement === 'on'}
+          erreur={e.consentement}
+        />
       ) : (
         <p className="callout callout--warn">{t.impossible}</p>
       )}

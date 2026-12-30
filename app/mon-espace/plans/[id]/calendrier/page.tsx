@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { TexteDuPlan } from '@/components/entrainement/PlanAffiche';
 import { Lien } from '@/components/i18n/Langue';
 import { Badge } from '@/components/ui/Badge';
+import { BoutonDeGeste } from '@/components/ui/BoutonDeGeste';
 import { PageHero } from '@/components/ui/PageHero';
 import { placerMonPlan } from '@/lib/actions/plans';
 import { calendrierDuPlan, lundiDeLaSemaine, lundiDePlacement } from '@/lib/domain/calendrier-plan';
@@ -114,27 +115,24 @@ export default async function Page({ params, searchParams }: Props) {
             <p>{place === null ? t.place.non : remplir(t.place.oui, { date: jourLisible(place, langue) })}</p>
             <div className="btn-row">
               {placement !== null && placement !== place ? (
-                <form action={placerMonPlan}>
-                  <input type="hidden" name="planId" value={enregistre.id} />
-                  <input type="hidden" name="debut" value={placement} />
-                  <button type="submit" className="btn btn--primary">
-                    {remplir(place === null ? t.place.placer : t.place.deplacer, {
-                      date: jourLisible(placement, langue),
-                    })}
-                  </button>
-                </form>
+                <BoutonDeGeste
+                  action={placerMonPlan}
+                  champs={{ planId: enregistre.id, debut: placement }}
+                  className="btn btn--primary"
+                >
+                  {remplir(place === null ? t.place.placer : t.place.deplacer, {
+                    date: jourLisible(placement, langue),
+                  })}
+                </BoutonDeGeste>
               ) : null}
               {place === null ? null : (
                 <>
                   <Lien className="btn btn--ghost" href="/mon-espace/calendrier">
                     {t.place.voir}
                   </Lien>
-                  <form action={placerMonPlan}>
-                    <input type="hidden" name="planId" value={enregistre.id} />
-                    <button type="submit" className="btn btn--ghost">
-                      {t.place.retirer}
-                    </button>
-                  </form>
+                  <BoutonDeGeste action={placerMonPlan} champs={{ planId: enregistre.id }} className="btn btn--ghost">
+                    {t.place.retirer}
+                  </BoutonDeGeste>
                 </>
               )}
             </div>

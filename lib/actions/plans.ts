@@ -23,7 +23,7 @@ import {
 import { adopterReference, deciderReference, effacerReferences } from '@/lib/serveur/references-allure';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { texteDe, valeursDe, type EtatForm } from './formulaire';
-import { etatPanneStockage } from './panne-stockage';
+import { etatPanneStockage, sousPanne } from './panne-stockage';
 
 /** Lit les champs du formulaire de plan. Les valeurs sont vérifiées ensuite, par `parametresDepuisChamps`. */
 function champsDepuisFormulaire(formData: FormData): ChampsPlan {
@@ -107,38 +107,44 @@ export async function modifierMonPlan(_etat: EtatForm, formData: FormData): Prom
  * (limite atteinte, plan introuvable), la personne revient à la liste de ses plans, qui indique le nombre de plans
  * enregistrés.
  */
-export async function dupliquerMonPlan(formData: FormData): Promise<void> {
-  const usager = await usagerCourant();
-  if (!usager) redirect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/plans'));
+export async function dupliquerMonPlan(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  return sousPanne({ sujet: 'plan' }, async (ecrire) => {
+    const usager = await usagerCourant();
+    if (!usager) redirect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/plans'));
 
-  let destination = '/mon-espace/plans';
-  try {
-    const copie = await dupliquerPlanDe(usager.id, texteDe(formData, 'planId'));
-    destination = `/mon-espace/plans/${copie.id}`;
-  } catch (erreur) {
-    if (!(erreur instanceof ErreurMetier)) throw erreur;
-  }
-  revalidatePath('/mon-espace/plans');
-  redirect(await adresseDansLaLangue(destination));
+    let destination = '/mon-espace/plans';
+    try {
+      const copie = await ecrire(() => dupliquerPlanDe(usager.id, texteDe(formData, 'planId')));
+      destination = `/mon-espace/plans/${copie.id}`;
+    } catch (erreur) {
+      if (!(erreur instanceof ErreurMetier)) throw erreur;
+    }
+    revalidatePath('/mon-espace/plans');
+    redirect(await adresseDansLaLangue(destination));
+  });
 }
 
 /**
  * Place un plan de la personne connectée dans son calendrier, l'y déplace, ou l'en retire (sans date), puis revient au
  * calendrier de ce plan, qui dit où il en est. Refusé (plan introuvable, date qui n'existe pas), la liste s'ouvre.
  */
-export async function placerMonPlan(formData: FormData): Promise<void> {
-  const usager = await usagerCourant();
-  if (!usager) redirect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/plans'));
+export async function placerMonPlan(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  return sousPanne({ sujet: 'plan' }, async (ecrire) => {
+    const usager = await usagerCourant();
+    if (!usager) redirect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/plans'));
 
-  let destination = '/mon-espace/plans';
-  try {
-    const { id } = await placerPlanDe(usager.id, texteDe(formData, 'planId'), texteDe(formData, 'debut') || null);
-    destination = `/mon-espace/plans/${id}/calendrier`;
-  } catch (erreur) {
-    if (!(erreur instanceof ErreurMetier)) throw erreur;
-  }
-  revalidatePath('/mon-espace', 'layout');
-  redirect(await adresseDansLaLangue(destination));
+    let destination = '/mon-espace/plans';
+    try {
+      const { id } = await ecrire(() =>
+        placerPlanDe(usager.id, texteDe(formData, 'planId'), texteDe(formData, 'debut') || null),
+      );
+      destination = `/mon-espace/plans/${id}/calendrier`;
+    } catch (erreur) {
+      if (!(erreur instanceof ErreurMetier)) throw erreur;
+    }
+    revalidatePath('/mon-espace', 'layout');
+    redirect(await adresseDansLaLangue(destination));
+  });
 }
 
 /** Ajoute une séance à répétitions. Le serveur construit les blocs ; le navigateur n'envoie pas le plan. */
@@ -171,39 +177,41 @@ export async function ajouterSeanceAuPlan(_etat: EtatForm, formData: FormData): 
 /** Compare les temps saisis, répétition par répétition. Rien n'est enregistré. */
 export async function comparerSeance(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const t = getT(await langueDeLaRequete());
-  const usager = await usagerCourant();
   const valeurs = valeursDe(formData, ['temps']);
-  if (!usager) return { message: t('plan.sessions.signInCompare'), valeurs };
-  const planId = texteDe(formData, 'planId');
-  const index = Number(texteDe(formData, 'index'));
-  const enregistre = await planDe(usager.id, planId);
-  const seance = enregistre?.plan.seancesStructurees?.[index];
-  if (!seance) return { message: t('plan.sessions.notFound'), valeurs };
-  const temps = texteDe(formData, 'temps')
-    .split(',')
-    .map((partie) => partie.trim())
-    .filter(Boolean);
-  const travaux = seance.blocks.filter((bloc) => bloc.phase === 'work');
-  if (temps.length !== travaux.length) return { message: t('plan.sessions.oneTimeEach'), valeurs };
-  const laps: TourEffort[] = [];
-  try {
-    travaux.forEach((bloc, i) => {
-      if (bloc.phase !== 'work') return;
-      laps.push({ phase: 'work', rep: bloc.rep, metres: bloc.metres, seconds: duration(temps[i] ?? '') });
-    });
-  } catch {
-    return { message: t('plan.sessions.timeFormat'), valeurs };
-  }
-  const ecarts = compare(seance.blocks, laps);
-  if (!ecarts) return { message: t('plan.sessions.allTimes'), valeurs };
-  const lignes = ecarts.map((ecart) =>
-    t('plan.sessions.compared', {
-      n: ecart.rep,
-      pace: clock(ecart.actualSecKm),
-      delta: `${ecart.deltaSecKm > 0 ? '+' : ''}${Math.round(ecart.deltaSecKm)}`,
-    }),
-  );
-  return { reussi: true, message: lignes.join(' · '), valeurs };
+  return sousPanne({ sujet: 'geste', valeurs }, async () => {
+    const usager = await usagerCourant();
+    if (!usager) return { message: t('plan.sessions.signInCompare'), valeurs };
+    const planId = texteDe(formData, 'planId');
+    const index = Number(texteDe(formData, 'index'));
+    const enregistre = await planDe(usager.id, planId);
+    const seance = enregistre?.plan.seancesStructurees?.[index];
+    if (!seance) return { message: t('plan.sessions.notFound'), valeurs };
+    const temps = texteDe(formData, 'temps')
+      .split(',')
+      .map((partie) => partie.trim())
+      .filter(Boolean);
+    const travaux = seance.blocks.filter((bloc) => bloc.phase === 'work');
+    if (temps.length !== travaux.length) return { message: t('plan.sessions.oneTimeEach'), valeurs };
+    const laps: TourEffort[] = [];
+    try {
+      travaux.forEach((bloc, i) => {
+        if (bloc.phase !== 'work') return;
+        laps.push({ phase: 'work', rep: bloc.rep, metres: bloc.metres, seconds: duration(temps[i] ?? '') });
+      });
+    } catch {
+      return { message: t('plan.sessions.timeFormat'), valeurs };
+    }
+    const ecarts = compare(seance.blocks, laps);
+    if (!ecarts) return { message: t('plan.sessions.allTimes'), valeurs };
+    const lignes = ecarts.map((ecart) =>
+      t('plan.sessions.compared', {
+        n: ecart.rep,
+        pace: clock(ecart.actualSecKm),
+        delta: `${ecart.deltaSecKm > 0 ? '+' : ''}${Math.round(ecart.deltaSecKm)}`,
+      }),
+    );
+    return { reussi: true, message: lignes.join(' · '), valeurs };
+  });
 }
 
 /** Les pages où l'athlète lit une proposition d'allure ou ses séances. */
@@ -342,14 +350,16 @@ export async function repondreReference(_etat: EtatForm, formData: FormData): Pr
  * Supprime un plan de la personne connectée, puis revient à la liste, dans la langue de la page. Un plan qui n'est pas
  * le sien ne peut pas être supprimé.
  */
-export async function supprimerMonPlan(formData: FormData): Promise<void> {
-  const usager = await usagerCourant();
-  if (!usager) redirect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/plans'));
-  try {
-    await supprimerPlanDe(usager.id, texteDe(formData, 'planId'));
-  } catch (erreur) {
-    if (!(erreur instanceof ErreurMetier)) throw erreur;
-  }
-  revalidatePath('/mon-espace/plans');
-  redirect(await adresseDansLaLangue('/mon-espace/plans'));
+export async function supprimerMonPlan(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  return sousPanne({ sujet: 'plan' }, async (ecrire) => {
+    const usager = await usagerCourant();
+    if (!usager) redirect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/plans'));
+    try {
+      await ecrire(() => supprimerPlanDe(usager.id, texteDe(formData, 'planId')));
+    } catch (erreur) {
+      if (!(erreur instanceof ErreurMetier)) throw erreur;
+    }
+    revalidatePath('/mon-espace/plans');
+    redirect(await adresseDansLaLangue('/mon-espace/plans'));
+  });
 }

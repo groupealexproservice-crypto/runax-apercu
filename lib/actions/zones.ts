@@ -14,6 +14,7 @@ import { ajouterSeuilsLab, corrigerSeuilsLab, supprimerMesureLab, texteDuRefus }
 import { ajouterTestTerrain, supprimerTestTerrain } from '@/lib/serveur/tests-terrain';
 import { exigerUsager } from '@/lib/serveur/vue';
 import { texteDe, valeursDe, type EtatForm } from './formulaire';
+import { sousPanne } from './panne-stockage';
 
 const PAGE = '/mon-espace/zones';
 
@@ -51,94 +52,117 @@ function champsRefuses(
 export async function enregistrerMesSeuils(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = textesZones[langue];
-  const usager = await exigerUsager(PAGE);
   const valeurs = valeursDe(formData, ['date', 'seuil1KmH', 'seuil2KmH']);
-  const saisie = {
-    date: (valeurs.date ?? '').trim(),
-    seuil1KmH: lireVitesseKmH(valeurs.seuil1KmH ?? '') ?? Number.NaN,
-    seuil2KmH: lireVitesseKmH(valeurs.seuil2KmH ?? '') ?? Number.NaN,
-  };
-  const refusee = champsRefuses(langue, refusSeuils(saisie, dateDuJour(new Date())), valeurs);
-  if (refusee) return refusee;
-  const id = texteDe(formData, 'id');
-  return executer(
-    langue,
-    () => (id === '' ? ajouterSeuilsLab(usager.id, saisie) : corrigerSeuilsLab(usager.id, id, saisie)),
-    id === '' ? t.seuils.enregistres : t.seuils.corriges,
-    valeurs,
-  );
+  return sousPanne({ sujet: 'saisie', valeurs }, async (ecrire) => {
+    const usager = await exigerUsager(PAGE);
+    const saisie = {
+      date: (valeurs.date ?? '').trim(),
+      seuil1KmH: lireVitesseKmH(valeurs.seuil1KmH ?? '') ?? Number.NaN,
+      seuil2KmH: lireVitesseKmH(valeurs.seuil2KmH ?? '') ?? Number.NaN,
+    };
+    const refusee = champsRefuses(langue, refusSeuils(saisie, dateDuJour(new Date())), valeurs);
+    if (refusee) return refusee;
+    const id = texteDe(formData, 'id');
+    return executer(
+      langue,
+      () =>
+        id === ''
+          ? ecrire(() => ajouterSeuilsLab(usager.id, saisie))
+          : ecrire(() => corrigerSeuilsLab(usager.id, id, saisie)),
+      id === '' ? t.seuils.enregistres : t.seuils.corriges,
+      valeurs,
+    );
+  });
 }
 
 export async function supprimerMaMesure(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
-  const usager = await exigerUsager(PAGE);
-  return executer(
-    langue,
-    () => supprimerMesureLab(usager.id, texteDe(formData, 'id')),
-    textesZones[langue].seuils.supprimee,
-  );
+  return sousPanne({ sujet: 'suppression' }, async (ecrire) => {
+    const usager = await exigerUsager(PAGE);
+    return executer(
+      langue,
+      () => ecrire(() => supprimerMesureLab(usager.id, texteDe(formData, 'id'))),
+      textesZones[langue].seuils.supprimee,
+    );
+  });
 }
 
 /** Test de 30 minutes : la durée est celle du protocole, seule la distance se saisit. */
 export async function enregistrerMonTest30(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
-  const usager = await exigerUsager(PAGE);
   const valeurs = valeursDe(formData, ['date', 'distanceKm', 'conditions']);
-  const date = (valeurs.date ?? '').trim();
-  const distanceM = lireKmLab(valeurs.distanceKm ?? '') ?? Number.NaN;
-  const refusee = champsRefuses(
-    langue,
-    { date: refusDate(date, dateDuJour(new Date())), distanceKm: lireTest30(distanceM) ? null : 'distance30' },
-    valeurs,
-  );
-  if (refusee) return refusee;
-  return executer(
-    langue,
-    () => ajouterTestTerrain(usager.id, { methode: 'test30', date, distanceM, conditions: valeurs.conditions ?? '' }),
-    textesZones[langue].terrain.enregistre,
-    valeurs,
-  );
+  return sousPanne({ sujet: 'saisie', valeurs }, async (ecrire) => {
+    const usager = await exigerUsager(PAGE);
+    const date = (valeurs.date ?? '').trim();
+    const distanceM = lireKmLab(valeurs.distanceKm ?? '') ?? Number.NaN;
+    const refusee = champsRefuses(
+      langue,
+      { date: refusDate(date, dateDuJour(new Date())), distanceKm: lireTest30(distanceM) ? null : 'distance30' },
+      valeurs,
+    );
+    if (refusee) return refusee;
+    return executer(
+      langue,
+      () =>
+        ecrire(() =>
+          ajouterTestTerrain(usager.id, { methode: 'test30', date, distanceM, conditions: valeurs.conditions ?? '' }),
+        ),
+      textesZones[langue].terrain.enregistre,
+      valeurs,
+    );
+  });
 }
 
 /** Trois essais du même jour. Un refus de la série entière se lit dans le message : il ne tient pas à un seul champ. */
 export async function enregistrerMesEssais(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
-  const usager = await exigerUsager(PAGE);
   const valeurs = valeursDe(formData, [
     'date',
     'conditions',
     ...[1, 2, 3].flatMap((n) => [`distance${n}`, `duree${n}`]),
   ]);
-  const date = (valeurs.date ?? '').trim();
-  const essais = [1, 2, 3].map((n) => ({
-    distanceM: lireMetres(valeurs[`distance${n}`] ?? ''),
-    dureeS: lireTempsLab(valeurs[`duree${n}`] ?? '') ?? Number.NaN,
-  }));
-  const refus: Record<string, RefusMesure | null | undefined> = { date: refusDate(date, dateDuJour(new Date())) };
-  for (const [i, essai] of essais.entries()) {
-    const { distanceM, dureeS } = refusEssai(essai);
-    refus[`distance${i + 1}`] = distanceM;
-    refus[`duree${i + 1}`] = dureeS;
-  }
-  const refusee = champsRefuses(langue, refus, valeurs);
-  if (refusee) return refusee;
-  const lecture = lireEssais(essais);
-  if ('refus' in lecture) return { message: texteDuRefus(lecture.refus, langue), valeurs };
-  return executer(
-    langue,
-    () =>
-      ajouterTestTerrain(usager.id, { methode: 'vitesseCritique', date, essais, conditions: valeurs.conditions ?? '' }),
-    textesZones[langue].terrain.enregistre,
-    valeurs,
-  );
+  return sousPanne({ sujet: 'saisie', valeurs }, async (ecrire) => {
+    const usager = await exigerUsager(PAGE);
+    const date = (valeurs.date ?? '').trim();
+    const essais = [1, 2, 3].map((n) => ({
+      distanceM: lireMetres(valeurs[`distance${n}`] ?? ''),
+      dureeS: lireTempsLab(valeurs[`duree${n}`] ?? '') ?? Number.NaN,
+    }));
+    const refus: Record<string, RefusMesure | null | undefined> = { date: refusDate(date, dateDuJour(new Date())) };
+    for (const [i, essai] of essais.entries()) {
+      const { distanceM, dureeS } = refusEssai(essai);
+      refus[`distance${i + 1}`] = distanceM;
+      refus[`duree${i + 1}`] = dureeS;
+    }
+    const refusee = champsRefuses(langue, refus, valeurs);
+    if (refusee) return refusee;
+    const lecture = lireEssais(essais);
+    if ('refus' in lecture) return { message: texteDuRefus(lecture.refus, langue), valeurs };
+    return executer(
+      langue,
+      () =>
+        ecrire(() =>
+          ajouterTestTerrain(usager.id, {
+            methode: 'vitesseCritique',
+            date,
+            essais,
+            conditions: valeurs.conditions ?? '',
+          }),
+        ),
+      textesZones[langue].terrain.enregistre,
+      valeurs,
+    );
+  });
 }
 
 export async function supprimerMonTest(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
-  const usager = await exigerUsager(PAGE);
-  return executer(
-    langue,
-    () => supprimerTestTerrain(usager.id, texteDe(formData, 'id')),
-    textesZones[langue].terrain.supprime,
-  );
+  return sousPanne({ sujet: 'suppression' }, async (ecrire) => {
+    const usager = await exigerUsager(PAGE);
+    return executer(
+      langue,
+      () => ecrire(() => supprimerTestTerrain(usager.id, texteDe(formData, 'id'))),
+      textesZones[langue].terrain.supprime,
+    );
+  });
 }
