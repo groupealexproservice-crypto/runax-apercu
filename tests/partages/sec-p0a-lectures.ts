@@ -10,7 +10,7 @@ import { MODULES } from '@/lib/domain/academie';
 import type { Vue } from '@/lib/domain/communaute';
 import { PERIODES_RECUPERATION } from '@/lib/domain/tendance-recuperation';
 import type { Stockage } from '@/lib/serveur/depots';
-import type { Donnees, SortieStockee } from '@/lib/serveur/modele';
+import type { Donnees } from '@/lib/serveur/modele';
 import { abonnementDe } from '@/lib/serveur/abonnement';
 import { bilansDesQuiz, quizPour } from '@/lib/serveur/academie';
 import { empreinteAcces } from '@/lib/serveur/acces-coach';
@@ -18,41 +18,22 @@ import { avisDe, reglagesDe } from '@/lib/serveur/avis';
 import { calendrierDe } from '@/lib/serveur/calendrier';
 import { campagneParAdresse, catalogueCampagnes, mesCampagnes } from '@/lib/serveur/campagnes';
 import { lirePasseport } from '@/lib/serveur/carriere';
-import {
-  adresseDuClub,
-  catalogueClubs,
-  gestionClub,
-  lireInvitation,
-  mesClubs,
-  pageClub,
-  quitterClub,
-} from '@/lib/serveur/clubs';
+import { adresseDuClub, catalogueClubs, gestionClub, lireInvitation, mesClubs, pageClub } from '@/lib/serveur/clubs';
 import {
   athletesDeCoach,
   coachingDeAthlete,
   espaceCoachPour,
   estCoach,
   programmesPubliesPour,
-  definirPartagesSuivi,
-  terminerMonCoaching,
 } from '@/lib/serveur/coaching';
 import { commentairesSuspendusDe } from '@/lib/serveur/commentaires-suspendus';
-import { filCommunautaire, profilPublic, sortieCommunautaire, supprimerCommentaire } from '@/lib/serveur/communaute';
-import {
-  blocagesDe,
-  bloquer,
-  exporterDonnees,
-  modifierProfil,
-  politiqueAcceptee,
-  profilDe,
-  supprimerCompte,
-} from '@/lib/serveur/comptes';
+import { filCommunautaire, profilPublic, sortieCommunautaire } from '@/lib/serveur/communaute';
+import { blocagesDe, exporterDonnees, politiqueAcceptee, profilDe } from '@/lib/serveur/comptes';
 import { etatConnexions } from '@/lib/serveur/connexions';
-import { consentementsDe, retirerConsentement } from '@/lib/serveur/consentements';
+import { consentementsDe } from '@/lib/serveur/consentements';
 import { equipementDe } from '@/lib/serveur/equipement';
 import { lireIntelligenceDe, memoireCoachDe } from '@/lib/serveur/intelligence';
 import {
-  definirPartage,
   journalDe,
   journalEtActivitesChargeDe,
   journalPourCoach,
@@ -62,7 +43,7 @@ import {
 import { mesuresLabDe } from '@/lib/serveur/mesures-lab';
 import { decisionsPourAuteur, mesuresSurMonProfil, signalementsDe } from '@/lib/serveur/moderation';
 import { objectifDe, objectifsDe, objectifsDeLaSortie } from '@/lib/serveur/objectifs';
-import { mesOrganisations, pageOrganisation, quitterOrganisation } from '@/lib/serveur/organisations';
+import { mesOrganisations, pageOrganisation } from '@/lib/serveur/organisations';
 import { espacePartenaire, pagePartenaires, partenairesDuChallenge } from '@/lib/serveur/partenaires';
 import {
   avisLabPourCoach,
@@ -93,6 +74,7 @@ import { lireTendance } from '@/lib/serveur/tendance-recuperation';
 import { testsTerrainDe } from '@/lib/serveur/tests-terrain';
 import { donneesDans, donneesMarquees, JETON, LE, marquesDe, sujetDe, type Donnee } from './sec-p0a-jeu';
 import { AUTRUI, liensDe } from './sec-p0a-regles';
+import { FERMEES, retraitsDe, sujetsDesRetraits } from './sec-p0a-retraits';
 
 export { AUTRUI };
 
@@ -227,11 +209,16 @@ const POUR_TOUS = [
   'stages.stagePour',
 ];
 
-/** Une réponse a montré à cette personne une donnée d'une autre. */
-export interface Lue extends Donnee {
+/** Un appel d'une lecture par une personne : son rang parmi ceux que LECTURES fait pour elle, dans l'état `d` de la base. */
+interface AppelDe {
   lecture: string;
   lecteur: string;
+  rang: number;
+  d: Donnees;
 }
+
+/** Une réponse a montré à cette personne une donnée d'une autre. */
+export interface Lue extends Donnee, AppelDe {}
 
 /** Une base de test en service, et son contenu tel qu'il est gardé. */
 export interface BaseDeTest {
@@ -240,8 +227,23 @@ export interface BaseDeTest {
   fermer(): Promise<void>;
 }
 
+/** Les appels d'une lecture par une personne, sur tous les objets de la base. */
+function appelsDe(lecture: string, lecteur: string, d: Donnees, stockage: Stockage, maintenant: Date) {
+  const vue = { usagerId: lecteur === '' ? null : lecteur, estAdmin: false };
+  return LECTURES[lecture]!({ id: lecteur, vue, d, o: { stockage, maintenant } });
+}
+
+/** Ce que cette réponse montre d'une autre personne. */
+function autruiDans(reponse: unknown, appel: AppelDe, marques: Map<string, Donnee>): Lue[] {
+  const { lecture, rang, d } = appel;
+  const sujet = lecture.endsWith('PourCoach') ? sujetDe(d, d.usagers[rang]?.id ?? '') : null;
+  return donneesDans(reponse, marques, sujet)
+    .filter((donnee) => donnee.a !== appel.lecteur || donnee.champ === 'effacée')
+    .map((donnee) => ({ ...donnee, ...appel }));
+}
+
 /** Tout ce que chacun lit d'autrui, dans l'état présent de la base, et ce que les règles n'y permettent pas. */
-async function toutLire(base: BaseDeTest, maintenant: Date): Promise<{ lues: Lue[]; interdites: string[] }> {
+async function toutLire(base: BaseDeTest, maintenant: Date, lectures: readonly string[] = Object.keys(LECTURES)) {
   const d = await base.brut();
   const marques = marquesDe(d);
   const liens = liensDe(d);
@@ -249,15 +251,11 @@ async function toutLire(base: BaseDeTest, maintenant: Date): Promise<{ lues: Lue
   // Une seule lecture de la base pour tous les appels : ouvrir une transaction pour chacun prendrait dix fois plus.
   await base.stockage.lire(async (depots) => {
     const stockage: Stockage = { ...base.stockage, lire: (action) => action(depots) };
-    for (const [lecture, appels] of Object.entries(LECTURES)) {
+    for (const lecture of lectures) {
       const lecteurs = d.usagers.map((u) => u.id);
       for (const lecteur of POUR_TOUS.includes(lecture) ? ['', ...lecteurs] : lecteurs) {
-        const vue = { usagerId: lecteur === '' ? null : lecteur, estAdmin: false };
-        for (const [i, appel] of appels({ id: lecteur, vue, d, o: { stockage, maintenant } }).entries()) {
-          const sujet = lecture.endsWith('PourCoach') ? sujetDe(d, lecteurs[i] ?? '') : null;
-          for (const donnee of donneesDans(await appel(), marques, sujet)) {
-            if (donnee.a !== lecteur || donnee.champ === 'effacée') lues.push({ ...donnee, lecture, lecteur });
-          }
+        for (const [rang, appel] of appelsDe(lecture, lecteur, d, stockage, maintenant).entries()) {
+          lues.push(...autruiDans(await appel(), { lecture, lecteur, rang, d }, marques));
         }
       }
     }
@@ -267,97 +265,36 @@ async function toutLire(base: BaseDeTest, maintenant: Date): Promise<{ lues: Lue
     .map(
       ({ lecture, champ, lecteur, a, ligne }) => `${lecture} : ${champ} ${String(ligne.id)} de ${a} lu par ${lecteur}`,
     );
-  return { lues, interdites: [...new Set(interdites)] };
+  return { d, lues, interdites: [...new Set(interdites)] };
 }
 
 /** Par lecture, les champs d'autrui qu'elle a montrés. */
-export function champsLus(lues: readonly Lue[]): Record<string, string[]> {
+export function champsLus(lues: readonly Pick<Lue, 'lecture' | 'champ'>[]): Record<string, string[]> {
   const parLecture = new Map<string, Set<string>>();
   for (const { lecture, champ } of lues) parLecture.set(lecture, (parLecture.get(lecture) ?? new Set()).add(champ));
   return Object.fromEntries([...parLecture].map(([lecture, champs]) => [lecture, [...champs].sort()]));
 }
 
-const cleDe = ({ lecture, champ, lecteur, a, ligne }: Lue) =>
+const cleDe = ({ lecture, champ, lecteur, a, ligne }: Omit<Lue, 'parent' | 'rang' | 'd'>) =>
   [lecture, champ, lecteur, a, ligne.id ?? ligne.dateBilan].join(' ');
 
-/** Par geste de retrait, les lectures où au moins une personne perd aussitôt quelque chose d'une autre. */
-const FERMEES: Record<string, string[]> = {
-  'membre bloqué': [
-    'avis.avisDe',
-    'clubs.pageClub',
-    'communaute.filCommunautaire',
-    'communaute.profilPublic',
-    'communaute.sortieCommunautaire',
-    'social.classementChallenge',
-    'sorties-club.pageSortieClub',
-    'sorties-club.prochainesSortiesDe',
-  ],
-  'sortie redevenue privée': [
-    'communaute.filCommunautaire',
-    'communaute.profilPublic',
-    'communaute.sortieCommunautaire',
-    'comptes.exporterDonnees',
-    'moderation.decisionsPourAuteur',
-  ],
-  'profil refermé': ['communaute.profilPublic'],
-  'commentaire supprimé': ['communaute.sortieCommunautaire'],
-  'historique refermé au coach': [
-    'journal.journalPourCoach',
-    'journal.sortiePourLecteur',
-    'performance-lab.coursePourCoach',
-    'performance-lab.testsPourCoach',
-    'plans-enregistres.plansPourCoach',
-    'recuperation.bilansPourCoach',
-  ],
-  'accord de récupération retiré': [
-    'pilotage.alertesDesAthletes',
-    'pilotage.postePourCoach',
-    'recuperation.bilansPourCoach',
-  ],
-  'suivi terminé': [
-    'coaching.athletesDeCoach',
-    'coaching.coachingDeAthlete',
-    'coaching.espaceCoachPour',
-    'coaching.programmesPubliesPour',
-    'journal.journalPourCoach',
-    'journal.sortiePourLecteur',
-    'performance-lab.selectionPourCoach',
-    'performance-lab.testsPourCoach',
-    'pilotage.alertesDesAthletes',
-    'pilotage.postePourCoach',
-    'plans-enregistres.plansPourCoach',
-  ],
-  'club quitté': [
-    'clubs.catalogueClubs',
-    'clubs.gestionClub',
-    'clubs.mesClubs',
-    'clubs.pageClub',
-    'comptes.exporterDonnees',
-    'social.challengesVisibles',
-    'social.classementChallenge',
-    'social.pageChallenge',
-  ],
-  'organisation quittée': ['organisations.mesOrganisations', 'organisations.pageOrganisation'],
-  'compte supprimé': [
-    'communaute.filCommunautaire',
-    'communaute.sortieCommunautaire',
-    'comptes.exporterDonnees',
-    'organisations.pageOrganisation',
-  ],
-  'commentaires suspendus par une reprise': ['communaute.sortieCommunautaire', 'comptes.exporterDonnees'],
-};
+/** Un appel qu'un retrait ferme, et ce que la personne y perd. */
+interface Touche extends AppelDe {
+  perdues: Set<string>;
+}
 
 /**
- * `relireApres` : les retraits après lesquels tout est relu, et le dernier au moins. Sur PostgreSQL, deux suffisent : une
- * relecture complète y prend près de trois secondes.
+ * `relire` : ce qui est relu après chaque retrait. Tout, ou les seules lectures qu'il touche : sur PostgreSQL, une relecture
+ * complète prend près de trois secondes, et celle du stockage JSON a déjà montré que les autres lectures ne perdent rien.
  */
 export function suiteLecturesDAutrui(
   ouvrir: (donnees: Donnees) => Promise<BaseDeTest>,
-  relireApres: readonly string[] = Object.keys(FERMEES),
+  relire: 'tout' | 'touchées',
 ): void {
   describe('SEC-P0-A : ce qu’une personne lit d’une autre', () => {
     let base: BaseDeTest;
     let debut: Awaited<ReturnType<typeof toutLire>>;
+    const touches = new Map<string, Touche[]>();
     beforeAll(async () => {
       // Fermé par défaut, l'espace des organisations ne rend rien : il est ouvert ici pour être joué.
       vi.stubEnv('RUNAX_ORGANISATIONS', 'true');
@@ -376,50 +313,78 @@ export function suiteLecturesDAutrui(
     });
 
     it('un retrait ferme tout de suite chaque lecture qu’il touche', async () => {
-      const options = { stockage: base.stockage, maintenant: LE };
-      const { usagers, sorties, affectations = [], clubs = [] } = await base.brut();
-      const [, , , athlete, membre, commentateur, , , auteur, , discret, partant] = usagers;
-      const suivi = affectations.find((a) => a.statut === 'active');
-      const enPlace = (s: SortieStockee) => s.commentaires.filter((c) => c.suspenduLe === null);
-      const partagee = sorties.find((s) => s.auteurId === auteur?.id && enPlace(s).length === 3);
-      const commentee = sorties.find((s) => s.commentaires.some((c) => c.auteurId === commentateur?.id && !s.masquee));
-      const commentaire = commentee?.commentaires.find((c) => c.auteurId === commentateur?.id);
-      if (!athlete || !membre || !auteur || !discret || !partant || !suivi || !partagee || !commentaire || !commentee) {
-        throw new Error('Le jeu fictif a changé.');
-      }
-      const moi = { usagerId: commentateur!.id, estAdmin: false };
-      const retraits: Record<string, () => Promise<unknown>> = {
-        'membre bloqué': () => bloquer(membre.id, athlete.id, options),
-        'sortie redevenue privée': () => definirPartage(auteur.id, partagee.id, 'prive', false, options),
-        'profil refermé': () =>
-          modifierProfil(discret.id, { pseudo: discret.pseudo, biographie: '', profilPublic: false }, options),
-        'commentaire supprimé': () => supprimerCommentaire(moi, commentee.id, commentaire.id, options),
-        'historique refermé au coach': () => definirPartagesSuivi(athlete.id, suivi.id, [], options),
-        'accord de récupération retiré': () => retirerConsentement(athlete.id, 'recuperation', options),
-        'suivi terminé': () => terminerMonCoaching(athlete.id, suivi.id, options),
-        'club quitté': () => quitterClub(membre.id, clubs[0]!.id, options),
-        'organisation quittée': () => quitterOrganisation(membre.id, 'organisation-fictive-2', options),
-        'compte supprimé': () => supprimerCompte(partant.id, options),
-        'commentaires suspendus par une reprise': () =>
-          base.stockage.transaction((d) => d.sorties.suspendreCommentaires(LE.toISOString())),
-      };
+      const retraits = retraitsDe(debut.d, base.stockage, LE);
       expect(Object.keys(retraits)).toEqual(Object.keys(FERMEES));
+      const { partant } = sujetsDesRetraits(debut.d);
 
       let avant = debut.lues;
-      let attendues: string[] = [];
       for (const [nom, retirer] of Object.entries(retraits)) {
+        const fermees = FERMEES[nom]!;
         await retirer();
-        attendues.push(...(FERMEES[nom] ?? []));
-        if (!relireApres.includes(nom)) continue;
-        const { lues, interdites } = await toutLire(base, LE);
-        expect(interdites, nom).toEqual([]);
-        const restent = new Set(lues.map(cleDe));
-        const perdues = avant.filter((lue) => !restent.has(cleDe(lue)) && lue.lecteur !== partant.id);
-        expect(Object.keys(champsLus(perdues)).sort(), nom).toEqual([...new Set(attendues)].sort());
-        attendues = [];
-        avant = lues;
+        const apres = await toutLire(base, LE, relire === 'tout' ? undefined : fermees);
+        expect(apres.interdites, nom).toEqual([]);
+        const relues = avant.filter((lue) => relire === 'tout' || fermees.includes(lue.lecture));
+        const restent = new Set(apres.lues.map(cleDe));
+        const perdues = relues.filter((lue) => !restent.has(cleDe(lue)) && lue.lecteur !== partant.id);
+        expect(Object.keys(champsLus(perdues)).sort(), nom).toEqual([...fermees].sort());
+        touches.set(nom, touchesDe(perdues));
+        avant = [...avant.filter((lue) => !relues.includes(lue)), ...apres.lues];
       }
-      expect(attendues).toEqual([]);
+    }, 120_000);
+
+    it('une lecture demandée après la confirmation d’un retrait ne montre plus rien, même au milieu d’autres', async () => {
+      const autre = await ouvrir(donneesMarquees());
+      try {
+        const marques = marquesDe(debut.d);
+        const lire = async (t: Touche): Promise<string[]> => {
+          const appel = appelsDe(t.lecture, t.lecteur, t.d, autre.stockage, LE)[t.rang]!;
+          return autruiDans(await appel(), t, marques)
+            .map(cleDe)
+            .filter((cle) => t.perdues.has(cle));
+        };
+        const nommer = ({ lecture, lecteur }: Touche) => `${lecture} lu par ${lecteur}`;
+        for (const [nom, retirer] of Object.entries(retraitsDe(debut.d, autre.stockage, LE))) {
+          const appels = touches.get(nom) ?? [];
+          expect(appels.length, nom).toBeGreaterThan(0);
+          const avant = await Promise.all(appels.map(lire));
+          expect(appels.filter((t, i) => new Set(avant[i]).size !== t.perdues.size).map(nommer), nom).toEqual([]);
+
+          let confirme = false;
+          const pendant: [Touche, number][] = [];
+          const lectures = [0, 1, 2, 3].map(async (depart) => {
+            for (let n = depart; !confirme; n += 1) {
+              const touche = appels[n % appels.length]!;
+              pendant.push([touche, new Set(await lire(touche)).size]);
+            }
+          });
+          await retirer();
+          confirme = true;
+          const apres = await Promise.all(appels.map(lire));
+          await Promise.all(lectures);
+
+          expect(appels.filter((_, i) => apres[i]!.length > 0).map(nommer), nom).toEqual([]);
+          // Une réponse croisée par le retrait est celle d'avant ou celle d'après, entière : jamais un mélange.
+          expect(pendant.length, nom).toBeGreaterThan(0);
+          const melangees = pendant.filter(([touche, vues]) => vues !== 0 && vues !== touche.perdues.size);
+          expect(
+            melangees.map(([touche]) => nommer(touche)),
+            nom,
+          ).toEqual([]);
+        }
+      } finally {
+        await autre.fermer();
+      }
     }, 120_000);
   });
+}
+
+function touchesDe(perdues: readonly Lue[]): Touche[] {
+  const parAppel = new Map<string, Touche>();
+  for (const lue of perdues) {
+    const { lecture, lecteur, rang, d } = lue;
+    const cle = [lecture, lecteur, rang].join(' ');
+    if (!parAppel.has(cle)) parAppel.set(cle, { lecture, lecteur, rang, d, perdues: new Set() });
+    parAppel.get(cle)!.perdues.add(cleDe(lue));
+  }
+  return [...parAppel.values()];
 }

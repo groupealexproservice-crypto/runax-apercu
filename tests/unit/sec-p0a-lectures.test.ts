@@ -21,5 +21,5 @@ const ouvrir = async (donnees: Donnees): Promise<BaseDeTest> => {
   };
 };
 
-suiteLecturesDAutrui(ouvrir);
+suiteLecturesDAutrui(ouvrir, 'tout');
 suiteLecturesDeLEquipe(ouvrir);

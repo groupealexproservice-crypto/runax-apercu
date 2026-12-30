@@ -97,7 +97,7 @@ export function suiteLecturesDeLEquipe(ouvrir: (donnees: Donnees) => Promise<Bas
       const marques = marquesDe(d);
       const liens = liensDe(d);
       const { id } = d.usagers[9]!;
-      const lues: Lue[] = [];
+      const lues: Pick<Lue, 'lecture' | 'lecteur' | 'champ' | 'a' | 'ligne' | 'parent'>[] = [];
       for (const [lecture, appels] of Object.entries({ ...RESERVEES, ...PARTAGEES })) {
         for (const appel of appels(lecteur(id, true))) {
           for (const donnee of donneesDans(await appel(), marques)) {
