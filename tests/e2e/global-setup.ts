@@ -1,6 +1,7 @@
 import { rmSync } from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
+import { sansAttendreLeDisque } from '../postgres/connexion';
 import { demarrerCapteurSmtp } from './courriels';
 
 /** Tables de l'application (db/migrations). La table de suivi des migrations n'est pas touchée. */
@@ -105,11 +106,18 @@ const TABLES = [
  */
 export default async function globalSetup(): Promise<() => Promise<void>> {
   rmSync(path.resolve(process.cwd(), '.donnees-e2e'), { recursive: true, force: true });
+  let remettreLeDisque = async () => {};
   if (process.env.RUNAX_STOCKAGE?.trim() === 'postgres') {
-    await viderBaseDeTest(process.env.RUNAX_DATABASE_URL?.trim() ?? '');
+    const url = process.env.RUNAX_DATABASE_URL?.trim() ?? '';
+    await viderBaseDeTest(url);
+    remettreLeDisque = await sansAttendreLeDisque(url);
   }
   // Capteur des courriels de la série : arrêté par la fonction renvoyée, à la fin des parcours.
-  return demarrerCapteurSmtp();
+  const arreterCapteur = await demarrerCapteurSmtp();
+  return async () => {
+    await arreterCapteur();
+    await remettreLeDisque();
+  };
 }
 
 async function viderBaseDeTest(url: string): Promise<void> {
