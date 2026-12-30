@@ -121,6 +121,7 @@ import { textesImport } from '@/lib/i18n/textes/import';
 import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
 import { textesModeration } from '@/lib/i18n/textes/moderation';
 import { textesOutils } from '@/lib/i18n/textes/outils';
+import { textesPannes } from '@/lib/i18n/textes/pannes';
 import { textesPartenaires } from '@/lib/i18n/textes/partenaires';
 import { textesRecap } from '@/lib/i18n/textes/recap';
 import { textesPlanDuSite } from '@/lib/i18n/textes/plan-du-site';
@@ -2803,6 +2804,7 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
       [textesPartenaires, ['espace.codes.titre']],
       [textesRecap, ['jours.initiales.5', 'comparaison.colonnes', 'image.fichier']],
       [textesAvis, ['metaTitre']],
+      [textesPannes, []],
     ] as const) {
       const francais = feuilles(textes.fr);
       const anglais = feuilles(textes.en);
