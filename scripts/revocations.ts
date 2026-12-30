@@ -4,7 +4,8 @@
  *   npm run revocations -- etat                     compare la base et son témoin, et dit jusqu'à quand les retraits sont prouvés
  *   npm run revocations -- copier --vers <dossier>  copie les entrées chiffrées hors de l'hébergement
  *   npm run revocations -- verifier --de <dossier> [--ancre "<ligne>" | --journal <fichier>]
- *                                                   ce qu'une copie prouve, et jusqu'à quand. Sans base, sans rien écrire : la clé suffit
+ *                                                   ce qu'une copie prouve, et jusqu'à quand. Sans base, sans rien écrire : la clé suffit.
+ *                                                   Code 0 seulement si une ancre récente s'y retrouve
  *   npm run revocations -- resoudre                 après un arrêt au milieu d'un retrait, sans effet sur une base ancienne
  *   npm run revocations -- reparer                  réécrit au témoin ce qu'il a perdu et que la base possède encore
  *   npm run revocations -- apres-arret --depuis <instant UTC>
@@ -106,6 +107,7 @@ async function verifier(de: string, ligne: string | undefined, journal: string |
   if (prouveJusquA === null) {
     console.log('  Retraits prouvés jusqu’à : rien. Sans --ancre ni --journal, une fin effacée ne se verrait pas.');
     console.log(`  À comparer avec l’ancre gardée ailleurs : ${ligneAncre(fin)}`);
+    process.exitCode = 1;
     return;
   }
   console.log(`  Retraits prouvés jusqu’à ${prouveJusquA} : ${ancres.length} ancre(s) retrouvée(s) dans la copie.`);

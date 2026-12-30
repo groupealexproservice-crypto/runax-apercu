@@ -88,8 +88,9 @@ describe('copie du témoin vérifiée sans la base', () => {
       code: 1,
       texte: expect.stringContaining('ancre 3 : non retrouvée'),
     });
+    // Une tâche planifiée peut ne lire que le code de sortie : une copie dont rien n'est prouvé ne rend jamais 0.
     const seule = verifier([]);
-    expect(seule).toMatchObject({ code: 0, texte: expect.stringContaining('Retraits prouvés jusqu’à : rien.') });
+    expect(seule).toMatchObject({ code: 1, texte: expect.stringContaining('Retraits prouvés jusqu’à : rien.') });
     // LIMITE : avec la seule ancre 2, rien ne montre l'entrée perdue ; l'heure affichée s'arrête avant elle.
     expect(verifier(['--ancre', ligne(2)])).toMatchObject({
       code: 0,

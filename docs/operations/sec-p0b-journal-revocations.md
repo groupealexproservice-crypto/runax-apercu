@@ -23,7 +23,8 @@ l'application se comporte comme avant. Options comparées : `sec-p0b-options-rep
 9. **Une copie hors de l'hébergement** : `npm run revocations -- copier --vers <dossier>`. Les fichiers partent déjà chiffrés ; la clé ne
    les accompagne pas ; rien n'est remplacé. Un fichier illisible ou disparu à la source est signalé.
 10. **Une copie qu'une autre personne vérifie sans la base** : `verifier --de <dossier> --ancre "<ligne>"`, ou `--journal <fichier>`, dit
-    jusqu'à quelle heure elle prouve les retraits. Pas à pas : `sec-p0b-gardiens-de-cles.md`.
+    jusqu'à quelle heure elle prouve les retraits. Le code de sortie n'est 0 que si une ancre récente s'y retrouve : sans ancre, une copie
+    lisible rend 1. Pas à pas : `sec-p0b-gardiens-de-cles.md`.
 
 ## Ce qu'une entrée contient
 
