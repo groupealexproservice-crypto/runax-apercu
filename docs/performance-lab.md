@@ -53,6 +53,10 @@ Un rapport fige les chiffres du journal le jour où il est créé. Corriger, ajo
 que des nombres, des dates et des codes : ni titre de sortie, ni note, ni ressenti écrit, ni fréquence cardiaque. Il s'imprime, se télécharge en
 CSV et se supprime.
 
+**Trois gestes, trois effets.** Supprimer une sortie la retire du journal, pas des chiffres d'un rapport déjà créé, ni chez la personne ni chez le
+coach qui le lit. Reprendre un partage ferme la lecture du coach et n'efface rien chez la personne. Supprimer le rapport efface ses chiffres pour
+tout le monde. La politique de confidentialité et la page des rapports le disent.
+
 **Partage.** Un rapport se montre au coach du suivi en cours, un à la fois, par un geste. L'écran dit avant ce que le coach lira. La note n'est
 jamais envoyée. Le partage se ferme par le geste contraire, la suppression du rapport, la fin du suivi, un blocage, la perte du rôle de coach, la
 suppression d'un des deux comptes et la restauration d'une sauvegarde ; le journal des révocations garde chaque retrait. Un nouveau suivi ou un

@@ -102,7 +102,7 @@ const DU_FICHIER: Partial<SortieStockee> = {
 };
 
 /** Le jeu fictif, avec de quoi remplir chaque lecture d'un coach : partages, accord, laboratoire et classement. */
-function donneesCompletes(graine = 5): Donnees {
+export function donneesCompletes(graine = 5): Donnees {
   const donnees = genererDonneesFictives(graine);
   const { affectations = [], consentements = [], bilansRecuperation = [], alertesSuivi = [] } = donnees;
   const suivi = affectations.find((a) => a.statut === 'active');

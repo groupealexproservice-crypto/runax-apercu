@@ -13,6 +13,7 @@ import {
 import { bloquer, debloquer, exporterDonnees, supprimerCompte } from '@/lib/serveur/comptes';
 import { empreinteAcces, fermerPartagesRapports } from '@/lib/serveur/acces-coach';
 import type { Stockage } from '@/lib/serveur/depots';
+import { journalDe, supprimerSortie } from '@/lib/serveur/journal';
 import {
   creerRapport,
   partagerRapport,
@@ -263,6 +264,27 @@ export function suiteRapportsLab(fabrique: FabriqueStockage): void {
           expect((await rapportsDe(A, le(23))).every((r) => r.partageLe === null)).toBe(true);
         });
       }
+
+      it('supprimer une sortie, reprendre le rapport, supprimer le rapport : trois gestes, trois effets', async () => {
+        const mien = await rapportDe(A, rapport, le(22));
+        const recu = await rapportPourCoach(C, rapport, le(22));
+        // La sortie quitte le journal. Le rapport déjà créé garde ses totaux, pour la personne et pour son coach.
+        await supprimerSortie(A, 'mesuree', le(23));
+        expect((await journalDe(A, le(23))).map((s) => s.id)).not.toContain('mesuree');
+        expect(await rapportDe(A, rapport, le(23))).toEqual(mien);
+        expect(await rapportPourCoach(C, rapport, le(23))).toEqual(recu);
+        // Le partage repris ferme la lecture du coach et n'efface rien chez la personne.
+        await retirerPartageRapport(A, rapport, le(23));
+        expect(await lu(C)).toEqual(FERME);
+        expect(await rapportDe(A, rapport, le(23))).toEqual({ ...mien, partageLe: null });
+        // Le rapport supprimé disparaît pour tout le monde ; le reste du journal ne change pas.
+        const journal = await journalDe(A, le(23));
+        await supprimerRapport(A, rapport, le(24));
+        expect(await rapportDe(A, rapport, le(24))).toBeNull();
+        expect(await lu(C, 24)).toEqual(FERME);
+        expect(await stockage.lire((d) => d.labRapports.liste())).toEqual([]);
+        expect(await journalDe(A, le(24))).toEqual(journal);
+      });
 
       it('débloquer le coach ne rouvre rien ; bloqué, il ne reçoit aucun nouveau rapport', async () => {
         await bloquer(A, C, le(23));

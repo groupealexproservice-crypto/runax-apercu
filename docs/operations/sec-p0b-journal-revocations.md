@@ -83,7 +83,9 @@ l'application n'attend pas ; sur le fichier JSON, qui n'a qu'une file d'écritur
 `fermer-acces --temoin <dossier> --journal <fichier> --coupure <instant>` compare la copie, le témoin et les ancres du journal du serveur.
 Elle dit si la preuve est complète, jusqu'à quand, et combien de retraits ont suivi la sauvegarde. Un motif suffit à la rendre
 incomplète, avec un code 1. Le résultat n'ouvre rien et n'efface rien : tous les accès sont fermés dans les deux cas. La copie du
-témoin gardée hors de l'hébergement se lit de la même façon. Essai de bout en bout : `tests/partages/revocations-reprise.ts`.
+témoin gardée hors de l'hébergement se lit de la même façon. Essai de bout en bout : `tests/partages/revocations-reprise.ts`. Un rapport du laboratoire montré à un
+coach y est aussi rejoué : la copie restaurée l'a déjà fermé avant toute commande, et il le reste que le témoin soit entier, en retard,
+d'une autre clé, amputé ou absent. Ses chiffres, eux, restent à la personne.
 
 ## Changer de clé
 

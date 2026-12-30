@@ -112,6 +112,31 @@ export function suitePreuveReprise(ouvrir: () => Promise<AtelierPreuve>): void {
       expect(await copie.lire((d) => d.partagesSuivi.compter({ retireLe: null }))).toBe(0);
     }, 120_000);
 
+    it('rapport montré à un coach : la copie ne le rouvre pas, témoin entier, en retard, d’une autre clé, amputé ou absent', async () => {
+      const ouverts = (lire: Stockage['lire']) => lire((d) => d.labRapportsPartages.compter({ retireLe: null }));
+      const rapports = (lire: Stockage['lire']) => lire((d) => d.labRapports.liste());
+      const enService: Stockage['lire'] = (action) => atelier.service.lire(action);
+      const gardes = await rapports(enService);
+      expect(gardes.length).toBeGreaterThan(0);
+      expect(await ouverts(enService)).toBeGreaterThan(0);
+      const fermer = async (cas: string, code: number, coupure: string, variables = env) => {
+        expect(copie.lancer([...options(coupure), '--appliquer'], variables).code, cas).toBe(code);
+        expect(await ouverts(copie.lire), cas).toBe(0);
+        // Seul l'accès part : les chiffres figés restent à la personne, au mot près.
+        expect(await rapports(copie.lire), cas).toEqual(gardes);
+      };
+      expect(await ouverts(copie.lire), 'restaurée, avant toute commande').toBe(0);
+      await fermer('entier', 0, '2026-12-20T10:02:00Z');
+      await fermer('en retard', 1, '2026-12-20T11:02:00Z');
+      const autre = { RUNAX_REVOCATIONS_CLE: Buffer.alloc(32, 8).toString('base64') };
+      await fermer('autre clé', 1, '2026-12-20T10:02:00Z', autre);
+      await rm(path.join(temoin(), nomDEntree(4)));
+      await rm(path.join(temoin(), nomDeConfirmation(4)));
+      await fermer('amputé', 1, '2026-12-20T10:02:00Z');
+      await rm(temoin(), { recursive: true });
+      await fermer('absent', 1, '2026-12-20T10:02:00Z');
+    }, 120_000);
+
     it('hébergeur perdu en entier : la copie du témoin et la clé d’un seul gardien suffisent, sans rien rouvrir', async () => {
       const outil = (args: string[], cle: string, chez = temoin()) => {
         const { status, stdout, stderr } = spawnSync(

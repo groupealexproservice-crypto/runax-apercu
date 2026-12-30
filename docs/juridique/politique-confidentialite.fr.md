@@ -196,6 +196,7 @@ en vigueur tant que le compte de son auteur existe, pour permettre la contestati
 d'accès.
 
 - Compte, profil, sorties, plans, accords et leur historique, décisions de modération qui visent vos contenus ou votre profil : tant que le compte existe ; supprimés avec lui.
+- Rapports de votre laboratoire (chiffres d’une période) : jusqu’à ce que vous les supprimiez, ou avec le compte ; supprimer une sortie ne la retire pas des chiffres d’un rapport déjà créé.
 - Sessions de connexion (empreinte seulement) : 30 jours au plus.
 - Liens envoyés par courriel (empreinte seulement) : 60 minutes pour choisir un mot de passe, 48 heures pour confirmer l’adresse, 24 heures pour confirmer une nouvelle adresse, 7 jours pour rétablir l’ancienne, puis retirés.
 - Nouvelle adresse courriel demandée, pas encore confirmée : 2 jours au plus, puis retirée ; l’adresse du compte ne change qu’à la confirmation.

@@ -9,6 +9,7 @@ import { athletesDeCoach, espaceCoachPour, programmesPubliesPour } from '@/lib/s
 import { filCommunautaire, profilPublic, sortieCommunautaire } from '@/lib/serveur/communaute';
 import type { Stockage } from '@/lib/serveur/depots';
 import { journalPourCoach, sortiePourLecteur } from '@/lib/serveur/journal';
+import { rapportPourCoach, rapportsPourCoach } from '@/lib/serveur/lab-rapports';
 import { espacePartenaire } from '@/lib/serveur/partenaires';
 import { avisLabPourCoach, coursePourCoach, selectionPourCoach, testsPourCoach } from '@/lib/serveur/performance-lab';
 import { alertesDesAthletes, postePourCoach } from '@/lib/serveur/pilotage';
@@ -22,44 +23,24 @@ import {
   pageEvenement,
 } from '@/lib/serveur/social';
 import { correspondantsDe, filPour } from '@/lib/serveur/suivi';
-import { CATEGORIES_PARTAGE } from '@/lib/domain/partages-suivi';
-import type { Donnees } from '@/lib/serveur/modele';
-import { genererDonneesFictives } from '../../scripts/donnees-fictives';
 
-/** Le jeu fictif, avec de quoi remplir chaque lecture d'un coach : partages, accord, laboratoire et classement. */
-export function donneesCompletes(graine = 5): Donnees {
-  const donnees = genererDonneesFictives(graine);
-  const { affectations = [], consentements = [], bilansRecuperation = [], alertesSuivi = [] } = donnees;
-  const suivi = affectations.find((a) => a.statut === 'active');
-  if (!suivi) throw new Error('Le jeu fictif n’a plus de suivi actif.');
-  const { athleteId, coachId } = suivi;
-  const accord = consentements.find(
-    (c) => c.usagerId === athleteId && c.type === 'recuperation' && c.retireLe === null,
+export { donneesCompletes } from './sec-p0a-jeu';
+
+type Options = { stockage: Stockage; maintenant: Date };
+
+/** Les rapports de l'athlète, demandés un par un à leur adresse, comme un coach qui l'aurait gardée. */
+async function rapportsParAdresse(coachId: string, athleteId: string, options: Options): Promise<unknown[]> {
+  const rapports = await options.stockage.lire((d) => d.labRapports.liste({ usagerId: athleteId }));
+  const lus = await Promise.all(rapports.map(({ id }) => rapportPourCoach(coachId, id, options)));
+  return lus.filter((rapport) => rapport !== null);
+}
+
+/** La liste des rapports, demandée pour chaque suivi que ces deux personnes ont eu, terminé compris. */
+async function listesDeRapports(coachId: string, athleteId: string, options: Options): Promise<unknown[]> {
+  const suivis = (await options.stockage.lire((d) => d.affectations.deAthlete(athleteId))).filter(
+    (suivi) => suivi.coachId === coachId,
   );
-  const seance = donnees.sorties.find((s) => s.auteurId === athleteId && s.origine !== 'strava');
-  const partagee = donnees.sorties.find((s) => s.partage === 'membres' && !s.masquee && s.origine !== 'strava');
-  if (!accord || !seance || !partagee) throw new Error('Le jeu fictif n’a plus de quoi remplir les lectures.');
-  const quand = suivi.repondueLe ?? suivi.proposeeLe;
-  const duSuivi = { affectationId: suivi.id };
-  for (const bilan of bilansRecuperation) Object.assign(bilan, duSuivi, { sommeilMin: 430, consentementId: accord.id });
-  for (const alerte of alertesSuivi) Object.assign(alerte, duSuivi, { consentementId: accord.id });
-  for (const avis of donnees.labAvis ?? []) Object.assign(avis, duSuivi, { athleteId, coachId });
-  for (const test of donnees.labTests ?? []) Object.assign(test, duSuivi, { usagerId: athleteId });
-  for (const course of donnees.labCourses ?? []) Object.assign(course, duSuivi, { usagerId: athleteId });
-  donnees.labSelection = [{ usagerId: athleteId, sortieId: seance.id }];
-  donnees.partagesSuivi = CATEGORIES_PARTAGE.map((categorie) => ({
-    id: `sec2-partage-${categorie}`,
-    usagerId: athleteId,
-    ...duSuivi,
-    categorie,
-    accordeLe: quand,
-    retireLe: null,
-  }));
-  for (const c of donnees.challenges ?? []) Object.assign(c, { debut: partagee.date, fin: partagee.date });
-  for (const { id } of donnees.challenges ?? []) {
-    donnees.challengeParticipants?.push({ challengeId: id, usagerId: partagee.auteurId, rejointLe: quand });
-  }
-  return donnees;
+  return (await Promise.all(suivis.map(({ id }) => rapportsPourCoach(coachId, id, options)))).flat();
 }
 
 /** Ce qu'un coach lit d'un athlète, à partir de leurs deux identifiants. */
@@ -71,6 +52,8 @@ export const LECTURES_DU_COACH = {
   'course visée': coursePourCoach,
   'tests du laboratoire': testsPourCoach,
   'séances choisies': selectionPourCoach,
+  'liste des rapports': listesDeRapports,
+  'rapport demandé à son adresse': rapportsParAdresse,
 };
 
 /** Vrai si une lecture ne rend rien : null, liste vide, page sans élément. */

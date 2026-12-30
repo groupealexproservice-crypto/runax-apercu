@@ -53,6 +53,18 @@ export const CONSERVATION = {
     jours: null,
     application: 'avec-le-compte',
   },
+  rapportsLaboratoire: {
+    donnees: 'Rapports de votre laboratoire (chiffres d’une période)',
+    duree:
+      'jusqu’à ce que vous les supprimiez, ou avec le compte ; supprimer une sortie ne la retire pas des chiffres d’un rapport déjà créé',
+    en: {
+      donnees: 'Reports from your lab (figures for a period)',
+      duree:
+        'until you delete them, or with the account; deleting an activity does not take it out of the figures of a report already created',
+    },
+    jours: null,
+    application: 'avec-le-compte',
+  },
   sessions: {
     donnees: 'Sessions de connexion (empreinte seulement)',
     duree: '30 jours au plus',

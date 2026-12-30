@@ -188,6 +188,7 @@ has a fixed duration, at the end of which the server deletes it automatically. A
 long as its author's account exists, to allow an appeal and an answer to an access request.
 
 - Account, profile, activities, plans, consents and their history, moderation decisions about your content or your profile: as long as the account exists; deleted with it.
+- Reports from your lab (figures for a period): until you delete them, or with the account; deleting an activity does not take it out of the figures of a report already created.
 - Sign-in sessions (hash only): 30 days at most.
 - Links sent by email (hash only): 60 minutes to choose a password, 48 hours to confirm the address, 24 hours to confirm a new address, 7 days to restore the previous one, then removed.
 - New email address requested, not yet confirmed: 2 days at most, then removed; the account address changes only once it is confirmed.

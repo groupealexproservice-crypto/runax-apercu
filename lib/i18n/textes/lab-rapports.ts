@@ -130,7 +130,7 @@ interface TextesRapports {
 const fr: TextesRapports = {
   kicker: 'Laboratoire',
   metaTitre: 'Rapports',
-  lead: 'Un rapport garde les chiffres de votre journal le jour où vous le créez. Corriger une sortie ensuite ne le change pas.',
+  lead: 'Un rapport garde les chiffres de votre journal le jour où vous le créez. Corriger ou supprimer une sortie ensuite ne le change pas.',
   lien: 'Garder une période dans un rapport',
   periode: 'Du {debut} au {fin}',
   natures: { mesuree: 'Mesuré', declaree: 'Déclaré', mixte: 'Mesuré et déclaré', estimee: 'Estimé' },
@@ -256,7 +256,7 @@ const fr: TextesRapports = {
 const en: TextesRapports = {
   kicker: 'Lab',
   metaTitre: 'Reports',
-  lead: 'A report keeps the figures of your log on the day you create it. Correcting a run afterwards does not change it.',
+  lead: 'A report keeps the figures of your log on the day you create it. Correcting or deleting a run afterwards does not change it.',
   lien: 'Keep a period in a report',
   periode: '{debut} to {fin}',
   natures: {
