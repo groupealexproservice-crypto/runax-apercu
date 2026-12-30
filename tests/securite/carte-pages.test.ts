@@ -5,6 +5,7 @@
  * tests/e2e/sec-p0a-pages.spec.ts demande ensuite chaque adresse au serveur construit, pour chaque rôle.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { donneesDuTexte, jeuHttp } from '../partages/sec-p0a-lecteurs';
 import { PAGES } from '../partages/sec-p0a-pages';
 import { AUTRUI } from '../partages/sec-p0a-regles';
 import { EQUIPE } from '../partages/sec-p0a-regles-equipe';
@@ -76,5 +77,14 @@ describe('carte des adresses', () => {
       expect.stringMatching(/^app\/mon-espace\/calendrier\/page\.tsx : .*suivi\.filPour/),
       'app/mon-espace/essai/page.tsx : sans fiche',
     ]);
+  });
+
+  it('un identifiant tiré au hasard n’est pas pris pour une donnée, une marque l’est toujours', () => {
+    // Next met 21 signes au hasard dans chaque réponse de navigation. Le 30 décembre 2026, ils ont imité une marque.
+    const jeu = jeuHttp(new Date('2026-12-30T12:00:00Z'));
+    expect([...donneesDuTexte('{"id":"7kHYmQ1491QUFK7nyZ6Lv"}', jeu, '/').keys()]).toEqual([]);
+    for (const marque of jeu.marques.keys()) {
+      expect([...donneesDuTexte(`<p>${marque.toLowerCase()}</p>`, jeu, '/').keys()]).toEqual([marque]);
+    }
   });
 });

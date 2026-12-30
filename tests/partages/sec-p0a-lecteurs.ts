@@ -69,7 +69,7 @@ export interface JeuHttp {
  * pas être. Rien de cela n'est à un membre.
  */
 function marquerLEquipe(d: Donnees, marques: Map<string, Donnee>): void {
-  let numero = 9000;
+  let numero = 9_000_000_000;
   const marquer = (champ: string, lignes: readonly object[] | undefined, ...noms: string[]) => {
     for (const ligne of (lignes ?? []) as Ligne[]) {
       const marque = `Q${(numero += 1)}Q`;

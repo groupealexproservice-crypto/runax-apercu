@@ -52,7 +52,8 @@ const TEXTES: Record<string, readonly [proprietaire: string, ...champs: string[]
   organisations: ['compte', 'nom'],
 };
 const ADRESSES = ['courriel', 'courrielEnAttente', 'courrielARetablir', 'destinataire'];
-export const MARQUE = /Q\d{4,}Q/gi;
+/** Dix chiffres : assez pour qu'aucun identifiant tiré au hasard par le site ne ressemble à une marque. */
+export const MARQUE = /Q\d{10}Q/gi;
 
 /**
  * Santé, effort, heure de départ et dessin du parcours ne portent pas de marque : ils sont cherchés par leur nom dans la
@@ -261,7 +262,7 @@ export function donneesMarquees(completer: (donnees: Donnees) => void = () => un
   organisationGestes.push({ ...parGestion, id: 'geste-fictif-4' });
   completer(donnees);
 
-  let numero = 1000;
+  let numero = 1_000_000_000;
   for (const [collection, ligne] of rangees(donnees)) {
     for (const champ of TEXTES[collection]!.slice(1)) {
       if (typeof ligne[champ] !== 'string' || (collection === 'decisions' && ligne[champ] === '')) continue;
