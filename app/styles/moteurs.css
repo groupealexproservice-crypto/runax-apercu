@@ -16,3 +16,7 @@
 .explication ul {
   margin: 0;
 }
+/* Des chiffres d'une même nature, et le mot qui la dit au-dessus d'eux */
+.chiffres > * + * {
+  margin-top: var(--sp-2);
+}

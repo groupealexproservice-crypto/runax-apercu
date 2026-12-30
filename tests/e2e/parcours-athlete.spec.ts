@@ -57,7 +57,7 @@ test('de l’inscription au coach : ce que la personne note compte partout, et s
   /** La charge des sept derniers jours, sur chaque écran de la personne : la même partout, et complète. */
   const verifierSaCharge = async (points: number, efforts: number) => {
     await page.goto('/mon-espace/intelligence');
-    await expect(page.getByTestId('charge-etat')).toContainText(`Charge enregistrée : ${points}.`);
+    await expect(page.getByTestId('charge-etat')).toContainText(`Charge estimée : ${points}.`);
     await expect(page.getByTestId('charge-etat')).toHaveAttribute('data-etat', 'complete');
     await page.goto('/mon-espace/pilotage');
     await expect(

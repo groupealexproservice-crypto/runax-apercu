@@ -54,7 +54,7 @@ export interface PredictionCourse {
   confiance: ConfiancePrediction;
   source: 'test-valide' | 'effort-journal' | null;
   /** Effort dont part l’estimation, et demi-largeur de la fourchette (0,03 pour 3 %). Absents sans estimation. */
-  effort: { distanceM: number; dureeS: number; date: string } | null;
+  effort: { distanceM: number; dureeS: number; date: string; deniveleM?: number } | null;
   marge: number | null;
   hypotheses: string;
   hypothesesEn: string;
@@ -81,6 +81,8 @@ const HYPOTHESES_FR =
   'Forme et conditions comparables. Distance source et cible strictement positives. Fourchette illustrative, pas un intervalle statistique.';
 const HYPOTHESES_EN =
   'Comparable fitness and conditions. Source and target distances strictly positive. Illustrative range, not a statistical interval.';
+const DENIVELE_FR = 'L’effort source a du dénivelé. Il n’est pas intégré au calcul.';
+const DENIVELE_EN = 'The source effort has elevation. It is not included in the calculation.';
 
 /** Fourchette documentée : 3 % si les distances sont proches, 6 % sinon, 8 % si l’effort a plus de 90 jours. */
 export function margePrediction(distanceSourceM: number, distanceCibleM: number, ageJours: number | null): number {
@@ -212,11 +214,8 @@ export function predireCourseIntelligence(
   }
   const jours = options.joursSansSeance ?? null;
   const joursConnus = jours !== null && Number.isInteger(jours) && jours >= 0;
-  const deniveleConnu =
-    effort.deniveleM !== null &&
-    effort.deniveleM !== undefined &&
-    Number.isFinite(effort.deniveleM) &&
-    effort.deniveleM > 0;
+  const { deniveleM } = effort;
+  const deniveleConnu = deniveleM !== null && deniveleM !== undefined && Number.isFinite(deniveleM) && deniveleM > 0;
   const rapport = distanceCibleM / effort.distanceM;
   // Une condition qui baisse la confiance porte toujours un code : aucune baisse muette.
   const baisses = [
@@ -245,14 +244,16 @@ export function predireCourseIntelligence(
     hautS,
     confiance,
     source: options.source ?? 'effort-journal',
-    effort: { distanceM: effort.distanceM, dureeS: effort.dureeS, date: effort.date },
+    effort: {
+      distanceM: effort.distanceM,
+      dureeS: effort.dureeS,
+      date: effort.date,
+      ...(deniveleConnu ? { deniveleM } : {}),
+    },
     marge,
-    hypotheses: deniveleConnu
-      ? `${HYPOTHESES_FR} Dénivelé enregistré : ${effort.deniveleM} m. Il n’est pas intégré au calcul.`
-      : HYPOTHESES_FR,
-    hypothesesEn: deniveleConnu
-      ? `${HYPOTHESES_EN} Recorded elevation: ${effort.deniveleM} m. It is not included in the calculation.`
-      : HYPOTHESES_EN,
+    // Le dénivelé est observé, l'hypothèse ne l'est pas : le nombre est rendu avec l'effort.
+    hypotheses: deniveleConnu ? `${HYPOTHESES_FR} ${DENIVELE_FR}` : HYPOTHESES_FR,
+    hypothesesEn: deniveleConnu ? `${HYPOTHESES_EN} ${DENIVELE_EN}` : HYPOTHESES_EN,
     facteurs,
     explications: expliquerFacteurs(facteurs),
     nature: 'estimation',

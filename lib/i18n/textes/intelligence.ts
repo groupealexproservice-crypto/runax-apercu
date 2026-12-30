@@ -4,6 +4,7 @@
  */
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { Formes } from '@/lib/i18n/remplir';
+import type { NatureSortie } from '@/lib/intelligence/contrat';
 import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesIntelligence {
@@ -12,6 +13,9 @@ interface TextesIntelligence {
   titre: string;
   lead: string;
   fil: string;
+  /** Ce qu'est un chiffre : le mot affiché près de lui, et son sens dans la légende de la page. */
+  naturesTitre: string;
+  natures: Record<NatureSortie | 'regle', { mot: string; sens: string }>;
   scoreTitre: string;
   scoreVide: string;
   scoreVideJournal: string;
@@ -32,11 +36,14 @@ interface TextesIntelligence {
   predictionSansEffort: string;
   predictionManque: string;
   predictionEffort: string;
+  predictionCible: string;
+  predictionDenivele: string;
   predictionValeur: string;
   predictionSourceTest: string;
   predictionSourceJournal: string;
   signauxTitre: string;
   aucunSignal: string;
+  signauxNonVerifies: string;
   allureIndisponible: string;
   predictionAbsents: string;
   hubAbsents: string;
@@ -115,13 +122,29 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     titre: 'Intelligence d’entraînement',
     lead: 'Lectures calculées à partir de votre journal autorisé. Aucune estimation n’est un avis médical.',
     fil: 'Intelligence',
+    naturesTitre: 'Observé, estimé, recommandé, règle : que veulent dire ces mots ?',
+    natures: {
+      observee: {
+        mot: 'Observé',
+        sens: 'Noté, déclaré ou mesuré par un test, puis compté tel quel. Une erreur de saisie y reste.',
+      },
+      estimee: {
+        mot: 'Estimé',
+        sens: 'Calculé par une formule ou un classement à partir de ce qui est observé. Cela peut être faux.',
+      },
+      recommandation: { mot: 'Recommandé', sens: 'Proposé par une règle. Rien ne change sans vous.' },
+      regle: {
+        mot: 'Règle',
+        sens: 'Nombre fixé d’avance, le même pour tout le monde : formule publiée ou choix du produit.',
+      },
+    },
     scoreTitre: 'Score de progression',
     scoreVide: 'Score indisponible : journal trop court ou donnée manquante. Aucun score artificiel n’est affiché.',
     scoreVideJournal: 'Score vide : aucune course autorisée sur 28 jours.',
     scoreValeur: 'Score estimé : {n}/100. Confiance : {confiance}.',
     chargeTitre: 'Charge des 7 derniers jours',
     chargeTexte:
-      'Charge enregistrée : {charge}. État : {etat}. Une journée sans saisie ne prouve pas un repos. Une charge partielle n’entre pas dans les comparaisons.',
+      'Charge estimée : {charge}. État : {etat}. Une journée sans saisie ne prouve pas un repos. Une charge partielle n’entre pas dans les comparaisons.',
     recuperationTitre: 'Indice de récupération',
     recuperationVide: 'Indice indisponible : accord de récupération, bilan manquant ou bilan incomplet.',
     scoreComposantes:
@@ -130,7 +153,7 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     recuperationSansMesure: 'Indice indisponible : le dernier bilan n’a ni fatigue, ni sommeil, ni qualité de sommeil.',
     recuperationValeur: 'Indice estimé : {n}/100. Confiance : {confiance}.',
     recuperationDateBilan:
-      'Estimation fondée sur le bilan du {date} et la charge récente si disponible, pas une mesure physiologique du jour.',
+      'Bilan lu : {date}. La charge récente compte aussi quand elle est connue. Ce n’est pas une mesure physiologique du jour.',
     recuperationFacteurs: 'Facteurs lus : {facteurs}',
     predictionTitre: 'Estimation de course',
     predictionSansCible: 'Estimation indisponible : aucune course visée n’est enregistrée.',
@@ -138,12 +161,15 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     predictionSansEffort: 'Estimation indisponible : aucune course du journal ne convient.',
     predictionManque: 'Il faut une course d’au moins 1 500 m, courue entre 2:30 et 12:00 par km.',
     predictionEffort: '{distance} km en {temps}, le {date}.',
+    predictionCible: 'Distance visée : {distance} km.',
+    predictionDenivele: 'Dénivelé noté : {n} m, absent du calcul.',
     predictionValeur:
       'Estimation pour {distance} km : {estime}, fourchette de {bas} à {haut}. Confiance : {confiance}.',
     predictionSourceTest: 'Source : dernier test validé par une personne.',
     predictionSourceJournal: 'Source : meilleure sortie comparable du journal autorisé.',
     signauxTitre: 'Signaux prudents',
     aucunSignal: 'Aucun signal inhabituel. L’absence de signal n’est pas une assurance.',
+    signauxNonVerifies: 'Quels signaux n’ont pas pu être vérifiés, et pourquoi ?',
     allureIndisponible: 'Comparaison d’allure indisponible : pas assez de sorties récentes et de référence.',
     predictionAbsents: 'Météo, terrain et dénivelé ne sont pas dans le calcul. Ce n’est pas un chrono promis.',
     hubAbsents: 'Aucune montre n’est reliée directement, et l’historique des corrections n’est pas gardé.',
@@ -245,13 +271,29 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     titre: 'Training intelligence',
     lead: 'Readings calculated from your authorized log. No estimate is medical advice.',
     fil: 'Intelligence',
+    naturesTitre: 'Observed, estimated, recommended, rule: what do these words mean?',
+    natures: {
+      observee: {
+        mot: 'Observed',
+        sens: 'Logged, reported or measured by a test, then counted as is. An entry error stays in it.',
+      },
+      estimee: {
+        mot: 'Estimated',
+        sens: 'Calculated by a formula or a classification from what was observed. It can be wrong.',
+      },
+      recommandation: { mot: 'Recommended', sens: 'Suggested by a rule. Nothing changes without you.' },
+      regle: {
+        mot: 'Rule',
+        sens: 'A number set in advance, the same for everyone: a published formula or a product choice.',
+      },
+    },
     scoreTitre: 'Progress score',
     scoreVide: 'Score unavailable: log too short or missing data. No artificial score is shown.',
     scoreVideJournal: 'Empty score: no authorized run over 28 days.',
     scoreValeur: 'Estimated score: {n}/100. Confidence: {confiance}.',
     chargeTitre: 'Load over the last 7 days',
     chargeTexte:
-      'Logged load: {charge}. State: {etat}. A day without logs does not establish a rest day. A partial load is not used in comparisons.',
+      'Estimated load: {charge}. State: {etat}. A day without logs does not establish a rest day. A partial load is not used in comparisons.',
     recuperationTitre: 'Recovery index',
     recuperationVide: 'Index unavailable: recovery consent, check-in missing or check-in incomplete.',
     scoreComposantes:
@@ -260,7 +302,7 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     recuperationSansMesure: 'Index unavailable: the latest check-in has no fatigue, sleep, or sleep quality.',
     recuperationValeur: 'Estimated index: {n}/100. Confidence: {confiance}.',
     recuperationDateBilan:
-      'Estimate based on the {date} check-in and recent load when available, not a physiological measurement today.',
+      'Check-in read: {date}. Recent load also counts when it is known. This is not a physiological measurement today.',
     recuperationFacteurs: 'Factors read: {facteurs}',
     predictionTitre: 'Race estimate',
     predictionSansCible: 'Estimate unavailable: no target race is recorded.',
@@ -268,11 +310,14 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     predictionSansEffort: 'Estimate unavailable: no run in the log qualifies.',
     predictionManque: 'It takes a run of at least 1,500 m, at a pace of 2:30 to 12:00 per km.',
     predictionEffort: '{distance} km in {temps}, on {date}.',
+    predictionCible: 'Target distance: {distance} km.',
+    predictionDenivele: 'Elevation logged: {n} m, not in the calculation.',
     predictionValeur: 'Estimate for {distance} km: {estime}, range {bas} to {haut}. Confidence: {confiance}.',
     predictionSourceTest: 'Source: latest test validated by a person.',
     predictionSourceJournal: 'Source: best comparable run in the authorized log.',
     signauxTitre: 'Cautious signals',
     aucunSignal: 'No unusual signal. The absence of a signal is not an assurance.',
+    signauxNonVerifies: 'Which signals could not be checked, and why?',
     allureIndisponible: 'Pace comparison unavailable: not enough recent and reference runs.',
     predictionAbsents: 'Weather, terrain and elevation are not in the calculation. This is not a promised time.',
     hubAbsents: 'No watch is connected directly, and the history of corrections is not kept.',

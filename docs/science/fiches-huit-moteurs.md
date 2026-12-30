@@ -316,6 +316,7 @@ Une distance visée, et un test validé ou une course d’au moins 1 500 m entre
 | Distance de l’effort          | mètre          | observé |
 | Temps de l’effort             | seconde        | observé |
 | Jour de l’effort              | date ou jours  | observé |
+| Dénivelé de l’effort          | mètre          | observé |
 
 ### Limites
 

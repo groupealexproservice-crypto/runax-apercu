@@ -651,6 +651,7 @@ const RACE_PREDICTOR = {
     rend('effort.distanceM', dit('Distance de l’effort', 'Distance of the effort'), 'm', 'observee'),
     rend('effort.dureeS', dit('Temps de l’effort', 'Time of the effort'), 's', 'observee'),
     rend('effort.date', dit('Jour de l’effort', 'Day of the effort'), 'jour', 'observee'),
+    rend('effort.deniveleM', dit('Dénivelé de l’effort', 'Elevation of the effort'), 'm', 'observee'),
   ],
   limites: [
     dit(
@@ -961,10 +962,10 @@ export const CONTRATS_MOTEURS = {
 /** Clés des valeurs qu'un moteur rend, d'après son contrat. */
 export type CleSortie<Id extends IdMoteur> = (typeof CONTRATS_MOTEURS)[Id]['sorties'][number]['cle'];
 
-/** Nature d'une valeur, d'après le contrat. L'écran ne l'écrit jamais lui-même. */
-export function natureDe<Id extends IdMoteur>(id: Id, cle: CleSortie<Id>): NatureSortie {
+/** Une valeur d'après le contrat : son nom et sa nature. L'écran ne les écrit jamais lui-même. */
+export function sortieDe<Id extends IdMoteur>(id: Id, cle: CleSortie<Id>): SortieMoteur {
   const sorties: readonly SortieMoteur[] = CONTRATS_MOTEURS[id].sorties;
   const sortie = sorties.find((s) => s.cle === cle);
   if (!sortie) throw new Error(`Valeur absente du contrat : ${id}, ${cle}`);
-  return sortie.nature;
+  return sortie;
 }

@@ -26,6 +26,22 @@ sans étude à l'appui ; il est à revoir par une personne qualifiée.
   pour l'un et « en hausse » pour les autres. À trancher par une personne qualifiée.
 - Distances en mètres, durées en secondes, jours à l'heure de Montréal.
 
+## Observé, estimé, recommandé
+
+La page Intelligence met un mot devant chaque chiffre, en français et en anglais. Le mot vient du contrat, jamais de
+l'écran ; `tests/unit/sci04-natures.test.ts` refuse un nombre sans mot ou sous le mauvais mot.
+
+| Mot        | Sens                                                                                     | Exemples                               |
+| ---------- | ---------------------------------------------------------------------------------------- | -------------------------------------- |
+| Observé    | Noté, déclaré ou mesuré par un test, puis compté tel quel. Une erreur de saisie y reste. | distance, durée, fatigue déclarée      |
+| Estimé     | Calculé par une formule ou un classement à partir de ce qui est observé.                 | score, charge, temps de course, niveau |
+| Recommandé | Proposé par une règle. Rien ne change sans la personne.                                  | allègement proposé                     |
+| Règle      | Nombre fixé d'avance, le même pour tout le monde : formule publiée ou choix du projet.   | exposant 1,06, seuil de 30 %, 28 jours |
+
+Une charge était écrite « enregistrée » ; elle est calculée (effort × minutes), donc « estimée ». Le dénivelé de
+l'effort source se lisait parmi les hypothèses ; il est noté par la personne, donc montré comme observé. Un signal qui
+n'a pas pu être vérifié est nommé avec sa raison, au lieu de disparaître.
+
 ## 1. Intelligence — `moteur.ts`
 
 Réunit les sept lectures et reprend la proposition d'Adaptive Training. Aucune formule propre. Limite : n'applique rien.

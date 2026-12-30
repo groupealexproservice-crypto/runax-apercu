@@ -14,7 +14,7 @@ import { assemblerAthleteNumerique } from '@/lib/intelligence/athlete-numerique'
 import {
   CONTRATS_MOTEURS,
   IDS_MOTEURS,
-  natureDe,
+  sortieDe,
   SOURCES_MOTEURS,
   type ContratMoteur,
   type IdMoteur,
@@ -362,14 +362,15 @@ function feuilles(valeur: unknown, chemin: string[] = []): [string, unknown][] {
 
 describe('contrat des huit moteurs : les valeurs rendues', () => {
   it.each(IDS_MOTEURS.filter((id) => id !== 'risk-monitor'))('%s : chaque chiffre et chaque date a sa ligne', (id) => {
-    const rendues = feuilles(JOUER[id](COMPLET).rendu).filter(
-      ([cle]) => !(id === 'intelligence' && DELEGUEES.includes(cle.split('.')[0] ?? '')),
-    );
+    // Un test validé n'a pas de dénivelé, une course du journal en a un : les deux efforts possibles sont lus.
+    const rendues = [avec({ tests: [] }), COMPLET]
+      .flatMap((donnees) => feuilles(JOUER[id](donnees).rendu))
+      .filter(([cle]) => !(id === 'intelligence' && DELEGUEES.includes(cle.split('.')[0] ?? '')));
     const chiffres = rendues.filter(([, v]) => typeof v === 'number' || /^\d{4}-\d{2}-\d{2}$/.test(String(v)));
     const declarees = contrat(id).sorties.map((s) => s.cle);
     expect(chiffres.map(([cle]) => cle).filter((cle) => !TECHNIQUES.test(cle) && !declarees.includes(cle))).toEqual([]);
     // Une ligne du contrat qui ne correspond à rien, ou à une valeur vide quand tout est là, est fausse.
-    const presentes = new Map(rendues);
+    const presentes = new Map(rendues.filter(([, v]) => v !== null));
     expect(declarees.filter((cle) => (presentes.get(cle) ?? null) === null)).toEqual([]);
   });
 
@@ -384,9 +385,9 @@ describe('contrat des huit moteurs : les valeurs rendues', () => {
         expect(nature === 'recommandation', `${id} ${cle}`).toBe(id === 'adaptive-training' && cle === 'code');
       }
     }
-    expect(natureDe('performance-score', 'valeur')).toBe('estimee');
-    expect(natureDe('data-hub', 'metres')).toBe('observee');
-    expect(() => natureDe('data-hub', 'valeur' as never)).toThrow('Valeur absente du contrat');
+    expect(sortieDe('performance-score', 'valeur').nature).toBe('estimee');
+    expect(sortieDe('data-hub', 'metres').nature).toBe('observee');
+    expect(() => sortieDe('data-hub', 'valeur' as never)).toThrow('Valeur absente du contrat');
   });
 });
 

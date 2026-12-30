@@ -4,9 +4,14 @@ import { Lien } from '@/components/i18n/Langue';
 import {
   FicheAdaptation,
   FicheAthlete,
+  FicheCharge,
   FicheHub,
   FichePrediction,
+  FicheRecuperation,
   FicheScore,
+  FicheSignaux,
+  LegendeNatures,
+  SortiesStravaExclues,
 } from '@/components/performance/FichesMoteurs';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterDateLongue } from '@/lib/domain/validation';
@@ -15,7 +20,6 @@ import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesIntelligence } from '@/lib/i18n/textes/intelligence';
-import { libelleChargeEtat, libelleConfiance, libelleEtat } from '@/lib/science';
 import { lireIntelligenceDe, memoireCoachDe } from '@/lib/serveur/intelligence';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -29,7 +33,6 @@ export default async function Page() {
   const t = textesIntelligence[langue];
   const instantane = await lireIntelligenceDe(usager.id);
   const memoire = await memoireCoachDe(usager.id);
-  const recuperation = instantane.recuperation;
 
   return (
     <>
@@ -48,62 +51,14 @@ export default async function Page() {
           <p className="small">{t.limites}</p>
           <p className="small">{t.inacheve}</p>
           <p className="small">{remplir(t.jourLu, { date: formaterDateLongue(instantane.aujourdhui, langue) })}</p>
-          {instantane.stravaExclues > 0 ? <p>{remplir(t.strava, { n: instantane.stravaExclues })}</p> : null}
+          <LegendeNatures langue={langue} />
+          <SortiesStravaExclues lu={instantane} langue={langue} />
 
           <FicheScore lu={instantane} langue={langue} />
-
-          <article className="seance-jour pile">
-            <h2>{t.chargeTitre}</h2>
-            <p data-testid="charge-etat" data-etat={instantane.charge7Etat}>
-              {remplir(t.chargeTexte, {
-                charge: libelleChargeEtat(instantane.charge7, instantane.charge7Etat, langue),
-                etat: libelleEtat(instantane.charge7Etat, langue),
-              })}
-            </p>
-          </article>
-
-          <article className="seance-jour pile">
-            <h2>{t.recuperationTitre}</h2>
-            <p>
-              {recuperation.valeur === null
-                ? recuperation.facteurs.includes('bilan-sans-mesure')
-                  ? t.recuperationSansMesure
-                  : t.recuperationVide
-                : remplir(t.recuperationValeur, {
-                    n: recuperation.valeur,
-                    confiance: libelleConfiance(recuperation.confiance, langue),
-                  })}
-            </p>
-            {recuperation.valeur === null || recuperation.dateBilan === null ? null : (
-              <p className="small">
-                {remplir(t.recuperationDateBilan, { date: formaterDateLongue(recuperation.dateBilan, langue) })}
-              </p>
-            )}
-            {recuperation.facteurs.length === 0 ? null : (
-              <p className="small">
-                {remplir(t.recuperationFacteurs, {
-                  facteurs: recuperation.explications.map((facteur) => facteur[langue]).join(' '),
-                })}
-              </p>
-            )}
-          </article>
-
+          <FicheCharge lu={instantane} langue={langue} />
+          <FicheRecuperation lu={instantane} langue={langue} />
           <FichePrediction lu={instantane} langue={langue} />
-
-          <article className="seance-jour pile">
-            <h2>{t.signauxTitre}</h2>
-            {instantane.signaux.length === 0 ? (
-              <p>{t.aucunSignal}</p>
-            ) : (
-              <ul>
-                {instantane.signaux.map((signal) => (
-                  <li key={signal.code}>{signal.explication[langue]}</li>
-                ))}
-              </ul>
-            )}
-            {instantane.allureComparable === null ? <p className="small">{t.allureIndisponible}</p> : null}
-          </article>
-
+          <FicheSignaux lu={instantane} langue={langue} />
           <FicheAdaptation lu={instantane} langue={langue} />
           <FicheAthlete lu={instantane} langue={langue} />
           <FicheHub lu={instantane} langue={langue} />
