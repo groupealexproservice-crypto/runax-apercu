@@ -10,14 +10,14 @@ Le reste de ce document décrit les commits audités le 27 décembre : une versi
 
 | Moteur            | Fichier                | Version |
 | ----------------- | ---------------------- | ------- |
-| Intelligence      | `moteur.ts`            | 6       |
+| Intelligence      | `moteur.ts`            | 7       |
 | Performance Score | `performance-score.ts` | 5       |
 | Recovery Index    | `recovery-index.ts`    | 6       |
 | Adaptive Training | `adaptatif.ts`         | 4       |
 | Digital Athlete   | `athlete-numerique.ts` | 6       |
-| Race Predictor    | `prediction-course.ts` | 5       |
+| Race Predictor    | `prediction-course.ts` | 6       |
 | Risk Monitor      | `risque.ts`            | 3       |
-| Data Hub          | `hub.ts`               | 4       |
+| Data Hub          | `hub.ts`               | 5       |
 
 ## Périmètre et non-duplication avec la PR nº 39
 

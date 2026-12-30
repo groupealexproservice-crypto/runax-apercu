@@ -383,7 +383,7 @@ test('Race Predictor et Risk Monitor : mêmes raisons et mêmes signaux sur Inte
       ],
       signaux: [
         'Moins de 28 jours de journal. Les comparaisons de charge restent incomplètes.',
-        'Dix jours ou plus sans séance. Une reprise progressive est proposée, sans promesse médicale.',
+        'Dix jours ou plus sans séance de course enregistrée. Ce n’est pas un avis médical.',
       ],
     });
     await expect(page.getByText('La fatigue déclarée n’est pas lue ici : c’est une donnée de santé.')).toBeVisible();
@@ -397,7 +397,7 @@ test('Race Predictor et Risk Monitor : mêmes raisons et mêmes signaux sur Inte
       ],
       signaux: [
         'Fewer than 28 days of log. Load comparisons remain incomplete.',
-        'Ten days or more without a session. A gradual return is proposed, with no medical promise.',
+        'Ten days or more without a logged session. This is not medical advice.',
       ],
     });
 

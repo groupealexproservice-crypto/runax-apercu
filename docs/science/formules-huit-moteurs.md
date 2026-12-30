@@ -1,12 +1,12 @@
 # Formules des huit moteurs
 
-Relevé du code le 29 décembre 2026. Il dit ce que chaque moteur calcule, d'où viennent ses nombres et ce qu'il ne sait
+Relevé du code le 30 décembre 2026. Il dit ce que chaque moteur calcule, d'où viennent ses nombres et ce qu'il ne sait
 pas. **Aucun moteur n'est validé scientifiquement.** Un résultat est une estimation tirée de déclarations, jamais une
-mesure ni un diagnostic. Détail par moteur : [fiches](fiches-huit-moteurs.md) ; état :
-[tableau de maturité](../maturite.md).
+mesure ni un diagnostic. Détail par moteur : [fiches](fiches-huit-moteurs.md), tirées du contrat écrit dans le code
+(`lib/intelligence/contrat.ts`) et vérifiées par un test ; état : [tableau de maturité](../maturite.md).
 
-Versions (`lib/intelligence/version.ts`) : Intelligence 6, Digital Athlete 6, Race Predictor 5, Performance Score 5,
-Recovery Index 6, Risk Monitor 3, Adaptive Training 4, Data Hub 4. Les valeurs attendues et les tests qui les rejouent
+Versions (`lib/intelligence/version.ts`) : Intelligence 7, Digital Athlete 6, Race Predictor 6, Performance Score 5,
+Recovery Index 6, Risk Monitor 3, Adaptive Training 4, Data Hub 5. Les valeurs attendues et les tests qui les rejouent
 sont dans [SCI-03](sci03-scenarios-executables.md).
 
 Une version monte dès que, pour les mêmes entrées, un nombre, un état, un code ou une confiance rendus changent. Un champ
@@ -17,7 +17,8 @@ sans étude à l'appui ; il est à revoir par une personne qualifiée.
 
 ## Règles communes
 
-- Sorties Strava, doublons, autres sports et dates futures écartés (`lib/intelligence/filtres.ts`).
+- Sorties Strava, doublons, autres sports et dates futures écartés (`lib/intelligence/filtres.ts`). Data Hub fait
+  exception : il compte toutes les activités, et les doublons à part.
 - Charge d'une séance : effort ressenti (1 à 10) × minutes. Publié : Foster et coll., 2001. Un effort ou une durée absents
   rendent la charge de toute la fenêtre inconnue ; elle n'est pas remplacée par zéro.
 - « Hausse de charge » n'a pas la même fenêtre partout : 14 jours contre les 14 d'avant pour Performance Score, 7 jours
@@ -30,6 +31,8 @@ sans étude à l'appui ; il est à revoir par une personne qualifiée.
 Réunit les sept lectures et reprend la proposition d'Adaptive Training. Aucune formule propre. Limite : n'applique rien.
 
 Version 6 : le nombre de sorties Strava non lues s'arrête au jour de la lecture.
+
+Version 7 : reprend le motif de Race Predictor 6 quand aucun effort ne convient. Mêmes nombres.
 
 ## 2. Digital Athlete — `athlete-numerique.ts`
 
@@ -71,6 +74,9 @@ ancien test ne lui est substitué. Le meilleur effort admissible du journal sert
 Le protocole et la date à vérifier sont affichés en français et en anglais même sans estimation. Ce motif ne modifie pas
 la confiance mathématique de l'effort de repli.
 
+Version 6 : mêmes nombres. Sans effort utilisable, le motif était « l'estimation suit la formule de Riegel », alors qu'il
+n'y a pas d'estimation. Il dit maintenant ce qui manque : `effort-absent`, ou `cible-absente` pour la distance visée.
+
 ## 4. Performance Score — `performance-score.ts`
 
 Les six composantes sont exigées. S'il en manque une, il n'y a pas de score. Poids et seuils : choix du projet.
@@ -83,6 +89,8 @@ Les six composantes sont exigées. S'il en manque une, il n'y a pas de score. Po
 | Endurance   | 15 %  | 1 si une course fait au moins 15 km, sinon 0,4                                     |
 | Qualité     | 10 %  | 1 si toutes les séances ont un effort ressenti ; sinon composante absente          |
 | Tolérance   | 10 %  | 0,3 si la charge augmente de plus de 30 % d'une quinzaine à l'autre, sinon 1       |
+
+Confiance : élevée à partir de huit courses sur 28 jours, moyenne sinon. Choix du projet.
 
 Limites : « performance » ne mesure aucune vitesse. Un spécialiste du 1 500 m perd 9 points faute de sortie de 15 km. Le
 score décrit surtout l'assiduité au journal.
@@ -132,19 +140,24 @@ ralentie ; journal de moins de 28 jours.
 - Seuils de 30 %, de dix jours et de deux séances : choix du projet.
 - Le laboratoire lit les mêmes mesures (`mesures-risque.ts`) et le même moteur : même journal, mêmes signaux, mêmes
   phrases. Une exception, dite à l'écran : la fatigue déclarée est une donnée de santé, le laboratoire ne la lit pas.
+- Un signal que les données ne permettent pas de vérifier est nommé avec sa raison (`signauxNonCalcules`), sans changer
+  les signaux rendus : semaine de charge inconnue, jour sans course notée, effort non noté, fatigue non déclarée.
+- Sept charges quotidiennes égales n'ont pas de monotonie : l'écart type est nul. L'écart type divise par 7, le nombre de
+  jours. À trancher par une personne qualifiée.
 - Limite : l'absence de signal ne rassure sur rien. Aucun signal ne prédit une blessure.
 
 ## 7. Adaptive Training — `adaptatif.ts`
 
 Première règle vraie : dix jours sans séance, reprise progressive ; fatigue de 4 ou 5, journée plus légère ; charge en
 hausse de plus de 30 %, allègement ; deux séances prévues manquées en 14 jours, pas d'augmentation. Choix du projet.
-Limites : une sortie Strava ne compte pas comme séance faite ; rien n'est modifié dans le plan.
+Chaque réponse donne son motif : la règle qui l'emporte, ou ce qui manque pour répondre. Limites : une sortie Strava ne
+compte pas comme séance faite ; rien n'est modifié dans le plan.
 
 ## 8. Data Hub — `hub.ts`
 
 Sommes et comptes par source. Une distance ou une durée absente rend le total inconnu. Limite : aucune montre reliée.
 Version 4 : une sortie datée de demain (la saisie l'admet, pour les voyages) ne compte qu'à partir de sa date, comme dans
-les autres moteurs.
+les autres moteurs. Version 5 : mêmes nombres ; un total inconnu dit ce qui manque, la distance ou la durée.
 
 ## Sources
 

@@ -23,8 +23,56 @@ export const CATALOGUE_FACTEURS = {
     en: 'Some session loads are unavailable. Known partial sums are not used in comparisons.',
   },
   'cible-absente': {
-    fr: 'Aucune distance cible n’est enregistrée. L’estimation reste vide.',
-    en: 'No target distance is recorded. The estimate stays empty.',
+    fr: 'Aucune distance cible utilisable n’est enregistrée. L’estimation reste vide.',
+    en: 'No usable target distance is recorded. The estimate stays empty.',
+  },
+  'effort-absent': {
+    fr: 'Aucune course du journal ni aucun test validé ne convient au calcul. L’estimation reste vide.',
+    en: 'No logged run and no validated test fits the calculation. The estimate stays empty.',
+  },
+  'derniere-course-inconnue': {
+    fr: 'Aucune course autorisée dans le journal : le nombre de jours sans course n’est pas connu.',
+    en: 'No authorized run in the log: the number of days without a run is unknown.',
+  },
+  'seances-prevues-inconnues': {
+    fr: 'Le nombre de séances prévues sans course n’est pas connu.',
+    en: 'The number of planned sessions without a run is unknown.',
+  },
+  'seances-prevues-manquees': {
+    fr: 'Au moins deux séances prévues des 14 derniers jours n’ont pas de course le même jour.',
+    en: 'At least two sessions planned over the last 14 days have no run on the same day.',
+  },
+  'charge-non-comparable': {
+    fr: 'La charge d’une des deux semaines n’est pas connue : aucune course notée, ou un effort ressenti ou une durée manque.',
+    en: 'Load for one of the two weeks is unknown: no logged run, or a missing perceived effort or duration.',
+  },
+  'charge-quotidienne-incomplete': {
+    fr: 'Il faut une course avec effort ressenti et durée chaque jour de la période. Un jour sans course notée ne prouve pas un repos.',
+    en: 'It takes a run with perceived effort and duration on every day of the period. A day without a logged run does not prove rest.',
+  },
+  'charges-identiques': {
+    fr: 'Les charges des 7 derniers jours sont toutes égales : leur écart type est nul, la monotonie ne se calcule pas.',
+    en: 'The loads of the last 7 days are all equal: their standard deviation is zero, so monotony cannot be calculated.',
+  },
+  'efforts-non-notes': {
+    fr: 'Des courses des 7 derniers jours n’ont pas d’effort ressenti noté.',
+    en: 'Some runs of the last 7 days have no recorded perceived effort.',
+  },
+  'fatigue-non-declaree': {
+    fr: 'Aucune fatigue déclarée aujourd’hui, ou pas d’accord de récupération.',
+    en: 'No fatigue reported today, or no recovery consent.',
+  },
+  'allure-non-comparable': {
+    fr: 'Il faut au moins deux courses sur les 7 derniers jours et deux sur les 21 jours d’avant.',
+    en: 'It takes at least two runs over the last 7 days and two over the previous 21 days.',
+  },
+  'distance-inconnue': {
+    fr: 'Une sortie n’a pas de distance : le total des distances reste inconnu.',
+    en: 'A session has no distance: the distance total stays unknown.',
+  },
+  'duree-inconnue': {
+    fr: 'Une sortie n’a pas de durée : le total des durées reste inconnu.',
+    en: 'A session has no duration: the duration total stays unknown.',
   },
   'regularite-partielle': {
     fr: 'La régularité compte les séances de course des 28 derniers jours, avec un plafond de 12.',
@@ -151,8 +199,8 @@ export const CATALOGUE_FACTEURS = {
     en: 'The acute-to-chronic load ratio is above 1.5. This ratio is not a reliable injury predictor.',
   },
   'reprise-apres-interruption': {
-    fr: 'Dix jours ou plus sans séance. Une reprise progressive est proposée, sans promesse médicale.',
-    en: 'Ten days or more without a session. A gradual return is proposed, with no medical promise.',
+    fr: 'Dix jours ou plus sans séance de course enregistrée. Ce n’est pas un avis médical.',
+    en: 'Ten days or more without a logged session. This is not medical advice.',
   },
   'monotonie-elevee': {
     fr: 'Les charges quotidiennes des 7 derniers jours sont très semblables. Indicateur de régularité, pas de fatigue physiologique.',
@@ -203,8 +251,8 @@ export const CATALOGUE_FACTEURS = {
     en: 'Measurements from validated tests on the same date and protocol conflict. These tests are not used.',
   },
   'test-valide-prefere': {
-    fr: 'Un test validé par un humain est préféré à la dernière sortie.',
-    en: 'A human-validated test is preferred over the last run.',
+    fr: 'Un test validé par un humain est préféré aux sorties du journal.',
+    en: 'A human-validated test is preferred over logged runs.',
   },
   'reprise-confiance-baisse': {
     fr: 'Après une interruption longue, la confiance de l’estimation baisse. Aucune promesse de reprise.',

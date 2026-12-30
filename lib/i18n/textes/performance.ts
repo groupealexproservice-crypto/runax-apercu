@@ -336,7 +336,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       'acwr-eleve':
         'Le rapport charge aiguë / charge chronique dépasse 1,5. Ce rapport n’est pas un prédicteur fiable de blessure.',
       'reprise-apres-interruption':
-        'Dix jours ou plus sans séance. Une reprise progressive est proposée, sans promesse médicale.',
+        'Dix jours ou plus sans séance de course enregistrée. Ce n’est pas un avis médical.',
       'monotonie-elevee':
         'Les charges quotidiennes des 7 derniers jours sont très semblables. Indicateur de régularité, pas de fatigue physiologique.',
       'allure-ralentie':
@@ -538,8 +538,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       'fatigue-declaree': 'High fatigue was reported. This is not medical advice.',
       'historique-court': 'Fewer than 28 days of log. Load comparisons remain incomplete.',
       'acwr-eleve': 'The acute-to-chronic load ratio is above 1.5. This ratio is not a reliable injury predictor.',
-      'reprise-apres-interruption':
-        'Ten days or more without a session. A gradual return is proposed, with no medical promise.',
+      'reprise-apres-interruption': 'Ten days or more without a logged session. This is not medical advice.',
       'monotonie-elevee':
         'Daily loads over the last 7 days are very similar. A regularity indicator, not physiological fatigue.',
       'allure-ralentie':

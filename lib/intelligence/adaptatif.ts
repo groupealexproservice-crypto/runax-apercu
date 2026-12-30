@@ -6,6 +6,7 @@
 
 import type { FicheMoteur } from './contrat';
 import { joursAvant } from './dates';
+import { expliquerFacteurs, type CodeFacteur, type FacteurExplique } from './facteurs';
 
 /** Ce que les règles ont lu. Une donnée absente reste `null`, jamais zéro. */
 export interface BaseAdaptation {
@@ -22,6 +23,9 @@ export interface PropositionAdaptation {
   texte: string;
   texteEn: string;
   base: BaseAdaptation;
+  /** Pourquoi cette réponse : la règle qui l’emporte, ou ce qui manque pour répondre. */
+  facteurs: CodeFacteur[];
+  explications: FacteurExplique[];
   appliquee: false;
   reversible: true;
   diagnostic: false;
@@ -52,12 +56,19 @@ export function proposerAdaptation(entree: {
     chargePrecedente: entree.chargePrecedente,
     seancesManquees: manquees,
   };
-  const proposition = (code: PropositionAdaptation['code'], texte: string, texteEn: string): PropositionAdaptation => ({
+  const proposition = (
+    code: PropositionAdaptation['code'],
+    facteurs: CodeFacteur[],
+    texte: string,
+    texteEn: string,
+  ): PropositionAdaptation => ({
     version: 4,
     code,
     texte,
     texteEn,
     base,
+    facteurs,
+    explications: expliquerFacteurs(facteurs),
     appliquee: false,
     reversible: true,
     diagnostic: false,
@@ -66,6 +77,7 @@ export function proposerAdaptation(entree: {
   if (jours !== null && jours >= 10) {
     return proposition(
       'reprendre',
+      ['reprise-apres-interruption'],
       'Dix jours ou plus sans séance enregistrée. Une reprise progressive est proposée ; rien n’est modifié sans votre accord. Ce n’est pas un avis médical ni une promesse de retour à la charge d’avant.',
       'Ten days or more without a logged session. A gradual return is proposed; nothing changes without your agreement. This is not medical advice and not a promise to regain previous load.',
     );
@@ -73,6 +85,7 @@ export function proposerAdaptation(entree: {
   if (fatigue !== null && fatigue >= 4) {
     return proposition(
       'recuperer',
+      ['fatigue-declaree-forte'],
       'Une fatigue forte a été déclarée. Une journée plus légère est proposée. Ce n’est pas un avis médical.',
       'High fatigue was reported. A lighter day is proposed. This is not medical advice.',
     );
@@ -86,6 +99,7 @@ export function proposerAdaptation(entree: {
     const debutant = entree.niveau === 'debutant';
     return proposition(
       'alleger',
+      ['charge-hausse'],
       debutant
         ? 'La charge récente dépasse de plus de 30 % la période d’avant. Pour un début de pratique, un allègement est proposé, sans hausse automatique.'
         : 'La charge récente dépasse de plus de 30 % la période d’avant. Un allègement est proposé, sans hausse automatique.',
@@ -97,6 +111,7 @@ export function proposerAdaptation(entree: {
   if (manquees !== null && manquees >= 2) {
     return proposition(
       'alleger',
+      ['seances-prevues-manquees'],
       'Plusieurs séances prévues n’ont pas de sortie correspondante ; les sorties Strava ne sont pas comptées. Le volume suivant n’est pas augmenté.',
       'Several planned sessions have no matching run; Strava runs are not counted. The next volume is not increased.',
     );
@@ -104,6 +119,10 @@ export function proposerAdaptation(entree: {
   if (jours === null || manquees === null) {
     return proposition(
       'indisponible',
+      [
+        ...(jours === null ? (['derniere-course-inconnue'] as const) : []),
+        ...(manquees === null ? (['seances-prevues-inconnues'] as const) : []),
+      ],
       'Adaptation indisponible : le nombre de jours sans séance ou de séances manquées n’est pas connu.',
       'Adaptation unavailable: days without a session or missed sessions are unknown.',
     );
@@ -111,12 +130,14 @@ export function proposerAdaptation(entree: {
   if (entree.chargeRecente === null || entree.chargePrecedente === null) {
     return proposition(
       'indisponible',
+      ['charge-non-comparable'],
       'Adaptation indisponible : la charge comparable d’une des deux périodes n’est pas connue. Une charge partielle n’est pas traitée comme une charge stable.',
       'Adaptation unavailable: comparable load for one of the two periods is unknown. A partial load is not treated as a stable load.',
     );
   }
   return proposition(
     'aucune',
+    fatigue === null ? ['fatigue-non-declaree'] : [],
     'Aucune adaptation n’est proposée à partir des données actuelles.',
     'No adaptation is proposed from the current data.',
   );

@@ -1,5 +1,5 @@
 /**
- * RUNAX Race Predictor — estimation chronométrique, version 5.
+ * RUNAX Race Predictor — estimation chronométrique, version 6.
  * Formule de Riegel (1981) : T2 = T1 × (D2 / D1)^1,06.
  * Un test validé est préféré. Un effort trop court ou d’allure invraisemblable est refusé.
  * Un effort ancien élargit la fourchette illustrative, sans prétendre mesurer la forme actuelle.
@@ -7,6 +7,7 @@
  *
  * Version 4 : chaque baisse de confiance donne sa raison. Les nombres et les niveaux de confiance n’ont pas changé.
  * Version 5 : le groupe de tests contradictoire de rang maximal est écarté, avec raison visible.
+ * Version 6 : sans effort utilisable, le motif dit qu’il manque, et non plus la méthode d’un calcul qui n’a pas eu lieu.
  */
 
 import { predireRiegel } from '@/lib/domain/riegel';
@@ -42,7 +43,7 @@ export interface TestCourse {
 }
 
 export interface PredictionCourse {
-  version: 5;
+  version: 6;
   conflitTest?: ConflitTest;
   methodeId: 'riegel-1981';
   distanceCibleM: number | null;
@@ -97,9 +98,9 @@ export function allureSKm(distanceM: number, dureeS: number): number | null {
 function effortInvalide(effort: EffortSource, aujourdhui: string): string | null {
   if (estOrigineStrava(effort.origine)) return 'strava-exclu';
   if (effort.doublonDe !== undefined && effort.doublonDe !== null) return 'doublon-ignore';
-  if (effort.sport !== undefined && effort.sport !== 'course') return 'prediction-riegel';
+  if (effort.sport !== undefined && effort.sport !== 'course') return 'effort-absent';
   const age = joursEntre(effort.date, aujourdhui);
-  if (age === null || age < 0) return 'prediction-riegel';
+  if (age === null || age < 0) return 'effort-absent';
   if (effort.distanceM < DISTANCE_MIN_PREDICTION_M || effort.dureeS <= 0) return 'effort-trop-court';
   const allure = allureSKm(effort.distanceM, effort.dureeS);
   if (allure === null || allure < ALLURE_MIN_S_KM || allure > ALLURE_MAX_S_KM) return 'allure-invraisemblable';
@@ -166,7 +167,7 @@ function vide(distanceCibleM: number | null, facteurs: string[], conflitTest?: C
   const codes = conflitTest ? [...facteurs, 'tests-contradictoires'] : facteurs;
   return {
     ...(conflitTest ? { conflitTest } : {}),
-    version: 5,
+    version: 6,
     methodeId: 'riegel-1981',
     distanceCibleM,
     estimeS: null,
@@ -194,19 +195,19 @@ export function predireCourseIntelligence(
   if (distanceCibleM === null || !Number.isFinite(distanceCibleM) || distanceCibleM <= 0) {
     return vide(distanceCibleM, ['cible-absente'], options.conflitTest);
   }
-  if (!effort) return vide(distanceCibleM, ['prediction-riegel'], options.conflitTest);
+  if (!effort) return vide(distanceCibleM, ['effort-absent'], options.conflitTest);
   const motifInvalide = effortInvalide(effort, aujourdhui);
   if (motifInvalide !== null) return vide(distanceCibleM, [motifInvalide], options.conflitTest);
 
   const cibleKm = distanceCibleM / 1000;
-  if (cibleKm <= 0) return vide(distanceCibleM, ['prediction-riegel'], options.conflitTest);
+  if (cibleKm <= 0) return vide(distanceCibleM, ['cible-absente'], options.conflitTest);
   const estimeS = Math.round(predireRiegel(effort.dureeS, effort.distanceM / 1000, cibleKm));
   const age = joursEntre(effort.date, aujourdhui);
   const marge = margePrediction(effort.distanceM, distanceCibleM, age);
   const basS = Math.round(estimeS * (1 - marge));
   const hautS = Math.round(estimeS * (1 + marge));
   if (![estimeS, basS, hautS].every((valeur) => Number.isSafeInteger(valeur) && valeur > 0)) {
-    return vide(distanceCibleM, ['prediction-riegel'], options.conflitTest);
+    return vide(distanceCibleM, ['cible-absente'], options.conflitTest);
   }
   const jours = options.joursSansSeance ?? null;
   const joursConnus = jours !== null && Number.isInteger(jours) && jours >= 0;
@@ -235,7 +236,7 @@ export function predireCourseIntelligence(
 
   return {
     ...(options.conflitTest ? { conflitTest: options.conflitTest } : {}),
-    version: 5,
+    version: 6,
     methodeId: 'riegel-1981',
     distanceCibleM,
     estimeS,

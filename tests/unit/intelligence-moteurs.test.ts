@@ -595,7 +595,7 @@ describe('branches restantes des moteurs', () => {
     const hub = lireHub([{ origine: 'saisie', doublonDe: null }]);
     expect(hub.metres).toBeNull();
     expect(hub.dureeS).toBeNull();
-    expect(versionsDepuisIndex.intelligence).toBe(6);
+    expect(versionsDepuisIndex.intelligence).toBe(7);
     expect(assemblerDepuisIndex).toBe(assemblerIntelligence);
   });
 
@@ -787,7 +787,7 @@ describe('revue : données manquantes, bilans futurs et monotonie', () => {
     const hub = lireHub([{ origine: 'saisie', doublonDe: null, distanceM: 5000 }]);
     expect(hub.metres).toBe(5000);
     expect(hub.dureeS).toBeNull();
-    expect(hub.version).toBe(4);
+    expect(hub.version).toBe(5);
   });
 });
 
