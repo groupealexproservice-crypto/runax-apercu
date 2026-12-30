@@ -11,7 +11,7 @@ import { accorderConsentement, retirerConsentement } from '@/lib/serveur/consent
 import { verifierRevocationsAuDemarrage } from '@/lib/serveur/demarrage';
 import { lireAncres, ligneAncre } from '@/lib/serveur/revocations/ancres';
 import { deriverCles } from '@/lib/serveur/revocations/journal';
-import { evaluerPreuve } from '@/lib/serveur/revocations/preuve';
+import { evaluerCopie, evaluerPreuve } from '@/lib/serveur/revocations/preuve';
 import { creerStockageJournalise, type ContexteRevocations } from '@/lib/serveur/revocations/stockage';
 import { creerTemoinDossier, nomDeConfirmation, nomDEntree } from '@/lib/serveur/revocations/temoin';
 import type { StockageAttaque } from './revocations-attaque';
@@ -200,6 +200,10 @@ export function suiteFraicheur(fabrique: () => Promise<StockageAttaque>): void {
       // Rien ne le voit ; le contrôle dit seulement jusqu'où il prouve. La dernière ligne du serveur, gardée ailleurs, ferme.
       expect((await ouvrir({ ancre: vieille }, copie).examiner()).prouveJusquA).toBe(vieille.le);
       expect(await demarrer({ ancre: derniere }, copie)).toContain('l’ancre 3 des réglages manque à la base');
+      // Après coup, la routine du jour le montre : une ligne déjà écrite par le serveur manque au témoin.
+      await ouvrir({ ancre: vieille }, copie).battre({ force: true });
+      const lecture = await creerTemoinDossier(dossier, cles).toutLire();
+      expect(evaluerCopie(lecture, ancres(), cles, new Date(heure)).motifs).toEqual(['ancre 3 : non retrouvée']);
       // Passé la limite, la même copie est refusée sans que personne n'ait rien vu.
       heure = Date.parse(vieille.le) + LIMITE + 1;
       expect(await demarrer({ ancre: vieille }, copie)).toBe(perimee(vieille.le));
@@ -229,9 +233,15 @@ export function suiteFraicheur(fabrique: () => Promise<StockageAttaque>): void {
       heure = fin + 3 * HEURE;
       await service.battre();
       heure = fin + HEURE;
-      expect(await demarrer({ ancre: ancres().at(-1)! })).toContain('dans le futur');
+      const enAvance = ancres().at(-1)!;
+      expect(await demarrer({ ancre: enAvance })).toContain('dans le futur');
+      // Un retrait fait à l'heure juste ne lève pas le doute : le journal ne recule jamais, il garde la date la plus tardive.
+      const options = { stockage: service, maintenant: new Date(heure) };
+      await accorderConsentement(COMPTE, 'sante', 'fr', options);
+      await retirerConsentement(COMPTE, 'sante', options);
+      for (const a of [ancre, enAvance]) expect(await demarrer({ ancre: a })).toContain('dans le futur');
       heure = fin + 3 * HEURE;
-      expect(await demarrer({ ancre: ancres().at(-1)! })).toBeNull();
+      expect(await demarrer({ ancre: enAvance })).toBeNull();
     });
 
     it('sans ancre : seul le journal que l’activation vient d’ouvrir démarre ; redater l’activation n’est pas une reprise', async () => {

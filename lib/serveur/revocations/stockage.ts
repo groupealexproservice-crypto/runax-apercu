@@ -537,6 +537,7 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
   function fraicheur(locales: readonly EntreeRevocation[], arret: Date | null): Examen {
     const reference = (arret ?? horloge()).getTime();
     const ageDe = (entree: EntreeRevocation) => reference - Date.parse(entree.le);
+    // La suite signée ne recule jamais (defautsDeSuite) : la dernière entrée porte la date la plus tardive.
     const derniere = locales.at(-1);
     if (derniere && !(ageDe(derniere) >= 0)) {
       return refuser(

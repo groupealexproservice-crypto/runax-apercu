@@ -109,11 +109,13 @@ journal. Retirée ou fausse, le serveur refuse de démarrer et rien n'est prouv�
 6. **Les retraits d'avant l'activation** ne sont pas couverts : une copie antérieure à l'ouverture du journal ne prouve rien.
 7. **Le risque qui reste à l'intérieur de la limite.** Base et témoin ramenés ensemble en arrière, confirmations comprises, à un moment qui
    suit l'ancre des réglages : tout concorde, le serveur démarre, et les retraits faits entre ce moment et le retour en arrière sont
-   perdus sans que rien le montre. Des accès retirés sont de nouveau ouverts. La fenêtre va jusqu'à 26 heures ; elle tombe à une heure
-   environ si la personne règle la **dernière** ligne d'ancre, lue ailleurs que chez l'hébergeur. Un test le montre (« LIMITE »). Seul
-   un support extérieur, que la même restauration ne ramène pas en arrière, ferme cette fenêtre. Il n'est ni choisi ni branché.
-8. **L'âge de l'ancre se lit sur l'horloge de la machine.** Une horloge reculée se voit à la dernière entrée du journal, sauf si la base et
-   le témoin ont reculé avec elle. Une horloge en avance date le journal trop loin : fermé jusqu'à ce que l'heure vraie la rattrape.
+   perdus. Des accès retirés sont de nouveau ouverts. La fenêtre va jusqu'à la limite réglée, 26 heures ; elle tombe à une heure
+   environ si la personne règle la **dernière** ligne d'ancre, lue ailleurs que chez l'hébergeur. La vérification du jour le montre après
+   coup, si une ancre était partie entre-temps : cette ligne manque à la copie. Un test montre les deux (« LIMITE »). Seul un support
+   extérieur, que la même restauration ne ramène pas en arrière, ferme cette fenêtre. Il n'est ni choisi ni branché.
+8. **L'âge de l'ancre se lit sur l'horloge de la machine.** Une horloge reculée se voit à la dernière entrée du journal, sauf si la base
+   et le témoin ont reculé avec elle. Une horloge en avance date le journal trop loin : fermé jusqu'à ce que l'heure vraie la rattrape.
+   **Aucune commande ne raccourcit cette attente** : une avance d'un an fermerait un an. Que faire alors reste à décider.
 9. **Une base sans journal et un témoin vide** sont refusés, sauf si `RUNAX_REVOCATIONS_PREMIERE_ACTIVATION` porte la date du
    jour ou de la veille (UTC). Oubliée dans les réglages, elle expire seule. Pendant ces deux jours, ce cas n'est vu
    que si `RUNAX_REVOCATIONS_ANCRE` est réglée : elle interdit d'ouvrir un second journal. Redater l'activation ne remplace jamais une
@@ -130,9 +132,12 @@ journal. Retirée ou fausse, le serveur refuse de démarrer et rien n'est prouv�
   Une ancre, même fraîche, n'ouvre jamais un journal ; une date d'activation ne remplace jamais une ancre.
 - **Après un arrêt long** : `npm run revocations -- apres-arret --depuis <instant>`. Une personne déclare l'heure de l'arrêt, lue chez
   l'hébergeur. La commande juge l'ancre à cette heure-là, exige une entrée dans les deux heures d'avant (un service en marche bat toutes
-  les heures) et aucune après, puis date le journal et affiche la nouvelle ancre. Elle refuse tout autre cas, sans rien écrire.
+  les heures) et aucune après, puis date le journal et affiche la nouvelle ancre. Elle refuse tout autre cas ; au plus, elle a terminé un
+  retrait interrompu, comme `resoudre`.
 - **Ce que la personne atteste, la commande ne peut pas le vérifier** : une fausse heure d'arrêt, choisie juste après une base ramenée en
   arrière, serait acceptée.
+- **Essayé sur le vrai serveur construit**, le 30 décembre 2026, JSON et PostgreSQL, données fictives : sans activation, sans ancre et avec
+  une ancre de 30 heures, il s'arrête (code 1) et ne répond pas ; activé, avec une ancre fraîche ou après `apres-arret`, il répond.
 
 ## Reste à faire avant toute validation
 
