@@ -84,12 +84,12 @@ function marquerLEquipe(d: Donnees, marques: Map<string, Donnee>): void {
   marquer('avantages.code', d.avantages, 'code');
 }
 
-const publie = (_l: Lecteur, { ligne }: Donnee) => ligne.statut !== 'brouillon';
-const partenaireDe = (l: Lecteur, marqueId: unknown, { d }: Liens) =>
+const publie = (_l: unknown, { ligne }: Donnee) => ligne.statut !== 'brouillon';
+const partenaireDe = (l: Pick<Lecteur, 'id'>, marqueId: unknown, { d }: Liens) =>
   (d.marqueAcces ?? []).some((acces) => acces.usagerId === l.id && acces.marqueId === marqueId);
 const marqueDuPartenariat = (id: unknown, { d }: Liens) => d.partenariats?.find((p) => p.id === id)?.marqueId;
 /** Qui lit ces textes de l'équipe et des marques, sur n'importe quelle page. L'équipe les lit tous. */
-const SITE: Record<string, (l: Lecteur, lue: Donnee, x: Liens) => boolean> = {
+const SITE: Record<string, (l: Pick<Lecteur, 'id'>, lue: Donnee, x: Liens) => boolean> = {
   'campagnes.titre': publie,
   'stages.titre': publie,
   'marques.nom': (l, { ligne }, x) => ligne.statut === 'active' || partenaireDe(l, ligne.id, x),
@@ -116,6 +116,10 @@ const AVEC: Record<string, readonly string[]> = {
   'labTests.distanceM': ['labTests.contexte'],
   'labTests.dureeS': ['labTests.contexte'],
   'labCourses.distanceM': ['labCourses.objectifS'],
+  'sorties.deniveleM': ['sorties.titre'],
+  // Les tours, sans leur fréquence cardiaque, se lisent avec le dessin du parcours.
+  'sorties.tours': ['sorties.traceGps'],
+  'plans.plan': ['plans.titre'],
 };
 /** Le classement d'un challenge : ce que chaque personne inscrite a partagé entre ses dates, donc jamais une sortie privée. */
 const auClassement: Regle = (l, { a, ligne }, x) =>
@@ -133,6 +137,8 @@ const auClassement: Regle = (l, { a, ligne }, x) =>
   );
 const NOMBRES_LUS: Record<string, Record<string, Regle>> = {
   'social.classementChallenge': { 'sorties.distanceM': auClassement },
+  // L'âge minimal de son pays, appliqué à l'inscription : l'équipe le lit avec le compte, jamais un autre membre.
+  'equipe.chercherCompte': { 'usagers.ageMinimum': () => true },
 };
 
 /**
@@ -236,7 +242,12 @@ export function jeuHttp(maintenant: Date): JeuHttp {
 }
 
 /** Vrai si une de ces lectures permet à cette personne de lire cette donnée, d'après les seules lignes gardées. */
-export function permise(lecteur: Lecteur, lue: Donnee, lectures: readonly string[], liens: Liens): boolean {
+export function permise(
+  lecteur: Pick<Lecteur, 'id' | 'equipe'>,
+  lue: Donnee,
+  lectures: readonly string[],
+  liens: Liens,
+): boolean {
   if (lue.a !== null && lue.a === lecteur.id) return true;
   if (lue.champ in SITE) return lecteur.equipe || SITE[lue.champ]!(lecteur, lue, liens);
   const champs = [lue.champ, ...(AVEC[lue.champ] ?? [])];

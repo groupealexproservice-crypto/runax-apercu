@@ -193,7 +193,7 @@ export const LECTURES: Record<string, Appels> = {
 };
 
 /** Lectures ouvertes aussi sans compte. */
-const POUR_TOUS = [
+export const POUR_TOUS = [
   'campagnes.campagneParAdresse',
   'campagnes.catalogueCampagnes',
   'clubs.adresseDuClub',
@@ -294,7 +294,6 @@ export function suiteLecturesDAutrui(
   describe('SEC-P0-A : ce qu’une personne lit d’une autre', () => {
     let base: BaseDeTest;
     let debut: Awaited<ReturnType<typeof toutLire>>;
-    const touches = new Map<string, Touche[]>();
     beforeAll(async () => {
       // Fermé par défaut, l'espace des organisations ne rend rien : il est ouvert ici pour être joué.
       vi.stubEnv('RUNAX_ORGANISATIONS', 'true');
@@ -312,27 +311,38 @@ export function suiteLecturesDAutrui(
       expect(champsLus(debut.lues)).toEqual(Object.fromEntries(prevus));
     });
 
-    it('un retrait ferme tout de suite chaque lecture qu’il touche', async () => {
+    /** Les onze retraits, l'un après l'autre : ce que chacun laisse d'interdit, et ce qu'il ferme. */
+    const retirerTout = async () => {
       const retraits = retraitsDe(debut.d, base.stockage, LE);
-      expect(Object.keys(retraits)).toEqual(Object.keys(FERMEES));
       const { partant } = sujetsDesRetraits(debut.d);
-
+      const faits: { nom: string; interdites: string[]; perdues: Lue[] }[] = [];
       let avant = debut.lues;
       for (const [nom, retirer] of Object.entries(retraits)) {
         const fermees = FERMEES[nom]!;
         await retirer();
         const apres = await toutLire(base, LE, relire === 'tout' ? undefined : fermees);
-        expect(apres.interdites, nom).toEqual([]);
         const relues = avant.filter((lue) => relire === 'tout' || fermees.includes(lue.lecture));
         const restent = new Set(apres.lues.map(cleDe));
         const perdues = relues.filter((lue) => !restent.has(cleDe(lue)) && lue.lecteur !== partant.id);
-        expect(Object.keys(champsLus(perdues)).sort(), nom).toEqual([...fermees].sort());
-        touches.set(nom, touchesDe(perdues));
+        faits.push({ nom, interdites: apres.interdites, perdues });
         avant = [...avant.filter((lue) => !relues.includes(lue)), ...apres.lues];
+      }
+      return faits;
+    };
+    let joues: ReturnType<typeof retirerTout> | undefined;
+    const apresRetraits = () => (joues ??= retirerTout());
+
+    it('un retrait ferme tout de suite chaque lecture qu’il touche', async () => {
+      const faits = await apresRetraits();
+      expect(faits.map(({ nom }) => nom)).toEqual(Object.keys(FERMEES));
+      for (const { nom, interdites, perdues } of faits) {
+        expect(interdites, nom).toEqual([]);
+        expect(Object.keys(champsLus(perdues)).sort(), nom).toEqual([...FERMEES[nom]!].sort());
       }
     }, 120_000);
 
     it('une lecture demandée après la confirmation d’un retrait ne montre plus rien, même au milieu d’autres', async () => {
+      const touches = new Map((await apresRetraits()).map(({ nom, perdues }) => [nom, touchesDe(perdues)]));
       const autre = await ouvrir(donneesMarquees());
       try {
         const marques = marquesDe(debut.d);

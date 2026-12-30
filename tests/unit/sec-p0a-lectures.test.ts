@@ -7,6 +7,7 @@ import type { Donnees } from '@/lib/serveur/modele';
 import { creerMagasin, NOM_FICHIER } from '@/lib/serveur/stockage';
 import { suiteLecturesDeLEquipe } from '../partages/sec-p0a-equipe';
 import { suiteLecturesDAutrui, type BaseDeTest } from '../partages/sec-p0a-lectures';
+import { suiteNombresDAutrui } from '../partages/sec-p0a-nombres';
 
 vi.mock('server-only', () => ({}));
 
@@ -23,3 +24,4 @@ const ouvrir = async (donnees: Donnees): Promise<BaseDeTest> => {
 
 suiteLecturesDAutrui(ouvrir, 'tout');
 suiteLecturesDeLEquipe(ouvrir);
+suiteNombresDAutrui(ouvrir, true);
