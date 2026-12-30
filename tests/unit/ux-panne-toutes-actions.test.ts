@@ -380,6 +380,9 @@ const espacesSimples = (texte: string) => texte.replace(/[\u00a0\u202f]/gu, ' ')
 
 const nomDe = ({ action, cas }: Scenario) => (cas === undefined ? action : `${action} (${cas})`);
 
+/** Le journal du service pendant une coupure. */
+const journal = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
 /** Joue un scénario coupé et relève tout ce qu'une panne ne doit pas faire. */
 async function jouerCoupe(
   scenario: Scenario,
@@ -400,8 +403,10 @@ async function jouerCoupe(
   vi.setSystemTime(scenario.heure ?? MAINTENANT);
   preparerRequete(scenario.qui, langue, scenario.defi);
   Object.assign(coupure, { au, mode, erreur: panneSuivante(mode) });
+  journal.mockClear();
   const reponse = await envoi(champs);
   const ensuite = coupure.ensuite;
+  const lignes = journal.mock.calls.map((ligne) => ligne.join(' ')).join('\n');
   Object.assign(coupure, { au: null });
   const change = fichierLu() !== monde.octets;
 
@@ -414,6 +419,12 @@ async function jouerCoupe(
   if (erreur !== undefined) {
     refuser(`la panne remonte (${erreur instanceof Error ? erreur.name : typeof erreur})`);
     return defauts;
+  }
+  // L'hébergement ne voit plus l'erreur rattrapée : le service en garde la nature, et rien de la personne.
+  if (!lignes.includes('[stockage]')) refuser('ne laisse aucune trace au service');
+  for (const [nom, valeur] of Object.entries(champs)) {
+    if ([valeur].flat().some((v) => v.length > 3 && lignes.includes(v)))
+      refuser(`écrit « ${nom} » au journal du service`);
   }
   if (scenario.reponse === 'deconnexion') {
     if (requete.temoins.size > 0) refuser('la session reste dans ce navigateur');

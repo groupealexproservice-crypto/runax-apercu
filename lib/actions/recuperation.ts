@@ -8,7 +8,7 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
 import { usagerCourant } from '@/lib/serveur/vue';
-import { etatPanneStockage, stockageIndisponible } from './panne-stockage';
+import { etatPanneStockage, panneRattrapee } from './panne-stockage';
 
 /** Enregistre ou corrige le bilan du jour. Rien n'est deviné : un champ sans réponse reste vide. */
 export async function enregistrerBilan(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
@@ -34,8 +34,7 @@ export async function enregistrerBilan(_etat: EtatForm, formData: FormData): Pro
     await enregistrerBilanDuJour(usager.id, lu.valeur);
   } catch (erreur) {
     if (ecritureTentee && erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
-    if (ecritureTentee && stockageIndisponible(erreur))
-      return { message: t('recovery.storageOutcomeUnknown'), valeurs };
+    if (ecritureTentee && panneRattrapee(erreur)) return { message: t('recovery.storageOutcomeUnknown'), valeurs };
     return etatPanneStockage(erreur, false, valeurs, t);
   }
   revalidatePath('/mon-espace');

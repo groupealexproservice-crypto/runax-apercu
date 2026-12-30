@@ -24,7 +24,7 @@ import {
 import { autoriser } from '@/lib/serveur/limitation';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, texteDe, valeursDe, type EtatForm } from './formulaire';
-import { sousPanne, stockageIndisponible } from './panne-stockage';
+import { sousPanne, panneRattrapee } from './panne-stockage';
 
 const UNE_HEURE = 60 * 60 * 1000;
 const SORTIES_PAR_HEURE = 100;
@@ -163,7 +163,7 @@ async function enregistrer(formData: FormData, provenance: Provenance): Promise<
     };
   } catch (erreur) {
     if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
-    if (stockageIndisponible(erreur)) {
+    if (panneRattrapee(erreur)) {
       // Si une connexion tombe pendant l'écriture, son résultat est inconnu : ne pas promettre l'absence d'une sortie
       // et ne jamais rejouer automatiquement une création, ce qui pourrait la doubler.
       return {

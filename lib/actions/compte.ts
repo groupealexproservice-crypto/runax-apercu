@@ -28,7 +28,7 @@ import { NOM_COOKIE } from '@/lib/serveur/sessions';
 import { autoriser } from '@/lib/serveur/limitation';
 import { usagerConnecte, usagerCourant } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, texteDe, valeursDe, type EtatForm } from './formulaire';
-import { etatPanneStockage, sousPanne, stockageIndisponible } from './panne-stockage';
+import { etatPanneStockage, sousPanne, panneRattrapee } from './panne-stockage';
 
 const UNE_HEURE = 60 * 60 * 1000;
 const QUART_D_HEURE = 15 * 60 * 1000;
@@ -147,7 +147,7 @@ export async function seDeconnecter(): Promise<void> {
   try {
     if (jeton) await fermerSession(jeton);
   } catch (erreur) {
-    if (!stockageIndisponible(erreur)) throw erreur;
+    if (!panneRattrapee(erreur)) throw erreur;
     fermee = false;
   }
   temoins.delete(NOM_COOKIE);
@@ -186,8 +186,7 @@ export async function sauverProfil(_etat: EtatForm, formData: FormData): Promise
     if (ecritureTentee && erreur instanceof ErreurMetier) {
       return { erreurs: { pseudo: erreur.dans(langue) }, message: erreur.dans(langue), valeurs };
     }
-    if (ecritureTentee && stockageIndisponible(erreur))
-      return { message: t('forms.profileStorageOutcomeUnknown'), valeurs };
+    if (ecritureTentee && panneRattrapee(erreur)) return { message: t('forms.profileStorageOutcomeUnknown'), valeurs };
     return etatPanneStockage(erreur, false, valeurs, t);
   }
   // La page montre un lien vers la page publique du profil, à son pseudo : elle est recalculée avec ce qui vient d'être

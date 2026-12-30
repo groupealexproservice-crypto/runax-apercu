@@ -3754,6 +3754,7 @@ Quand le stockage ne répond plus, un formulaire garde ce qui était écrit et d
 - **Dans le doute, le côté le plus sûr** : un accord retiré est dit encore en vigueur, un accès retiré encore ouvert.
 - **La déconnexion se fait toujours sur l'appareil.** Si la session n'a pas pu être fermée côté service, la page de connexion le dit.
 - **Une quarantaine, un défaut du code et un refus d'accès gardent leur propre réponse** : ce ne sont pas des pannes.
+- **Une panne rattrapée laisse une ligne au journal du service** : la nature de l'erreur, et rien de la personne.
 - **La réponse à un envoi vient à l'écran.** Elle s'écrit en tête du formulaire, souvent loin au-dessus du bouton pressé : sans cela, une
   inscription refusée ne montrait rien, même sur ordinateur.
 - **Contrôle** : `tests/unit/ux-panne-toutes-actions.test.ts` coupe le stockage à chaque appel de chaque action serveur ; une action neuve
