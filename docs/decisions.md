@@ -3788,3 +3788,9 @@ réglage ne s'applique que dans GitHub Actions et sur `localhost`, jamais sur un
 celui d'Amazon, par défaut) : il peut envoyer une demande sur une connexion que le serveur vient de fermer, et la personne reçoit une erreur
 passagère. Un parcours de GitHub l'a montré. Le serveur les garde maintenant 100 secondes, partout où l'application démarre. **Écarté** : rejouer
 la demande dans les essais, ce qui aurait caché le défaut. Un répartiteur réglé au-delà de 100 secondes demanderait de relever cette durée.
+
+## La vérification des accès est la dernière lecture de la page (30 décembre 2026)
+
+La liste du coach vérifiait les accès de tous ses athlètes, puis relisait la liste : un partage retiré entre les deux restait dans la réponse. La
+vérification vient maintenant en dernier. L'essai n'a pas deviné l'instant fautif : un serveur d'essai arrête la requête avant chacune de ses
+lectures, l'une après l'autre, et le retrait s'y place. **Écarté** : deux ou trois instants choisis à la main, qui avaient laissé passer ce défaut.

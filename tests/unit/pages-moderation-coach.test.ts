@@ -860,9 +860,10 @@ describe('espace coach, dans chaque langue', () => {
         ['bilans', 'compte-test', 'compte-athlete'],
         ['ensemble', 'compte-test'],
         ['alertes', 'compte-test'],
-        ['accesDeTous', 'compte-test'],
         ['estCoach', 'compte-test'],
         ['athletes', 'compte-test'],
+        // La vérification des accès est la dernière lecture : rien ne se lit après elle.
+        ['accesDeTous', 'compte-test'],
       ]);
       if (langue === 'en') verifierAnglais(html);
     }
@@ -904,9 +905,9 @@ describe('espace coach, dans chaque langue', () => {
         'athletes',
         'ensemble',
         'alertes',
-        'accesDeTous',
         'estCoach',
         'athletes',
+        'accesDeTous',
       ]);
     }
   });

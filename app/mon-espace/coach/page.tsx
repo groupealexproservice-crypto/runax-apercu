@@ -71,11 +71,13 @@ export default async function Page({
   const bilans = choixInitial ? await bilansPourCoach(usager.id, choixInitial.athleteId) : [];
   const ensemble = await ensemblePourCoach(usager.id);
   const alertes = await alertesDesAthletes(usager.id);
-  // Partage, accord ou suivi d'un seul athlète changé pendant la collecte : rien n'est rendu, tout est relu.
-  if ((await empreinteDesAcces(usager.id)) !== acces) redirect(await adresseDansLaLangue('/mon-espace/coach'));
   // Nouvelle projection de la liste après collecte : ne pas rendre un choix révoqué pendant la requête.
-  if (!(await estCoach(usager.id))) notFound();
+  const encoreCoach = await estCoach(usager.id);
   const athletes = await athletesDeCoach(usager.id);
+  // Dernière lecture de la page, aucune ne la suit : partage, accord ou suivi d'un seul athlète changé depuis la première,
+  // et rien n'est rendu, tout est relu (tests/e2e/sec-p0a-http-concurrence.spec.ts).
+  if ((await empreinteDesAcces(usager.id)) !== acces) redirect(await adresseDansLaLangue('/mon-espace/coach'));
+  if (!encoreCoach) notFound();
   const visibles = athletes.filter((a) => a.athletePseudo.toLowerCase().includes(recherche.toLowerCase()));
   const choisi = visibles.find(
     (a) =>
