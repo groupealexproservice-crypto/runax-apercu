@@ -121,7 +121,10 @@ describe('copie du témoin vérifiée sans la base', () => {
       texte: 'Refus : Le fichier de --journal ne se lit pas.\n',
     });
     expect(verifier(['--ancre', ligne(3), '--journal', vide]).code).toBe(1);
-    expect(verifier(['--ancre', ligne(3)], {}, Buffer.alloc(32, 8).toString('base64')).code).toBe(1);
+    expect(verifier(['--ancre', ligne(3)], {}, Buffer.alloc(32, 8).toString('base64'))).toMatchObject({
+      code: 1,
+      texte: expect.stringContaining('Refus : Cette clé n’ouvre pas cette copie'),
+    });
     expect(verifier(['--ancre', ligne(3)], {}, '')).toMatchObject({
       code: 1,
       texte: expect.stringContaining('RUNAX_REVOCATIONS_CLE est absente'),

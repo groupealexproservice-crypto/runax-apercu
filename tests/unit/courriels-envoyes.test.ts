@@ -24,6 +24,7 @@ describe('aucun courriel hors de la suite', () => {
     'lib/serveur/courriel/controles.ts': 'vérifie, puis passe à l’adaptateur',
     'lib/serveur/file-courriels.ts': 'la file : tous les modèles de MODELES_COURRIEL',
     'lib/serveur/sauvegarde/controle.ts': 'l’alerte de sauvegarde',
+    'scripts/revocations.ts': 'l’avertissement sur l’ancre des réglages',
     'scripts/sauvegarde.ts': 'lance l’alerte de sauvegarde',
     'scripts/courriels-exemples.ts': 'les exemples de cette suite',
   };

@@ -2,18 +2,21 @@
  * Fraîcheur de l'ancre (SEC-P0-B) : au démarrage et dans la commande de contrôle, une ancre trop ancienne ferme. Les mêmes
  * scénarios sur les deux stockages. Données fictives.
  */
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 import { accorderConsentement, retirerConsentement } from '@/lib/serveur/consentements';
 import { verifierRevocationsAuDemarrage } from '@/lib/serveur/demarrage';
 import { lireAncres, ligneAncre } from '@/lib/serveur/revocations/ancres';
+import { avertissementDe } from '@/lib/serveur/revocations/avertissement';
 import { deriverCles } from '@/lib/serveur/revocations/journal';
 import { evaluerCopie, evaluerPreuve } from '@/lib/serveur/revocations/preuve';
 import { creerStockageJournalise, type ContexteRevocations } from '@/lib/serveur/revocations/stockage';
 import { creerTemoinDossier, nomDeConfirmation, nomDEntree } from '@/lib/serveur/revocations/temoin';
+import { corps, demarrerCapteur, entete } from './capteur-smtp';
 import type { StockageAttaque } from './revocations-attaque';
 import { exporterDonneesDe, importerDonnees } from './revocations-copie';
 import { insererUsagers, usagerDeTest } from './stockages';
@@ -24,6 +27,7 @@ const LIMITE = 26 * HEURE;
 const CLE = Buffer.alloc(32, 7);
 const cles = deriverCles(CLE);
 const COMPTE = 'fictif-fraicheur';
+const lancer = promisify(execFile);
 
 export function suiteFraicheur(fabrique: () => Promise<StockageAttaque>): void {
   describe('fraîcheur de l’ancre', () => {
@@ -164,15 +168,69 @@ export function suiteFraicheur(fabrique: () => Promise<StockageAttaque>): void {
       const ancre = ancres().at(-1)!;
       heure += LIMITE;
       expect(await demarrer({ ancre })).toBeNull();
-      expect(await ouvrir({ ancre }).examiner()).toEqual({ refus: null, prouveJusquA: ancre.le });
+      expect(await ouvrir({ ancre }).examiner()).toEqual({
+        refus: null,
+        prouveJusquA: ancre.le,
+        demarrageJusquA: new Date(heure).toISOString(),
+      });
       heure += 1;
       expect(await demarrer({ ancre })).toBe(perimee(ancre.le));
-      expect(await ouvrir({ ancre }).examiner()).toEqual({ refus: perimee(ancre.le), prouveJusquA: null });
+      expect(await ouvrir({ ancre }).examiner()).toEqual({
+        refus: perimee(ancre.le),
+        prouveJusquA: null,
+        demarrageJusquA: null,
+      });
       // Un retrait en cours chez une instance voisine ne fait pas passer une ancre périmée.
       expect(await ouvrir({ ancre }).controler({ enCoursAccepte: true })).toBe(perimee(ancre.le));
       // Le service tournait : sa dernière ligne suffit.
       await service.battre();
       expect(await demarrer({ ancre: ancres().at(-1)! })).toBeNull();
+    });
+
+    it('ancre qui expire pendant que le service tourne : averti dans la dernière heure, le site reste ouvert, son redémarrage est refusé', async () => {
+      const service = await installer();
+      const ancre = ancres().at(-1)!;
+      const echeance = Date.parse(ancre.le) + LIMITE;
+      const avis = async (options: Partial<ContexteRevocations> = { ancre }) =>
+        avertissementDe(await ouvrir(options).examiner(), new Date(heure));
+
+      // Reportée chaque jour à la même heure, l'ancre a 25 heures au report suivant : rien à dire jusque-là.
+      heure = echeance - HEURE - 1;
+      expect(await avis()).toBeNull();
+      heure = echeance - HEURE;
+      const avant = (await avis())!;
+      expect(avant.sujet.replace(/\u00a0/g, ' ')).toBe('RUNAX : ancre à reporter avant le 21 décembre 2026 à 08 h 00');
+      expect(avant.texte).toContain('RUNAX_REVOCATIONS_ANCRE');
+      heure = echeance;
+      expect((await avis())!.sujet).toBe(avant.sujet);
+      heure += 1;
+      const apres = (await avis())!;
+      expect(apres.sujet).toBe('RUNAX : le prochain démarrage sera refusé');
+      expect(apres.texte).toContain(perimee(ancre.le));
+      // Ni l'empreinte de l'ancre, ni un compte.
+      for (const { texte } of [avant, apres])
+        for (const tu of [ancre.empreinte, COMPTE]) expect(texte).not.toContain(tu);
+
+      // Le service, lui, sert toujours, et note encore les retraits.
+      const options = { stockage: service, maintenant: new Date(heure) };
+      await accorderConsentement(COMPTE, 'sante', 'fr', options);
+      await retirerConsentement(COMPTE, 'sante', options);
+      expect([await accords(base), await service.battre()]).toEqual([0, true]);
+      expect(await demarrer({ ancre })).toBe(perimee(ancre.le));
+      // La ligne qu'il vient d'écrire, reportée : le démarrage est accepté, et l'avertissement cesse.
+      const aJour = ancres().at(-1)!;
+      expect(await demarrer({ ancre: aJour })).toBeNull();
+      expect(await avis({ ancre: aJour })).toBeNull();
+    });
+
+    it('première activation sans ancre : averti dès l’ouverture ; journal non exigé : jamais', async () => {
+      await installer();
+      const avis = async (options: Partial<ContexteRevocations>) =>
+        avertissementDe(await ouvrir(options).examiner(), new Date(heure));
+      const sansAncre = (await avis({ premiereActivation: true }))!;
+      expect(sansAncre.sujet).toBe('RUNAX : aucune ancre dans les réglages');
+      expect(sansAncre.texte).toContain('RUNAX_REVOCATIONS_ANCRE');
+      expect((await avis({}))!.sujet).toBe('RUNAX : le prochain démarrage sera refusé');
     });
 
     it('service très actif : des retraits plus rapprochés qu’un battement n’empêchent pas une ancre par heure', async () => {
@@ -301,45 +359,115 @@ export function suiteFraicheur(fabrique: () => Promise<StockageAttaque>): void {
       expect(await nombre(copie)).toBe(1);
     });
 
+    /** La vraie commande, avec la vraie composition et les vrais réglages. */
+    const commande = async (ancre: string, args: string[], env: Record<string, string> = {}) => {
+      const { code, stdout, stderr } = await lancer(
+        process.execPath,
+        ['--import', './scripts/chargeur-ts.mjs', 'scripts/revocations.ts', ...args],
+        {
+          env: {
+            ...process.env,
+            ...base.acces,
+            RUNAX_REVOCATIONS_CLE: CLE.toString('base64'),
+            RUNAX_REVOCATIONS_DOSSIER: dossier,
+            RUNAX_REVOCATIONS_ANCRE: ancre,
+            ...env,
+          },
+        },
+      ).then(
+        (sortie) => ({ ...sortie, code: 0 }),
+        (echec: { code: number; stdout: string; stderr: string }) => echec,
+      );
+      const texte = stdout + stderr;
+      for (const secret of [CLE.toString('base64'), dossier, COMPTE]) expect(texte).not.toContain(secret);
+      return { code, texte };
+    };
+
+    it('la vraie commande, chaque heure : le courriel part à l’équipe ; un envoi impossible se voit au code', async () => {
+      // Il reste une demi-heure à l'ancre.
+      await installer(Date.now() - 26.5 * HEURE);
+      const ligne = ligneAncre(ancres().at(-1)!);
+      const echeance = new Date(heure + LIMITE).toISOString();
+      const capteur = await demarrerCapteur();
+      aFermer.push(capteur.fermer);
+      const smtp = {
+        RUNAX_COURRIEL_MODE: 'smtp',
+        RUNAX_SMTP_HOTE: '127.0.0.1',
+        RUNAX_SMTP_PORT: String(capteur.port),
+        RUNAX_SMTP_SECURITE: 'aucune',
+        RUNAX_COURRIEL_DOMAINES_AUTORISES: 'example.test',
+        RUNAX_SAUVEGARDE_ALERTE_COURRIEL: 'alertes@example.test',
+      };
+      const heures = (nombre: number) => ({ RUNAX_REVOCATIONS_ANCRE_AGE_MAX_HEURES: String(nombre) });
+
+      const avant = await commande(ligne, ['etat', '--alerter'], smtp);
+      expect(avant).toMatchObject({ code: 0, texte: expect.stringContaining('La base et son témoin concordent.') });
+      expect(avant.texte).toContain(`Démarrage accepté jusqu’à ${echeance} avec cette ancre.`);
+      expect(avant.texte).toContain('Avertissement envoyé à l’équipe.');
+      const apres = await commande(ligne, ['etat', '--alerter'], { ...smtp, ...heures(25) });
+      expect(apres).toMatchObject({ code: 1, texte: expect.stringContaining('Refus : ancre périmée') });
+      expect(capteur.recus.map((m) => m.pour)).toEqual([['alertes@example.test'], ['alertes@example.test']]);
+      expect(entete(capteur.recus[0]!.brut, 'Subject')).toContain('ancre à reporter avant le');
+      expect(entete(capteur.recus[1]!.brut, 'Subject')).toContain('le prochain démarrage sera refusé');
+      expect(corps(capteur.recus[1]!.brut)).toContain('ancre périmée');
+
+      const [loin, simple, sansAdresse, console_, muet] = await Promise.all([
+        commande(ligne, ['etat', '--alerter'], { ...smtp, ...heures(72) }),
+        commande(ligne, ['etat'], smtp),
+        commande(ligne, ['etat', '--alerter'], { ...smtp, RUNAX_SAUVEGARDE_ALERTE_COURRIEL: '' }),
+        commande(ligne, ['etat', '--alerter'], { ...smtp, RUNAX_COURRIEL_MODE: 'console' }),
+        commande(ligne, ['etat', '--alerter'], { ...smtp, RUNAX_SMTP_PORT: '1' }),
+      ]);
+      for (const { code, texte } of [loin!, simple!])
+        expect([code, texte.includes('Avertissement')]).toEqual([0, false]);
+      expect(sansAdresse).toMatchObject({
+        code: 1,
+        texte: expect.stringContaining('Avertissement non envoyé : RUNAX_SAUVEGARDE_ALERTE_COURRIEL est absente.'),
+      });
+      expect(console_).toMatchObject({ code: 1, texte: expect.stringContaining('rien ne part en mode console') });
+      expect(muet).toMatchObject({ code: 1, texte: expect.stringContaining('Avertissement non envoyé') });
+
+      // À côté d'un serveur qui écrit : le retrait est au témoin, sa transaction n'est pas encore validée. Ce n'est pas une alerte.
+      await base.stockage.transaction((d) => d.revocations.supprimer({ numero: { min: 3 } }));
+      await rm(join(dossier, nomDeConfirmation(3)));
+      const premiere = ligneAncre(ancres()[0]!);
+      const [pendant, seul] = await Promise.all([
+        commande(premiere, ['etat', '--alerter'], { ...smtp, ...heures(72) }),
+        commande(premiere, ['etat'], { ...smtp, ...heures(72) }),
+      ]);
+      expect(pendant).toMatchObject({ code: 0, texte: expect.not.stringContaining('Avertissement') });
+      expect(seul).toMatchObject({ code: 1, texte: expect.stringContaining('base plus ancienne que son témoin') });
+      expect(capteur.recus).toHaveLength(2);
+
+      // Une ligne coupée au collage : le prochain démarrage la refusera aussi.
+      const coupee = await commande(ligne.slice(0, 60), ['etat', '--alerter'], smtp);
+      expect(coupee).toMatchObject({
+        code: 1,
+        texte: expect.stringContaining('Refus : RUNAX_REVOCATIONS_ANCRE est une'),
+      });
+      expect(entete(capteur.recus[2]!.brut, 'Subject')).toContain('le prochain démarrage sera refusé');
+      expect(corps(capteur.recus[2]!.brut)).toContain('RUNAX_REVOCATIONS_ANCRE est une ligne');
+    }, 60_000);
+
     it('la vraie commande et la vraie composition : ancre exigée, limite réglée, arrêt long', async () => {
       await installer(Date.now() - 31 * HEURE);
       const arret = new Date(heure).toISOString();
-      const commande = (ancre: string, args: string[], env: Record<string, string> = {}) => {
-        const { status, stdout, stderr } = spawnSync(
-          process.execPath,
-          ['--import', './scripts/chargeur-ts.mjs', 'scripts/revocations.ts', ...args],
-          {
-            encoding: 'utf8',
-            env: {
-              ...process.env,
-              ...base.acces,
-              RUNAX_REVOCATIONS_CLE: CLE.toString('base64'),
-              RUNAX_REVOCATIONS_DOSSIER: dossier,
-              RUNAX_REVOCATIONS_ANCRE: ancre,
-              ...env,
-            },
-          },
-        );
-        const texte = stdout + stderr;
-        for (const secret of [CLE.toString('base64'), dossier, COMPTE]) expect(texte).not.toContain(secret);
-        return { code: status, texte };
-      };
       const vieille = ligneAncre(ancres().at(-1)!);
-      const refusee = commande(vieille, ['etat']);
+      const refusee = await commande(vieille, ['etat']);
       expect(refusee).toMatchObject({ code: 1, texte: expect.stringContaining(perimee(arret)) });
       expect(refusee.texte).not.toContain('concordent');
-      expect(commande('', ['etat'])).toMatchObject({ code: 1, texte: expect.stringContaining('aucune ancre') });
-      const large = commande(vieille, ['etat'], { RUNAX_REVOCATIONS_ANCRE_AGE_MAX_HEURES: '72' });
+      expect(await commande('', ['etat'])).toMatchObject({ code: 1, texte: expect.stringContaining('aucune ancre') });
+      const large = await commande(vieille, ['etat'], { RUNAX_REVOCATIONS_ANCRE_AGE_MAX_HEURES: '72' });
       expect(large).toMatchObject({ code: 0, texte: expect.stringContaining(`Retraits prouvés jusqu’à ${arret}`) });
 
-      expect(commande(vieille, ['apres-arret', '--depuis', 'hier']).code).toBe(1);
-      expect(commande(vieille, ['apres-arret']).code).toBe(1);
+      expect((await commande(vieille, ['apres-arret', '--depuis', 'hier'])).code).toBe(1);
+      expect((await commande(vieille, ['apres-arret'])).code).toBe(1);
       expect(await nombre()).toBe(3);
-      const datee = commande(vieille, ['apres-arret', '--depuis', arret]);
+      const datee = await commande(vieille, ['apres-arret', '--depuis', arret]);
       expect(datee).toMatchObject({ code: 0, texte: expect.stringContaining('Journal daté') });
       const [nouvelle] = lireAncres(datee.texte).ancres;
       expect(nouvelle?.numero).toBe(4);
-      const ouverte = commande(ligneAncre(nouvelle!), ['etat']);
+      const ouverte = await commande(ligneAncre(nouvelle!), ['etat']);
       expect(ouverte).toMatchObject({ code: 0, texte: expect.stringContaining('La base et son témoin concordent.') });
       expect(ouverte.texte).toContain('Après, il peut en manquer.');
     }, 60_000);

@@ -147,7 +147,7 @@ export async function demarrer(dossier: string, env: Record<string, string>) {
         const r = await fetch(`${baseURL}/mon-espace/export`, { redirect: 'manual', signal: AbortSignal.timeout(500) });
         const statut = r.status;
         await r.arrayBuffer();
-        if (statut === 401) return { baseURL, fermer: () => arreter(processus) };
+        if (statut === 401) return { baseURL, sorties: () => sorties, fermer: () => arreter(processus) };
       } catch {
         // Serveur en démarrage.
       }

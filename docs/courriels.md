@@ -1,6 +1,6 @@
 # Courriels de la plateforme
 
-Dix courriels, tous en texte seul : il n’existe pas de version HTML. Neuf partent vers les comptes, en français ou en anglais selon le choix de la personne. Le dixième alerte l’équipe quand une sauvegarde manque, en français seulement.
+Onze courriels, tous en texte seul : il n’existe pas de version HTML. Neuf partent vers les comptes, en français ou en anglais selon le choix de la personne. Deux préviennent l’équipe, en français seulement : une sauvegarde manque, ou le serveur ne pourra bientôt plus redémarrer.
 
 ## Les lire sans en envoyer
 

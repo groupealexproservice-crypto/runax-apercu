@@ -3549,6 +3549,9 @@ Conception, pannes jouées et limites : `docs/operations/sec-p0b-journal-revocat
 - **Une ancre de plus de 26 heures ferme** (29 décembre) : au démarrage et dans `etat`, elle ne prouve plus que le journal est à jour. L'âge
   est celui de l'entrée signée. Sans ancre ou avec une horloge reculée, fermé aussi. Après un arrêt long, une personne déclare l'heure de
   l'arrêt (`apres-arret`). Reste, dans la limite, une base et un témoin ramenés ensemble en arrière : il faut un support extérieur.
+- **L'échéance de l'ancre se dit avant, sans fermer un service sain** (30 décembre) : `etat --alerter`, chaque heure, avec les réglages du
+  prochain démarrage. Le serveur en marche ne prévient pas lui-même : il ne lit ses réglages qu'en démarrant, et sonnerait à tort chaque
+  jour. Préavis d'une heure : une ancre reportée à heure fixe a déjà 25 heures sur 26 au report suivant.
 - **Un battement par heure depuis la dernière ancre**, et non depuis la dernière entrée : un service actif n'en écrivait aucune.
 - **Une seule règle de conservation** (`conservation.ts`), la plus prudente des deux qui existaient. Simulation : rien n'efface.
 - **`fermer-acces` lit le témoin** et dit ce qui est prouvé. Le résultat n'ouvre rien et n'efface rien.

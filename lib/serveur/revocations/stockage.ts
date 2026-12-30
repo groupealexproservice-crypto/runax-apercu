@@ -84,6 +84,8 @@ export interface Examen {
   refus: string | null;
   /** Date signée de l'entrée que l'ancre désigne : tout retrait fait jusque-là est connu. Null : aucune ancre ne le prouve. */
   prouveJusquA: string | null;
+  /** Avec cette ancre, un démarrage est accepté jusqu'à cet instant compris. Null : refusé, ou aucune ancre. */
+  demarrageJusquA: string | null;
 }
 
 export interface StockageJournalise extends Stockage {
@@ -528,7 +530,7 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
 
   const lignes = () => base.lire((d) => d.revocations.liste());
 
-  const refuser = (refus: string): Examen => ({ refus, prouveJusquA: null });
+  const refuser = (refus: string): Examen => ({ refus, prouveJusquA: null, demarrageJusquA: null });
 
   /**
    * La base et son témoin concordent : sont-ils à jour ? Ramenés en arrière ensemble, ils concordent aussi. Une ancre récente,
@@ -555,15 +557,19 @@ export function creerStockageJournalise(base: Stockage, contexte: ContexteRevoca
     const { ancre } = contexte;
     // Datée par l'entrée signée que l'ancre désigne, jamais par le texte des réglages. Sans ancre, l'ouverture en tient lieu.
     const repere = ancre ? locales.find((l) => l.numero === ancre.numero) : locales[0];
-    const recente = repere && fraicheurAncre(ageDe(repere), contexte.ageMaxAncreMs ?? AGE_MAX_ANCRE_MS) === 'fraiche';
+    const ageMax = contexte.ageMaxAncreMs ?? AGE_MAX_ANCRE_MS;
+    const recente = repere && fraicheurAncre(ageDe(repere), ageMax) === 'fraiche';
     if (ancre) {
-      if (repere && recente) return { refus: null, prouveJusquA: repere.le };
+      if (repere && recente) {
+        const demarrageJusquA = new Date(Date.parse(repere.le) + ageMax).toISOString();
+        return { refus: null, prouveJusquA: repere.le, demarrageJusquA };
+      }
       return refuser(`ancre périmée : les retraits faits après ${repere?.le ?? ancre.le} sont inconnus.`);
     }
     if (contexte.ancreExigee && repere && !(recente && activable)) {
       return refuser('aucune ancre dans les réglages : rien ne prouve que ce journal est à jour.');
     }
-    return { refus: null, prouveJusquA: null };
+    return { refus: null, prouveJusquA: null, demarrageJusquA: null };
   }
 
   async function examiner({ enCoursAccepte = false, arret = null as Date | null } = {}): Promise<Examen> {

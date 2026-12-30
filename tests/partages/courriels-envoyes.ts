@@ -22,7 +22,9 @@ import type { LangueCourriel } from '@/lib/serveur/modele';
 import {
   ADRESSE_EQUIPE,
   ALERTE_SAUVEGARDE,
+  AVERTISSEMENT_ANCRE,
   COURRIELS,
+  estDeLEquipe,
   languesDe,
   NOUVELLE_ADRESSE,
   PERSONNE,
@@ -186,13 +188,22 @@ const ATTENDUS: Readonly<Record<NomCourriel, { a: string; fr: Attendu; en: Atten
       dit: ['because you asked for it', 'To stop it'],
     },
   },
-  // Message de service à l'équipe, en français seulement.
+  // Messages de service à l'équipe, en français seulement.
   [ALERTE_SAUVEGARDE]: {
     a: ADRESSE_EQUIPE,
     fr: {
       objet: 'RUNAX : alerte de sauvegarde',
       liens: [],
       dit: ['Aucune sauvegarde réussie', 'Que faire :'],
+    },
+    en: null,
+  },
+  [AVERTISSEMENT_ANCRE]: {
+    a: ADRESSE_EQUIPE,
+    fr: {
+      objet: 'RUNAX : ancre à reporter avant le 13 décembre 2026 à 21\u00a0h\u00a000',
+      liens: [],
+      dit: ['expire à cette heure, celle de Montréal', 'il ne redémarrera pas', 'Que faire :'],
     },
     en: null,
   },
@@ -279,7 +290,7 @@ export function suiteCourrielsEnvoyes(fabrique: FabriqueStockage): void {
       expect(texte).not.toMatch(/<\/?[a-z][^>]*>|&(?:[a-z]+|#\d+);/i);
       expect(texte).not.toMatch(/undefined|null|NaN|\[object|\{\w*\}/);
       for (const phrase of attendu.dit) expect(espaces(texte)).toContain(phrase);
-      if (nom === ALERTE_SAUVEGARDE) return;
+      if (estDeLEquipe(nom)) return;
       const { salut, signature } = LANGAGE[langue];
       expect(texte.startsWith(`${salut} ${PERSONNE.pseudo},\n\n`)).toBe(true);
       expect(texte.endsWith(`\n\n${signature}`)).toBe(true);

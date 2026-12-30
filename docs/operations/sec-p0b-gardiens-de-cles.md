@@ -46,7 +46,12 @@ Les noms peuvent rester hors de ce dépôt, qui est public. Une clé, un fichier
 Les ancres viennent du journal du serveur, jamais de la copie : une copie qui a perdu sa fin se donnerait raison à elle-même.
 
 **Si un jour est sauté**, l'ancre dépasse 26 heures : elle est périmée. Le site en marche continue, mais **il ne redémarrera pas** tant que
-l'ancre n'est pas reportée. Ce qu'une ancre prouve :
+l'ancre n'est pas reportée. **Un courriel le rappelle** : chaque heure, l'hébergeur lance `npm run revocations -- etat --alerter`, avec les
+réglages du prochain démarrage. L'équipe est prévenue une heure avant l'échéance, puis chaque heure tant que le démarrage serait refusé.
+Reportée tous les jours à la même heure, l'ancre ne déclenche rien. Le serveur en marche, lui, ne peut pas prévenir : il ne lit ses
+réglages qu'en démarrant et ignore si l'ancre a été reportée.
+
+Ce qu'une ancre prouve :
 
 | Situation                                | Prouvé jusqu'à        | Ce qui reste inconnu                                         |
 | ---------------------------------------- | --------------------- | ------------------------------------------------------------ |
@@ -91,7 +96,8 @@ registre ; code 0. Sinon :
 | « ancre … : date changée »  | La ligne du registre a été retouchée                                       | La reprendre dans le journal du serveur et prévenir RUNAX                                 |
 | « Ancre périmée »           | Plus de 26 heures : routine non faite, ou serveur qui n'écrit plus d'ancre | Faire la routine ; vérifier que le serveur et son témoin répondent                        |
 | « Heure douteuse »          | L'horloge de cet ordinateur retarde, ou celle du serveur a avancé          | Régler l'heure et recommencer                                                             |
-| « entrée … : illisible »    | Mauvaise clé, ou fichier abîmé                                             | Vérifier la clé, puis refaire le double                                                   |
+| « entrée … : illisible »    | Fichier abîmé, ou mauvaise clé                                             | Vérifier la clé, puis refaire le double                                                   |
+| « Cette clé n’ouvre pas … » | La clé d'un autre journal, ou une confirmation abîmée                      | Même geste                                                                                |
 | « Refus : … »               | Un chemin, une option ou la clé manque                                     | Corriger et relancer                                                                      |
 
 **Cela prouve** que tous les retraits faits jusqu'à l'heure affichée sont dans la copie, et que personne sans la clé ne les a changés.

@@ -128,7 +128,13 @@ journal. Retirée ou fausse, le serveur refuse de démarrer et rien n'est prouv�
 - **Limite** : `RUNAX_REVOCATIONS_ANCRE_AGE_MAX_HEURES`, un entier de 2 à 72, 26 par défaut. C'est une hypothèse, à valider. Plus longue,
   elle éteindrait le contrôle sans le dire ; elle est donc bornée.
 - **Conséquence** : un redémarrage, voulu ou non, plus de 26 heures après la dernière mise à jour de l'ancre laisse le site fermé jusqu'à
-  ce qu'une personne la reporte. Une instance en marche, elle, continue.
+  ce qu'une personne la reporte. Une instance en marche, elle, continue : ses retraits partent toujours au témoin, et la fermer
+  priverait les membres du site sans rien prouver de plus.
+- **L'échéance se voit avant** : `etat` affiche « Démarrage accepté jusqu’à … ». Avec `--alerter`, à planifier chaque heure à côté du
+  serveur, un courriel part à `RUNAX_SAUVEGARDE_ALERTE_COURRIEL` dans la dernière heure de l'ancre, si elle manque, et tant que le
+  démarrage serait refusé. Code 1 si le démarrage est refusé **ou** si le courriel n'est pas parti. La commande lit les réglages du
+  prochain démarrage ; un serveur en marche, lui, garde ceux de son démarrage et ne saurait pas que l'ancre a été reportée. Un préavis
+  plus long partirait tous les jours : une ancre reportée à heure fixe a déjà 25 heures au report suivant.
 - **Première activation et reprise sont deux gestes.** Le premier jour, l'ouverture du journal tient lieu d'ancre. Ensuite, il en faut une.
   Une ancre, même fraîche, n'ouvre jamais un journal ; une date d'activation ne remplace jamais une ancre.
 - **Après un arrêt long** : `npm run revocations -- apres-arret --depuis <instant>`. Une personne déclare l'heure de l'arrêt, lue chez
@@ -139,6 +145,9 @@ journal. Retirée ou fausse, le serveur refuse de démarrer et rien n'est prouv�
   arrière, serait acceptée.
 - **Essayé sur le vrai serveur construit**, le 30 décembre 2026, JSON et PostgreSQL, données fictives : sans activation, sans ancre et avec
   une ancre de 30 heures, il s'arrête (code 1) et ne répond pas ; activé, avec une ancre fraîche ou après `apres-arret`, il répond.
+- **L'expiration pendant que ce serveur tourne** est jouée à chaque contrôle (`tests/e2e/revocations-serveur.spec.ts`), sur les deux
+  stockages : il sert encore, un accord retiré dans la page part au témoin, `etat` refuse, le redémarrage est refusé, puis accepté avec la
+  dernière ligne d'ancre écrite. L'horloge des processus d'essai avance ; la limite reste celle qui est livrée.
 
 ## Reste à faire avant toute validation
 

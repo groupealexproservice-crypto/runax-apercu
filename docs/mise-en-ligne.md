@@ -163,7 +163,9 @@ commentaires : `.env.example`.
    accord : une base neuve n'en a pas ; sur une base déjà utilisée, vérifier d'abord la sauvegarde
    (`docs/sauvegardes.md`, « Avant une migration »).
 2. Planifier chez l'hébergeur : `npm run sauvegarde:creer` chaque jour, `npm run sauvegarde:controler -- --alerter`
-   chaque heure, la copie vers le stockage externe ; surveiller les codes de sortie (`docs/sauvegardes.md`).
+   chaque heure, la copie vers le stockage externe ; surveiller les codes de sortie (`docs/sauvegardes.md`). Une fois le
+   journal des révocations activé, ajouter `npm run revocations -- etat --alerter`, chaque heure, avec les réglages que le
+   prochain démarrage lira (`docs/operations/sec-p0b-gardiens-de-cles.md`).
 3. Régler la garde des journaux du serveur à 35 jours au moins, ou leur export quotidien vers le stockage externe : ils
    servent à réappliquer les suppressions de comptes après une restauration.
 4. Proxy : il doit ajouter l'adresse du client à la fin de `X-Forwarded-For`. Le code retient le dernier maillon de cet

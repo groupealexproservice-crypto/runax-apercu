@@ -37,6 +37,7 @@ import {
 import { hacherMotDePasse } from '@/lib/serveur/mots-de-passe';
 import { enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
 import { controlerSauvegardes, envoyerAlerte } from '@/lib/serveur/sauvegarde/controle';
+import { avertissementDe } from '@/lib/serveur/revocations/avertissement';
 import {
   changerMotDePasse,
   confirmerChangementAdresse,
@@ -46,16 +47,21 @@ import {
 } from '@/lib/serveur/securite-compte';
 import { annulerSortie, proposerSortie, repondreSortie } from '@/lib/serveur/sorties-club';
 
-/** L'alerte de sauvegarde part d'une commande de l'équipe, hors de la file, vers l'adresse de l'équipe. */
+/** Ces deux-là partent d'une commande de l'équipe, hors de la file, vers l'adresse de l'équipe. */
 export const ALERTE_SAUVEGARDE = 'alerte-sauvegarde';
+export const AVERTISSEMENT_ANCRE = 'avertissement-ancre';
+const DE_L_EQUIPE = [ALERTE_SAUVEGARDE, AVERTISSEMENT_ANCRE] as const;
 
-/** Tous les courriels : ceux de la file, puis l'alerte de l'équipe. */
-export const COURRIELS = [...MODELES_COURRIEL, ALERTE_SAUVEGARDE] as const;
+/** Tous les courriels : ceux de la file, puis ceux de l'équipe. */
+export const COURRIELS = [...MODELES_COURRIEL, ...DE_L_EQUIPE] as const;
 export type NomCourriel = (typeof COURRIELS)[number];
 
-/** L'alerte s'adresse à l'équipe seule, en français. Tous les autres partent dans la langue choisie par la personne. */
+export const estDeLEquipe = (nom: NomCourriel): nom is (typeof DE_L_EQUIPE)[number] =>
+  (DE_L_EQUIPE as readonly string[]).includes(nom);
+
+/** L'équipe lit le français. Tous les autres courriels partent dans la langue choisie par la personne. */
 export function languesDe(nom: NomCourriel): readonly LangueCourriel[] {
-  return nom === ALERTE_SAUVEGARDE ? ['fr'] : LANGUES_COURRIEL;
+  return estDeLEquipe(nom) ? ['fr'] : LANGUES_COURRIEL;
 }
 
 /** La personne qui reçoit les courriels des comptes. */
@@ -227,7 +233,15 @@ const EXEMPLES: Readonly<Record<ModeleCourriel, Exemple>> = {
 
 /** Ce que l'aperçu dit de chaque courriel, avant de le montrer. */
 export function descriptionDe(nom: NomCourriel): Pick<Exemple, 'titre' | 'quand' | 'pour'> {
-  if (nom !== ALERTE_SAUVEGARDE) return EXEMPLES[nom];
+  if (!estDeLEquipe(nom)) return EXEMPLES[nom];
+  if (nom === AVERTISSEMENT_ANCRE) {
+    return {
+      titre: 'Prévenir l’équipe avant que le serveur ne puisse plus redémarrer',
+      quand:
+        'Quand le contrôle de chaque heure trouve l’ancre des réglages dans sa dernière heure, absente ou périmée. Le message part tout de suite, sans file.',
+      pour: 'L’adresse de l’équipe seulement (RUNAX_SAUVEGARDE_ALERTE_COURRIEL), en français.',
+    };
+  }
   return {
     titre: 'Alerter l’équipe sur les sauvegardes',
     quand: 'Quand le contrôle des sauvegardes trouve un problème. Le message part tout de suite, sans file.',
@@ -320,7 +334,7 @@ export interface CourrielExemple {
 }
 
 export interface OptionsExemple {
-  /** Stockage vide et jetable, propre à cet exemple. L'alerte de sauvegarde n'en utilise pas. */
+  /** Stockage vide et jetable, propre à cet exemple. Les courriels de l'équipe n'en utilisent pas. */
   stockage: Stockage;
   envoi: EnvoiCourriel;
   maintenant: Date;
@@ -358,6 +372,11 @@ export async function produireCourriel(
   let avant = 0;
   if (nom === ALERTE_SAUVEGARDE) {
     await alerter(temoin);
+  } else if (nom === AVERTISSEMENT_ANCRE) {
+    // Une ancre à qui il reste une demi-heure.
+    const demarrageJusquA = new Date(maintenant.getTime() + 30 * 60_000).toISOString();
+    const examen = { refus: null, prouveJusquA: maintenant.toISOString(), demarrageJusquA };
+    await temoin.envoyer({ a: ADRESSE_EQUIPE, ...avertissementDe(examen, maintenant)! });
   } else {
     await installer(nom, scene);
     interdits = await EXEMPLES[nom].jouer(scene);
