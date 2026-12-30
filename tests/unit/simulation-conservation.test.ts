@@ -9,6 +9,7 @@ const exemple: CasConservation = {
   sauvegardesInterrompues: false,
   repriseEnCours: false,
   finaliteJuridiqueLevee: true,
+  preuvesEnAttente: false,
   pointSigneValide: true,
   suiteComplete: true,
   ancre: { jour: 36, authentifiee: true },
@@ -53,6 +54,18 @@ const cas: [string, Partial<CasConservation>, string, number | null, string][] =
     null,
     'chronologie de copie incohérente',
   ],
+  // Règle commune avec echeance.ts : ce que cette recette acceptait seule.
+  ['inventaire attesté, mais vide', { copies: [] }, garde, 36, 'aucune copie connue'],
+  ['preuves en attente en base', { preuvesEnAttente: true }, garde, 36, 'des preuves attendent encore en base'],
+  ['marge de quatre jours', { margeJours: 4 }, refus, null, 'durée ou marge plus courte que l’hypothèse'],
+  [
+    'retrait de vingt jours, copie finie le premier',
+    { ...date(20), copies: [{ prise: -1, finRestaurabilite: 1, horsSite: false }] },
+    garde,
+    20,
+    'durée minimale non écoulée',
+  ],
+  ['ancre de la veille', { ancre: { jour: 35, authentifiee: true } }, refus, 35, 'intervalle non couvert'],
 ];
 
 describe('SEC-P0-B — simulation sans purge, J30 + 5 est un exemple', () => {
