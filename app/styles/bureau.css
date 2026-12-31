@@ -312,6 +312,42 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
+  .receptions-bureau__grille,
+  .partenaires-bureau__grille,
+  .challenges-bureau__grille {
+    display: grid;
+    grid-template-columns: minmax(240px, 0.85fr) minmax(0, 1.35fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .receptions-bureau__grille > .pile,
+  .receptions-bureau__grille > section,
+  .partenaires-bureau__grille > section,
+  .challenges-bureau__grille > .btn-row,
+  .challenges-bureau__grille > .callout,
+  .challenges-bureau__grille > .table-wrap,
+  .valorisation-bureau__actifs > .card {
+    padding: var(--sp-4);
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .valorisation-bureau .grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .valorisation-bureau__actifs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+@media (min-width: 1440px) {
+  .valorisation-bureau .grid--3 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .valorisation-bureau__actifs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 /* Le rail prend 232 px : entre 1024 et 1279 px, l’écran d’exemple passe sous le texte pour que ses noms restent lisibles. */

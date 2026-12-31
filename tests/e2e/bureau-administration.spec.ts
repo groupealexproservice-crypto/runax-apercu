@@ -4,7 +4,7 @@ import { confirmerAdresseMembre, ouvrirMembre } from './membres';
 test('les sous-pages d’administration utilisent la largeur de l’ordinateur, sans changer le téléphone', async ({
   browser,
 }, testInfo) => {
-  testInfo.setTimeout(120_000);
+  testInfo.setTimeout(180_000);
   const courriel = `admin-bureau-${testInfo.project.name}-r${testInfo.retry}@example.test`;
   const equipe = await ouvrirMembre(browser, testInfo, 'bureau-admin', {}, courriel);
   try {
@@ -73,6 +73,39 @@ test('les sous-pages d’administration utilisent la largeur de l’ordinateur, 
       await equipe.page.locator('.registre-bureau__grille').evaluate((element) => getComputedStyle(element).display),
     ).toBe('grid');
 
+    await equipe.page.setViewportSize({ width: 1440, height: 900 });
+    await equipe.page.goto('/administration/receptions');
+    expect(
+      await equipe.page.locator('.receptions-bureau__grille').evaluate((element) => getComputedStyle(element).display),
+    ).toBe('grid');
+    const faits = await equipe.page.locator('.receptions-bureau__grille .facts').boundingBox();
+    const echecs = await equipe.page.getByRole('heading', { name: /En échec/ }).boundingBox();
+    expect(faits).not.toBeNull();
+    expect(echecs).not.toBeNull();
+    expect(echecs!.x).toBeGreaterThan(faits!.x + 80);
+
+    await equipe.page.goto('/administration/partenaires');
+    expect(
+      await equipe.page.locator('.partenaires-bureau__grille').evaluate((element) => getComputedStyle(element).display),
+    ).toBe('grid');
+    const marques = await equipe.page.getByRole('heading', { name: 'Marques', exact: true }).boundingBox();
+    const demandes = await equipe.page.getByRole('heading', { name: 'Demandes reçues' }).boundingBox();
+    expect(marques).not.toBeNull();
+    expect(demandes).not.toBeNull();
+    expect(demandes!.x).toBeGreaterThan(marques!.x + 80);
+
+    await equipe.page.goto('/administration/challenges');
+    expect(
+      await equipe.page.locator('.challenges-bureau__grille').evaluate((element) => getComputedStyle(element).display),
+    ).toBe('grid');
+
+    await equipe.page.goto('/administration/valorisation');
+    expect(
+      await equipe.page
+        .locator('.valorisation-bureau__actifs')
+        .evaluate((element) => getComputedStyle(element).display),
+    ).toBe('grid');
+
     await equipe.page.goto('/administration/messages');
     expect(
       await equipe.page.locator('.messages-bureau__grille').evaluate((element) => getComputedStyle(element).display),
@@ -90,6 +123,14 @@ test('les sous-pages d’administration utilisent la largeur de l’ordinateur, 
     await equipe.page.goto('/administration/clients');
     expect(
       await equipe.page.locator('.registre-bureau__grille').evaluate((element) => getComputedStyle(element).display),
+    ).not.toBe('grid');
+    await equipe.page.goto('/administration/receptions');
+    expect(
+      await equipe.page.locator('.receptions-bureau__grille').evaluate((element) => getComputedStyle(element).display),
+    ).not.toBe('grid');
+    await equipe.page.goto('/administration/partenaires');
+    expect(
+      await equipe.page.locator('.partenaires-bureau__grille').evaluate((element) => getComputedStyle(element).display),
     ).not.toBe('grid');
   } finally {
     await equipe.contexte.close();
