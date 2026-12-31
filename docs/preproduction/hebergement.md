@@ -41,7 +41,7 @@ La restauration vise une base vierge (`RUNAX_RESTAURATION_DATABASE_URL`), jamais
 npm run preprod:retour -- --commit <empreinte>
 ```
 
-La commande n’exécute aucun déploiement. Elle rappelle l’ordre : arrêter l’application (arrêt ordonné : `/api/sante` passe à indisponible, puis le tour de tâches en cours se termine), restaurer la copie d’avant migration si le schéma a changé, redéployer l’ancien commit **sur la préproduction seulement**, vérifier `/api/sante`.
+La commande n’exécute aucun déploiement. Elle rappelle l’ordre : arrêter l’application (arrêt ordonné : `/api/sante` passe à indisponible, les nouvelles requêtes sont refusées, les requêtes en cours puis le tour de tâches se terminent dans un délai borné), restaurer la copie d’avant migration si le schéma a changé, redéployer l’ancien commit **sur la préproduction seulement**, vérifier `/api/sante`.
 
 Le job GitHub `docker-preprod` lance ce rappel à blanc, puis relit `/api/sante`. Aucun hébergeur n’est visé. Sur `f32f00c8`, cette étape a réussi.
 

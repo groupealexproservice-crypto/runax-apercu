@@ -45,7 +45,9 @@ describe('arrêt ordonné du serveur', () => {
     const journal = { info: vi.fn() };
     traiterSignalArret('SIGTERM', { arreterTaches, sortir, delaiMs: 5, journal });
     expect(serveurDisponible()).toBe(false);
-    expect(arreterTaches).toHaveBeenCalledOnce();
+    await vi.waitFor(() => {
+      expect(arreterTaches).toHaveBeenCalledOnce();
+    });
     expect(journal.info).toHaveBeenCalledWith('[arrêt] SIGTERM : disponibilité retirée.');
     await new Promise((r) => setTimeout(r, 20));
     expect(sortir).toHaveBeenCalledWith(0);
