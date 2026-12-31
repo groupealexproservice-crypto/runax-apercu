@@ -4,7 +4,7 @@ import { ajouterJoursIso } from '@/lib/domain/validation';
 import type { Stockage } from '@/lib/serveur/depots';
 import { lireIntelligenceDe } from '@/lib/serveur/intelligence';
 import { creerSortie } from '@/lib/serveur/journal';
-import { enregistrerCourseLab, enregistrerPrevuLab } from '@/lib/serveur/performance-lab';
+import { enregistrerCourseLab, enregistrerPrevuLab, lireMoteursDe } from '@/lib/serveur/performance-lab';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const JOUR = '2026-12-20';
@@ -161,5 +161,99 @@ export function suiteHuitMoteursServeur(fabrique: FabriqueStockage): void {
     expect(lu.metres7).toBe(8_000);
     // Une seule séance prévue reste sans course : l’adaptation n’allège pas encore.
     expect(lu.adaptation.code).not.toBe('alleger');
+  });
+
+  it('Intelligence et le Lab lisent le même instantané : marche, Strava et date future exclus', async () => {
+    await enregistrerCourseLab(
+      'ana',
+      { date: '2027-01-10', distanceM: 10_000, objectifS: null, resultatS: null },
+      options(),
+    );
+    await creerSortie(
+      'ana',
+      {
+        date: ajouterJoursIso(JOUR, -2),
+        type: 'facile',
+        sport: 'course',
+        terrain: 'route',
+        titre: 'Course fictive',
+        distanceM: 10_000,
+        dureeS: 3000,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+        rpe: 4,
+      },
+      'saisie',
+      options(),
+    );
+    await creerSortie(
+      'ana',
+      {
+        date: ajouterJoursIso(JOUR, -1),
+        type: 'facile',
+        sport: 'marche',
+        terrain: 'route',
+        titre: 'Marche fictive',
+        distanceM: 6_000,
+        dureeS: 3600,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+        rpe: 3,
+      },
+      'saisie',
+      options(),
+    );
+    await creerSortie(
+      'ana',
+      {
+        date: ajouterJoursIso(JOUR, -3),
+        type: 'longue',
+        sport: 'course',
+        terrain: 'route',
+        titre: 'Course Strava fictive',
+        distanceM: 21_000,
+        dureeS: 7000,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+        rpe: 5,
+      },
+      'strava',
+      options(),
+    );
+    await creerSortie(
+      'ana',
+      {
+        date: ajouterJoursIso(JOUR, 2),
+        type: 'facile',
+        sport: 'course',
+        terrain: 'route',
+        titre: 'Course future fictive',
+        distanceM: 12_000,
+        dureeS: 3600,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+        rpe: 4,
+      },
+      'saisie',
+      options(),
+    );
+    const intel = await lireIntelligenceDe('ana', options());
+    const lab = await lireMoteursDe('ana', options());
+    expect(intel.athlete.seancesJournal).toBe(1);
+    expect(lab.athlete.seancesJournal).toBe(intel.athlete.seancesJournal);
+    expect(lab.athlete.metresConnus).toBe(intel.athlete.metresConnus);
+    expect(intel.athlete.metresConnus).toBe(10_000);
+    expect(lab.prediction.estimeS).toBe(intel.prediction.estimeS);
+    expect(lab.prediction.estimeS).toBe(3000);
+    expect(lab.prediction.confiance).toBe(intel.prediction.confiance);
+    expect(lab.prediction.nature).toBe('estimation');
+    expect(intel.prediction.nature).toBe('estimation');
+    expect(intel.score.valeur).toBeNull();
+    expect(intel.stravaExclues).toBe(1);
+    expect(lab.hub.seances).toBe(2);
   });
 }
