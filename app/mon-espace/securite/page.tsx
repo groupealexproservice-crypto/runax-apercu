@@ -58,7 +58,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
+        <div className="wrap pile reglages-bureau">
           {avis ? <MessageForm etat={{ reussi: true, message: avis }} id="second-facteur-avis" /> : null}
           <section aria-labelledby="adresse-titre">
             <h2 id="adresse-titre">{t.adresse}</h2>

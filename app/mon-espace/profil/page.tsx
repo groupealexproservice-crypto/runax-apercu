@@ -44,58 +44,62 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
-          {mesures ? (
-            <div className="callout" role="note">
-              <p>{avisMesuresProfil(mesures, langue)}</p>
+        <div className="wrap pile profil-bureau">
+          <div className="pile">
+            {mesures ? (
+              <div className="callout" role="note">
+                <p>{avisMesuresProfil(mesures, langue)}</p>
+                <p>
+                  <Lien href="/mon-espace/moderation">{t.lireDecision}</Lien>
+                </p>
+              </div>
+            ) : null}
+            {profil ? (
+              <FormulaireProfil
+                prenom={profil.prenom}
+                pseudo={profil.pseudo}
+                biographie={profil.biographie}
+                profilPublic={profil.profilPublic}
+              />
+            ) : null}
+            {careerTrialAccount(process.env, usager.courriel) ? (
               <p>
-                <Lien href="/mon-espace/moderation">{t.lireDecision}</Lien>
+                <Lien href="/mon-espace/carriere/brouillon">{careerText(langue).link}</Lien>
               </p>
-            </div>
-          ) : null}
-          {profil ? (
-            <FormulaireProfil
-              prenom={profil.prenom}
-              pseudo={profil.pseudo}
-              biographie={profil.biographie}
-              profilPublic={profil.profilPublic}
-            />
-          ) : null}
-          {careerTrialAccount(process.env, usager.courriel) ? (
-            <p>
-              <Lien href="/mon-espace/carriere/brouillon">{careerText(langue).link}</Lien>
-            </p>
-          ) : null}
-          {profil?.profilPublic ? (
-            <p className="small">
-              {t.pagePublique}{' '}
-              <Lien href={`/communaute/membres/${encodeURIComponent(profil.pseudo)}`}>{t.voirPage}</Lien>
-            </p>
-          ) : null}
+            ) : null}
+            {profil?.profilPublic ? (
+              <p className="small">
+                {t.pagePublique}{' '}
+                <Lien href={`/communaute/membres/${encodeURIComponent(profil.pseudo)}`}>{t.voirPage}</Lien>
+              </p>
+            ) : null}
+          </div>
 
-          <section aria-labelledby="bloques-titre">
-            <h2 id="bloques-titre">{t.bloques}</h2>
-            {bloques.length === 0 ? (
-              <p>{t.aucunBloque}</p>
-            ) : (
-              <ul className="liste-simple">
-                {bloques.map((b) => (
-                  <li key={b.id}>
-                    {/* Le retour est le chemin français : l'action le rend dans la langue de la page. */}
-                    <BoutonDeGeste
-                      action={debloquerMembre}
-                      champs={{ cibleId: b.id, retour: '/mon-espace/profil' }}
-                      className="btn btn--ghost btn--sm"
-                      devant={<span>{b.pseudo}</span>}
-                      enLigne
-                    >
-                      {t.debloquer}
-                    </BoutonDeGeste>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <aside className="profil-bureau__cote pile">
+            <section className="card" aria-labelledby="bloques-titre">
+              <h2 id="bloques-titre">{t.bloques}</h2>
+              {bloques.length === 0 ? (
+                <p>{t.aucunBloque}</p>
+              ) : (
+                <ul className="liste-simple">
+                  {bloques.map((b) => (
+                    <li key={b.id}>
+                      {/* Le retour est le chemin français : l'action le rend dans la langue de la page. */}
+                      <BoutonDeGeste
+                        action={debloquerMembre}
+                        champs={{ cibleId: b.id, retour: '/mon-espace/profil' }}
+                        className="btn btn--ghost btn--sm"
+                        devant={<span>{b.pseudo}</span>}
+                        enLigne
+                      >
+                        {t.debloquer}
+                      </BoutonDeGeste>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </aside>
         </div>
       </section>
     </>

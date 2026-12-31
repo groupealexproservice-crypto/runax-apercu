@@ -63,15 +63,21 @@ export default async function Page({
         ) : null}
       </PageHero>
       <section className="sec">
-        <div className="wrap pile fiche-equipe">
+        <div className="wrap pile fiche-equipe fiche-bureau">
           {message ? <MessageForm etat={{ reussi: true, message }} id="avis-partenaire" /> : null}
-          <AccordDeMarque marque={marque} />
-          <AccesDeMarque marque={marque} />
-          <ChallengesDeMarque marque={marque} />
-          {marque.partenariats.map((partenariat) => (
-            <PartenariatDeMarque key={partenariat.id} marque={marque} partenariat={partenariat} />
-          ))}
-          <FicheDeMarque marque={marque} />
+          <div className="fiche-bureau__grille pile">
+            <div className="pile">
+              <AccordDeMarque marque={marque} />
+              <AccesDeMarque marque={marque} />
+            </div>
+            <div className="pile">
+              <ChallengesDeMarque marque={marque} />
+              {marque.partenariats.map((partenariat) => (
+                <PartenariatDeMarque key={partenariat.id} marque={marque} partenariat={partenariat} />
+              ))}
+              <FicheDeMarque marque={marque} />
+            </div>
+          </div>
         </div>
       </section>
     </>

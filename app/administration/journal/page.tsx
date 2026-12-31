@@ -34,7 +34,7 @@ export default async function Page() {
           {evenements.length === 0 ? (
             <p className="callout">Aucune décision inscrite pour l’instant.</p>
           ) : (
-            <ul className="liste-sorties">
+            <ul className="liste-sorties journal-bureau">
               {evenements.map((evenement) => (
                 <li key={evenement.id}>
                   <article className="carte-sortie">

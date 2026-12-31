@@ -49,7 +49,7 @@ export default async function Page({
         ]}
       />
       <section className="sec">
-        <div className="wrap pile fiche-equipe">
+        <div className="wrap pile fiche-equipe fiche-bureau">
           {avis === 'ouvert' ? (
             <MessageForm
               etat={{ reussi: true, message: 'Concours ouvert. Ses lots s’affichent sur la page du challenge.' }}
@@ -59,12 +59,18 @@ export default async function Page({
           <p>
             <Link href="/administration/partenaires">Marques et lots</Link>
           </p>
-          <EtatDuConcours fiche={fiche} />
-          <ReglesDuConcours fiche={fiche} territoires={paysProposes('fr')} />
-          {campagne.demonstration ? null : <ValidationsDuConcours fiche={fiche} />}
-          {fiche.tirages.map((tirage) => (
-            <TirageDeSemaine key={tirage.semaine} fiche={fiche} tirage={tirage} />
-          ))}
+          <div className="fiche-bureau__grille pile">
+            <div className="pile">
+              <EtatDuConcours fiche={fiche} />
+              <ReglesDuConcours fiche={fiche} territoires={paysProposes('fr')} />
+              {campagne.demonstration ? null : <ValidationsDuConcours fiche={fiche} />}
+            </div>
+            <div className="pile">
+              {fiche.tirages.map((tirage) => (
+                <TirageDeSemaine key={tirage.semaine} fiche={fiche} tirage={tirage} />
+              ))}
+            </div>
+          </div>
         </div>
       </section>
     </>
