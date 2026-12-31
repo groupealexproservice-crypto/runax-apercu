@@ -58,26 +58,33 @@ export default async function Page({
   const parametres = await searchParams;
   const langue = await langueDeLaRequete();
   const { espace, athletes: t } = textesEspaceCoach[langue];
-  // Avant la première lecture : la page montre tous les athlètes, le choix de chacun compte jusqu'à la réponse.
-  const acces = await empreinteDesAcces(usager.id);
-  const listeInitiale = await athletesDeCoach(usager.id);
   const recherche = unSeul(parametres.q).trim();
-  const suivis = listeInitiale.filter(
-    (a) => a.statut === 'active' && a.athletePseudo.toLowerCase().includes(recherche.toLowerCase()),
-  );
-  const choixInitial = suivis.find((a) => a.affectationId === unSeul(parametres.athlete)) ?? suivis[0];
-  const sorties = choixInitial ? ((await journalPourCoach(usager.id, choixInitial.athleteId)) ?? []) : [];
-  // Le coach ne lit que la durée du sommeil, et rien sans l'accord « recuperation » de l'athlète.
-  const bilans = choixInitial ? await bilansPourCoach(usager.id, choixInitial.athleteId) : [];
-  const ensemble = await ensemblePourCoach(usager.id);
-  const alertes = await alertesDesAthletes(usager.id);
-  // Nouvelle projection de la liste après collecte : ne pas rendre un choix révoqué pendant la requête.
-  const encoreCoach = await estCoach(usager.id);
-  const athletes = await athletesDeCoach(usager.id);
-  // Dernière lecture de la page, aucune ne la suit : partage, accord ou suivi d'un seul athlète changé depuis la première,
-  // et rien n'est rendu, tout est relu (tests/e2e/sec-p0a-http-concurrence.spec.ts).
-  if ((await empreinteDesAcces(usager.id)) !== acces) redirect(await adresseDansLaLangue('/mon-espace/coach'));
-  if (!encoreCoach) notFound();
+  const athleteDemande = unSeul(parametres.athlete);
+  // Une passe lit l'empreinte des accès, puis les données. Si un partage, un accord ou un suivi change pendant
+  // la requête, rien de cette passe n'est rendu : la page relit et répond encore 200, avec A et sans B.
+  const lire = async () => {
+    const acces = await empreinteDesAcces(usager.id);
+    const listeInitiale = await athletesDeCoach(usager.id);
+    const suivis = listeInitiale.filter(
+      (a) => a.statut === 'active' && a.athletePseudo.toLowerCase().includes(recherche.toLowerCase()),
+    );
+    const choixInitial = suivis.find((a) => a.affectationId === athleteDemande) ?? suivis[0];
+    const sorties = choixInitial ? ((await journalPourCoach(usager.id, choixInitial.athleteId)) ?? []) : [];
+    // Le coach ne lit que la durée du sommeil, et rien sans l'accord « recuperation » de l'athlète.
+    const bilans = choixInitial ? await bilansPourCoach(usager.id, choixInitial.athleteId) : [];
+    const ensemble = await ensemblePourCoach(usager.id);
+    const alertes = await alertesDesAthletes(usager.id);
+    const encoreCoach = await estCoach(usager.id);
+    const athletes = await athletesDeCoach(usager.id);
+    const stable = (await empreinteDesAcces(usager.id)) === acces;
+    return { choixInitial, sorties, bilans, ensemble, alertes, encoreCoach, athletes, stable };
+  };
+  let lu = await lire();
+  // Un retrait unique peut tomber pendant la relecture : trois passes bornent la même réponse.
+  for (let passe = 0; passe < 3 && !lu.stable; passe++) lu = await lire();
+  if (!lu.stable) redirect(await adresseDansLaLangue('/mon-espace/coach'));
+  if (!lu.encoreCoach) notFound();
+  const { choixInitial, sorties, bilans, ensemble, alertes, athletes } = lu;
   const visibles = athletes.filter((a) => a.athletePseudo.toLowerCase().includes(recherche.toLowerCase()));
   const choisi = visibles.find(
     (a) =>
