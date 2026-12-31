@@ -17,11 +17,13 @@ import {
   creerEvenement,
   definirSocialMasque,
   evenementsVisibles,
+  modifierChallenge,
   modifierEvenement,
   pageChallenge,
   pageEvenement,
   rejoindreChallenge,
   rejoindreEvenement,
+  supprimerChallengeCree,
   supprimerEvenementCree,
 } from '@/lib/serveur/social';
 import { proposerSortie } from '@/lib/serveur/sorties-club';
@@ -125,6 +127,40 @@ export function suiteDroitsEcosysteme(fabrique: FabriqueStockage): void {
     await quitterClub('membre', club.id, options());
     expect(await pageChallenge('membre', challengeId, options())).toBeNull();
     expect(await classementChallenge(challengeId, 'membre', options())).toEqual([]);
+  });
+
+  it('laisse un challenge ouvert aux membres, et refuse sa modification à une autre personne', async () => {
+    const challengeId = await creerChallenge(
+      'createur',
+      { titre: 'Challenge ouvert fictif', description: '', debut: '2026-12-20', fin: '2027-01-15', clubId: '' },
+      options(),
+    );
+    expect((await challengesVisibles('temoin', options())).map((challenge) => challenge.id)).toContain(challengeId);
+    expect(await pageChallenge('temoin', challengeId, options())).toMatchObject({
+      participe: false,
+      estCreateur: false,
+    });
+    await expect(
+      modifierChallenge(
+        'temoin',
+        challengeId,
+        { titre: 'Titre pris', description: '', debut: '2026-12-20', fin: '2027-01-16' },
+        options(),
+      ),
+    ).rejects.toMatchObject({ cle: 'social.notCreator' });
+    await expect(supprimerChallengeCree('temoin', challengeId, options())).rejects.toMatchObject({
+      cle: 'social.notCreator',
+    });
+    expect(await pageChallenge('createur', challengeId, options())).toMatchObject({ estCreateur: true });
+
+    await essai.stockage.transaction((d) => definirSocialMasque(d, 'challenge', challengeId, true));
+    expect(await pageChallenge('createur', challengeId, options())).toBeNull();
+    expect(await pageChallenge('temoin', challengeId, options())).toBeNull();
+    expect(await classementChallenge(challengeId, 'temoin', options())).toEqual([]);
+    expect((await challengesVisibles('temoin', options())).map((challenge) => challenge.id)).not.toContain(challengeId);
+    await expect(rejoindreChallenge('temoin', challengeId, options())).rejects.toMatchObject({
+      cle: 'social.challengeUnavailable',
+    });
   });
 
   it('garde les événements ouverts entre membres, hors des sorties de club, et refuse l’écriture à une autre personne', async () => {

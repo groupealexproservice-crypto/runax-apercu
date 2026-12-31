@@ -36,6 +36,8 @@ describe('textes honnêtes de l’Académie et des événements', () => {
   it('dit que les quiz restent à la personne, en français et en anglais', () => {
     expect(textesAcademie.fr.vitrine.limites.join(' ')).toMatch(/ni le coach/);
     expect(textesAcademie.en.vitrine.limites.join(' ')).toMatch(/neither the coach/);
+    expect(textesAcademie.fr.quiz.prive).toMatch(/ni un coach, ni l’équipe/);
+    expect(textesAcademie.en.quiz.prive).toMatch(/not a coach, not the team/);
   });
 
   it('dit que les sorties de club ne sont pas sur la liste des événements, sans paiement ni course officielle', () => {

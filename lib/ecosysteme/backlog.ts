@@ -64,7 +64,8 @@ export const BACKLOG: readonly LigneBacklog[] = [
   {
     id: 'community',
     preuve: 'tests/e2e/clubs.spec.ts',
-    critere: 'Clubs, challenges et modération ferment ce qui n’est pas au lecteur. La communauté n’est pas ouverte.',
+    critere:
+      'Clubs, challenges et modération ferment ce qui n’est pas au lecteur. Un challenge ouvert demande un compte. La communauté n’est pas ouverte.',
     manque: 'Équipe de modération non nommée.',
     dependance: 'Décision d’ouverture de la communauté.',
   },
