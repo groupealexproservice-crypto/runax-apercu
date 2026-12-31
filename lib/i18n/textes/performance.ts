@@ -134,6 +134,18 @@ interface TextesPerformance {
   atelier: {
     titre: string;
     lead: string;
+    profilTitre: string;
+    profilLead: string;
+    discipline: string;
+    disciplineVide: string;
+    objectifLab: string;
+    objectifIndice: string;
+    enregistrerProfil: string;
+    aucunProfil: string;
+    /** Marques « {discipline} » et « {objectif} ». */
+    ligneProfil: string;
+    ligneProfilSansObjectif: string;
+    ligneProfilSansDiscipline: string;
     prevuTitre: string;
     date: string;
     duree: string;
@@ -320,6 +332,18 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     atelier: {
       titre: 'Saisir le laboratoire',
       lead: 'Ces saisies restent les vôtres. Une estimation n’est pas un chrono promis. Un test n’entre dans les lectures qu’après une validation humaine.',
+      profilTitre: 'Profil du laboratoire',
+      profilLead:
+        'Discipline et objectif lus par les moteurs. Ce n’est pas le profil de coureur de l’accueil, et ce n’est pas un avis médical.',
+      discipline: 'Discipline',
+      disciplineVide: 'Non précisée',
+      objectifLab: 'Objectif du laboratoire',
+      objectifIndice: 'Facultatif. 200 caractères au plus.',
+      enregistrerProfil: 'Enregistrer le profil du laboratoire',
+      aucunProfil: 'Aucun profil de laboratoire enregistré.',
+      ligneProfil: '{discipline} · {objectif}',
+      ligneProfilSansObjectif: '{discipline}',
+      ligneProfilSansDiscipline: 'Objectif : {objectif}',
       prevuTitre: 'Séance prévue',
       date: 'Date',
       duree: 'Durée prévue',
@@ -504,6 +528,18 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     atelier: {
       titre: 'Enter lab data',
       lead: 'These entries stay yours. An estimate is not a promised time. A test enters the readings only after a person validates it.',
+      profilTitre: 'Lab profile',
+      profilLead:
+        'Discipline and goal read by the engines. This is not the runner profile on the home page, and it is not medical advice.',
+      discipline: 'Discipline',
+      disciplineVide: 'Not specified',
+      objectifLab: 'Lab goal',
+      objectifIndice: 'Optional. 200 characters at most.',
+      enregistrerProfil: 'Save the lab profile',
+      aucunProfil: 'No lab profile saved.',
+      ligneProfil: '{discipline} · {objectif}',
+      ligneProfilSansObjectif: '{discipline}',
+      ligneProfilSansDiscipline: 'Goal: {objectif}',
       prevuTitre: 'Planned session',
       date: 'Date',
       duree: 'Planned duration',

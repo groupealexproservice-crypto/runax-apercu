@@ -28,6 +28,7 @@ import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { lireLab } from '@/lib/performance-lab/lecture';
+import { atelierLabDe } from '@/lib/serveur/performance-lab';
 import { coachingDeAthlete, estCoach, programmesPubliesPour } from '@/lib/serveur/coaching';
 import { profilDe } from '@/lib/serveur/comptes';
 import { consentementsDe } from '@/lib/serveur/consentements';
@@ -87,6 +88,7 @@ export default async function Page() {
   const vise = coureur?.volumeHebdoMin ?? null;
   const bilanDuJour = bilans.find((bilan) => bilan.date === aujourdhui) ?? null;
   const lab = await lireLab();
+  const prevusDuJour = (await atelierLabDe(usager.id)).prevus.filter((prevu) => prevu.date === aujourdhui);
   const tableau = tableauAthlete({
     sorties,
     plans: plans.map((enregistre) => {
@@ -182,7 +184,18 @@ export default async function Page() {
                 })}
               </p>
             ) : null}
-            {!premiereDuJour && !planDuJour ? (
+            {prevusDuJour.map((prevu) => (
+              <p key={prevu.id}>
+                {prevu.distanceM === null
+                  ? remplir(t.seance.labPrevueSansKm, { temps: formaterTemps(prevu.dureeS) })
+                  : remplir(t.seance.labPrevue, {
+                      temps: formaterTemps(prevu.dureeS),
+                      km: formaterKm(prevu.distanceM, langue),
+                    })}{' '}
+                <Lien href="/mon-espace/performance">{textesEspace[langue].menu.performance}</Lien>
+              </p>
+            ))}
+            {!premiereDuJour && !planDuJour && prevusDuJour.length === 0 ? (
               <>
                 <p>
                   <strong>{t.seance.aucune}</strong>

@@ -396,6 +396,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           </ul>
           <AtelierLab
             aujourdhui={aujourdhui}
+            profil={atelier.profil}
             prevus={atelier.prevus}
             course={atelier.course}
             tests={atelier.tests}

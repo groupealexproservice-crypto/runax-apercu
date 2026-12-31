@@ -11,6 +11,7 @@ import { ajouterJoursIso } from '@/lib/domain/validation';
 import { planApplicable, validerTexteAvis } from '@/lib/performance-lab/coaching';
 import type { LabV1 } from '@/lib/performance-lab/contrat';
 import { validerResultatTest } from '@/lib/performance-lab/essais';
+import { lireDisciplineLab, lireObjectifLab } from '@/lib/domain/saisie-lab';
 import { passagesObjectif } from '@/lib/performance-lab/race';
 import { dateDuJour, estDateIso } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
@@ -103,6 +104,7 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
 }
 
 export interface AtelierLab {
+  profil: LabProfilStocke | null;
   prevus: LabPrevuStocke[];
   course: LabCourseStockee | null;
   tests: LabTestStocke[];
@@ -121,6 +123,7 @@ export async function atelierLabDe(usagerId: string, options?: OptionsStockage):
       (a, b) => b.date.localeCompare(a.date) || b.saisiLe.localeCompare(a.saisiLe) || a.id.localeCompare(b.id),
     );
     return {
+      profil: (await d.labProfils.trouver({ usagerId })) ?? null,
       prevus,
       course: await d.labCourses.trouver({ usagerId }),
       tests,
@@ -168,6 +171,10 @@ export async function enregistrerProfilLab(
   champs: { discipline: string | null; objectif: string | null },
   options?: OptionsStockage,
 ): Promise<LabProfilStocke> {
+  const discipline = champs.discipline === null ? null : lireDisciplineLab(champs.discipline);
+  const objectif = champs.objectif === null ? null : lireObjectifLab(champs.objectif);
+  if (discipline === undefined) throw new ErreurMetier('Choisissez une discipline connue, ou laissez le champ vide.');
+  if (objectif === undefined) throw new ErreurMetier('L’objectif du laboratoire est trop long.');
   const instant = maintenantDe(options).toISOString();
   return stockageDe(options).transaction(async (d) => {
     await d.usagers.verrouiller(usagerId);
@@ -175,12 +182,24 @@ export async function enregistrerProfilLab(
     const ligne: LabProfilStocke = {
       usagerId,
       version: (actuel?.version ?? 0) + 1,
-      discipline: champs.discipline,
-      objectif: champs.objectif,
+      discipline,
+      objectif,
       enregistreLe: instant,
     };
     await d.labProfils.enregistrer(ligne);
     return ligne;
+  });
+}
+
+/** Profil du laboratoire, lisible par le coach d’un suivi actif. */
+export async function profilPourCoach(
+  coachId: string,
+  athleteId: string,
+  options?: OptionsStockage,
+): Promise<LabProfilStocke | null> {
+  return stockageDe(options).lire(async (d) => {
+    if (!(await coachActif(d, coachId, athleteId))) return null;
+    return (await d.labProfils.trouver({ usagerId: athleteId })) ?? null;
   });
 }
 

@@ -12,12 +12,28 @@ test('le laboratoire enregistre une séance prévue et une course visée, sans i
     const jour = dateDuJour(new Date());
     await page.goto('/mon-espace/performance');
     await expect(page.getByRole('heading', { name: 'Saisir le laboratoire' })).toBeVisible();
+    const profil = page.getByRole('region', { name: 'Profil du laboratoire' });
+    await profil.getByLabel('Discipline').selectOption('route');
+    await profil.getByLabel('Objectif du laboratoire').fill('10 km');
+    await page.getByRole('button', { name: 'Enregistrer le profil du laboratoire' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Profil du laboratoire enregistré' })).toBeVisible();
+    await expect(page.getByText('Route · 10 km')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Route · 10 km')).toBeVisible();
+    await page.goto('/mon-espace/intelligence');
+    await expect(page.getByText('Profil du laboratoire : Route · 10 km.')).toBeVisible();
+    await page.goto('/mon-espace/performance');
     const prevu = page.getByRole('region', { name: 'Séance prévue' });
     await prevu.getByLabel('Durée prévue').fill('41:00');
     await prevu.getByLabel('Distance prévue (km)').fill('10');
     await page.getByRole('button', { name: 'Enregistrer la séance prévue' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Séance prévue enregistrée' })).toBeVisible();
     await expect(page.getByText(`prévu 41:00 · 10 km`)).toBeVisible();
+    await page.goto('/mon-espace');
+    await expect(page.getByText('Séance prévue au laboratoire aujourd’hui : 41:00 · 10 km.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Séance prévue au laboratoire aujourd’hui : 41:00 · 10 km.')).toBeVisible();
+    await page.goto('/mon-espace/performance');
 
     await page.getByLabel('Objectif de temps').fill('50:00');
     await page.getByRole('button', { name: 'Enregistrer la course visée' }).click();

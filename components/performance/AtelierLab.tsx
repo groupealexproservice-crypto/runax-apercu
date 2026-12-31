@@ -6,10 +6,12 @@ import { ChampChoix, ChampTexte, ChampZone, MessageForm } from '@/components/ui/
 import {
   enregistrerCourseAthlete,
   enregistrerPrevuAthlete,
+  enregistrerProfilAthlete,
   enregistrerSelectionAthlete,
   enregistrerTestAthlete,
 } from '@/lib/actions/performance-lab';
 import { formaterKm } from '@/lib/domain/formats';
+import { DISCIPLINES, OBJECTIF_MAX } from '@/lib/domain/onboarding';
 import { DISTANCES_COURSE_LAB } from '@/lib/domain/saisie-lab';
 import { formaterTemps } from '@/lib/domain/temps';
 import { formaterDateLongue } from '@/lib/domain/validation';
@@ -28,6 +30,7 @@ export interface SortiePartageable {
 
 export function AtelierLab({
   aujourdhui,
+  profil,
   prevus,
   course,
   tests,
@@ -36,6 +39,7 @@ export function AtelierLab({
   suiviActif,
 }: {
   aujourdhui: string;
+  profil: { discipline: string | null; objectif: string | null } | null;
   prevus: { id: string; date: string; dureeS: number; distanceM: number | null }[];
   course: {
     date: string;
@@ -59,13 +63,22 @@ export function AtelierLab({
   const langue = useLangue();
   const t = textesPerformance[langue].atelier;
   const id = useId();
+  const [etatProfil, actionProfil, profilEnCours] = useActionState(enregistrerProfilAthlete, {});
   const [etatPrevu, actionPrevu, prevuEnCours] = useActionState(enregistrerPrevuAthlete, {});
   const [etatCourse, actionCourse, courseEnCours] = useActionState(enregistrerCourseAthlete, {});
   const [etatTest, actionTest, testEnCours] = useActionState(enregistrerTestAthlete, {});
   const [etatPartage, actionPartage, partageEnCours] = useActionState(enregistrerSelectionAthlete, {});
+  const eProfil = etatProfil.erreurs ?? {};
   const ePrevu = etatPrevu.erreurs ?? {};
   const eCourse = etatCourse.erreurs ?? {};
   const eTest = etatTest.erreurs ?? {};
+  const disciplines = [
+    { valeur: '', libelle: t.disciplineVide },
+    ...DISCIPLINES.map((discipline) => ({
+      valeur: discipline.id,
+      libelle: langue === 'en' ? discipline.libelleEn : discipline.libelle,
+    })),
+  ];
   const distances = [
     { valeur: String(DISTANCES_COURSE_LAB[0]), libelle: t.distancesCourse.dix },
     { valeur: String(DISTANCES_COURSE_LAB[1]), libelle: t.distancesCourse.semi },
@@ -76,6 +89,40 @@ export function AtelierLab({
     <div className="pile">
       <h2>{t.titre}</h2>
       <p>{t.lead}</p>
+
+      <section className="panel pile" aria-labelledby={`${id}-profil`}>
+        <h3 id={`${id}-profil`}>{t.profilTitre}</h3>
+        <p>{t.profilLead}</p>
+        {profil && (profil.discipline || profil.objectif) ? (
+          <p>{ligneProfilAffichee(t, profil, langue)}</p>
+        ) : (
+          <p>{t.aucunProfil}</p>
+        )}
+        <form action={actionProfil} className="form" noValidate>
+          <ChampChoix
+            id={`${id}-profil-discipline`}
+            nom="discipline"
+            label={t.discipline}
+            defaut={etatProfil.valeurs?.discipline ?? profil?.discipline ?? ''}
+            options={disciplines}
+            erreur={eProfil.discipline}
+          />
+          <ChampTexte
+            id={`${id}-profil-objectif`}
+            nom="objectif"
+            label={t.objectifLab}
+            indice={t.objectifIndice}
+            defaut={etatProfil.valeurs?.objectif ?? profil?.objectif ?? undefined}
+            erreur={eProfil.objectif}
+            maxLength={OBJECTIF_MAX}
+            autoComplete="off"
+          />
+          <button type="submit" className="btn btn--primary" disabled={profilEnCours}>
+            {t.enregistrerProfil}
+          </button>
+          <MessageForm etat={etatProfil} id={`${id}-profil-message`} />
+        </form>
+      </section>
 
       <section className="panel pile" aria-labelledby={`${id}-prevu`}>
         <h3 id={`${id}-prevu`}>{t.prevuTitre}</h3>
@@ -362,6 +409,18 @@ function PassagesCourse({
       )}
     </div>
   );
+}
+
+function ligneProfilAffichee(
+  t: (typeof textesPerformance)['fr']['atelier'],
+  profil: { discipline: string | null; objectif: string | null },
+  langue: Locale,
+): string {
+  const discipline = DISCIPLINES.find((item) => item.id === profil.discipline);
+  const libelle = discipline ? (langue === 'en' ? discipline.libelleEn : discipline.libelle) : profil.discipline;
+  if (libelle && profil.objectif) return remplir(t.ligneProfil, { discipline: libelle, objectif: profil.objectif });
+  if (libelle) return remplir(t.ligneProfilSansObjectif, { discipline: libelle });
+  return remplir(t.ligneProfilSansDiscipline, { objectif: profil.objectif ?? '' });
 }
 
 /** Évite « 10 km · 10 km » quand le protocole dit déjà la distance. */

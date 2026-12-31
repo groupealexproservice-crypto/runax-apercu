@@ -22,6 +22,7 @@ import {
   supprimerMesureLab,
   corrigerMesureLab,
   coursePourCoach,
+  profilPourCoach,
   testsPourCoach,
   validerTestLab,
 } from '@/lib/serveur/performance-lab';
@@ -237,6 +238,19 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
     expect(course?.passages).toMatchObject({ nature: 'estimation' });
     expect(await coursePourCoach('tiers', 'ana', le('2026-12-21'))).toBeNull();
     expect(await coursePourCoach('ana', 'ana', le('2026-12-21'))).toBeNull();
+  });
+
+  it('l’athlète enregistre un profil de laboratoire ; le coach d’un suivi actif le lit', async () => {
+    const profil = await enregistrerProfilLab('ana', { discipline: 'piste', objectif: '10 km' }, le('2026-12-20'));
+    expect(profil).toMatchObject({ usagerId: 'ana', discipline: 'piste', objectif: '10 km', version: 1 });
+    expect(await profilPourCoach('coach', 'ana', le('2026-12-21'))).toMatchObject({
+      discipline: 'piste',
+      objectif: '10 km',
+    });
+    expect(await profilPourCoach('tiers', 'ana', le('2026-12-21'))).toBeNull();
+    await expect(
+      enregistrerProfilLab('ana', { discipline: 'natation', objectif: '10 km' }, le('2026-12-21')),
+    ).rejects.toBeInstanceOf(ErreurMetier);
   });
 
   it('partage seulement la sélection, et suit correction, export et suppression du compte', async () => {

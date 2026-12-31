@@ -28,7 +28,14 @@ import { espaceCoachPour } from '@/lib/serveur/coaching';
 import { posteDe } from '@/lib/serveur/pilotage';
 import { AvisLabCoach } from '@/components/performance/AvisLabCoach';
 import { TestsLabCoach } from '@/components/performance/TestsLabCoach';
-import { avisLabPourCoach, coursePourCoach, selectionPourCoach, testsPourCoach } from '@/lib/serveur/performance-lab';
+import {
+  avisLabPourCoach,
+  coursePourCoach,
+  profilPourCoach,
+  selectionPourCoach,
+  testsPourCoach,
+} from '@/lib/serveur/performance-lab';
+import { DISCIPLINES } from '@/lib/domain/onboarding';
 import { lirePassagesStockes } from '@/lib/performance-lab/race';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
@@ -65,6 +72,8 @@ export default async function Page({
   const avisLab = await avisLabPourCoach(usager.id, suivi.athleteId);
   const testsLab = await testsPourCoach(usager.id, suivi.athleteId);
   const courseLab = await coursePourCoach(usager.id, suivi.athleteId);
+  const profilLab = await profilPourCoach(usager.id, suivi.athleteId);
+  const disciplineLab = DISCIPLINES.find((item) => item.id === profilLab?.discipline);
   const passagesCourse = courseLab ? lirePassagesStockes(courseLab.passages) : [];
   const aujourdhui = dateDuJour(new Date());
 
@@ -127,6 +136,25 @@ export default async function Page({
                 </li>
               ))}
             </ul>
+          )}
+
+          <h2>{t.profilLab}</h2>
+          <p>{t.profilLabLead}</p>
+          {profilLab && (profilLab.discipline || profilLab.objectif) ? (
+            <p>
+              {[
+                disciplineLab
+                  ? langue === 'en'
+                    ? disciplineLab.libelleEn
+                    : disciplineLab.libelle
+                  : profilLab.discipline,
+                profilLab.objectif,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          ) : (
+            <p>{t.aucunProfilLab}</p>
           )}
 
           <h2>{t.courseLab}</h2>

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { distanceCourseLab, lireDateLab, lireKmLab, lireTempsLab } from '@/lib/domain/saisie-lab';
+import {
+  distanceCourseLab,
+  lireDateLab,
+  lireDisciplineLab,
+  lireKmLab,
+  lireObjectifLab,
+  lireTempsLab,
+} from '@/lib/domain/saisie-lab';
 
 describe('saisie du laboratoire', () => {
   it('lit une date ISO, des kilomètres et un temps, et refuse le reste', () => {
@@ -12,5 +19,10 @@ describe('saisie du laboratoire', () => {
     expect(lireTempsLab('abc')).toBeNull();
     expect(distanceCourseLab('10000')).toBe(10_000);
     expect(distanceCourseLab('5000')).toBeNull();
+    expect(lireDisciplineLab('')).toBeNull();
+    expect(lireDisciplineLab('route')).toBe('route');
+    expect(lireDisciplineLab('natation')).toBeUndefined();
+    expect(lireObjectifLab('  10 km  ')).toBe('10 km');
+    expect(lireObjectifLab('x'.repeat(201))).toBeUndefined();
   });
 });

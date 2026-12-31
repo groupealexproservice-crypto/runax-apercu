@@ -24,6 +24,8 @@ interface TextesIntelligence {
   adaptationTitre: string;
   athleteTitre: string;
   athleteTexte: string;
+  athleteProfil: string;
+  athleteSansProfil: string;
   hubTitre: string;
   hubTexte: string;
   strava: string;
@@ -62,6 +64,8 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     adaptationTitre: 'Adaptation proposée',
     athleteTitre: 'Athlète numérique',
     athleteTexte: '{n} séances autorisées, {km} km connus. Représentation statistique, pas un double biologique.',
+    athleteProfil: 'Profil du laboratoire : {discipline} · {objectif}.',
+    athleteSansProfil: 'Aucun profil de laboratoire n’est encore enregistré.',
     hubTitre: 'Hub de données',
     hubTexte: '{n} séances lues, doublons : {doublons}, unités mètre et seconde, jour de Montréal.',
     strava: 'Sorties Strava exclues de ces calculs : {n}.',
@@ -99,6 +103,8 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     adaptationTitre: 'Proposed adaptation',
     athleteTitre: 'Digital athlete',
     athleteTexte: '{n} authorized sessions, {km} km known. A statistical picture, not a biological twin.',
+    athleteProfil: 'Lab profile: {discipline} · {objectif}.',
+    athleteSansProfil: 'No lab profile is saved yet.',
     hubTitre: 'Data hub',
     hubTexte: '{n} sessions read, duplicates: {doublons}, metre and second units, Montreal day.',
     strava: 'Strava runs excluded from these calculations: {n}.',

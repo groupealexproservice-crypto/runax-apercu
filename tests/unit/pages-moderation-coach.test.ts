@@ -78,6 +78,7 @@ vi.mock('@/lib/serveur/performance-lab', () => ({
     { id: 'sortie-lab', date: '2026-06-10', metres: 10_000, dureeS: 2400 },
   ]),
   avisLabPourCoach: serveur('avisLab', () => []),
+  profilPourCoach: serveur('profilLab', () => null),
   coursePourCoach: serveur('courseLab', () => null),
   testsPourCoach: serveur('testsLab', () => [
     {
@@ -1004,6 +1005,7 @@ describe('espace coach, dans chaque langue', () => {
           'Alertes à examiner',
           'Proposer un écart d’allure',
           'Séances partagées pour le laboratoire',
+          'Profil du laboratoire',
           'Course visée par l’athlète',
           'Tests saisis par l’athlète',
           'Avis du laboratoire',
@@ -1027,6 +1029,7 @@ describe('espace coach, dans chaque langue', () => {
           'Alerts to review',
           'Suggest a pace change',
           'Sessions shared for the lab',
+          'Lab profile',
           'Race targeted by the athlete',
           'Tests entered by the athlete',
           'Lab note',
@@ -1070,8 +1073,10 @@ describe('espace coach, dans chaque langue', () => {
     expect(textes(await rendre('en', ouvrir()))).toContain('Validate this test');
     expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune course visée enregistrée.');
     expect(textes(await rendre('en', ouvrir()))).toContain('No target race saved.');
+    expect(textes(await rendre('fr', ouvrir()))).toContain('Aucun profil de laboratoire enregistré.');
+    expect(textes(await rendre('en', ouvrir()))).toContain('No lab profile saved.');
     // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
-    expect(etat.appels.slice(-7)).toEqual([
+    expect(etat.appels.slice(-8)).toEqual([
       ['espace', 'compte-test', 'affectation-test'],
       ['poste', 'compte-athlete'],
       ['plans', 'compte-test', 'affectation-test'],
@@ -1079,6 +1084,7 @@ describe('espace coach, dans chaque langue', () => {
       ['avisLab', 'compte-test', 'compte-athlete'],
       ['testsLab', 'compte-test', 'compte-athlete'],
       ['courseLab', 'compte-test', 'compte-athlete'],
+      ['profilLab', 'compte-test', 'compte-athlete'],
     ]);
   });
 

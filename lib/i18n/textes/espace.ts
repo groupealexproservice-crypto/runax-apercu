@@ -81,6 +81,9 @@ interface TextesEspace {
       dejaBouge: string;
       /** Balise « <lien> » : le plan ; son titre remplace la marque « {titre} ». */
       prevue: string;
+      /** Marques « {temps} » et « {km} ». */
+      labPrevue: string;
+      labPrevueSansKm: string;
       aucune: string;
       suivi: string;
       libre: string;
@@ -270,6 +273,8 @@ const fr: TextesEspace = {
       dejaCourue: '{km} km de course déjà au journal aujourd’hui.',
       dejaBouge: 'Déjà au journal aujourd’hui.',
       prevue: 'Séance à répétitions prévue aujourd’hui dans le plan <lien>{titre}</lien>.',
+      labPrevue: 'Séance prévue au laboratoire aujourd’hui : {temps} · {km} km.',
+      labPrevueSansKm: 'Séance prévue au laboratoire aujourd’hui : {temps}.',
       aucune: 'Aucune séance datée pour aujourd’hui',
       suivi: 'Les programmes de votre coach apparaissent ici dès qu’ils sont publiés.',
       libre: 'Suivez un plan gratuit, ou notez votre sortie du jour.',
@@ -498,6 +503,8 @@ const en: TextesEspace = {
       dejaCourue: '{km} km of running already in your log today.',
       dejaBouge: 'Already in your log today.',
       prevue: 'Interval session planned today in the plan <lien>{titre}</lien>.',
+      labPrevue: 'Lab session planned today: {temps} · {km} km.',
+      labPrevueSansKm: 'Lab session planned today: {temps}.',
       aucune: 'No session dated for today',
       suivi: 'Your coach programs appear here as soon as they are published.',
       libre: 'Follow a free plan, or log your run of the day.',

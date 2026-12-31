@@ -37,12 +37,13 @@ vi.mock('@/lib/serveur/journal', () => ({
 }));
 vi.mock('@/lib/serveur/suivi', () => ({ profilCoureurDe: async () => ({ volumeHebdoMin: 120 }) }));
 vi.mock('@/lib/serveur/performance-lab', () => ({
-  atelierLabDe: async () => ({ prevus: [], course: null, tests: [], selection: [] }),
+  atelierLabDe: async () => ({ profil: null, prevus: [], course: null, tests: [], selection: [] }),
 }));
 vi.mock('@/lib/serveur/coaching', () => ({
   coachingDeAthlete: async () => ({ propositions: [], actifs: [] }),
 }));
 vi.mock('@/lib/actions/performance-lab', () => ({
+  enregistrerProfilAthlete: async () => ({}),
   enregistrerPrevuAthlete: async () => ({}),
   enregistrerCourseAthlete: async () => ({}),
   enregistrerTestAthlete: async () => ({}),

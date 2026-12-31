@@ -81,6 +81,9 @@ interface TextesEspaceCoach {
     courseLab: string;
     aucuneCourseLab: string;
     courseLabLead: string;
+    profilLab: string;
+    aucunProfilLab: string;
+    profilLabLead: string;
   };
   avisLab: {
     titre: string;
@@ -158,6 +161,9 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       courseLab: 'Course visée par l’athlète',
       aucuneCourseLab: 'Aucune course visée enregistrée.',
       courseLabLead: 'Les passages affichés sont une estimation à allure constante, pas un chrono promis.',
+      profilLab: 'Profil du laboratoire',
+      aucunProfilLab: 'Aucun profil de laboratoire enregistré.',
+      profilLabLead: 'Discipline et objectif saisis par l’athlète. Lecture seulement.',
     },
     avisLab: {
       titre: 'Avis du laboratoire',
@@ -239,6 +245,9 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       courseLab: 'Race targeted by the athlete',
       aucuneCourseLab: 'No target race saved.',
       courseLabLead: 'The splits shown are a constant-pace estimate, not a promised time.',
+      profilLab: 'Lab profile',
+      aucunProfilLab: 'No lab profile saved.',
+      profilLabLead: 'Discipline and goal entered by the athlete. Read only.',
     },
     avisLab: {
       titre: 'Lab note',

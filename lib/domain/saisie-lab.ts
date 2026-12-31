@@ -3,6 +3,7 @@
  * Rien n’est inventé : une valeur illisible est refusée.
  */
 
+import { DISCIPLINES, OBJECTIF_MAX } from '@/lib/domain/onboarding';
 import { parseTemps } from '@/lib/domain/temps';
 import { estDateIso } from '@/lib/domain/validation';
 import { DISTANCES_RACE } from '@/lib/performance-lab/race';
@@ -33,4 +34,19 @@ export function lireTempsLab(saisie: string): number | null {
 export function distanceCourseLab(saisie: string): number | null {
   const metres = Number(saisie);
   return DISTANCES_COURSE_LAB.some((distance) => distance === metres) ? metres : null;
+}
+
+/** Discipline du laboratoire : vide, ou l’une des disciplines déjà connues. */
+export function lireDisciplineLab(saisie: string): string | null | undefined {
+  const propre = saisie.trim();
+  if (propre === '') return null;
+  return DISCIPLINES.some((discipline) => discipline.id === propre) ? propre : undefined;
+}
+
+/** Objectif libre du laboratoire. Vide : aucun objectif. Trop long : refusé. */
+export function lireObjectifLab(saisie: string): string | null | undefined {
+  const propre = saisie.trim();
+  if (propre === '') return null;
+  if (propre.length > OBJECTIF_MAX) return undefined;
+  return propre;
 }

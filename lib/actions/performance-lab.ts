@@ -1,7 +1,14 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { distanceCourseLab, lireDateLab, lireKmLab, lireTempsLab } from '@/lib/domain/saisie-lab';
+import {
+  distanceCourseLab,
+  lireDateLab,
+  lireDisciplineLab,
+  lireKmLab,
+  lireObjectifLab,
+  lireTempsLab,
+} from '@/lib/domain/saisie-lab';
 import { getT } from '@/lib/i18n/messages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { PROTOCOLES_TEST } from '@/lib/performance-lab/essais';
@@ -10,6 +17,7 @@ import {
   definirSelectionLab,
   enregistrerCourseLab,
   enregistrerPrevuLab,
+  enregistrerProfilLab,
   enregistrerTestLab,
   proposerAvisLab,
   publierAvisLab,
@@ -38,6 +46,26 @@ async function executer(traitement: () => Promise<EtatForm>, valeurs?: Record<st
     if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
     throw erreur;
   }
+}
+
+export async function enregistrerProfilAthlete(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const usager = await exigerUsager('/mon-espace/performance');
+  const valeurs = valeursDe(formData, ['discipline', 'objectif']);
+  return executer(async () => {
+    const discipline = lireDisciplineLab(valeurs.discipline ?? '');
+    const objectif = lireObjectifLab(valeurs.objectif ?? '');
+    const erreurs: Record<string, string> = {};
+    if (discipline === undefined) erreurs.discipline = getT(langue)('lab.invalidDiscipline');
+    if (objectif === undefined) erreurs.objectif = getT(langue)('lab.invalidGoal');
+    if (Object.keys(erreurs).length > 0) {
+      return { message: getT(langue)('forms.fixFields'), erreurs, valeurs };
+    }
+    await enregistrerProfilLab(usager.id, { discipline: discipline ?? null, objectif: objectif ?? null });
+    rafraichirAthlete();
+    revalidatePath('/mon-espace/intelligence');
+    return { reussi: true, message: getT(langue)('lab.profileSaved') };
+  }, valeurs);
 }
 
 export async function enregistrerPrevuAthlete(_etat: EtatForm, formData: FormData): Promise<EtatForm> {

@@ -3,6 +3,7 @@ import { BoutonEffacerMemoire, FormulaireCoachIa } from '@/components/espace/For
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterKm } from '@/lib/domain/formats';
+import { DISCIPLINES } from '@/lib/domain/onboarding';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -100,6 +101,19 @@ export default async function Page() {
                 n: instantane.athlete.seancesJournal,
                 km: formaterKm(instantane.athlete.metresConnus, langue),
               })}
+            </p>
+            <p>
+              {instantane.athlete.discipline || instantane.athlete.objectif
+                ? remplir(t.athleteProfil, {
+                    discipline:
+                      DISCIPLINES.find((item) => item.id === instantane.athlete.discipline)?.[
+                        langue === 'en' ? 'libelleEn' : 'libelle'
+                      ] ??
+                      instantane.athlete.discipline ??
+                      '—',
+                    objectif: instantane.athlete.objectif ?? '—',
+                  })
+                : t.athleteSansProfil}
             </p>
           </article>
 
