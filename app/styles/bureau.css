@@ -85,6 +85,47 @@
   }
 }
 
+/* Aujourd’hui : à partir de 1024 px, les cartes se rangent en grille plutôt qu’en colonnes de hauteurs inégales. */
+@media (min-width: 1024px) {
+  .espace .runax-dashboard {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3);
+    columns: auto;
+  }
+  .espace .runax-dashboard > * {
+    margin: 0;
+    min-width: 0;
+  }
+  .espace .runax-dashboard > :not(.seance-jour),
+  .espace .runax-dashboard > .runax-seance-principale {
+    grid-column: 1 / -1;
+  }
+  .espace .runax-dashboard .seance-jour,
+  .espace .runax-dashboard .card {
+    padding: var(--sp-4);
+  }
+  .profil-bureau {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.8fr);
+    gap: var(--sp-4);
+    align-items: start;
+    width: min(var(--maxw), calc(100% - 2 * var(--gutter)));
+  }
+  .admin-bureau .bande-espaces {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: var(--sp-4);
+  }
+  .admin-bureau .bande-espaces .card {
+    padding: 12px 14px;
+  }
+  .admin-bureau .bande-espaces h2 {
+    font-size: 1rem;
+    margin: 0;
+  }
+}
+
 /* Le rail prend 232 px : entre 1024 et 1279 px, l’écran d’exemple passe sous le texte pour que ses noms restent lisibles. */
 @media (min-width: 1024px) and (max-width: 1279px) {
   .accueil-bureau .home-hero__grille {

@@ -44,34 +44,36 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
-          {mesures ? (
-            <div className="callout" role="note">
-              <p>{avisMesuresProfil(mesures, langue)}</p>
+        <div className="wrap--narrow pile profil-bureau">
+          <div className="pile">
+            {mesures ? (
+              <div className="callout" role="note">
+                <p>{avisMesuresProfil(mesures, langue)}</p>
+                <p>
+                  <Lien href="/mon-espace/moderation">{t.lireDecision}</Lien>
+                </p>
+              </div>
+            ) : null}
+            {profil ? (
+              <FormulaireProfil
+                prenom={profil.prenom}
+                pseudo={profil.pseudo}
+                biographie={profil.biographie}
+                profilPublic={profil.profilPublic}
+              />
+            ) : null}
+            {careerTrialAccount(process.env, usager.courriel) ? (
               <p>
-                <Lien href="/mon-espace/moderation">{t.lireDecision}</Lien>
+                <Lien href="/mon-espace/carriere/brouillon">{careerText(langue).link}</Lien>
               </p>
-            </div>
-          ) : null}
-          {profil ? (
-            <FormulaireProfil
-              prenom={profil.prenom}
-              pseudo={profil.pseudo}
-              biographie={profil.biographie}
-              profilPublic={profil.profilPublic}
-            />
-          ) : null}
-          {careerTrialAccount(process.env, usager.courriel) ? (
-            <p>
-              <Lien href="/mon-espace/carriere/brouillon">{careerText(langue).link}</Lien>
-            </p>
-          ) : null}
-          {profil?.profilPublic ? (
-            <p className="small">
-              {t.pagePublique}{' '}
-              <Lien href={`/communaute/membres/${encodeURIComponent(profil.pseudo)}`}>{t.voirPage}</Lien>
-            </p>
-          ) : null}
+            ) : null}
+            {profil?.profilPublic ? (
+              <p className="small">
+                {t.pagePublique}{' '}
+                <Lien href={`/communaute/membres/${encodeURIComponent(profil.pseudo)}`}>{t.voirPage}</Lien>
+              </p>
+            ) : null}
+          </div>
 
           <section aria-labelledby="bloques-titre">
             <h2 id="bloques-titre">{t.bloques}</h2>
