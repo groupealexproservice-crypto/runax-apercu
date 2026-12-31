@@ -33,6 +33,9 @@ interface TextesSeances {
     allure: string;
     allureIndice: string;
     ajouter: string;
+    journalInsuffisant: string;
+    /** Marques « {km} » et « {duree} ». */
+    journalPartiel: string;
   };
   /** Côté athlète : décision sur l'écart proposé. Marque « {n} » : secondes par kilomètre. */
   decision: {
@@ -143,6 +146,8 @@ export const textesSeances = textesParLangue<TextesSeances>({
       allure: 'Allure visée, par kilomètre',
       allureIndice: 'En minutes et secondes, par exemple 5:00.',
       ajouter: 'Ajouter la séance',
+      journalInsuffisant: 'Journal ce jour : aucune course enregistrée. Les répétitions ne sont pas confirmées.',
+      journalPartiel: 'Journal ce jour : {km} km en {duree}. Les répétitions ne sont pas confirmées.',
     },
     decision: {
       ralentir: 'Votre coach propose de ralentir de {n} s par kilomètre les séances prévues après aujourd’hui.',
@@ -250,6 +255,8 @@ export const textesSeances = textesParLangue<TextesSeances>({
       allure: 'Target pace, per kilometre',
       allureIndice: 'In minutes and seconds, for example 5:00.',
       ajouter: 'Add the session',
+      journalInsuffisant: 'Log that day: no run recorded. The repetitions are not confirmed.',
+      journalPartiel: 'Log that day: {km} km in {duree}. The repetitions are not confirmed.',
     },
     decision: {
       ralentir: 'Your coach suggests slowing down by {n} s per kilometre in the sessions planned after today.',

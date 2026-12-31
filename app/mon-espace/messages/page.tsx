@@ -7,6 +7,7 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesMessagesCoach } from '@/lib/i18n/textes/messages-coach';
 import { estCoach } from '@/lib/serveur/coaching';
+import { journalDe } from '@/lib/serveur/journal';
 import { alluresDe, plansDe } from '@/lib/serveur/plans-enregistres';
 import { correspondantsDe } from '@/lib/serveur/suivi';
 import { exigerUsager } from '@/lib/serveur/vue';
@@ -27,6 +28,7 @@ export default async function Page() {
   const coach = await estCoach(usager.id);
   const plans = await plansDe(usager.id);
   const allures = await alluresDe(usager.id);
+  const journal = await journalDe(usager.id);
   const alluresDuPlan = (id: string) => allures.find(({ planId }) => planId === id);
   const propositionsAllure = plans.filter(({ id }) => alluresDuPlan(id)?.proposition);
   return (
@@ -67,6 +69,7 @@ export default async function Page() {
               version={enregistre.plan.version ?? 1}
               seances={enregistre.plan.seancesStructurees ?? []}
               allures={alluresDuPlan(enregistre.id)}
+              sorties={journal}
             />
           ))}
           {correspondants.length === 0 ? (

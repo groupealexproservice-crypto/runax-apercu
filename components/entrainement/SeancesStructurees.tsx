@@ -5,8 +5,10 @@ import { useLangue, useT } from '@/components/i18n/Langue';
 import { ChampTexte, MessageForm } from '@/components/ui/Champs';
 import { ajouterSeanceAuPlan, comparerSeance, deciderProposition } from '@/lib/actions/plans';
 import type { SeanceFusion } from '@/lib/domain/entrainement-fusion';
+import { formaterKm } from '@/lib/domain/formats';
+import { lireJournalSeanceRepetitions, type SortieLue } from '@/lib/domain/lecture-seance-repetitions';
 import type { AlluresDuPlan } from '@/lib/domain/plans-enregistres';
-import { formaterAllure } from '@/lib/domain/temps';
+import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { textesSeances } from '@/lib/i18n/textes/seances';
@@ -22,11 +24,13 @@ export function SeancesStructurees({
   version,
   seances,
   allures,
+  sorties,
 }: {
   planId: string;
   version: number;
   seances: SeanceFusion[];
   allures: AlluresDuPlan | undefined;
+  sorties: readonly SortieLue[];
 }) {
   const id = useId();
   const t = textesSeances[useLangue()].seances;
@@ -42,7 +46,7 @@ export function SeancesStructurees({
         <ul className="liste-simple">
           {seances.map((seance, index) => (
             <li key={`${seance.localDay}-${index}`} className="card">
-              <SeanceDuPlan planId={planId} index={index} seance={seance} />
+              <SeanceDuPlan planId={planId} index={index} seance={seance} sorties={sorties} />
             </li>
           ))}
         </ul>
@@ -98,13 +102,24 @@ export function DecisionAllure({ allures }: { allures: AlluresDuPlan | undefined
   );
 }
 
-function SeanceDuPlan({ planId, index, seance }: { planId: string; index: number; seance: SeanceFusion }) {
+function SeanceDuPlan({
+  planId,
+  index,
+  seance,
+  sorties,
+}: {
+  planId: string;
+  index: number;
+  seance: SeanceFusion;
+  sorties: readonly SortieLue[];
+}) {
   const [etat, action, enCours] = useActionState(comparerSeance, {});
   const id = useId();
   const langue = useLangue();
   const t = textesSeances[langue].seances;
   const travaux = seance.blocks.filter((bloc) => bloc.phase === 'work');
   const premier = travaux[0];
+  const journal = lireJournalSeanceRepetitions(seance, sorties);
   return (
     <>
       <p>
@@ -118,6 +133,15 @@ function SeanceDuPlan({ planId, index, seance }: { planId: string; index: number
           </>
         ) : null}
       </p>
+      {journal.etat === 'insuffisante' ? <p>{t.journalInsuffisant}</p> : null}
+      {journal.etat === 'partielle' ? (
+        <p>
+          {remplir(t.journalPartiel, {
+            km: formaterKm(journal.distanceM, langue),
+            duree: formaterTemps(journal.dureeS),
+          })}
+        </p>
+      ) : null}
       <form action={action} className="form" noValidate>
         <input type="hidden" name="planId" value={planId} />
         <input type="hidden" name="index" value={index} />
