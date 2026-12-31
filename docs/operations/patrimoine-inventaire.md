@@ -1,6 +1,6 @@
 # Inventaire des pièces de patrimoine déjà présentes
 
-Date initiale : 26 décembre 2026, 15 h 49 HNE. Actualisation : 31 décembre 2026, 10 h 07 HNE. Inventaire juridique : 31 décembre 2026, 10 h 16 HNE. Branche : `feature/benex-pole-e-operations`, tête de départ `3c792dbb`. Suite de E-01. Cet inventaire liste des pièces déjà dans le dépôt. Il n’établit aucun titulaire juridique qui n’est pas écrit. Il n’additionne aucune estimation. Un même fichier, relu sur plusieurs branches, reste un seul actif.
+Date initiale : 26 décembre 2026, 15 h 49 HNE. Actualisation : 31 décembre 2026, 10 h 07 HNE. Inventaire juridique : 31 décembre 2026, 10 h 16 HNE. Inventaire de conformité : 31 décembre 2026, 10 h 26 HNE. Branche : `feature/benex-pole-e-operations`, tête de départ `99425099`. Suite de E-01. Cet inventaire liste des pièces déjà dans le dépôt. Il n’établit aucun titulaire juridique qui n’est pas écrit. Il n’additionne aucune estimation. Un même fichier, relu sur plusieurs branches, reste un seul actif.
 
 ## Titulaire
 
@@ -12,7 +12,7 @@ Sur cette branche, `docs/valuation/intellectual-property.md` écrit : propriéta
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Architecture et produit | `docs/architecture.md`, `docs/architecture-benex.md`, `docs/feature-inventory.md`, `docs/intelligence-moteurs.md`            |
 | Exploitation            | `docs/passation.md`, `docs/deploiement.md`, `docs/mise-en-ligne.md`, `docs/mise-en-ligne-runax-ca.md`, `docs/sauvegardes.md` |
-| Conformité              | `docs/conformite.md`, `docs/juridique/`                                                                                      |
+| Conformité              | `docs/conformite.md`, `docs/a-confirmer.md` ; les brouillons restent dans `docs/juridique/`                                  |
 | Valorisation            | `docs/valuation/` y compris `consolidation-sources.md`                                                                       |
 | Coordination            | `docs/operations/`                                                                                                           |
 
@@ -100,6 +100,19 @@ Ces textes existent dans le code. Ils ne sont pas des fichiers de `docs/juridiqu
 
 `POLITIQUE_VERSION` dans `lib/domain/comptes.ts` vaut `2026-12-24`. Cette version n’est pas une preuve de titularité.
 
+## Suivi de conformité, hors des brouillons juridiques
+
+Relevé du 31 décembre 2026, 10 h 26 HNE. Ces deux fichiers existent déjà. Ils sont comptés une fois chacun. Ils ne sont pas additionnés aux onze fichiers de `docs/juridique/`. Ils ne sont pas des textes adoptés. Ils n’établissent pas le titulaire.
+
+| Fichier               | Blob sur cette branche, A `9f85a63c` et B `d938f390` | Blob sur C `e9f66a0c` et `feature/challenges-and-recap` | Ce qu’il est                                                                                           |
+| --------------------- | ---------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `docs/conformite.md`  | `96977bc5d8541e1f39ae9a6c379ffc40e9b715d3`           | même blob                                               | suivi de ce qui est en place et de ce qui reste ; 327 lignes ; renvoie aux brouillons sans les adopter |
+| `docs/a-confirmer.md` | `93c7c822a74b1d713779cbba5a73a6e1abcf013f`           | `25fb8b9c1a877cada2373b044994f08e4d96881c`              | points encore à confirmer ; 167 lignes ; sept cases encore ouvertes sur cette branche                  |
+
+Les deux blobs de `docs/a-confirmer.md` sont deux versions du même fichier, pas deux actifs. La seule différence lue est la case du délai Stripe : encore « à fixer » sur cette branche, cochée à 10 s sur C, paiement toujours coupé. `docs/a-confirmer.md` cite encore `POLITIQUE_VERSION` `2026-12-13`, alors que `lib/domain/comptes.ts` vaut `2026-12-24`. Cette citation n’est pas corrigée ici : le fichier source reste hors de `docs/operations/`.
+
+`docs/conformite.md` dit lui-même qu’il ne remplace pas un avis juridique. Les brouillons qu’il cite restent dans `docs/juridique/`, inventoriés plus haut, sans double compte.
+
 ## Site public observé, hors écriture
 
 Le 31 décembre 2026 vers 10 h 07 HNE, `https://runax.ca/` répond 200, serveur `railway-hikari`, titre « RUNAX — Apprendre à courir, s'entraîner avec méthode », sans Shopify dans le HTML lu. `/legal/licences` et `/licences/inter-OFL-1.1.txt` répondent 401, `Basic realm="Recette RUNAX"`. `https://www.runax.ca` répond 301 vers `https://runax.ca/` avec encore des en-têtes Shopify. Le pôle E n’a rien déployé et n’a pas modifié le site. Cette lecture ne prouve ni la titularité, ni une mise en production autorisée, ni la présence des notices OFL sur le site servi.
@@ -114,3 +127,5 @@ Le 31 décembre 2026 vers 10 h 07 HNE, `https://runax.ca/` répond 200, serveur 
 - Il ne recopie pas les inventaires Codex déjà écrits sur leurs branches.
 - Il ne compte pas la traduction anglaise d’un brouillon comme un second texte adopté.
 - Il ne traite pas les pages courtes `/legal/confidentialite` et `/legal/conditions` comme les brouillons de `docs/juridique/`.
+- Il ne compte pas `docs/conformite.md` ni `docs/a-confirmer.md` comme des fichiers de `docs/juridique/`.
+- Il ne compte pas les deux blobs de `docs/a-confirmer.md` comme deux documents.

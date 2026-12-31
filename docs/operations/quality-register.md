@@ -1,6 +1,6 @@
 # Registre qualité
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 17 HNE. Reprise : 31 décembre 2026, 10 h 07 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 17 HNE. Reprise : 31 décembre 2026, 10 h 07 HNE. Relecture : 10 h 26 HNE. Un contrôle n’est réussi que s’il a été exécuté et lu. Les chiffres d’un commit antérieur ne sont pas repris comme s’ils avaient été relancés par le pôle E.
 
 ## Contrôles lus sur GitHub
 
@@ -212,6 +212,9 @@ Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm 
 | CI de la PR nº 25, tête `1040ddee`           | relue le 31 décembre 2026 : `qualite`, `postgres` et `parcours` succès ; le pôle E n’a pas relancé ces jobs localement       |
 | Vérification d’inventaire du 31 décembre     | blobs des cinq polices identiques sur quatre têtes ; notices OFL absentes ici et présentes, même blob, sur deux autres têtes |
 | Inventaire juridique du 31 décembre          | onze blobs de `docs/juridique/` identiques sur cinq têtes ; chaque brouillon porte la mention de brouillon                   |
+| Inventaire de conformité du 31 décembre      | `docs/conformite.md` un blob sur cinq têtes ; `docs/a-confirmer.md` deux blobs, un seul fichier                              |
+| Plan d’intégration du 31 décembre            | `git merge-tree` lu ; conflit A+B sur deux fichiers ; aucune fusion                                                          |
+| CI de la PR nº 25, tête `99425099`           | lue une fois vers 10 h 24 HNE : un `qualite` succès, autres jobs GitHub encore queued ou in_progress ; non déclarée réussie  |
 | Règle d’intégration                          | écrite dans `integration-rules.md` ; aucune fusion                                                                           |
 
 ## Produit — anomalies bloquantes déjà connues
@@ -220,14 +223,14 @@ Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm 
 | ---- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | Q-01 | `runax.ca` n’est pas une production autorisée constatée                                                    | oui                                                                            | 31 décembre 2026 : accueil 200 Railway ; `/legal/licences` 401 ; `www` encore Shopify |
 | Q-02 | Huit moteurs `termine: false`                                                                              | oui pour l’objectif « moteurs fonctionnels »                                   | `docs/intelligence-moteurs.md` sur `8dfd4228`                                         |
-| Q-03 | PR nº 22 lue fusionnée ; cette branche E n’a pas la tête actuelle de A comme ancêtre                       | oui pour toute intégration de la mémoire E tant que la base n’est pas reprise  | `git merge-base` = `ded0c00` ; A à `abcdc01f` à 10 h 16 HNE                           |
+| Q-03 | PR nº 22 lue fusionnée ; cette branche E n’a pas la tête actuelle de A comme ancêtre                       | oui pour toute intégration de la mémoire E tant que la base n’est pas reprise  | `git merge-base` = `ded0c00` ; A à `9f85a63c` à 10 h 25 HNE                           |
 | Q-04 | PR nº 23, trois contrôles en échec                                                                         | oui pour toute fusion vers `main`                                              | check-runs GitHub                                                                     |
 | Q-05 | Paiement réel fermé ; checkout Shopify fermé                                                               | oui pour l’infrastructure commerciale exploitable                              | `docs/mise-en-ligne-runax-ca.md` sur `8dfd4228`                                       |
 | Q-06 | Applications natives absentes                                                                              | oui pour « applications web et mobiles opérationnelles »                       | `docs/valuation/asset-register.md` BA-011                                             |
 | Q-07 | Titulaire juridique non établi sur `ded0c00`                                                               | oui pour une valorisation opposable                                            | `docs/valuation/intellectual-property.md`                                             |
 | Q-08 | Contrôle cinq minutes : passages lus jusqu’à 17 h 17 HNE ; arrêt vers 17 h 19 HNE ; reprise le 31 décembre | oui pour « surveillance automatisée » déclarée active au-delà des passages lus | `incident-register.md`                                                                |
 | Q-11 | Notices OFL absentes de cette branche alors que les polices y sont livrées                                 | oui pour une redistribution des polices depuis cette tête                      | `git cat-file` le 31 décembre 2026 ; notices présentes ailleurs, non copiées          |
-| Q-09 | PR nº 29 tête `812a1e94` `mergeable: true`, `unstable` ; CI GitHub in_progress                             | oui pour intégrer cette contribution tant que la CI n’est pas réussie          | API GitHub, 31 décembre 2026, 10 h 08 HNE                                             |
+| Q-09 | PR nº 29 tête `e9f66a0c` `mergeable: true`, `unstable`                                                     | oui pour intégrer cette contribution tant que la CI n’est pas réussie          | API GitHub, 31 décembre 2026, 10 h 25 HNE                                             |
 | Q-10 | 404 et page blanche signalés ; Playwright lu sur `3fe8e66` : 4 réussis ; CI de `089605c0` non terminée     | oui tant que la CI de la tête actuelle n’est pas réussie                       | contrôle de 17 h 17 HNE ; pôle E n’a pas rejoué le parcours                           |
 
 ## Règle

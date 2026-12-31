@@ -1,6 +1,6 @@
 # Carte des dépendances
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 17 HNE. Reprise : 31 décembre 2026, 10 h 07 HNE.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 17 HNE. Reprise : 31 décembre 2026, 10 h 07 HNE. Relecture : 10 h 26 HNE.
 
 ## Dépendances entre pôles
 
@@ -18,10 +18,13 @@ Les pôles B, C, D et E peuvent avancer en parallèle sur des fichiers distincts
 
 | Fait                                          | Preuve                                                                                                                                                                            |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `feature/grok-super-lab-a`                    | `7d3e870d` à 10 h 10 HNE ; relecture 10 h 16 HNE : `abcdc01f2828f2022dafb574a5b50510e1f6e576`                                                                                     |
-| `docs/juridique/`                             | onze fichiers, mêmes blobs sur cette branche, A `abcdc01f`, B `f27e7b6d`, C `812a1e94` et `challenges-and-recap` ; brouillons, titulaire non établi                               |
+| `feature/grok-super-lab-a`                    | `9f85a63cf45395b2bdf91ef59d275457b76b858d` à 10 h 25 HNE                                                                                                                          |
+| `docs/juridique/`                             | onze fichiers, mêmes blobs sur cette branche, A `9f85a63c`, B `d938f390`, C `e9f66a0c` et `challenges-and-recap` ; brouillons, titulaire non établi                               |
+| `docs/conformite.md`                          | blob `96977bc5` identique sur ces cinq têtes ; suivi, pas un brouillon de `docs/juridique/`                                                                                       |
+| `docs/a-confirmer.md`                         | blob `93c7c822` sur E, A et B ; blob `25fb8b9c` sur C et `challenges-and-recap` ; un fichier, deux versions                                                                       |
+| Plan d’intégration                            | `plan-integration.md` ; A+B en conflit sur deux fichiers ; A+C et A+E sans conflit lu ; aucune fusion                                                                             |
 | `feature/challenges-and-recap`                | `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af` ; merge de la PR nº 22 lu le 26 décembre 2026 à 18 h 55 HNE ; le pôle E n’a pas fusionné                                               |
-| Base commune de cette branche E et de A       | `ded0c00ff3594e1d9d6c2e5c20da86247cd4f338` ; `abcdc01f` n’est pas ancêtre de `feature/benex-pole-e-operations`                                                                    |
+| Base commune de cette branche E et de A       | `ded0c00ff3594e1d9d6c2e5c20da86247cd4f338` ; `9f85a63c` n’est pas ancêtre de `feature/benex-pole-e-operations`                                                                    |
 | `ded0c00` n’est pas ancêtre de `e40afc7`      | `git merge-base --is-ancestor` ; lecture historique des deux têtes avant `16df2025`                                                                                               |
 | `e40afc7` n’est pas ancêtre de `ded0c00`      | `git merge-base --is-ancestor` ; lecture historique des deux têtes avant `16df2025`                                                                                               |
 | `ded0c00` et `e40afc7` ancêtres de `8dfd4228` | `git merge-base --is-ancestor` à 15 h 59 HNE                                                                                                                                      |
@@ -33,9 +36,9 @@ Les pôles B, C, D et E peuvent avancer en parallèle sur des fichiers distincts
 | PR nº 26                                      | ouverte, tête `cc5dd697`, base `feature/challenges-and-recap` ; `qualite` succès ; autres contrôles pas tous terminés                                                             |
 | PR nº 27                                      | ouverte, tête `64e756e8`, base `feature/challenges-and-recap` ; contrôles pas terminés                                                                                            |
 | PR nº 28                                      | ouverte, tête `6a2ae98f`, base `feature/challenges-and-recap` ; contrôles en file ou en cours                                                                                     |
-| PR nº 29                                      | ouverte, tête `812a1e94` à 10 h 08 HNE ; `mergeable: true`, `unstable` ; CI in_progress, non déclarée réussie                                                                     |
+| PR nº 29                                      | ouverte, tête `e9f66a0c` à 10 h 25 HNE ; `mergeable: true`, `unstable`                                                                                                            |
 | PR nº 30                                      | ouverte, non fusionnée ; `feature/benex-revue-moteurs` à `9d4168668a72` à 17 h 17 HNE, base `cursor/pole-a-moteurs-science`                                                       |
-| PR nº 34                                      | ouverte, tête `f27e7b6d` à 10 h 10 HNE ; `mergeable: false`, `dirty` ; base API encore `150133d0` ; CI non déclarée réussie                                                       |
+| PR nº 34                                      | ouverte, tête `d938f390` à 10 h 25 HNE ; `mergeable: false`, `dirty` ; base API encore `150133d0` ; conflit lu sur deux fichiers                                                  |
 | PR nº 37                                      | ouverte, tête `5d9c517f2df7`, `feature/benex-tests-integration` ; `mergeable: true`, `unstable` à 16 h 41 HNE                                                                     |
 | PR nº 38                                      | fusionnée, `merged_at` 2026-12-26T23:53:24Z ; le pôle E n’a pas fusionné                                                                                                          |
 | PR nº 27 et nº 40                             | fusionnées le 26 décembre 2026 vers 18 h 53 HNE vers `feature/challenges-and-recap` ; le pôle E n’a pas fusionné                                                                  |
@@ -46,7 +49,7 @@ Les pôles B, C, D et E peuvent avancer en parallèle sur des fichiers distincts
 | Branches Codex M1 à M4                        | M1 `f7bc620c` ; M2 `653e2378` ; M3 `9b26b75e` ; M4 `3bed0316` ; non fusionnées par le pôle E                                                                                      |
 | Notices OFL                                   | absentes de cette branche ; présentes, même blob, sur `codex/ip-fonts-notices-2027` `95b049c9` et `feature/claude-runax-candidat-2027` `40e88079` ; non copiées ici               |
 | PR nº 33                                      | brouillon, tête `653e2378` ; M2 a avancé après le contrôle de 17 h 17 HNE                                                                                                         |
-| PR nº 25                                      | ouverte, non fusionnée, tête `1040ddee` ; `mergeable: true`, `clean` ; base API encore `089605c0` ; CI de `1040ddee` lue en succès ; ce lot ne met pas à jour la PR               |
+| PR nº 25                                      | ouverte, non fusionnée, tête `99425099` ; `mergeable: true`, `unstable` ; base API encore `089605c0` ; ce lot ne met pas à jour la PR                                             |
 | PR nº 39, 41, 42, 43                          | ouvertes, non fusionnées, vers `feature/challenges-and-recap` ; le pôle E ne les fusionne pas                                                                                     |
 | PR nº 44, 45, 48 à 73                         | surtout des brouillons de diagnostic « NE PAS FUSIONNER » ; nº 46 et nº 47 ne sont pas des pull requests                                                                          |
 | Règle d’intégration                           | `integration-rules.md` ; aucune intégration exécutée par le pôle E                                                                                                                |

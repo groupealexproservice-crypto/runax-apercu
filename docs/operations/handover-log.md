@@ -13,6 +13,18 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-31 10 h 26 HNE — Pôle E — conformité et plan d’intégration
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`. Distant relu avant écriture : `994250997ab437c8dd63bf7119430b9935270378`, identique au local. Aucun commit local non poussé. Aucun stash.
+- Mission : inventorier `docs/conformite.md` et `docs/a-confirmer.md` sans double compte, séparés des brouillons de `docs/juridique/`, et décrire le plan d’intégration en lecture seule.
+- `docs/conformite.md` : blob `96977bc5`, identique sur E, A, B, C et `feature/challenges-and-recap`. `docs/a-confirmer.md` : blob `93c7c822` sur E, A et B ; blob `25fb8b9c` sur C et `challenges-and-recap`. Deux versions d’un même fichier, pas deux actifs. Aucun de ces fichiers n’est un brouillon juridique.
+- Têtes relues en lecture seule à 10 h 25 HNE : A `9f85a63cf45395b2bdf91ef59d275457b76b858d`, « Écarter les sorties datées après le jour lu » ; B `d938f39024b454ec30d98b69d36ff9e8cf764961`, « Permettre à l’athlète de gérer une mesure du laboratoire » ; C `e9f66a0cdc469ae7a250ffe59ef7a95b215d042f`, « Fermer les chemins de panier et de paiement encore acceptés au démarrage ». Base commune de E et A toujours `ded0c00`.
+- Plan écrit dans `plan-integration.md`. `git merge-tree` : A+E sans conflit ; A+C sans conflit ; B+C sans conflit ; A+B en conflit sur `app/mon-espace/intelligence/page.tsx` et `lib/i18n/textes/intelligence.ts`. PR nº 34 `dirty`. PR nº 29 et nº 25 `unstable`. Aucune fusion.
+- CI de `99425099` lue une fois vers 10 h 24 HNE, sans attendre la conclusion : un job `qualite` succès, un autre `qualite` queued ; `postgres` in_progress et queued ; `parcours` in_progress ; Cursor Approval et Cursor Security `neutral`, démarrage refusé. Aucun échec lu. CI non déclarée réussie.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible. Titulaire toujours non établi. Alexandre Ben Amor reste présenté comme athlète et coach.
+- Non fait : aucune fusion, aucune mise à jour de pull request, aucune écriture hors `docs/operations/`, aucun déploiement.
+
 ### 2026-12-31 10 h 16 HNE — Pôle E — inventaire des brouillons juridiques
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`

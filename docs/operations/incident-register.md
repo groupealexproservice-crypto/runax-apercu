@@ -1,6 +1,6 @@
 # Registre des incidents et des blocages
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE. Contrôle : 16 h 04 HNE. Contrôle : 16 h 13 HNE. Contrôle : 16 h 31 HNE. Contrôle : 16 h 33 HNE. Contrôle : 16 h 41 HNE. Contrôle : 16 h 44 HNE. Contrôle : 16 h 50 HNE. Contrôle : 16 h 56 HNE. Contrôle : 17 h 02 HNE. Contrôle : 17 h 06 HNE. Contrôle : 17 h 17 HNE. Reprise : 31 décembre 2026, 10 h 07 HNE. Un blocage externe est écrit ici. Les missions indépendantes continuent.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE. Contrôle : 16 h 04 HNE. Contrôle : 16 h 13 HNE. Contrôle : 16 h 31 HNE. Contrôle : 16 h 33 HNE. Contrôle : 16 h 41 HNE. Contrôle : 16 h 44 HNE. Contrôle : 16 h 50 HNE. Contrôle : 16 h 56 HNE. Contrôle : 17 h 02 HNE. Contrôle : 17 h 06 HNE. Contrôle : 17 h 17 HNE. Reprise : 31 décembre 2026, 10 h 07 HNE. Relecture : 10 h 26 HNE. Un blocage externe est écrit ici. Les missions indépendantes continuent.
 
 ## Ouverts
 
@@ -84,7 +84,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 ### INC-009 — PR nº 34 en conflit après la reprise
 
 - Gravité : bloquant pour intégrer la contribution du pôle B tant que le conflit n’est pas résolu par ce pôle.
-- Fait : le 31 décembre 2026 à 10 h 10 HNE, PR nº 34 ouverte, tête `f27e7b6d`, `mergeable: false`, `mergeable_state: dirty`. Base API `150133d0`. Relecture à 10 h 16 HNE : toujours `dirty`, tête encore `f27e7b6d`. `feature/grok-super-lab-a` alors à `abcdc01f`.
+- Fait : le 31 décembre 2026 à 10 h 10 HNE, PR nº 34 ouverte, tête `f27e7b6d`, `mergeable: false`, `mergeable_state: dirty`. Base API `150133d0`. Relecture à 10 h 25 HNE : toujours `dirty`, tête `d938f390`. `feature/grok-super-lab-a` alors à `9f85a63c`. `git merge-tree` signale un conflit dans `app/mon-espace/intelligence/page.tsx` et `lib/i18n/textes/intelligence.ts`.
 - Suite : le pôle B traite le conflit sur sa branche. Le pôle E ne réécrit pas cette branche et ne fusionne pas.
 
 ### INC-010 — Brouillons juridiques sans titulaire établi
@@ -93,6 +93,12 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 - Fait : le 31 décembre 2026 à 10 h 16 HNE, `docs/juridique/` contient onze fichiers. Tous portent une mention de brouillon ou d’index de brouillons. La dénomination légale et le NEQ restent `[À COMPLÉTER]`. Les pages courtes du site restent des modèles à faire valider.
 - Suite : le pôle E n’adopte aucun texte et ne choisit pas de titulaire.
 
+### INC-011 — Deux versions de `docs/a-confirmer.md`
+
+- Gravité : à relire avant toute intégration de C. Ce n’est pas un conflit Git lu entre A et C à 10 h 26 HNE.
+- Fait : blob `93c7c822` sur E, A et B ; blob `25fb8b9c` sur C et `feature/challenges-and-recap`. La différence lue porte sur la case du délai Stripe. Le fichier n’est pas un brouillon de `docs/juridique/`.
+- Suite : le pôle E ne réécrit pas ce fichier hors de `docs/operations/`. L’intégration reste une décision hors de ce lot.
+
 ## Clos dans ce lot
 
-Aucun incident de production n’a été clos. La création de `docs/operations/` traite le manque de mémoire commune ; elle ne clôt pas INC-001 à INC-010. La fusion lue de la PR nº 22 ne clôt pas à elle seule INC-001, parce que cette branche E n’a pas repris la tête de A.
+Aucun incident de production n’a été clos. La création de `docs/operations/` traite le manque de mémoire commune ; elle ne clôt pas INC-001 à INC-011. La fusion lue de la PR nº 22 ne clôt pas à elle seule INC-001, parce que cette branche E n’a pas repris la tête de A.
