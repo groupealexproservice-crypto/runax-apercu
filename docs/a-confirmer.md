@@ -18,7 +18,7 @@ ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant ta
       confirmés ; reste la formule des championnats de France (« Coach et palmarès » ci-dessous).
 - [ ] Événements et clubs créés par des membres : ouverts aux mineurs ou non (« Comptes et communauté » ci-dessous).
 - [ ] Taxes : garder le calcul du site (Québec seulement) ou les demander à Stripe Checkout pour toutes les provinces.
-- [ ] Délai maximal sur les appels à Stripe : à fixer avant d'activer le paiement.
+- [x] Délai maximal sur les appels à Stripe : 10 s (`lib/serveur/stripe-http.ts`), repris de la PR nº 24. Le paiement reste coupé.
 - [ ] Durée de conservation des messages et programmes d'un suivi de coaching terminé.
 - [x] Nom (BENEX ATHLETIC), prix (35 $ CA par mois) et réunion des deux versions : faits le 22 décembre 2026.
 
