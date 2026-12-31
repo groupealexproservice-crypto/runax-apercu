@@ -374,7 +374,14 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
           expect(await vue[rendu]()).toContain(secret);
           const barriere = vi.fn(retrait);
           etat[moment] = barriere;
-          expect(await vue[rendu]()).toBe(RECHARGE);
+          const pendant = await vue[rendu]();
+          // La fiche détail recharge encore. La vue d’ensemble relit dans la même réponse :
+          // SEC-P0-A exige HTTP 200, la donnée encore autorisée présente, la donnée retirée absente.
+          if (rendu === 'detail') expect(pendant).toBe(RECHARGE);
+          else {
+            expect(pendant).toContain('Mes athlètes');
+            expect(pendant).not.toContain(secret);
+          }
           expect(barriere).toHaveBeenCalledOnce();
           expect(await vue[rendu]()).not.toContain(secret);
         });
@@ -382,7 +389,9 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
       it('partage donné puis retiré pendant la même consultation : rien n’en reste', async () => {
         etat.apresListe = () => partager('journal');
         etat.apresBilans = () => partager();
-        expect(await dashboard()).toBe(RECHARGE);
+        const pendant = await dashboard();
+        expect(pendant).toContain('Mes athlètes');
+        expect(pendant).not.toContain(ANCIENNE);
         expect(await dashboard()).not.toContain(ANCIENNE);
       });
       it('sans changement, la page se rend normalement', async () => {
@@ -437,8 +446,14 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
         async (_quoi, moment, retrait) => {
           const barriere = vi.fn(retrait);
           etat[moment] = barriere;
-          expect(await dashboard()).toBe(RECHARGE);
+          const pendant = await dashboard();
+          expect(pendant).toContain('test-p1c-athlete-a');
+          expect(pendant).not.toBe(RECHARGE);
           expect(barriere).toHaveBeenCalledOnce();
+          const rangee = (pendant.match(/<tr>(?:(?!<\/tr>).)*test-p1c-athlete-f.*?<\/tr>/) ?? [''])[0] ?? '';
+          expect(rangee.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')).not.toMatch(
+            /^\|test-p1c-athlete-f\|1\|44,21 km\|/,
+          );
           expect(await ligne()).not.toMatch(/^\|test-p1c-athlete-f\|1\|44,21 km\|/);
         },
       );
@@ -446,13 +461,17 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
         await partager();
         etat.apresListe = () => partager('journal');
         etat.apresAlertes = () => partager();
-        expect(await dashboard()).toBe(RECHARGE);
+        const pendant = await dashboard();
+        expect(pendant).toContain('test-p1c-athlete-a');
+        expect(pendant).not.toContain(TOTAL);
         expect(await dashboard()).not.toContain(TOTAL);
       });
       it('un suivi sans aucun partage, fini pendant la consultation : tout est relu', async () => {
         await partager();
         etat.apresAlertes = () => terminerMonCoaching(F, AFF_F, opts());
-        expect(await dashboard()).toBe(RECHARGE);
+        const pendant = await dashboard();
+        expect(pendant).toContain('test-p1c-athlete-a');
+        expect(pendant).not.toContain('test-p1c-athlete-f');
         expect(await dashboard()).not.toContain('test-p1c-athlete-f');
       });
       it('le choix d’une personne que ce coach ne suit pas ne recharge rien', async () => {
@@ -464,7 +483,9 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
         const sansChoix = () => rendre(() => Dashboard({ searchParams: Promise.resolve({ q: 'personne' }) }));
         expect(await sansChoix()).toContain('44,21 km');
         etat.apresAlertes = () => partager();
-        expect(await sansChoix()).toBe(RECHARGE);
+        const pendant = await sansChoix();
+        expect(pendant).toContain('Vue d’ensemble');
+        expect(pendant).not.toContain('44,21 km');
       });
     });
     it('acteur courant : sommeil minimal, poste autorisé, décision positive ; témoin et acteur croisé', async () => {
