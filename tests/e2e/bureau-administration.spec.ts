@@ -57,6 +57,22 @@ test('les sous-pages d’administration utilisent la largeur de l’ordinateur, 
       await equipe.page.locator('.avis-bureau__grille').evaluate((element) => getComputedStyle(element).display),
     ).toBe('grid');
 
+    await equipe.page.setViewportSize({ width: 1280, height: 900 });
+    await equipe.page.goto('/administration/clients');
+    expect(
+      await equipe.page.locator('.registre-bureau__grille').evaluate((element) => getComputedStyle(element).display),
+    ).toBe('grid');
+    const offre = await equipe.page.locator('.registre-bureau__grille > .callout').boundingBox();
+    const tableau = await equipe.page.locator('.registre-bureau__tableau').boundingBox();
+    expect(offre).not.toBeNull();
+    expect(tableau).not.toBeNull();
+    expect(tableau!.x).toBeGreaterThan(offre!.x + 80);
+
+    await equipe.page.goto('/administration/abonnements');
+    expect(
+      await equipe.page.locator('.registre-bureau__grille').evaluate((element) => getComputedStyle(element).display),
+    ).toBe('grid');
+
     await equipe.page.goto('/administration/messages');
     expect(
       await equipe.page.locator('.messages-bureau__grille').evaluate((element) => getComputedStyle(element).display),
@@ -70,6 +86,10 @@ test('les sous-pages d’administration utilisent la largeur de l’ordinateur, 
     await equipe.page.goto('/administration/coachs');
     expect(
       await equipe.page.locator('.coachs-bureau__grille').evaluate((element) => getComputedStyle(element).display),
+    ).not.toBe('grid');
+    await equipe.page.goto('/administration/clients');
+    expect(
+      await equipe.page.locator('.registre-bureau__grille').evaluate((element) => getComputedStyle(element).display),
     ).not.toBe('grid');
   } finally {
     await equipe.contexte.close();

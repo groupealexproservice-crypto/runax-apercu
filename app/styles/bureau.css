@@ -283,6 +283,30 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+@media (min-width: 1280px) {
+  .registre-bureau__grille {
+    display: grid;
+    grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.4fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .registre-bureau__grille > .callout,
+  .registre-bureau__tableau {
+    padding: var(--sp-4);
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .registre-bureau__grille > .callout {
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+  }
+  .contestations-bureau {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
 
 /* Le rail prend 232 px : entre 1024 et 1279 px, l’écran d’exemple passe sous le texte pour que ses noms restent lisibles. */
 @media (min-width: 1024px) and (max-width: 1279px) {
