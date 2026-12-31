@@ -99,7 +99,7 @@ export function scorePerformance(seances: readonly SeanceScore[], aujourdhui: st
   const chargeRecente = chargeConnue(quinzaine);
   const chargeAvant = chargeConnue(precedente);
   const tolerance =
-    chargeRecente === null || chargeAvant === null
+    precedente.length === 0 || chargeRecente === null || chargeAvant === null
       ? null
       : chargeAvant <= 0
         ? 0.7

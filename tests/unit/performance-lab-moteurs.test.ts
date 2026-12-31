@@ -25,7 +25,9 @@ describe('méthodes, prédiction, signaux, athlète et hub', () => {
     const prediction = predireCourse(effort, 10_000, '2026-12-25');
     expect(prediction.estimeS).toBe(Math.round(predireRiegel(2400, 10, 10)));
     expect(prediction.nature).toBe('estimation');
-    expect(prediction.confiance).toBe('elevee');
+    expect(prediction.confiance).toBe('moyenne');
+    expect(prediction.hypotheses).toMatch(/indisponible/);
+    expect(predireCourse({ ...effort, deniveleM: 0 }, 10_000, '2026-12-25').confiance).toBe('elevee');
     expect(prediction.basS).toBe(Math.round(2400 * 0.97));
     expect(prediction.hautS).toBe(Math.round(2400 * 1.03));
     expect(margePrediction(5_000, 42_195)).toBe(0.06);

@@ -63,11 +63,13 @@ export function predireCourse(
   const marge = margePrediction(effort.distanceM, distanceCibleM);
   const age = joursEntre(effort.date, aujourdhui);
   const rapport = distanceCibleM / effort.distanceM;
-  const deniveleConnu = effort.deniveleM !== null && effort.deniveleM !== undefined && effort.deniveleM > 0;
+  const deniveleConnu = effort.deniveleM !== null && effort.deniveleM !== undefined;
+  const denivelePositif = deniveleConnu && (effort.deniveleM ?? 0) > 0;
   const confianceBrute: ConfiancePrediction =
     age !== null && age >= 0 && age <= 90 && rapport >= 0.7 && rapport <= 1.5 ? 'elevee' : 'moyenne';
-  // Le dénivelé enregistré n’entre pas dans Riegel. Une confiance élevée serait trompeuse.
-  const confiance: ConfiancePrediction = deniveleConnu && confianceBrute === 'elevee' ? 'moyenne' : confianceBrute;
+  // Un dénivelé absent n’est pas un parcours plat. Un dénivelé enregistré n’entre pas dans Riegel.
+  const confiance: ConfiancePrediction =
+    (!deniveleConnu || denivelePositif) && confianceBrute === 'elevee' ? 'moyenne' : confianceBrute;
   return {
     methodeId: 'riegel-1981',
     distanceCibleM,
@@ -75,9 +77,11 @@ export function predireCourse(
     basS: Math.round(estimeS * (1 - marge)),
     hautS: Math.round(estimeS * (1 + marge)),
     confiance,
-    hypotheses: deniveleConnu
+    hypotheses: denivelePositif
       ? `${hypotheses} Dénivelé enregistré : ${effort.deniveleM} m. Il n’est pas intégré au calcul.`
-      : hypotheses,
+      : deniveleConnu
+        ? hypotheses
+        : `${hypotheses} Dénivelé indisponible : il n’est pas traité comme un parcours plat.`,
     nature: 'estimation',
   };
 }

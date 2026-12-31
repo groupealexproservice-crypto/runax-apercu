@@ -178,13 +178,19 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
 
   if (intention === 'risque') {
     sources.push('risque');
+    const allure =
+      instantane.allureComparable === null
+        ? fr
+          ? ' La comparaison d’allure est indisponible.'
+          : ' The pace comparison is unavailable.'
+        : '';
     if (instantane.signaux.length === 0) {
       return {
         version: 1,
         intention,
         texte: fr
-          ? 'Aucun signal inhabituel n’est relevé. L’absence de signal n’est pas une assurance.'
-          : 'No unusual signal is flagged. The absence of a signal is not a guarantee.',
+          ? `Aucun signal inhabituel n’est relevé. L’absence de signal n’est pas une assurance.${allure}`
+          : `No unusual signal is flagged. The absence of a signal is not a guarantee.${allure}`,
         sources,
         fournisseur: 'regles',
         diagnostic: false,
@@ -193,7 +199,7 @@ export function repondreCoach(question: string, instantane: InstantaneIntelligen
     return {
       version: 1,
       intention,
-      texte: instantane.signaux.map((s) => s.texte).join(' '),
+      texte: `${instantane.signaux.map((s) => s.texte).join(' ')}${allure}`,
       sources,
       fournisseur: 'regles',
       diagnostic: false,

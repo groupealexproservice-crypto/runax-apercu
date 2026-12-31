@@ -59,6 +59,7 @@ describe('score de progression', () => {
     const score = scorePerformance(seances, JOUR);
     expect(score.valeur).not.toBeNull();
     expect(score.composantes.progression).toBeNull();
+    expect(score.composantes.tolerance).toBeNull();
   });
 });
 
@@ -139,6 +140,10 @@ describe('adaptation et coach', () => {
     expect(sante.diagnostic).toBe(false);
     expect(sante.texte).toMatch(/professionnel de la santé/);
     expect(instantane.sourcePrediction).toBe('journal');
+    expect(instantane.allureComparable).toBeNull();
+    expect(repondreCoach('Y a-t-il un risque de charge ?', instantane, 'fr').texte).toMatch(
+      /comparaison d’allure est indisponible/,
+    );
     expect(intentionDe('Quel est mon volume cette semaine ?')).toBe('volume');
     expect(fournisseurCoach({ RUNAX_IA_FOURNISSEUR: 'externe' }).id).toBe('regles');
     expect(fournisseurCoach({ RUNAX_IA_FOURNISSEUR: 'externe' }).externePret).toBe(false);
