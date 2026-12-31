@@ -9,10 +9,13 @@ export async function register(): Promise<void> {
   await migrerBaseHebergee();
   await verifierBaseAuDemarrage();
   const { demarrerTaches, intervalleTaches } = await import('./lib/serveur/taches');
+  const { installerArretOrdonne } = await import('./lib/serveur/arret');
   const intervalle = intervalleTaches();
   if (intervalle === null) {
     console.info('[tâches] arrêtées (RUNAX_TACHES_INTERVALLE_S=0) : aucun courriel ne part depuis ce processus.');
+    installerArretOrdonne();
     return;
   }
-  demarrerTaches(intervalle);
+  const arreterTaches = demarrerTaches(intervalle);
+  installerArretOrdonne({ arreterTaches });
 }

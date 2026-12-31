@@ -1,6 +1,6 @@
 # Santé de préproduction
 
-La surveillance s’appuie sur `/api/sante` (`lib/serveur/sante.ts`) : 200 `{"etat":"ok"}` si le stockage répond, 503 sinon. Aucune donnée n’est renvoyée.
+La surveillance s’appuie sur `/api/sante` (`lib/serveur/sante.ts`) : 200 `{"etat":"ok"}` si le stockage répond, 503 sinon. Aucune donnée n’est renvoyée. Dès qu’un arrêt ordonné commence (`SIGTERM` ou `SIGINT`), la route répond 503 : la disponibilité est retirée avant la sortie du processus.
 
 ## Contrôle local
 

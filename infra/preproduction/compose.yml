@@ -63,6 +63,7 @@ services:
     volumes:
       - preprod-donnees:/donnees
       - preprod-sauvegardes:/sauvegardes
+    stop_grace_period: 15s
     healthcheck:
       test:
         [

@@ -114,6 +114,12 @@ function verifier() {
   if (!image.includes('postgresql-client-16')) {
     erreurs.push('L’image de préproduction doit installer postgresql-client-16 pour les sauvegardes.');
   }
+  if (!image.includes('next/dist/bin/next')) {
+    erreurs.push('L’image de préproduction doit lancer next start directement, pour recevoir SIGTERM.');
+  }
+  if (!compose.includes('stop_grace_period:')) {
+    erreurs.push('compose.yml doit laisser un délai d’arrêt gracieux.');
+  }
   if (erreurs.length > 0) {
     for (const erreur of erreurs) console.error(erreur);
     process.exit(1);

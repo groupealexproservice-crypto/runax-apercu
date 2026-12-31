@@ -147,6 +147,8 @@ const AU_JOURNAL = [
   'nom',
   'nombre',
   'resumer(erreur)',
+  // Signal d'arrêt (SIGTERM ou SIGINT), sans autre détail.
+  'signal',
   'stockage.type',
   'tentatives',
 ];

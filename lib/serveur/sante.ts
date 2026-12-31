@@ -9,6 +9,7 @@
  * - Au-delà de 3 s sans réponse, le stockage est déclaré indisponible : une base bloquée ne bloque pas la surveillance.
  * - Un résultat est réutilisé pendant 5 s : des appels répétés ne font qu'une lecture par période.
  */
+import { serveurDisponible } from './arret';
 import { stockageDe, type OptionsStockage, type Stockage } from './depots';
 import { codeDe } from './erreurs';
 
@@ -35,6 +36,7 @@ const derniersResultats = new WeakMap<Stockage, { instant: number; etat: Promise
 
 /** État du stockage, réutilisé pendant quelques secondes. Ne lève jamais d'erreur. */
 export function etatDuStockage(options?: OptionsSante): Promise<EtatSante> {
+  if (!serveurDisponible()) return Promise.resolve('indisponible');
   const stockage = stockageDe(options);
   const maintenant = options?.maintenantMs ?? Date.now();
   const dernier = derniersResultats.get(stockage);

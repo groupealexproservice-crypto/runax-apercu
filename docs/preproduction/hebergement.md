@@ -2,7 +2,7 @@
 
 ## Ce qui est reproductible dans le dépôt
 
-- Image Node 22 : `infra/preproduction/Dockerfile`, avec `postgresql-client-16` pour `pg_dump` et `pg_restore`
+- Image Node 22 : `infra/preproduction/Dockerfile`, avec `postgresql-client-16` pour `pg_dump` et `pg_restore`. Le processus `next start` reçoit `SIGTERM` directement.
 - Compose local : PostgreSQL 16, service `migrate`, puis application ; ports et volumes séparés de la production
 - Contrôle GitHub : `.github/workflows/preproduction-compose.yml` construit et démarre `infra/preproduction/compose.yml`. Le succès d’une autre pile ne vaut pas preuve pour celle-ci.
 - Variables : `infra/preproduction/env.example` (noms seulement)
@@ -41,7 +41,7 @@ La restauration vise une base vierge (`RUNAX_RESTAURATION_DATABASE_URL`), jamais
 npm run preprod:retour -- --commit <empreinte>
 ```
 
-La commande n’exécute aucun déploiement. Elle rappelle l’ordre : arrêter l’application, restaurer la copie d’avant migration si le schéma a changé, redéployer l’ancien commit **sur la préproduction seulement**, vérifier `/api/sante`.
+La commande n’exécute aucun déploiement. Elle rappelle l’ordre : arrêter l’application (arrêt ordonné : `/api/sante` passe à indisponible), restaurer la copie d’avant migration si le schéma a changé, redéployer l’ancien commit **sur la préproduction seulement**, vérifier `/api/sante`.
 
 Le job GitHub `docker-preprod` lance ce rappel à blanc, puis relit `/api/sante`. Aucun hébergeur n’est visé. Sur `f32f00c8`, cette étape a réussi.
 

@@ -29,4 +29,5 @@ ENV SHOPIFY_PRODUIT_PUBLIE=false
 ENV SHOPIFY_PLAN_MENSUEL_VERIFIE=false
 
 EXPOSE 3000
-CMD ["npm", "start"]
+# next start reçoit SIGTERM directement : npm start ne le transmet pas toujours.
+CMD ["node", "./node_modules/next/dist/bin/next", "start"]
