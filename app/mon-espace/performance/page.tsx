@@ -121,7 +121,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
         ]}
       />
       <section className="sec">
-        <div className="wrap pile">
+        <div className="wrap pile analyse-bureau">
           {sorties.length === 0 ? (
             <>
               <EtatVide espace="analyse" texte={t.vide}>
