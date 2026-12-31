@@ -158,25 +158,75 @@ export async function tourDeTaches(options: OptionsTaches = {}): Promise<void> {
   }
 }
 
-/** Démarre les tours à intervalle régulier. Renvoie la fonction qui les arrête. Un tour ne chevauche jamais le suivant. */
-export function demarrerTaches(intervalleMs: number, options: OptionsTaches = {}): () => void {
-  let enCours = false;
-  const tour = async () => {
-    if (enCours) return;
-    enCours = true;
-    try {
-      await tourDeTaches(options);
-    } finally {
-      enCours = false;
-    }
+/** Arrête les tours, puis attend la fin du tour déjà commencé. */
+export type ArreterTaches = () => Promise<void>;
+
+/**
+ * Un seul planificateur par processus, même si Next.js compile ce module en plusieurs exemplaires
+ * (même principe que la file d'écriture du stockage fichier).
+ */
+const CLE_PLANIFICATEUR = Symbol.for('runax.taches.planificateur');
+
+interface PlanificateurProcessus {
+  arreter: ArreterTaches;
+}
+
+function planificateurDuProcessus(): PlanificateurProcessus | undefined {
+  const porteur = globalThis as unknown as Record<symbol, PlanificateurProcessus | undefined>;
+  return porteur[CLE_PLANIFICATEUR];
+}
+
+function rangerPlanificateur(planificateur: PlanificateurProcessus | undefined): void {
+  const porteur = globalThis as unknown as Record<symbol, PlanificateurProcessus | undefined>;
+  porteur[CLE_PLANIFICATEUR] = planificateur;
+}
+
+/** Réservé aux tests : oublie le planificateur du processus. */
+export function reinitialiserTachesPourTests(): void {
+  rangerPlanificateur(undefined);
+}
+
+/**
+ * Démarre les tours à intervalle régulier. Renvoie la fonction qui les arrête et attend le tour en cours.
+ * Un tour ne chevauche jamais le suivant. Un second appel dans le même processus ne démarre pas un autre planificateur.
+ */
+export function demarrerTaches(intervalleMs: number, options: OptionsTaches = {}): ArreterTaches {
+  const existant = planificateurDuProcessus();
+  if (existant) return existant.arreter;
+
+  let arrete = false;
+  let enCours: Promise<void> | null = null;
+  let arretEnCours: Promise<void> | null = null;
+
+  const tour = () => {
+    if (arrete || enCours) return;
+    enCours = (async () => {
+      try {
+        await tourDeTaches(options);
+      } finally {
+        enCours = null;
+      }
+    })();
   };
-  const minuterie = setInterval(() => void tour(), intervalleMs);
+
+  const minuterie = setInterval(tour, intervalleMs);
   // Les tâches ne retiennent pas le processus : il peut s'arrêter normalement.
   minuterie.unref();
-  const premier = setTimeout(() => void tour(), Math.min(intervalleMs, 1000));
+  const premier = setTimeout(tour, Math.min(intervalleMs, 1000));
   premier.unref();
-  return () => {
-    clearInterval(minuterie);
-    clearTimeout(premier);
+
+  const arreter: ArreterTaches = async () => {
+    if (arretEnCours) return arretEnCours;
+    arretEnCours = (async () => {
+      arrete = true;
+      clearInterval(minuterie);
+      clearTimeout(premier);
+      if (enCours) await enCours;
+      if (planificateurDuProcessus()?.arreter === arreter) rangerPlanificateur(undefined);
+    })();
+    return arretEnCours;
   };
+
+  rangerPlanificateur({ arreter });
+  return arreter;
 }

@@ -1,6 +1,6 @@
 # Santé de préproduction
 
-La surveillance s’appuie sur `/api/sante` (`lib/serveur/sante.ts`) : 200 `{"etat":"ok"}` si le stockage répond, 503 sinon. Aucune donnée n’est renvoyée. Dès qu’un arrêt ordonné commence (`SIGTERM` ou `SIGINT`), la route répond 503 : la disponibilité est retirée avant la sortie du processus.
+La surveillance s’appuie sur `/api/sante` (`lib/serveur/sante.ts`) : 200 `{"etat":"ok"}` si le stockage répond, 503 sinon. Aucune donnée n’est renvoyée. Dès qu’un arrêt ordonné commence (`SIGTERM` ou `SIGINT`), la route répond 503 : la disponibilité est retirée avant la sortie du processus. Les tâches planifiées n’ouvrent plus de nouveau tour ; le tour déjà commencé est attendu jusqu’à 10 s, sous le `stop_grace_period` compose de 15 s. Un second démarrage des tâches dans le même processus ne lance pas un autre planificateur.
 
 ## Contrôle local
 
