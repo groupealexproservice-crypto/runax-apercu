@@ -273,6 +273,39 @@ describe('page Intelligence : données insuffisantes, score absent et estimation
         : 'No unusual signal. The absence of a signal is not an assurance.',
     );
   });
+
+  it.each(['fr', 'en'] as const)(
+    '%s : sans journal, l’adaptation et le niveau restent indisponibles',
+    async (langue) => {
+      const lu = assemblerIntelligence({
+        aujourdhui: AUJOURDHUI,
+        sorties: [],
+        accordRecuperation: false,
+        bilans: [],
+        distanceCibleM: null,
+        discipline: null,
+        objectif: null,
+        versionProfil: null,
+        tests: [],
+        seancesManquees: 0,
+      });
+      expect(lu.adaptation.code).toBe('indisponible');
+      expect(lu.athlete.niveau).toBe('indetermine');
+      etat.instantane = lu;
+      const page = await rendre(langue);
+      expect(page).toContain(lu.adaptation[langue === 'en' ? 'texteEn' : 'texte']);
+      expect(page).toContain(
+        langue === 'fr'
+          ? 'Pas assez de séances pour décrire un niveau de pratique.'
+          : 'Not enough sessions to describe a practice level.',
+      );
+      expect(page).toContain(
+        langue === 'fr'
+          ? 'Le niveau ne tient compte ni de l’âge, ni du terrain, ni du dénivelé. Ce n’est pas un classement.'
+          : 'The level ignores age, terrain and elevation. It is not a ranking.',
+      );
+    },
+  );
 });
 
 describe('séances prévues sans sortie', () => {

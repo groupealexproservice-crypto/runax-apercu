@@ -413,4 +413,52 @@ export function suiteHuitMoteursServeur(fabrique: FabriqueStockage): void {
     expect(lab.signaux.map((s) => s.code)).toEqual(lu.signaux.map((s) => s.code));
     expect(lu.score.valeur).toBeNull();
   });
+
+  it('sans journal, l’adaptation et le niveau restent indisponibles ; un dénivelé noté baisse la confiance', async () => {
+    const vide = await lireIntelligenceDe('ana', options());
+    expect(vide.adaptation).toMatchObject({
+      code: 'indisponible',
+      appliquee: false,
+      facteurs: ['derniere-course-inconnue'],
+    });
+    expect(vide.adaptation.base.joursSansSeance).toBeNull();
+    expect(vide.athlete).toMatchObject({ seancesJournal: 0, niveau: 'indetermine' });
+    expect(vide.athlete.facteurs).toContain('niveau-indetermine');
+
+    await enregistrerCourseLab(
+      'ana',
+      { date: '2027-01-10', distanceM: 10_000, objectifS: null, resultatS: null },
+      options(),
+    );
+    await creerSortie(
+      'ana',
+      {
+        date: ajouterJoursIso(JOUR, -2),
+        type: 'facile',
+        sport: 'course',
+        terrain: 'route',
+        titre: 'Course dénivelée fictive',
+        distanceM: 10_000,
+        dureeS: 3000,
+        deniveleM: 120,
+        notes: '',
+        ressenti: '',
+        rpe: 4,
+      },
+      'saisie',
+      options(),
+    );
+    const intel = await lireIntelligenceDe('ana', options());
+    const lab = await lireMoteursDe('ana', options());
+    expect(intel.athlete.niveau).toBe('indetermine');
+    expect(intel.prediction).toMatchObject({
+      estimeS: 3000,
+      confiance: 'moyenne',
+      nature: 'estimation',
+    });
+    expect(intel.prediction.facteurs).toContain('effort-avec-denivele');
+    expect(lab.prediction.estimeS).toBe(intel.prediction.estimeS);
+    expect(lab.prediction.confiance).toBe(intel.prediction.confiance);
+    expect(lab.prediction.nature).toBe('estimation');
+  });
 }
