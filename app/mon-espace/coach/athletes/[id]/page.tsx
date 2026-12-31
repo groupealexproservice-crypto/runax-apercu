@@ -92,12 +92,22 @@ export default async function Page({
       courseLab,
       rapports,
       passagesCourse,
+      acces: accesFinal,
       stable: accesFinal === acces,
     };
   };
   let lu = await lire();
   // Un retrait unique peut tomber pendant la relecture : trois passes bornent la même réponse.
   for (let passe = 0; passe < 3 && lu && !lu.stable; passe++) lu = await lire();
+  // Dernière garde, après les lectures parallèles de la mise en page : si l'empreinte a encore bougé, on relit.
+  if (lu?.stable) {
+    const encore = await empreinteAcces(usager.id, id);
+    if (encore === null) lu = null;
+    else if (encore !== lu.acces) {
+      lu = await lire();
+      for (let passe = 0; passe < 3 && lu && !lu.stable; passe++) lu = await lire();
+    }
+  }
   if (!lu) notFound();
   if (!lu.stable) redirect(await adresseDansLaLangue(`/mon-espace/coach/athletes/${encodeURIComponent(id)}`));
   const {

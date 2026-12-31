@@ -1147,7 +1147,7 @@ describe('espace coach, dans chaque langue', () => {
       'No target race to read here: the athlete has not entered one, or does not share it with you.',
     );
     // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
-    expect(etat.appels.slice(-10)).toEqual([
+    expect(etat.appels.slice(-11)).toEqual([
       ['acces', 'compte-test', 'affectation-test'],
       ['espace', 'compte-test', 'affectation-test'],
       ['poste', 'compte-test', 'compte-athlete'],
@@ -1157,6 +1157,7 @@ describe('espace coach, dans chaque langue', () => {
       ['avisLab', 'compte-test', 'compte-athlete'],
       ['testsLab', 'compte-test', 'compte-athlete'],
       ['courseLab', 'compte-test', 'compte-athlete'],
+      ['acces', 'compte-test', 'affectation-test'],
       ['acces', 'compte-test', 'affectation-test'],
     ]);
   });

@@ -138,18 +138,21 @@ test('SEC-P0-A HTTP : un retrait placé avant chaque lecture de la fiche détail
     const titre = (langue: Langue, pseudo: string) =>
       langue === 'en' ? `Coaching for ${pseudo}` : `Suivi de ${pseudo}`;
     const alerte = (langue: Langue) => (langue === 'en' ? ALERTE_EN : ALERTE_FR);
+    /** En HTML, le test s’affiche « 1:02:03 ». En RSC, TestsLabCoach reçoit encore dureeS 3723. */
+    const testVisible = (corps: string, rsc: boolean) =>
+      rsc ? /dureeS\\?":3723/.test(corps) : corps.includes(TEMPS_TEST);
     type Suivie = Awaited<ReturnType<typeof suivre>>;
     const RETRAITS: readonly {
       quoi: string;
       statut: number;
       retirer: (p: Suivie) => Promise<unknown>;
-      reste: (corps: string, langue: Langue) => boolean;
+      reste: (corps: string, langue: Langue, rsc: boolean) => boolean;
     }[] = [
       {
         quoi: 'partage des tests',
         statut: 200,
         retirer: (p) => definirPartagesSuivi(p.id, p.suivi, [], opts()),
-        reste: (corps) => corps.includes(TEMPS_TEST),
+        reste: (corps, _langue, rsc) => testVisible(corps, rsc),
       },
       {
         quoi: 'accord de récupération',
@@ -161,7 +164,7 @@ test('SEC-P0-A HTTP : un retrait placé avant chaque lecture de la fiche détail
         quoi: 'suivi',
         statut: 404,
         retirer: (p) => terminerMonCoaching(p.id, p.suivi, opts()),
-        reste: (corps, langue) => corps.includes(TEMPS_TEST) || corps.includes(alerte(langue)),
+        reste: (corps, langue, rsc) => testVisible(corps, rsc) || corps.includes(alerte(langue)),
       },
     ];
     for (const { quoi, statut, retirer, reste } of RETRAITS) {
@@ -172,7 +175,7 @@ test('SEC-P0-A HTTP : un retrait placé avant chaque lecture de la fiche détail
         const temoin = (await demander(cible, langue, rsc)).reponse;
         expect(temoin.statut, cas).toBe(200);
         expect(temoin.corps, cas).toContain(titre(langue, personne.pseudo));
-        expect(temoin.corps, cas).toContain(TEMPS_TEST);
+        expect(testVisible(temoin.corps, rsc), cas).toBe(true);
         expect(temoin.corps, cas).toContain(alerte(langue));
         const oublis: number[] = [];
         let rang = 0;
@@ -180,16 +183,25 @@ test('SEC-P0-A HTTP : un retrait placé avant chaque lecture de la fiche détail
           rang += 1;
           const { atteinte, reponse } = await demander(cible, langue, rsc, rang, () => retirer(personne));
           if (!atteinte) break;
-          expect(reponse.statut, cas).toBe(statut);
+          const refuse = (r: Reponse) =>
+            statut === 200
+              ? r.statut === 200
+              : rsc
+                ? r.statut === 200 && /NEXT_HTTP_ERROR_FALLBACK;404/.test(r.corps)
+                : r.statut === 404;
+          expect(refuse(reponse), cas).toBe(true);
           if (statut === 200) {
             expect(reponse.corps, `${cas} : suivi encore autorisé`).toContain(titre(langue, personne.pseudo));
+          } else {
+            expect(reponse.corps, `${cas} : suivi terminé`).not.toContain(titre(langue, personne.pseudo));
           }
-          expect(reste(reponse.corps, langue), `${cas} : donnée retirée absente`).toBe(false);
-          if (reste(reponse.corps, langue)) oublis.push(rang);
+          expect(reste(reponse.corps, langue, rsc), `${cas} : donnée retirée absente au rang ${rang}`).toBe(false);
+          if (reste(reponse.corps, langue, rsc)) oublis.push(rang);
           const apres = (await demander(cible, langue, rsc)).reponse;
-          expect(apres.statut, cas).toBe(statut);
+          expect(refuse(apres), cas).toBe(true);
           if (statut === 200) expect(apres.corps, cas).toContain(titre(langue, personne.pseudo));
-          expect(reste(apres.corps, langue), cas).toBe(false);
+          else expect(apres.corps, cas).not.toContain(titre(langue, personne.pseudo));
+          expect(reste(apres.corps, langue, rsc), cas).toBe(false);
           await terminerMonCoaching(personne.id, personne.suivi, opts()).catch(() => undefined);
           personne = await suivre();
           cible = `/mon-espace/coach/athletes/${personne.suivi}`;
