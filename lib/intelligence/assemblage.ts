@@ -78,9 +78,10 @@ export function assemblerIntelligence(entree: {
   joursSansSeance: number | null;
   seancesManquees: number;
 }): LectureIntelligence {
-  const utilisables = entree.sorties.filter((sortie) => usageIaAutorise(sortie.origine));
-  const stravaExclues = entree.sorties.length - utilisables.length;
-  const hub = lireHub(entree.sorties);
+  const lues = entree.sorties.filter((sortie) => sortie.date <= entree.aujourdhui);
+  const utilisables = lues.filter((sortie) => usageIaAutorise(sortie.origine));
+  const stravaExclues = lues.length - utilisables.length;
+  const hub = lireHub(lues);
   const prediction = predireCourse(entree.effort, entree.distanceCibleM, entree.aujourdhui);
   const signaux = signauxPrudents({
     chargeRecente: entree.chargeRecente,

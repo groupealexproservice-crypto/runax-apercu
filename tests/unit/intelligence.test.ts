@@ -135,6 +135,7 @@ describe('adaptation et coach', () => {
     expect(instantane.stravaExclues).toBe(1);
     expect(instantane.metres7).toBe(10_000);
     expect(instantane.hub.seances).toBe(1);
+    expect(instantane.derniere?.date).toBe('2026-12-24');
     const sante = repondreCoach('J’ai une douleur au genou', instantane, 'fr');
     expect(sante.intention).toBe('sante');
     expect(sante.diagnostic).toBe(false);
@@ -176,6 +177,44 @@ describe('adaptation et coach', () => {
     expect(instantane.athlete.dernierTestValide?.date).toBe('2026-12-21');
     expect(instantane.adaptation.code).toBe('alleger');
     expect(instantane.adaptation.appliquee).toBe(false);
+  });
+
+  it('écarte une sortie datée après le jour lu, et garde le jour même et les jours d’avant', () => {
+    const passees = [seance('2026-12-20', 8_000), seance('2026-12-22', 8_000), seance(JOUR, 8_000)];
+    const avecFuture = [...passees, seance('2026-12-30', 21_000)];
+    const sansFuture = assemblerIntelligence({
+      aujourdhui: JOUR,
+      sorties: passees,
+      accordRecuperation: false,
+      bilans: [],
+      distanceCibleM: 10_000,
+      discipline: 'route',
+      objectif: '10 km',
+      versionProfil: 1,
+      tests: [],
+      seancesManquees: 0,
+    });
+    const instantane = assemblerIntelligence({
+      aujourdhui: JOUR,
+      sorties: avecFuture,
+      accordRecuperation: false,
+      bilans: [],
+      distanceCibleM: 10_000,
+      discipline: 'route',
+      objectif: '10 km',
+      versionProfil: 1,
+      tests: [],
+      seancesManquees: 0,
+    });
+    expect(instantane.score.valeur).toBe(sansFuture.score.valeur);
+    expect(instantane.score.valeur).not.toBeNull();
+    expect(instantane.metres7).toBe(24_000);
+    expect(instantane.derniere).toEqual({ date: JOUR, distanceM: 8_000 });
+    expect(instantane.athlete.seancesJournal).toBe(3);
+    expect(instantane.athlete.metresConnus).toBe(24_000);
+    expect(instantane.hub.seances).toBe(3);
+    expect(repondreCoach('Quel est mon volume cette semaine ?', instantane, 'fr').texte).toMatch(/24,0 km/);
+    expect(repondreCoach('Quel est mon volume cette semaine ?', instantane, 'fr').texte).not.toMatch(/21/);
   });
 
   it('ignore un test validé daté après aujourd’hui', () => {

@@ -131,6 +131,42 @@ describe('huit moteurs nommés', () => {
     expect(lecture.digitalAthlete.absents).toEqual(['habitudes', 'contraintes', 'preferences']);
     expect(lecture.digitalAthlete.termine).toBe(false);
   });
+
+  it('écarte une sortie future de l’assemblage et garde celles du jour lu', () => {
+    const base = {
+      aujourdhui: '2026-12-25',
+      effort: { distanceM: 10_000, dureeS: 2400, date: '2026-12-21' },
+      distanceCibleM: 10_000,
+      chargeRecente: 400,
+      chargePrecedente: 200,
+      seancesRpeEleve: 0,
+      fatigueDeclaree: null,
+      joursJournal: 40,
+      discipline: 'route',
+      objectif: '10 km',
+      versionProfil: 1,
+      tests: [],
+      bilans,
+      joursSansSeance: 1,
+      seancesManquees: 0,
+    };
+    const duJour = {
+      date: '2026-12-25',
+      distanceM: 8_000,
+      rpe: 5,
+      sport: 'course',
+      origine: 'saisie' as const,
+      doublonDe: null,
+    };
+    const future = { ...duJour, date: '2026-12-30', distanceM: 21_000 };
+    const sans = assemblerIntelligence({ ...base, sorties: [duJour] });
+    const avec = assemblerIntelligence({ ...base, sorties: [duJour, future] });
+    expect(avec.digitalAthlete.lecture.seancesJournal).toBe(1);
+    expect(avec.digitalAthlete.lecture.metresConnus).toBe(8_000);
+    expect(avec.dataHub.lecture.seances).toBe(1);
+    expect(avec.performanceScore.score).toBe(sans.performanceScore.score);
+    expect(avec.digitalAthlete.termine).toBe(false);
+  });
 });
 
 describe('règle de valorisation', () => {

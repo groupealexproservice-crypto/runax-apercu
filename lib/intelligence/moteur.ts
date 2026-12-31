@@ -58,8 +58,9 @@ export function assemblerIntelligence(entree: {
   tests: readonly { protocole: string; date: string; distanceM: number; dureeS: number; valideHumain: boolean }[];
   seancesManquees: number;
 }): InstantaneIntelligence {
-  const stravaExclues = entree.sorties.filter((s) => !usageIaAutorise(s.origine)).length;
-  const autorisees = entree.sorties.filter((s) => usageIaAutorise(s.origine));
+  const lues = entree.sorties.filter((s) => s.date <= entree.aujourdhui);
+  const stravaExclues = lues.filter((s) => !usageIaAutorise(s.origine)).length;
+  const autorisees = lues.filter((s) => usageIaAutorise(s.origine));
   const retenues = autorisees.filter((s) => s.doublonDe === null && s.sport === 'course');
   const depuis7 = joursAvant(entree.aujourdhui, 7);
   const depuis14 = joursAvant(entree.aujourdhui, 14);
