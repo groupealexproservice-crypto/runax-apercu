@@ -85,26 +85,76 @@
   }
 }
 
-/* Aujourd’hui : à partir de 1024 px, les cartes se rangent en grille plutôt qu’en colonnes de hauteurs inégales. */
+/* Ordinateur : le menu du haut ne répète pas les liens du menu latéral. Le téléphone garde son en-tête. */
 @media (min-width: 1024px) {
-  .espace .runax-dashboard {
+  body:has(.bureau__rail) .hdr__nav,
+  body:has(.espace) .hdr__nav {
+    display: none;
+  }
+}
+
+/* Aujourd’hui : grille centrale, cartes compactes, panneau de repères. */
+.aujourdhui-metriques {
+  display: grid;
+  gap: var(--sp-3);
+}
+.aujourdhui-bureau__contexte {
+  margin-top: var(--sp-4);
+}
+.histo-semaine {
+  padding: var(--sp-4);
+  background: var(--graphite-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.histo-semaine figcaption {
+  margin-bottom: var(--sp-2);
+  font-weight: 700;
+}
+.histo-semaine svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.histo-semaine rect {
+  fill: var(--accent);
+}
+.histo-semaine text {
+  fill: var(--muted);
+  font-size: 12px;
+}
+@media (min-width: 1024px) {
+  .espace .aujourdhui-bureau {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--sp-3);
     columns: auto;
   }
-  .espace .runax-dashboard > * {
-    margin: 0;
-    min-width: 0;
+  .aujourdhui-metriques {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .espace .runax-dashboard > :not(.seance-jour),
-  .espace .runax-dashboard > .runax-seance-principale {
-    grid-column: 1 / -1;
-  }
-  .espace .runax-dashboard .seance-jour,
-  .espace .runax-dashboard .card {
+  .espace .aujourdhui-bureau .seance-jour,
+  .espace .aujourdhui-bureau .card {
     padding: var(--sp-4);
   }
+  .espace .aujourdhui-bureau .chiffre--grand {
+    font-size: clamp(1.6rem, 2vw, 2.1rem);
+  }
+}
+@media (min-width: 1280px) {
+  .espace .aujourdhui-bureau {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+    align-items: start;
+  }
+  .aujourdhui-bureau__contexte {
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+  }
+  .aujourdhui-totaux,
+  .aujourdhui-bureau > .small {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1024px) {
   .profil-bureau {
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.8fr);

@@ -122,6 +122,10 @@ interface TextesEspace {
       vide: string;
       lien: string;
     };
+    chargeTitre: string;
+    contexte: string;
+    semaineKm: string;
+    semaineKmVide: string;
     suivi: {
       titre: string;
       profil: string;
@@ -342,6 +346,10 @@ const fr: TextesEspace = {
       vide: 'Le compte démarre avec votre première sortie.',
       lien: 'Ouvrir la synthèse de l’effort',
     },
+    chargeTitre: 'Charge',
+    contexte: 'Repères du jour',
+    semaineKm: 'Kilomètres courus par jour, cette semaine',
+    semaineKmVide: 'Aucun kilomètre couru cette semaine.',
     suivi: {
       titre: 'Suivi du journal',
       profil: 'Profil : {discipline}, {niveau}.',
@@ -596,6 +604,10 @@ const en: TextesEspace = {
       vide: 'The count starts with your first run.',
       lien: 'Open the effort summary',
     },
+    chargeTitre: 'Load',
+    contexte: 'Today’s markers',
+    semaineKm: 'Kilometres run each day this week',
+    semaineKmVide: 'No kilometres run this week.',
     suivi: {
       titre: 'Log overview',
       profil: 'Profile: {discipline}, {niveau}.',
