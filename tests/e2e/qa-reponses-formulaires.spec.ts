@@ -106,10 +106,11 @@ async function verifierBoucleAthlete({
   verifierTexte(await soumettre(page, objectif), t('forms.fixFields'), adresseAutre);
   expect(await stockage.lire((depots) => depots.objectifsCourse.liste({ usagerId }))).toEqual([]);
   await objectif.locator('[name="date"]').fill(ajouterJoursIso(dateDuJour(new Date()), 30));
+  await objectif.locator('[name="fuseau"]').selectOption('America/Montreal');
   expect((await soumettre(page, objectif, true)).includes(adresseAutre)).toBe(false);
   const objectifs = await stockage.lire((depots) => depots.objectifsCourse.liste({ usagerId }));
   expect(objectifs).toHaveLength(1);
-  expect(objectifs[0]).toMatchObject({ titre, distanceM: 10_000 });
+  expect(objectifs[0]).toMatchObject({ titre, distanceM: 10_000, fuseau: 'America/Montreal' });
   const cheminObjectif = prefixe + '/mon-espace/objectifs/' + objectifs[0]!.id;
   await expect(page).toHaveURL(new URL(cheminObjectif, page.url()).href);
   expect((await autre.request.get(cheminObjectif)).status()).toBe(404);

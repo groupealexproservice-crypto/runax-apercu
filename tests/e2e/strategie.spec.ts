@@ -168,6 +168,7 @@ test('un fichier du parcours remplit la stratégie, qui se garde avec sa course 
     await expect(page.getByText('Vos objectifs n’ont aucune course à venir de cette distance.')).toBeVisible();
     await page.getByRole('link', { name: 'Ajouter un objectif' }).click();
     await page.getByLabel('Date').fill(dateDuJour(new Date()));
+    await page.getByLabel('Fuseau horaire du lieu').selectOption('America/Montreal');
     await page.getByLabel('Distance', { exact: true }).selectOption({ label: '10 km' });
     await page.getByRole('button', { name: 'Ajouter l’objectif' }).click();
     await expect(page.getByLabel('Temps officiel')).toBeVisible();

@@ -216,6 +216,7 @@ test('Race Predictor : couru sur route, visé en sentier, la même raison sur le
   await membre(browser, testInfo, 'terrain', async (page) => {
     await page.goto('/mon-espace/objectifs/nouveau');
     await page.getByLabel('Date').fill(ajouterJoursIso(AUJOURDHUI, 30));
+    await page.getByLabel('Fuseau horaire du lieu').selectOption('America/Montreal');
     await page.getByLabel('Distance', { exact: true }).selectOption({ label: '10 km' });
     await page.getByLabel('Terrain').selectOption({ label: 'Sentier' });
     await page.getByLabel('Priorité').selectOption('A');

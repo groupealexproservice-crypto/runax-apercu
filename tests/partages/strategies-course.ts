@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ChampsObjectif } from '@/lib/domain/objectifs';
+import { dateDuJour } from '@/lib/domain/validation';
 import { ecrireProfil, lireStrategie, POINTS_PROFIL, type StrategieLue } from '@/lib/performance-lab/strategie';
 import { STRATEGIES_MAX } from '@/lib/performance-lab/strategies-gardees';
 import { exporterDonnees, supprimerCompte } from '@/lib/serveur/comptes';
@@ -65,6 +66,26 @@ export function suiteStrategiesCourse(fabrique: FabriqueStockage): void {
       await insererUsagers(stockage, usagerDeTest(A), usagerDeTest(B));
     });
     afterEach(() => base.fermer());
+
+    it('à minuit UTC, la course du jour montréalais reste disponible seulement dans son fuseau', async () => {
+      // Frontière réellement rencontrée par les parcours CI du 30 décembre.
+      const frontiere = { stockage, maintenant: new Date('2026-12-31T00:03:09.451Z') };
+      const date = dateDuJour(frontiere.maintenant);
+      expect(date).toBe('2026-12-30');
+      const [utc, montreal] = await Promise.all([
+        ajouterObjectif(A, champs({ date, fuseau: 'UTC' }), frontiere),
+        ajouterObjectif(B, champs({ date, fuseau: 'America/Montreal' }), frontiere),
+      ]);
+      expect((await objectifDe(A, utc, frontiere))?.objectif.date).toBe(date);
+      expect((await strategiesDe(A, frontiere)).courses).toEqual([]);
+      expect((await strategiesDe(B, frontiere)).courses.map((o) => o.id)).toEqual([montreal]);
+      const saisie = { nom: 'Départ prudent', strategie: strategieDeTest() };
+      await expect(garderStrategie(A, { objectifId: utc, ...saisie }, frontiere)).rejects.toThrow(
+        'Choisissez une course à venir',
+      );
+      const id = await garderStrategie(B, { objectifId: montreal, ...saisie }, frontiere);
+      expect((await strategieDe(B, id, frontiere))?.objectif.id).toBe(montreal);
+    });
 
     it('garde le profil d’un parcours lu dans un fichier, l’exporte, et ne l’invente jamais', async () => {
       const objectif = await course(A);

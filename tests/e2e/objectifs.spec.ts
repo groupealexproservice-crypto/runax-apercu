@@ -14,8 +14,14 @@ test('plusieurs objectifs : une course se prépare, se court, se relie au journa
 }, testInfo) => {
   testInfo.setTimeout(180_000);
   const aujourdhui = dateDuJour(new Date());
-  const { contexte, page } = await ouvrirMembre(browser, testInfo, 'objectifs', { baseURL: SERVEUR });
-  const autre = await ouvrirMembre(browser, testInfo, 'objectifs2', { baseURL: SERVEUR });
+  const { contexte, page } = await ouvrirMembre(browser, testInfo, 'objectifs', {
+    baseURL: SERVEUR,
+    timezoneId: 'America/Montreal',
+  });
+  const autre = await ouvrirMembre(browser, testInfo, 'objectifs2', {
+    baseURL: SERVEUR,
+    timezoneId: 'America/Montreal',
+  });
   try {
     // Sans objectif, l'accueil et la page le disent, et proposent le geste suivant.
     await page.goto('/mon-espace');

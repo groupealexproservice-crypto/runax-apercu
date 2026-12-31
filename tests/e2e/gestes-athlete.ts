@@ -27,6 +27,8 @@ export async function viserUneCourse(
   await page.getByLabel('Distance', { exact: true }).selectOption({ label: course.distance });
   await page.getByLabel('Nom').fill(course.titre);
   await page.getByLabel('Date').fill(course.date);
+  // Les dates de ces fixtures sont celles du site, à Montréal, pas celles de l’appareil de CI.
+  await page.getByLabel('Fuseau horaire du lieu').selectOption('America/Montreal');
   if (course.temps) await page.getByLabel('Temps visé').fill(course.temps);
   if (course.priorite) await page.getByLabel('Priorité').selectOption(course.priorite);
   await page.getByRole('button', { name: 'Ajouter l’objectif' }).click();

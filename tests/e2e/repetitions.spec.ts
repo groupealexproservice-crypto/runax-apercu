@@ -54,6 +54,7 @@ test('une sortie devient la répétition d’une course : ce qui s’y est essay
     // 1. Une course de 10 km en 50:00 dans trente jours, sans aucune sortie : la page dit pourquoi rien ne se choisit.
     await page.goto('/mon-espace/objectifs/nouveau');
     await page.getByLabel('Date').fill(ajouterJoursIso(aujourdhui, 30));
+    await page.getByLabel('Fuseau horaire du lieu').selectOption('America/Montreal');
     await page.getByLabel('Distance', { exact: true }).selectOption('10000');
     await page.getByLabel('Temps visé').fill('50:00');
     await page.getByRole('button', { name: 'Ajouter l’objectif' }).click();
