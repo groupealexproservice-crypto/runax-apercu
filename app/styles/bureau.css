@@ -215,6 +215,58 @@
   }
 }
 
+/* Sous-pages d’administration : grilles d’ordinateur. Le téléphone garde sa pile. */
+@media (min-width: 1024px) {
+  .admin-indicateurs > section {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .admin-indicateurs > section > h2,
+  .admin-indicateurs .indicateur:has(.table-wrap) {
+    grid-column: 1 / -1;
+  }
+  .admin-indicateurs .indicateur {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .admin-indicateurs .indicateur-texte {
+    max-width: none;
+  }
+  .comptes-bureau__grille,
+  .messages-bureau__grille {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.9fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .comptes-bureau .form,
+  .messages-bureau__grille > .pile {
+    padding: var(--sp-4);
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .journal-bureau {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+@media (min-width: 1440px) {
+  .admin-indicateurs > section {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .journal-bureau {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* Le rail prend 232 px : entre 1024 et 1279 px, l’écran d’exemple passe sous le texte pour que ses noms restent lisibles. */
 @media (min-width: 1024px) and (max-width: 1279px) {
   .accueil-bureau .home-hero__grille {

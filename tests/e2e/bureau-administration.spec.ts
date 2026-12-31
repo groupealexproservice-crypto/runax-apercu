@@ -1,0 +1,58 @@
+import { expect, test } from '@playwright/test';
+import { confirmerAdresseMembre, ouvrirMembre } from './membres';
+
+test('les sous-pages d’administration utilisent la largeur de l’ordinateur, sans changer le téléphone', async ({
+  browser,
+}, testInfo) => {
+  testInfo.setTimeout(120_000);
+  const courriel = `admin-bureau-${testInfo.project.name}-r${testInfo.retry}@example.test`;
+  const equipe = await ouvrirMembre(browser, testInfo, 'bureau-admin', {}, courriel);
+  try {
+    await confirmerAdresseMembre(equipe.page, equipe.pseudo, courriel);
+    await equipe.page.setViewportSize({ width: 375, height: 812 });
+    await equipe.page.goto('/administration/indicateurs');
+    expect(
+      await equipe.page
+        .locator('.admin-indicateurs > section')
+        .first()
+        .evaluate((element) => getComputedStyle(element).display),
+    ).not.toBe('grid');
+
+    await equipe.page.setViewportSize({ width: 1440, height: 900 });
+    await expect(equipe.page.locator('header .hdr__nav')).toBeHidden();
+    expect(
+      await equipe.page
+        .locator('.admin-indicateurs > section')
+        .first()
+        .evaluate((element) => getComputedStyle(element).display),
+    ).toBe('grid');
+    const premier = await equipe.page.locator('.admin-indicateurs .indicateur').nth(0).boundingBox();
+    const second = await equipe.page.locator('.admin-indicateurs .indicateur').nth(1).boundingBox();
+    expect(premier).not.toBeNull();
+    expect(second).not.toBeNull();
+    expect(second!.x).toBeGreaterThan(premier!.x + 80);
+
+    await equipe.page.goto('/administration/comptes');
+    expect(
+      await equipe.page.locator('.comptes-bureau__grille').evaluate((element) => getComputedStyle(element).display),
+    ).toBe('grid');
+    const procedure = await equipe.page.getByText('Une personne qui peut se connecter').boundingBox();
+    const recherche = await equipe.page.getByRole('button', { name: 'Chercher le compte' }).boundingBox();
+    expect(procedure).not.toBeNull();
+    expect(recherche).not.toBeNull();
+    expect(recherche!.x).toBeGreaterThan(procedure!.x + 80);
+
+    await equipe.page.goto('/administration/messages');
+    expect(
+      await equipe.page.locator('.messages-bureau__grille').evaluate((element) => getComputedStyle(element).display),
+    ).toBe('grid');
+
+    await equipe.page.setViewportSize({ width: 375, height: 812 });
+    await equipe.page.goto('/administration/comptes');
+    expect(
+      await equipe.page.locator('.comptes-bureau__grille').evaluate((element) => getComputedStyle(element).display),
+    ).not.toBe('grid');
+  } finally {
+    await equipe.contexte.close();
+  }
+});
