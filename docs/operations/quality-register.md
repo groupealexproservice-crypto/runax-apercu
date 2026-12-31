@@ -183,6 +183,9 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE
 | PR nº 29, tête `812a1e94` | Cursor Approval, Cursor Security                    | in_progress                   | 31 décembre 2026, 10 h 08 HNE                                     |
 | PR nº 29, tête `812a1e94` | fusionnabilité                                      | `mergeable: true`, `unstable` | 31 décembre 2026, 10 h 08 HNE                                     |
 | PR nº 25, tête `a38dba65` | `qualite`, `postgres`, `parcours`                   | queued                        | 31 décembre 2026, après la poussée ; aucun échec lu               |
+| PR nº 34, tête `f27e7b6d` | Cursor Approval, Cursor Security                    | in_progress                   | 31 décembre 2026, 10 h 10 HNE                                     |
+| PR nº 34, tête `f27e7b6d` | `qualite`, `postgres`, `parcours`                   | pas encore lus                | 31 décembre 2026, 10 h 10 HNE                                     |
+| PR nº 34, tête `f27e7b6d` | fusionnabilité                                      | `mergeable: false`, `dirty`   | 31 décembre 2026, 10 h 10 HNE                                     |
 
 Les succès de CI de la PR nº 22 lus sur `ded0c00` portent sur cette tête antérieure. Ils ne sont pas reportés sur `8dfd4228`. La fusionnabilité `true` n’est pas un succès de CI.
 

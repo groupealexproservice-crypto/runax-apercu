@@ -66,7 +66,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 ### INC-006 — Branches des pôles B, C et D absentes au lancement
 
 - Gravité : suivi, pas un échec de mission.
-- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE, puis aux contrôles jusqu’à 17 h 17 HNE, puis à la reprise du 31 décembre 2026 à 10 h 05 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées. À 16 h 04 HNE, le pôle C était lu sur `cursor/benex-pole-c-infra-ce58`. À 16 h 13 HNE, le pôle B était lu sur `cursor/benex-pole-b-produit-c4ab`. À 10 h 05 HNE, le pôle B était encore à `89a3b9a1` et le pôle C encore à `f32f00c8`. À 10 h 08 HNE, le pôle C était à `812a1e94`.
+- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE, puis aux contrôles jusqu’à 17 h 17 HNE, puis à la reprise du 31 décembre 2026 à 10 h 05 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées. À 16 h 04 HNE, le pôle C était lu sur `cursor/benex-pole-c-infra-ce58`. À 16 h 13 HNE, le pôle B était lu sur `cursor/benex-pole-b-produit-c4ab`. À 10 h 05 HNE, le pôle B était encore à `89a3b9a1` et le pôle C encore à `f32f00c8`. À 10 h 08 HNE, le pôle C était à `812a1e94`. À 10 h 10 HNE, le pôle B était à `f27e7b6d`, et la PR nº 34 était `dirty`.
 - Suite : chaque pôle pousse sa propre branche. Le pôle E ne les crée pas à leur place.
 
 ### INC-007 — Arrêt en erreur des cinq pôles le 26 décembre vers 17 h 19 HNE
@@ -81,6 +81,12 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 - Fait : notices présentes, mêmes blobs, sur `codex/ip-fonts-notices-2027` et `feature/claude-runax-candidat-2027`. `/legal/licences` sur `runax.ca` répond 401.
 - Suite : le pôle E n’importe pas ces fichiers et ne fusionne pas ces branches. L’intégration reste une décision hors de ce lot.
 
+### INC-009 — PR nº 34 en conflit après la reprise
+
+- Gravité : bloquant pour intégrer la contribution du pôle B tant que le conflit n’est pas résolu par ce pôle.
+- Fait : le 31 décembre 2026 à 10 h 10 HNE, PR nº 34 ouverte, tête `f27e7b6d`, `mergeable: false`, `mergeable_state: dirty`. Base API `150133d0`, alors que `feature/grok-super-lab-a` est à `4b50826a`.
+- Suite : le pôle B traite le conflit sur sa branche. Le pôle E ne réécrit pas cette branche et ne fusionne pas.
+
 ## Clos dans ce lot
 
-Aucun incident de production n’a été clos. La création de `docs/operations/` traite le manque de mémoire commune ; elle ne clôt pas INC-001 à INC-008. La fusion lue de la PR nº 22 ne clôt pas à elle seule INC-001, parce que cette branche E n’a pas repris la tête de A.
+Aucun incident de production n’a été clos. La création de `docs/operations/` traite le manque de mémoire commune ; elle ne clôt pas INC-001 à INC-009. La fusion lue de la PR nº 22 ne clôt pas à elle seule INC-001, parce que cette branche E n’a pas repris la tête de A.

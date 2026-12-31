@@ -13,7 +13,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE
 | `feature/benex-tests-integration`          | hors écriture du pôle E | lecture          | tête `5d9c517f2df7` à 17 h 17 HNE ; PR nº 37                             |
 | `feature/benex-reconciliation`             | hors écriture du pôle E | lecture          | tête `6190cc40809c` ; PR nº 38 lue fusionnée le 26 décembre 2026         |
 | `feature/benex-pole-b-produit`             | Pôle B                  | pôle B seulement | encore absente du distant le 31 décembre 2026 à 10 h 05 HNE              |
-| `cursor/benex-pole-b-produit-c4ab`         | hors écriture du pôle E | lecture          | encore `89a3b9a1b550` le 31 décembre 2026 ; PR nº 34                     |
+| `cursor/benex-pole-b-produit-c4ab`         | hors écriture du pôle E | lecture          | `f27e7b6dba38` le 31 décembre 2026 à 10 h 10 HNE ; PR nº 34              |
 | `feature/benex-pole-c-infra`               | Pôle C                  | pôle C seulement | encore absente du distant le 31 décembre 2026 à 10 h 05 HNE              |
 | `cursor/pole-c-infra-mobile-preprod`       | hors écriture du pôle E | lecture          | tête `6a2ae98fe415dade19f4ed71accb6050b38ec0d2` ; PR nº 28               |
 | `cursor/benex-pole-c-infra-ce58`           | hors écriture du pôle E | lecture          | `812a1e94992d` le 31 décembre 2026 à 10 h 08 HNE ; PR nº 29              |
@@ -58,7 +58,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE
 | nº 38 | `feature/benex-reconciliation` (`6190cc40`)             | `feature/challenges-and-recap`             | lue fusionnée le 26 décembre 2026 ; le pôle E n’a pas fusionné                    | lecture E             |
 | nº 32 | `codex/benex-coaching-35` (`9b26b75e`)                  | `cursor/benex-pole-c-infra-ce58`           | brouillon, ouverte, non fusionnée ; non inscrite comme livrée                     | lecture E             |
 | nº 33 | `codex/benex-parcours-espaces` (`653e2378`)             | `feature/grok-super-lab-a`                 | brouillon, ouverte, non fusionnée ; non inscrite comme livrée                     | lecture E             |
-| nº 34 | `cursor/benex-pole-b-produit-c4ab` (`89a3b9a1`)         | `feature/grok-super-lab-a`                 | ouverte, non fusionnée, `mergeable: true`, `unstable` ; CI non terminée           | B, E                  |
+| nº 34 | `cursor/benex-pole-b-produit-c4ab` (`f27e7b6d`)         | `feature/grok-super-lab-a`                 | ouverte, `mergeable: false`, `dirty` à 10 h 10 HNE ; CI non terminée              | B, E                  |
 | nº 35 | `codex/benex-specifications-scientifiques` (`3bed0316`) | `feature/benex-revue-moteurs`              | brouillon, ouverte, non fusionnée ; non inscrite comme livrée                     | lecture E             |
 | nº 36 | `codex/benex-donnees-absentes` (`f7bc620c`)             | `feature/benex-revue-moteurs`              | brouillon, ouverte, non fusionnée ; CI queued ; non inscrite comme livrée         | lecture E             |
 | nº 23 | `docs/asset-value-assurance` (`3e142bc`)                | `main`                                     | brouillon, contrôles `qualite`, `postgres` et `parcours` en échec                 | E, D                  |
