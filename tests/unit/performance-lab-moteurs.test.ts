@@ -68,7 +68,9 @@ describe('méthodes, prédiction, signaux, athlète et hub', () => {
       tests: [
         { protocole: '10km', date: '2026-12-14', distanceM: 10_000, dureeS: 2520, valideHumain: false },
         { protocole: '10km', date: '2026-12-10', distanceM: 10_000, dureeS: 2500, valideHumain: true },
+        { protocole: '10km', date: '2026-12-30', distanceM: 10_000, dureeS: 2400, valideHumain: true },
       ],
+      aujourdhui: '2026-12-25',
     });
     expect(athlete.nature).toBe('statistique');
     expect(athlete.seancesJournal).toBe(1);

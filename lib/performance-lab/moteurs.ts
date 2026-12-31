@@ -50,6 +50,7 @@ export function assemblerMoteurs(entree: {
       versionProfil: entree.versionProfil,
       seances: entree.sorties,
       tests: entree.tests,
+      aujourdhui: entree.aujourdhui,
     }),
     hub: lireHub(entree.sorties),
   };

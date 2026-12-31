@@ -19,10 +19,11 @@ export function assemblerAthleteNumerique(entree: {
   versionProfil: number | null;
   seances: readonly { distanceM: number; doublonDe: string | null }[];
   tests: readonly { protocole: string; date: string; distanceM: number; dureeS: number; valideHumain: boolean }[];
+  aujourdhui?: string;
 }): AthleteNumerique {
   const retenues = entree.seances.filter((seance) => seance.doublonDe === null);
   const tests = [...entree.tests]
-    .filter((test) => test.valideHumain)
+    .filter((test) => test.valideHumain && (entree.aujourdhui === undefined || test.date <= entree.aujourdhui))
     .sort((a, b) => b.date.localeCompare(a.date) || a.protocole.localeCompare(b.protocole));
   const dernier = tests[0] ?? null;
   return {

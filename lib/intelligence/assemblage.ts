@@ -95,6 +95,7 @@ export function assemblerIntelligence(entree: {
     versionProfil: entree.versionProfil,
     seances: utilisables,
     tests: entree.tests,
+    aujourdhui: entree.aujourdhui,
   });
   const recuperation = indiceRecuperation(entree.bilans, entree.aujourdhui);
   const adaptation = entrainementAdaptatif({

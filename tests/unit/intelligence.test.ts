@@ -173,8 +173,35 @@ describe('adaptation et coach', () => {
     });
     expect(instantane.sourcePrediction).toBe('test-valide');
     expect(instantane.prediction.estimeS).toBe(2400);
+    expect(instantane.athlete.dernierTestValide?.date).toBe('2026-12-21');
     expect(instantane.adaptation.code).toBe('alleger');
     expect(instantane.adaptation.appliquee).toBe(false);
+  });
+
+  it('ignore un test validé daté après aujourd’hui', () => {
+    const instantane = assemblerIntelligence({
+      aujourdhui: JOUR,
+      sorties: [seance('2026-12-24', 5_000)],
+      accordRecuperation: false,
+      bilans: [],
+      distanceCibleM: 10_000,
+      discipline: 'route',
+      objectif: '10 km',
+      versionProfil: 1,
+      tests: [
+        {
+          protocole: '10 km',
+          date: '2026-12-30',
+          distanceM: 10_000,
+          dureeS: 2200,
+          valideHumain: true,
+        },
+      ],
+      seancesManquees: 0,
+    });
+    expect(instantane.sourcePrediction).toBe('journal');
+    expect(instantane.athlete.dernierTestValide).toBeNull();
+    expect(instantane.prediction.estimeS).not.toBe(2200);
   });
 
   it('laisse la charge indisponible si un RPE manque, et n’invente pas une cible de 10 km', () => {

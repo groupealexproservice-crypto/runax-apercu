@@ -93,7 +93,7 @@ export function assemblerIntelligence(entree: {
     ? ([...entree.bilans].sort((a, b) => b.date.localeCompare(a.date))[0]?.fatigue ?? null)
     : null;
   const testValide = [...entree.tests]
-    .filter((t) => t.valideHumain && t.distanceM > 0 && t.dureeS > 0)
+    .filter((t) => t.valideHumain && t.distanceM > 0 && t.dureeS > 0 && t.date <= entree.aujourdhui)
     .sort((a, b) => b.date.localeCompare(a.date))[0];
   const effort = testValide
     ? { distanceM: testValide.distanceM, dureeS: testValide.dureeS, date: testValide.date, deniveleM: null }
@@ -134,6 +134,7 @@ export function assemblerIntelligence(entree: {
       versionProfil: entree.versionProfil,
       seances: autorisees.map((s) => ({ distanceM: s.distanceM, doublonDe: s.doublonDe })),
       tests: entree.tests,
+      aujourdhui: entree.aujourdhui,
     }),
     hub: lireHub(autorisees.map((s) => ({ origine: s.origine, doublonDe: s.doublonDe }))),
     adaptation: proposerAdaptation({
