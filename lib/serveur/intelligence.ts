@@ -3,6 +3,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { accordActif } from '@/lib/domain/consentements';
+import { usageIaAutorise } from '@/lib/domain/sorties';
 import { dateDuJour } from '@/lib/domain/validation';
 import { QUESTION_MAX, fournisseurCoach, repondreCoach, type ReponseCoach } from '@/lib/intelligence/coach';
 import { compterSeancesManquees } from '@/lib/intelligence/adaptatif';
@@ -37,7 +38,9 @@ export async function lireIntelligenceDe(usagerId: string, options?: OptionsStoc
     const tests = await d.labTests.liste({ usagerId });
     const course = await d.labCourses.trouver({ usagerId });
     const prevus = await d.labPrevus.liste({ usagerId });
-    const datesJournal = sorties.filter((s) => s.doublonDe === null && s.sport === 'course').map((s) => s.date);
+    const datesJournal = sorties
+      .filter((s) => s.doublonDe === null && s.sport === 'course' && s.date <= aujourdhui && usageIaAutorise(s.origine))
+      .map((s) => s.date);
     return assemblerIntelligence({
       aujourdhui,
       sorties: sorties.map((s) => ({

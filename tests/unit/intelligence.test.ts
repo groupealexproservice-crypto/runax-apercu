@@ -181,6 +181,8 @@ describe('adaptation et coach', () => {
 
   it('préfère un test validé et compte une séance prévue sans sortie', () => {
     expect(compterSeancesManquees([{ date: '2026-12-20' }, { date: '2026-12-27' }], ['2026-12-24'], JOUR)).toBe(1);
+    expect(compterSeancesManquees([{ date: '2026-12-20' }], ['2026-12-20'], JOUR)).toBe(0);
+    expect(compterSeancesManquees([{ date: JOUR }], [], JOUR)).toBe(0);
     const instantane = assemblerIntelligence({
       aujourdhui: JOUR,
       sorties: [seance('2026-12-24', 5_000)],

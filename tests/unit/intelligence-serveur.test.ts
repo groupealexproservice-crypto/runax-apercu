@@ -122,4 +122,58 @@ describe('intelligence côté serveur', () => {
     expect(instantane.sourcePrediction).toBe('test-valide');
     expect(instantane.athlete.dernierTestValide?.protocole).toBe('10 km');
   });
+
+  it('ne compte pas une sortie Strava comme séance prévue réalisée', async () => {
+    const cree = await creerCompte(
+      {
+        pseudo: 'test-intel-strava',
+        courriel: 'intel-strava@example.test',
+        motDePasse: 'une phrase de passe de test',
+        ...QUEBEC,
+      },
+      options(),
+    );
+    await enregistrerPrevuLab(cree.usagerId, { date: '2026-12-20', dureeS: 2400, distanceM: 8_000 }, options());
+    await enregistrerPrevuLab(cree.usagerId, { date: '2026-12-22', dureeS: 1800, distanceM: 6_000 }, options());
+    await creerSortie(
+      cree.usagerId,
+      {
+        date: '2026-12-20',
+        titre: 'Sortie Strava fictive',
+        distanceM: 8_000,
+        dureeS: 2400,
+        type: 'facile',
+        sport: 'course',
+        terrain: null,
+        rpe: 5,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+      },
+      'strava',
+      options(),
+    );
+    await creerSortie(
+      cree.usagerId,
+      {
+        date: '2026-12-22',
+        titre: 'Autre sortie Strava fictive',
+        distanceM: 6_000,
+        dureeS: 1800,
+        type: 'facile',
+        sport: 'course',
+        terrain: null,
+        rpe: 4,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+      },
+      'strava',
+      options(),
+    );
+    const instantane = await lireIntelligenceDe(cree.usagerId, options());
+    expect(instantane.stravaExclues).toBe(2);
+    expect(instantane.adaptation.code).toBe('alleger');
+    expect(instantane.adaptation.appliquee).toBe(false);
+  });
 });
