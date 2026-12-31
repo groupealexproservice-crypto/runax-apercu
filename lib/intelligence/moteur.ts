@@ -90,8 +90,9 @@ export function assemblerIntelligence(entree: {
       : Math.round(
           (Date.parse(`${entree.aujourdhui}T00:00:00.000Z`) - Date.parse(`${dernierJour}T00:00:00.000Z`)) / 86_400_000,
         );
+  const bilansConnus = entree.bilans.filter((bilan) => bilan.date <= entree.aujourdhui);
   const fatigue = entree.accordRecuperation
-    ? ([...entree.bilans].sort((a, b) => b.date.localeCompare(a.date))[0]?.fatigue ?? null)
+    ? ([...bilansConnus].sort((a, b) => b.date.localeCompare(a.date))[0]?.fatigue ?? null)
     : null;
   const testValide = [...entree.tests]
     .filter((t) => t.valideHumain && t.distanceM > 0 && t.dureeS > 0 && t.date <= entree.aujourdhui)
@@ -115,7 +116,7 @@ export function assemblerIntelligence(entree: {
     score: scorePerformance(autorisees, entree.aujourdhui),
     recuperation: indiceRecuperation({
       accord: entree.accordRecuperation,
-      bilans: entree.accordRecuperation ? entree.bilans : [],
+      bilans: entree.accordRecuperation ? bilansConnus : [],
       aujourdhui: entree.aujourdhui,
       chargeRecente: charge(recentes),
       chargePrecedente: charge(precedentes),
