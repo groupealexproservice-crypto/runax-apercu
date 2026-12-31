@@ -59,7 +59,7 @@ export default async function Page({
         ]}
       />
       <section className="sec">
-        <div className="wrap pile fiche-equipe">
+        <div className="wrap pile fiche-equipe fiche-bureau">
           {message ? <MessageForm etat={{ reussi: true, message }} id="avis-challenge" /> : null}
           <p>
             <Link href={`/challenges/${challenge.slug}`}>
@@ -76,45 +76,39 @@ export default async function Page({
             <p className="small">Archivé le {jourDuChallenge(challenge.archiveeLe, challenge, 'fr')}.</p>
           ) : null}
 
-          {brouillon ? (
-            <>
-              <PublicationChallenge challenge={challenge} />
+          <div className="fiche-bureau__grille pile">
+            <div className="pile">
+              {brouillon ? <PublicationChallenge challenge={challenge} /> : <SuiviChallenge challenge={challenge} />}
+              <SemainesEquipe challenge={challenge} />
+              {brouillon ? (
+                <GesteChallenge
+                  geste="supprimer"
+                  campagneId={challenge.id}
+                  libelle="Supprimer définitivement"
+                  confirmation={{
+                    titre: 'Supprimer le brouillon',
+                    texte: 'Ses textes et son règlement seront effacés. Personne ne s’y est inscrit.',
+                  }}
+                />
+              ) : null}
+              {challenge.statut === 'publiee' ? (
+                <GesteChallenge
+                  geste="archiver"
+                  campagneId={challenge.id}
+                  libelle="Archiver maintenant"
+                  confirmation={{
+                    titre: 'Archiver le challenge',
+                    texte:
+                      'Les inscriptions ferment et les semaines encore ouvertes se closent telles quelles. Sa page reste lisible. Ce geste ne s’annule pas.',
+                  }}
+                />
+              ) : null}
+            </div>
+            <div className="pile">
               <TextesEquipe challenge={challenge} />
               <ReglementEquipe challenge={challenge} />
-              <SemainesEquipe challenge={challenge} />
-            </>
-          ) : (
-            <>
-              <SuiviChallenge challenge={challenge} />
-              <SemainesEquipe challenge={challenge} />
-              <ReglementEquipe challenge={challenge} />
-              <TextesEquipe challenge={challenge} />
-            </>
-          )}
-
-          {brouillon ? (
-            <GesteChallenge
-              geste="supprimer"
-              campagneId={challenge.id}
-              libelle="Supprimer définitivement"
-              confirmation={{
-                titre: 'Supprimer le brouillon',
-                texte: 'Ses textes et son règlement seront effacés. Personne ne s’y est inscrit.',
-              }}
-            />
-          ) : null}
-          {challenge.statut === 'publiee' ? (
-            <GesteChallenge
-              geste="archiver"
-              campagneId={challenge.id}
-              libelle="Archiver maintenant"
-              confirmation={{
-                titre: 'Archiver le challenge',
-                texte:
-                  'Les inscriptions ferment et les semaines encore ouvertes se closent telles quelles. Sa page reste lisible. Ce geste ne s’annule pas.',
-              }}
-            />
-          ) : null}
+            </div>
+          </div>
         </div>
       </section>
     </>

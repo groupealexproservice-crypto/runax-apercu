@@ -99,6 +99,11 @@ test('les sous-pages d’administration utilisent la largeur de l’ordinateur, 
       await equipe.page.locator('.challenges-bureau__grille').evaluate((element) => getComputedStyle(element).display),
     ).toBe('grid');
 
+    await equipe.page.goto('/administration/challenges/nouveau');
+    const formulaireLarge = await equipe.page.locator('.challenge-nouveau-bureau').boundingBox();
+    expect(formulaireLarge).not.toBeNull();
+    expect(formulaireLarge!.width).toBeGreaterThan(880);
+
     await equipe.page.goto('/administration/valorisation');
     expect(
       await equipe.page
@@ -132,6 +137,10 @@ test('les sous-pages d’administration utilisent la largeur de l’ordinateur, 
     expect(
       await equipe.page.locator('.partenaires-bureau__grille').evaluate((element) => getComputedStyle(element).display),
     ).not.toBe('grid');
+    await equipe.page.goto('/administration/challenges/nouveau');
+    const formulaireEtroit = await equipe.page.locator('.challenge-nouveau-bureau').boundingBox();
+    expect(formulaireEtroit).not.toBeNull();
+    expect(formulaireEtroit!.width).toBeLessThan(400);
   } finally {
     await equipe.contexte.close();
   }
