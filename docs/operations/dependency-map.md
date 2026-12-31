@@ -1,6 +1,6 @@
 # Carte des dépendances
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 17 HNE.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE. Contrôle : 17 h 17 HNE. Reprise : 31 décembre 2026, 10 h 07 HNE.
 
 ## Dépendances entre pôles
 
@@ -16,45 +16,50 @@ Les pôles B, C, D et E peuvent avancer en parallèle sur des fichiers distincts
 
 ## Dépendances Git vérifiées
 
-| Fait                                                                        | Preuve                                                                                                                                                                                                                            |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `feature/grok-super-lab-a`                                                  | `089605c035ff9f93e9d51b60e389bdd87fbe52f1` à 17 h 17 HNE ; relecture 17 h 18 HNE : `4b50826aa6c4`, « Laisser indisponibles la progression sans base et l’allure non comparable »                                                  |
-| `feature/challenges-and-recap` = `e40afc761d842e08488c746cfd5a69bbeefda728` | fetch du 26 décembre 2026 ; message « Intelligence, second facteur chiffré et valorisation interne (#24) » ; date 15 h 39 HNE                                                                                                     |
-| `ded0c00` n’est pas ancêtre de `e40afc7`                                    | `git merge-base --is-ancestor` ; lecture historique des deux têtes avant `16df2025`                                                                                                                                               |
-| `e40afc7` n’est pas ancêtre de `ded0c00`                                    | `git merge-base --is-ancestor` ; lecture historique des deux têtes avant `16df2025`                                                                                                                                               |
-| `ded0c00` et `e40afc7` ancêtres de `8dfd4228`                               | `git merge-base --is-ancestor` à 15 h 59 HNE                                                                                                                                                                                      |
-| Base commune de `ded0c00` et `e40afc7`                                      | `d5ea6a093707781f6c8e656d857feb7519f32a85`                                                                                                                                                                                        |
-| PR nº 22                                                                    | ouverte, non fusionnée, tête `089605c0` à 17 h 17 HNE ; relecture 17 h 18 HNE : tête `4b50826a`, `mergeable: true`, `unstable` ; CI non terminée                                                                                  |
-| PR nº 24                                                                    | fusionnée, `merged_at` 2026-12-26T20:39:08Z, commit de fusion `e40afc7`                                                                                                                                                           |
-| PR nº 23                                                                    | brouillon vers `main`, tête `3e142bcf61e50312287ab9bb116bb7ceecbcfdd4`, contrôles en échec                                                                                                                                        |
-| PR nº 18 et nº 19                                                           | ouvertes, non fusionnées                                                                                                                                                                                                          |
-| PR nº 26                                                                    | ouverte, tête `cc5dd697`, base `feature/challenges-and-recap` ; `qualite` succès ; autres contrôles pas tous terminés                                                                                                             |
-| PR nº 27                                                                    | ouverte, tête `64e756e8`, base `feature/challenges-and-recap` ; contrôles pas terminés                                                                                                                                            |
-| PR nº 28                                                                    | ouverte, tête `6a2ae98f`, base `feature/challenges-and-recap` ; contrôles en file ou en cours                                                                                                                                     |
-| PR nº 29                                                                    | ouverte, tête `f32f00c8`, `mergeable: true`, `unstable` à 17 h 17 HNE                                                                                                                                                             |
-| PR nº 30                                                                    | ouverte, non fusionnée ; `feature/benex-revue-moteurs` à `9d4168668a72` à 17 h 17 HNE, base `cursor/pole-a-moteurs-science`                                                                                                       |
-| PR nº 34                                                                    | ouverte, non fusionnée, tête `89a3b9a1` ; relecture 17 h 17 HNE : `mergeable: true`, `unstable` ; base API encore `150133d0`                                                                                                      |
-| PR nº 37                                                                    | ouverte, tête `5d9c517f2df7`, `feature/benex-tests-integration` ; `mergeable: true`, `unstable` à 16 h 41 HNE                                                                                                                     |
-| PR nº 38                                                                    | ouverte, tête `6190cc40` à 17 h 17 HNE ; `mergeable: true`, `unstable` à 17 h 18 HNE ; `367c269f` intégré par merge dans cette branche seulement                                                                                  |
-| `docs/operations/`                                                          | présent sur `feature/benex-pole-e-operations` ; absent des autres têtes lues à l’ouverture de ce dossier                                                                                                                          |
-| Branches nommées B, C, D                                                    | `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` encore absentes à 17 h 17 HNE                                                                                                      |
-| Pôle B à 17 h 17 HNE                                                        | session lue sur `cursor/benex-pole-b-produit-c4ab` à `89a3b9a1`                                                                                                                                                                   |
-| Pôle C à 17 h 17 HNE                                                        | `cursor/benex-pole-c-infra-ce58` à `f32f00c8`, pas sur `feature/benex-pole-c-infra`                                                                                                                                               |
-| Branches Codex à 17 h 17 HNE                                                | `codex/benex-coaching-35` `9b26b75e` ; `codex/benex-donnees-absentes` `f7bc620c` ; `codex/benex-parcours-espaces` `18c3a3b7` ; `codex/benex-specifications-scientifiques` `3bed0316` ; non fusionnées ; réconciliation non lancée |
-| M4 et `bdbe6ea`                                                             | `bdbe6ea` n’est pas ancêtre de `3bed0316` ; base commune lue `3c615cda`                                                                                                                                                           |
-| PR nº 25                                                                    | ouverte, non fusionnée, tête `391a44bc` vers `feature/grok-super-lab-a` ; relecture 17 h 18 HNE : fusionnabilité `unknown` ; CI non terminée                                                                                      |
-| Règle d’intégration                                                         | `integration-rules.md` ; aucune intégration exécutée par le pôle E                                                                                                                                                                |
+| Fait                                          | Preuve                                                                                                                                                                            |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `feature/grok-super-lab-a`                    | encore `4b50826aa6c40919b6fec6f9a4d28fa8a4a4b57d` à la reprise du 31 décembre 2026, 10 h 05 HNE                                                                                   |
+| `feature/challenges-and-recap`                | `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af` ; merge de la PR nº 22 lu le 26 décembre 2026 à 18 h 55 HNE ; le pôle E n’a pas fusionné                                               |
+| Base commune de cette branche E et de A       | `ded0c00ff3594e1d9d6c2e5c20da86247cd4f338` ; `4b50826a` n’est pas ancêtre de `feature/benex-pole-e-operations`                                                                    |
+| `ded0c00` n’est pas ancêtre de `e40afc7`      | `git merge-base --is-ancestor` ; lecture historique des deux têtes avant `16df2025`                                                                                               |
+| `e40afc7` n’est pas ancêtre de `ded0c00`      | `git merge-base --is-ancestor` ; lecture historique des deux têtes avant `16df2025`                                                                                               |
+| `ded0c00` et `e40afc7` ancêtres de `8dfd4228` | `git merge-base --is-ancestor` à 15 h 59 HNE                                                                                                                                      |
+| Base commune de `ded0c00` et `e40afc7`        | `d5ea6a093707781f6c8e656d857feb7519f32a85`                                                                                                                                        |
+| PR nº 22                                      | fusionnée, `merged_at` 2026-12-26T23:55:01Z, commit de fusion `e2ec3f66` ; `merged_by` `groupealexproservice-crypto` ; le pôle E n’a pas fusionné                                 |
+| PR nº 24                                      | fusionnée, `merged_at` 2026-12-26T20:39:08Z, commit de fusion `e40afc7`                                                                                                           |
+| PR nº 23                                      | brouillon vers `main`, tête `3e142bcf61e50312287ab9bb116bb7ceecbcfdd4`, contrôles en échec                                                                                        |
+| PR nº 18 et nº 19                             | ouvertes, non fusionnées                                                                                                                                                          |
+| PR nº 26                                      | ouverte, tête `cc5dd697`, base `feature/challenges-and-recap` ; `qualite` succès ; autres contrôles pas tous terminés                                                             |
+| PR nº 27                                      | ouverte, tête `64e756e8`, base `feature/challenges-and-recap` ; contrôles pas terminés                                                                                            |
+| PR nº 28                                      | ouverte, tête `6a2ae98f`, base `feature/challenges-and-recap` ; contrôles en file ou en cours                                                                                     |
+| PR nº 29                                      | ouverte, tête `f32f00c8`, `mergeable: true`, `unstable` à 17 h 17 HNE                                                                                                             |
+| PR nº 30                                      | ouverte, non fusionnée ; `feature/benex-revue-moteurs` à `9d4168668a72` à 17 h 17 HNE, base `cursor/pole-a-moteurs-science`                                                       |
+| PR nº 34                                      | ouverte, non fusionnée, tête `89a3b9a1` ; relecture 17 h 17 HNE : `mergeable: true`, `unstable` ; base API encore `150133d0`                                                      |
+| PR nº 37                                      | ouverte, tête `5d9c517f2df7`, `feature/benex-tests-integration` ; `mergeable: true`, `unstable` à 16 h 41 HNE                                                                     |
+| PR nº 38                                      | fusionnée, `merged_at` 2026-12-26T23:53:24Z ; le pôle E n’a pas fusionné                                                                                                          |
+| PR nº 27 et nº 40                             | fusionnées le 26 décembre 2026 vers 18 h 53 HNE vers `feature/challenges-and-recap` ; le pôle E n’a pas fusionné                                                                  |
+| `docs/operations/`                            | présent sur `feature/benex-pole-e-operations` ; aussi présent sur `feature/challenges-and-recap` depuis `5ed165bc` ; l’inventaire des polices de cette reprise n’y est pas encore |
+| Branches nommées B, C, D                      | `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` encore absentes le 31 décembre 2026 à 10 h 05 HNE                                  |
+| Pôle B à la reprise                           | session `RUNNING` ; branche lue encore `cursor/benex-pole-b-produit-c4ab` à `89a3b9a1`                                                                                            |
+| Pôle C à la reprise                           | session `RUNNING` ; `cursor/benex-pole-c-infra-ce58` encore à `f32f00c8`                                                                                                          |
+| Branches Codex M1 à M4                        | M1 `f7bc620c` ; M2 `653e2378` ; M3 `9b26b75e` ; M4 `3bed0316` ; non fusionnées par le pôle E                                                                                      |
+| Notices OFL                                   | absentes de cette branche ; présentes, même blob, sur `codex/ip-fonts-notices-2027` `95b049c9` et `feature/claude-runax-candidat-2027` `40e88079` ; non copiées ici               |
+| PR nº 33                                      | brouillon, tête `653e2378` ; M2 a avancé après le contrôle de 17 h 17 HNE                                                                                                         |
+| PR nº 25                                      | ouverte, non fusionnée, tête `1040ddee` ; `mergeable: true`, `clean` ; base API encore `089605c0` ; CI de `1040ddee` lue en succès ; ce lot ne met pas à jour la PR               |
+| PR nº 39, 41, 42, 43                          | ouvertes, non fusionnées, vers `feature/challenges-and-recap` ; le pôle E ne les fusionne pas                                                                                     |
+| PR nº 44, 45, 48 à 73                         | surtout des brouillons de diagnostic « NE PAS FUSIONNER » ; nº 46 et nº 47 ne sont pas des pull requests                                                                          |
+| Règle d’intégration                           | `integration-rules.md` ; aucune intégration exécutée par le pôle E                                                                                                                |
 
 ## Dépendances de production
 
 ```
-A (moteurs incomplets ; PR nº 22, 26 et 30)
-  -> B (pages et espaces)
-    -> D (tests et sécurité ; PR nº 27)
+A (moteurs incomplets ; PR nº 22 lue fusionnée hors de ce lot ; PR nº 26 et 30 encore ouvertes)
+  -> B (pages et espaces ; PR nº 34 encore ouverte)
+    -> D (tests et sécurité ; PR nº 27 lue fusionnée hors de ce lot)
 C (hébergement, paiement, DNS ; PR nº 28 et 29) -> D (préproduction)
-PR nº 29 : fusionnabilité relue à 16 h 05 HNE ; CI encore à conclure avant toute intégration
+Notices OFL déjà écrites sur d’autres branches -> intégration seulement par décision hors pôle E
 D + décisions fondateur -> production runax.ca
-E documente ; E ne déploie pas
+E documente ; E ne déploie pas ; E ne met pas à jour les pull requests dans cette reprise
 ```
 
 ## Valorisation

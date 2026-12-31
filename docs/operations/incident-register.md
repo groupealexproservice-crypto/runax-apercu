@@ -1,12 +1,13 @@
 # Registre des incidents et des blocages
 
-Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE. Contrôle : 16 h 04 HNE. Contrôle : 16 h 13 HNE. Contrôle : 16 h 31 HNE. Contrôle : 16 h 33 HNE. Contrôle : 16 h 41 HNE. Contrôle : 16 h 44 HNE. Contrôle : 16 h 50 HNE. Contrôle : 16 h 56 HNE. Contrôle : 17 h 02 HNE. Contrôle : 17 h 06 HNE. Contrôle : 17 h 17 HNE. Un blocage externe est écrit ici. Les missions indépendantes continuent.
+Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 15 h 54 HNE. Relecture de cet agent : 15 h 56 HNE. Contrôle : 16 h 04 HNE. Contrôle : 16 h 13 HNE. Contrôle : 16 h 31 HNE. Contrôle : 16 h 33 HNE. Contrôle : 16 h 41 HNE. Contrôle : 16 h 44 HNE. Contrôle : 16 h 50 HNE. Contrôle : 16 h 56 HNE. Contrôle : 17 h 02 HNE. Contrôle : 17 h 06 HNE. Contrôle : 17 h 17 HNE. Reprise : 31 décembre 2026, 10 h 07 HNE. Un blocage externe est écrit ici. Les missions indépendantes continuent.
 
 ## Ouverts
 
 ### INC-001 — Divergence des branches A et challenges après la PR nº 24
 
-- Gravité : le conflit `dirty` n’était plus lu à 15 h 56 HNE. L’intégration unique reste bloquée tant que la CI de la nouvelle tête n’est pas terminée et tant que le fondateur n’autorise pas la fusion.
+- Gravité : la PR nº 22 a été lue fusionnée le 26 décembre 2026 à 18 h 55 HNE, commit `e2ec3f66`. Le pôle E n’a pas fusionné. Cette branche E reste basée sur `ded0c00` et n’a pas `4b50826a` comme ancêtre.
+- Reprise du 31 décembre 2026 : l’intégration de la mémoire E vers A n’est pas faite. La base API de la PR nº 25 est encore `089605c0`.
 - Fait à 15 h 44 HNE : PR nº 22 ouverte, `mergeable: false`, `mergeable_state: dirty`, tête `ded0c00`. `feature/grok-super-lab-a` encore `ded0c00`.
 - Contrôle de 15 h 54 HNE : pôle A `RUNNING`, branche encore lue à `ded0c00`, PR nº 22 ouverte.
 - Relecture de cet agent à 15 h 56 HNE : `feature/grok-super-lab-a` à `8dfd4228618b55f03e8f6a59e4a50d4bf1746c89`. `ded0c00` et `e40afc7` sont ancêtres de `8dfd4228`. PR nº 22 ouverte, `mergeable: true`, `mergeable_state: unstable`. Contrôles de `8dfd4228` encore queued ou in_progress. Aucun succès de cette tête n’est déclaré.
@@ -19,10 +20,11 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 - Fait : brouillon `docs/asset-value-assurance` vers `main`. Jobs `qualite`, `postgres` et `parcours` en échec le 26 décembre 2026 vers 15 h 04–15 h 05 HNE.
 - Suite : le pôle D peut lire les journaux. Personne ne fusionne cette PR depuis ce registre.
 
-### INC-003 — `runax.ca` sert encore Shopify
+### INC-003 — `runax.ca` n’est pas une production autorisée constatée
 
-- Gravité : bloquant pour la mise en production de la plateforme.
-- Fait : le 26 décembre 2026 à 15 h 42 HNE, `https://runax.ca` répond 200 avec `powered-by: Shopify`.
+- Gravité : bloquant pour déclarer la plateforme en production.
+- Fait au 26 décembre 2026 à 15 h 42 HNE : `https://runax.ca` répondait 200 avec `powered-by: Shopify`.
+- Fait au 31 décembre 2026 vers 10 h 07 HNE : l’accueil répond 200, serveur `railway-hikari`, titre RUNAX, sans Shopify dans le HTML lu. `/legal/licences` répond 401, `Basic realm="Recette RUNAX"`. `https://www.runax.ca` répond 301 vers l’accueil avec encore des en-têtes Shopify. Le pôle E n’a pas déployé.
 - Action interdite ici : modifier le site, le DNS ou la boutique.
 
 ### INC-004 — Contrôle toutes les cinq minutes : passages consignés, surveillance non déclarée vérifiée
@@ -44,6 +46,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 - Treizième passage consigné : contrôle du 26 décembre 2026 à 17 h 02 HNE. Pôle A `RUNNING`, tête encore `8fa81acf`. Pôle B `RUNNING`, tête encore `47b691e0`. Pôle C `RUNNING`, tête encore `5cc36ac3`. Pôle D `RUNNING`, aucune branche lue, transcript arrêté à 16 h 49 HNE. Pôle E terminé à 16 h 59 HNE après `a47ee906`. Réconciliation terminée à 17 h 01 HNE sur `feature/benex-reconciliation` à `08548cf3`. Doublons non lancés. Réconciliation Codex non lancée. Cette branche n’est pas fusionnée. Relecture de cet agent vers 17 h 04 HNE : pôle C terminé, tête `367c269f`.
 - Quatorzième passage consigné : contrôle du 26 décembre 2026 à 17 h 06 HNE. Pôle A `RUNNING`, tête encore `8fa81acf`. Pôle B `RUNNING`, tête encore `47b691e0`. Pôle C terminé à 17 h 03 HNE, tête `367c269f`. Pôle D `RUNNING`, aucune branche lue, transcript arrêté à 16 h 49 HNE. Pôle E terminé à 17 h 06 HNE après `36862f44`. Réconciliation terminée au contrôle, tête `08548cf3`. Doublons non lancés. Réconciliation Codex non lancée. Cette branche n’est pas fusionnée. Relecture de cet agent vers 17 h 07 HNE : réconciliation `RUNNING`, tête `6190cc40` ; pôle C `RUNNING`, tête encore `367c269f`.
 - Quinzième passage consigné : contrôle du 26 décembre 2026 à 17 h 17 HNE. Pôle A `RUNNING`, tête `089605c0`. Pôle B terminé à 17 h 09 HNE, tête `89a3b9a1`. Pôle C terminé à 17 h 10 HNE, tête `f32f00c8`. Pôle D `RUNNING`, aucune branche lue, transcript repris à 17 h 14 HNE. Pôle E terminé à 17 h 09 HNE après `391a44bc`. Réconciliation terminée à 17 h 15 HNE, tête `6190cc40`. Doublons non lancés. Réconciliation Codex non lancée. Cette branche n’est pas fusionnée. Relecture de cet agent vers 17 h 18 HNE : pôle A `IDLE`, tête `4b50826a` ; pôles B et C `RUNNING`, têtes encore `89a3b9a1` et `f32f00c8`.
+- Arrêt consigné à la reprise : la consigne du 31 décembre 2026 indique que les cinq pôles se sont arrêtés en erreur le 26 décembre vers 17 h 19 HNE. Le dernier commit de cette branche est `1040ddee` à 17 h 19 HNE. Aucun passage de contrôle n’a été relu entre 17 h 19 HNE le 26 décembre et la reprise.
 - Relecture antérieure de cet agent : `get-automation` pour `6e85dbc8-4385-5e46-a1b2-7f7f606fd1c0` avait répondu « Automation not found (or not accessible to this run's principal) ».
 - Pôle A : `bc-3ef4c87e-2ba0-5f51-b856-be4c15cb4f84`, `RUNNING`, `feature/grok-super-lab-a` à `ded0c00` à 15 h 54 HNE, PR nº 22 ouverte. Doublon non lancé.
 - Pôle B : `bc-e7b49bc6-fc01-5606-a625-d4b83727c4ab`, `RUNNING` ; `feature/benex-pole-b-produit` absente du distant. Doublon non lancé.
@@ -63,9 +66,21 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 ### INC-006 — Branches des pôles B, C et D absentes au lancement
 
 - Gravité : suivi, pas un échec de mission.
-- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE, puis aux contrôles de 15 h 54 HNE, 16 h 04 HNE, 16 h 13 HNE, 16 h 16 HNE, 16 h 27 HNE, 16 h 31 HNE, 16 h 33 HNE, 16 h 41 HNE, 16 h 44 HNE, 16 h 50 HNE, 16 h 56 HNE, 17 h 02 HNE, 17 h 06 HNE et 17 h 17 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées. À 16 h 04 HNE, le pôle C était lu sur `cursor/benex-pole-c-infra-ce58`. À 16 h 13 HNE, le pôle B était lu sur `cursor/benex-pole-b-produit-c4ab`. À 17 h 17 HNE, le pôle B était à `89a3b9a1` et le pôle C à `f32f00c8` sur ces mêmes branches.
+- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE, puis aux contrôles jusqu’à 17 h 17 HNE, puis à la reprise du 31 décembre 2026 à 10 h 05 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées. À 16 h 04 HNE, le pôle C était lu sur `cursor/benex-pole-c-infra-ce58`. À 16 h 13 HNE, le pôle B était lu sur `cursor/benex-pole-b-produit-c4ab`. À la reprise, le pôle B était encore à `89a3b9a1` et le pôle C encore à `f32f00c8` sur ces mêmes branches.
 - Suite : chaque pôle pousse sa propre branche. Le pôle E ne les crée pas à leur place.
+
+### INC-007 — Arrêt en erreur des cinq pôles le 26 décembre vers 17 h 19 HNE
+
+- Gravité : la coordination s’est interrompue. La reprise est demandée le 31 décembre 2026.
+- Fait : dernier commit de cette branche à 17 h 19 HNE. À la reprise, les sessions A, B, C, D et E étaient `RUNNING`. Les têtes A, B et C n’avaient pas avancé.
+- Suite : chaque pôle reprend sur sa branche. Le pôle E n’écrit pas sur les autres branches et ne relance pas de doublon.
+
+### INC-008 — Notices OFL absentes de la tête de coordination
+
+- Gravité : les cinq fichiers de polices sont dans cette branche ; les textes OFL n’y sont pas.
+- Fait : notices présentes, mêmes blobs, sur `codex/ip-fonts-notices-2027` et `feature/claude-runax-candidat-2027`. `/legal/licences` sur `runax.ca` répond 401.
+- Suite : le pôle E n’importe pas ces fichiers et ne fusionne pas ces branches. L’intégration reste une décision hors de ce lot.
 
 ## Clos dans ce lot
 
-Aucun incident de production n’a été clos. La création de `docs/operations/` traite le manque de mémoire commune ; elle ne clôt pas INC-001 à INC-005.
+Aucun incident de production n’a été clos. La création de `docs/operations/` traite le manque de mémoire commune ; elle ne clôt pas INC-001 à INC-008. La fusion lue de la PR nº 22 ne clôt pas à elle seule INC-001, parce que cette branche E n’a pas repris la tête de A.

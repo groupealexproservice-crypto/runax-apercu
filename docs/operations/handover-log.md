@@ -13,6 +13,22 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-31 10 h 07 HNE — Pôle E — reprise après l’arrêt du 26 décembre
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`. Distant relu avant écriture : `1040ddee2f47f584fdbf1d7e7a1a136ebc247f15`, identique au local. Aucun commit local non poussé. Aucun stash.
+- Dernier commit de cette branche : `1040ddee`, 26 décembre 2026 à 17 h 19 HNE, « Consigner le contrôle programmé de 17 h 17 HNE ». La consigne de reprise indique que les cinq pôles se sont arrêtés en erreur vers 17 h 19 HNE. Ce lot n’a pas relu le journal d’erreur de chaque session. Il constate l’absence de nouveau commit des pôles A, B et C entre cette heure et la reprise.
+- Reprise demandée le 31 décembre 2026. À 10 h 05 HNE, les sessions A `bc-3ef4c87e`, B `bc-e7b49bc6`, C `bc-8c6ac24d`, D `bc-9d9f0da0` et E étaient `RUNNING`. `RUNNING` ne prouve pas un nouveau commit.
+- Têtes inchangées depuis le 26 décembre : A `feature/grok-super-lab-a` à `4b50826aa6c40919b6fec6f9a4d28fa8a4a4b57d` ; B `cursor/benex-pole-b-produit-c4ab` à `89a3b9a1b550ec0aac486c5476ab9c1f79660c72` ; C `cursor/benex-pole-c-infra-ce58` à `f32f00c87584f6e5555cf26cbd7471127c7ebff5`. Branches nommées `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` encore absentes. Pôle D : aucune branche lue.
+- Fusions lues, non faites par le pôle E : PR nº 22 fusionnée le 26 décembre 2026 à 18 h 55 HNE, commit `e2ec3f66`, `merged_by` `groupealexproservice-crypto`. PR nº 27, nº 38 et nº 40 aussi lues fusionnées vers `feature/challenges-and-recap` vers 18 h 53 HNE. `main` reste `f0ab6e4e`.
+- PR nº 25 ouverte, non fusionnée, tête `1040ddee`, `mergeable: true`, `mergeable_state: clean`. Base API encore `089605c0`, alors que `feature/grok-super-lab-a` est à `4b50826a`. Base commune de cette branche et de A : `ded0c00`. CI de `1040ddee` lue le 31 décembre : `qualite`, `postgres` et `parcours` succès ; Cursor Approval et Cursor Security succès. Ce lot ne met pas à jour la pull request.
+- M2 Codex a avancé après 17 h 17 HNE : `codex/benex-parcours-espaces` à `653e2378`, PR brouillon nº 33. M1, M3 et M4 inchangées : `f7bc620c`, `9b26b75e`, `3bed0316`. Non fusionnées par le pôle E.
+- Branches et PR du 27 au 30 décembre relevées, non écrites : 202 branches distantes ; PR nº 39 à nº 45 et nº 48 à nº 73. Les nº 46 et nº 47 ne sont pas des pull requests. Beaucoup de brouillons Codex portent « NE PAS FUSIONNER ». ChatGPT : `chatgpt/master-blueprint-2027` `0a64dfa3`, `chatgpt/coordination-execution-2027` `852f4269`, `chatgpt/runax-reprise-2027` `1651440a`. Claude : notamment `claude/benex-candidat-unifie` `e3a1d45d` et `feature/claude-runax-candidat-2027` `40e88079` au 31 décembre 04 h 50 UTC.
+- Mission de patrimoine : les cinq fichiers de `app/fonts/` sont inventoriés une fois. Les notices OFL existent sur `codex/ip-fonts-notices-2027` et `feature/claude-runax-candidat-2027`, avec les mêmes blobs, et manquent sur cette branche. Les inventaires Codex de licences, de SBOM et de data room sont cités, non recopiés.
+- `runax.ca` relu en lecture seule : l’accueil répond 200 via Railway, titre RUNAX ; `/legal/licences` répond 401 « Recette RUNAX » ; `www.runax.ca` redirige encore avec des en-têtes Shopify. Aucune modification du site.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible, pas une valeur acquise. Titulaire toujours non établi.
+- Non fait : aucune fusion, aucune mise à jour de pull request, aucune écriture sur une autre branche, aucun déploiement.
+
 ### 2026-12-26 17 h 17 HNE — Pôle E — contrôle programmé et reprise
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
