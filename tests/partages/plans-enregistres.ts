@@ -4,9 +4,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { genererPlan, type ParametresPlan } from '@/lib/domain/plan';
+import {
+  lireJournalSeanceRepetitions,
+  seancesRepetitionsPourCalendrier,
+} from '@/lib/domain/lecture-seance-repetitions';
 import { LIMITE_PLANS_PAR_COMPTE, planDansLaLangue, repereDuPlan } from '@/lib/domain/plans-enregistres';
 import type { Stockage } from '@/lib/serveur/depots';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
+import { creerSortie, journalDe } from '@/lib/serveur/journal';
 import {
   ajouterSeanceStructuree,
   deciderAllure,
@@ -280,6 +285,99 @@ export function suitePlansEnregistres(fabrique: FabriqueStockage): void {
       const copie = await dupliquerPlanDe('a', original.id, { stockage });
       expect(copie.plan.proposition).toBeNull();
       expect((await planDe('a', original.id, { stockage }))?.plan.proposition?.deltaSecKm).toBe(3);
+    });
+
+    it('refuse une séance dont la distance ou la récupération n’est pas un entier, et n’écrit rien', async () => {
+      const enregistre = await enregistrerPlanPour('a', PARAMETRES, options(LUNDI));
+      const base = { localDay: '2026-01-15', count: '4', target: '5:00' };
+      for (const champs of [
+        { ...base, metres: '1000.5', recoverySeconds: '90' },
+        { ...base, metres: '1000', recoverySeconds: '90.5' },
+        { ...base, metres: '1e3', recoverySeconds: '90' },
+        { ...base, metres: '1000', recoverySeconds: '9e1' },
+        { ...base, count: '4.0', metres: '1000', recoverySeconds: '90' },
+      ]) {
+        const refus = await ajouterSeanceStructuree('a', enregistre.id, champs, options(LUNDI)).catch(
+          (erreur: unknown) => erreur,
+        );
+        expect(refus, JSON.stringify(champs)).toBeInstanceOf(ErreurMetier);
+        expect((refus as ErreurMetier).cle).toBe('plan.sessions.blocks');
+      }
+      const apresRefus = await planDe('a', enregistre.id, { stockage });
+      expect(apresRefus?.plan.seancesStructurees ?? []).toEqual([]);
+      expect(apresRefus?.plan.version ?? 1).toBe(1);
+
+      await ajouterSeanceStructuree(
+        'a',
+        enregistre.id,
+        { ...base, metres: '1000', recoverySeconds: '90' },
+        options(LUNDI),
+      );
+      const relu = await planDe('a', enregistre.id, { stockage });
+      expect(relu?.plan.version).toBe(2);
+      expect(relu?.plan.seancesStructurees).toHaveLength(1);
+      const travail = relu?.plan.seancesStructurees?.[0]?.blocks.find((bloc) => bloc.phase === 'work');
+      expect(travail?.phase === 'work' ? travail.metres : null).toBe(1000);
+    });
+
+    it('une course le jour d’une séance à répétitions reste partielle et ne change pas le plan', async () => {
+      const enregistre = await enregistrerPlanPour('a', PARAMETRES, options(LUNDI));
+      await ajouterSeanceStructuree(
+        'a',
+        enregistre.id,
+        {
+          localDay: '2026-01-12',
+          count: '4',
+          metres: '400',
+          recoverySeconds: '90',
+          target: '5:00',
+        },
+        options(LUNDI),
+      );
+      await creerSortie(
+        'a',
+        {
+          type: 'facile',
+          sport: 'course',
+          terrain: null,
+          deniveleM: null,
+          notes: '',
+          ressenti: '',
+          date: '2026-01-12',
+          titre: 'Footing autre',
+          distanceM: 3000,
+          dureeS: 1080,
+          rpe: 4,
+        },
+        'saisie',
+        options(LUNDI),
+      );
+      const plan = await planDe('a', enregistre.id, { stockage });
+      const seance = plan?.plan.seancesStructurees?.[0];
+      expect(seance?.status).toBe('planned');
+      const journal = await journalDe('a', { stockage });
+      expect(lireJournalSeanceRepetitions(seance!, journal)).toEqual({
+        etat: 'partielle',
+        distanceM: 3000,
+        dureeS: 1080,
+        titres: ['Footing autre'],
+      });
+      expect(seancesRepetitionsPourCalendrier(plan?.plan.seancesStructurees ?? [], journal)).toMatchObject([
+        { status: 'planned', localDay: '2026-01-12', journal: { etat: 'partielle', distanceM: 3000 } },
+      ]);
+      const relu = await planDe('a', enregistre.id, { stockage });
+      expect(relu?.plan.seancesStructurees?.[0]?.status).toBe('planned');
+      expect(relu?.plan.version).toBe(2);
+    });
+
+    it('une panne de lecture du journal ne se lit pas comme une absence de course', async () => {
+      const casse: Stockage = {
+        ...stockage,
+        lire: async () => {
+          throw new Error('panne de lecture');
+        },
+      };
+      await expect(journalDe('a', { stockage: casse })).rejects.toThrow('panne de lecture');
     });
 
     it('une copie se modifie sans toucher à l’original', async () => {

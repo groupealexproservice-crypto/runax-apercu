@@ -8,17 +8,19 @@ import { PageHero } from '@/components/ui/PageHero';
 import { placerMonPlan } from '@/lib/actions/plans';
 import { calendrierDuPlan, lundiDeLaSemaine, lundiDePlacement } from '@/lib/domain/calendrier-plan';
 import { formaterKm } from '@/lib/domain/formats';
+import { seancesRepetitionsPourCalendrier } from '@/lib/domain/lecture-seance-repetitions';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
 import { comparerSeance, libelleComparaison } from '@/lib/domain/prevu-realise';
-import { formaterTemps } from '@/lib/domain/temps';
-import { dateDuJour, premierDuMois } from '@/lib/domain/validation';
+import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
+import { dateDuJour, formaterDateLongue, premierDuMois } from '@/lib/domain/validation';
 import { intlLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
-import { remplir } from '@/lib/i18n/remplir';
+import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
 import { textesPlans } from '@/lib/i18n/textes/plans';
+import { textesSeances } from '@/lib/i18n/textes/seances';
 import { journalDe } from '@/lib/serveur/journal';
 import { planDe } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
@@ -66,6 +68,8 @@ export default async function Page({ params, searchParams }: Props) {
   const lundi = saisie === '' ? null : lundiDeLaSemaine(saisie);
   const semaines = lundi !== null ? calendrierDuPlan(montre.plan, lundi) : null;
   const placement = lundiDePlacement(saisie, maintenant);
+  const repetitions = seancesRepetitionsPourCalendrier(enregistre.plan.seancesStructurees ?? [], journal);
+  const textesRepetitions = textesSeances[langue].seances;
 
   return (
     <>
@@ -176,6 +180,35 @@ export default async function Page({ params, searchParams }: Props) {
               ))}
             </>
           ) : null}
+
+          {repetitions.length === 0 ? null : (
+            <section className="pile" aria-labelledby="repetitions-calendrier">
+              <h2 id="repetitions-calendrier">{textesRepetitions.titre}</h2>
+              <ul className="liste-simple">
+                {repetitions.map((seance) => (
+                  <li key={`${seance.localDay}-${seance.index}`}>
+                    <p>
+                      <strong>{formaterDateLongue(seance.localDay, langue)}</strong> ·{' '}
+                      {seance.status === 'planned' ? textesRepetitions.prevue : textesRepetitions.realisee} ·{' '}
+                      {remplir(accorder(textesRepetitions.repetitions, seance.nombre, langue), {
+                        metres: seance.metres,
+                      })}{' '}
+                      · {remplir(textesRepetitions.cible, { allure: formaterAllure(seance.allureSecKm) })}
+                    </p>
+                    {seance.journal.etat === 'insuffisante' ? <p>{textesRepetitions.journalInsuffisant}</p> : null}
+                    {seance.journal.etat === 'partielle' ? (
+                      <p>
+                        {remplir(textesRepetitions.journalPartiel, {
+                          km: formaterKm(seance.journal.distanceM, langue),
+                          duree: formaterTemps(seance.journal.dureeS),
+                        })}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <div className="btn-row">
             <Lien className="btn btn--ghost" href={`/mon-espace/plans/${enregistre.id}`}>

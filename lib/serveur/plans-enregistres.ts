@@ -242,12 +242,20 @@ export async function ajouterSeanceStructuree(
   } catch {
     throw ErreurMetier.traduite('plan.sessions.dateOrPace');
   }
-  const count = Number(champs.count);
-  const metres = Number(champs.metres);
-  const recoverySeconds = Number(champs.recoverySeconds);
+  // Entiers seulement : Number('1000.5') et Number('1e3') passeraient intervals() sans être des mètres ou des secondes.
+  const entier = (texte: string) => {
+    const propre = texte.trim();
+    if (!/^\d+$/.test(propre)) throw new RangeError('entier');
+    return Number(propre);
+  };
   let blocks;
   try {
-    blocks = intervals({ count, metres, recoverySeconds, targetSecKm });
+    blocks = intervals({
+      count: entier(champs.count),
+      metres: entier(champs.metres),
+      recoverySeconds: entier(champs.recoverySeconds),
+      targetSecKm,
+    });
   } catch {
     throw ErreurMetier.traduite('plan.sessions.blocks');
   }

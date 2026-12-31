@@ -17,6 +17,7 @@ import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
+import { journalDe } from '@/lib/serveur/journal';
 import { alluresDe, planDe, plansDe } from '@/lib/serveur/plans-enregistres';
 import { referenceDe } from '@/lib/serveur/references-allure';
 import { profilCoureurDe } from '@/lib/serveur/suivi';
@@ -44,6 +45,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     ? alluresDepuisReference(reference.enVigueur, enregistre.plan.parametres.objectif, langue)
     : null;
   const alluresDuPlan = (await alluresDe(usager.id)).find(({ planId }) => planId === enregistre.id);
+  const journal = await journalDe(usager.id);
 
   return (
     <>
@@ -101,6 +103,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             version={enregistre.plan.version ?? 1}
             seances={enregistre.plan.seancesStructurees ?? []}
             allures={alluresDuPlan}
+            sorties={journal}
           />
           {nombre < LIMITE_PLANS_PAR_COMPTE ? (
             <div className="form">
