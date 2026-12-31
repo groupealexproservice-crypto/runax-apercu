@@ -18,6 +18,7 @@ import { formaterDateLongue } from '@/lib/domain/validation';
 import type { Locale } from '@/lib/i18n/locales';
 import { remplir } from '@/lib/i18n/remplir';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
+import { MesuresLab, type MesureLabVue } from '@/components/performance/MesuresLab';
 import { PROTOCOLES_TEST } from '@/lib/performance-lab/essais';
 import { comparerResultat, lirePassagesStockes } from '@/lib/performance-lab/race';
 
@@ -34,6 +35,7 @@ export function AtelierLab({
   prevus,
   course,
   tests,
+  mesures,
   selection,
   sorties,
   suiviActif,
@@ -56,6 +58,7 @@ export function AtelierLab({
     dureeS: number;
     valideHumain: boolean;
   }[];
+  mesures: MesureLabVue[];
   selection: readonly string[];
   sorties: SortiePartageable[];
   suiviActif: boolean;
@@ -244,6 +247,8 @@ export function AtelierLab({
         </form>
         {course ? <PassagesCourse course={course} t={t} langue={langue} /> : null}
       </section>
+
+      <MesuresLab aujourdhui={aujourdhui} mesures={mesures} />
 
       <section className="panel pile" aria-labelledby={`${id}-test`}>
         <h3 id={`${id}-test`}>{t.testTitre}</h3>

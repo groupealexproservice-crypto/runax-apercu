@@ -14,6 +14,7 @@ const ADMINISTRATEURS_TEST = ['chromium', 'mobile'].flatMap((gabarit) =>
   [0, 1, 2].flatMap((essai) => [
     `admin-${gabarit}-r${essai}@example.test`,
     `admin-coaching-${gabarit}-r${essai}@example.test`,
+    `admin-lab-coach-${gabarit}-r${essai}@example.test`,
     `admin-langues-${gabarit}-r${essai}@example.test`,
     `admin-moderation-langues-${gabarit}-r${essai}@example.test`,
     `admin-comptes-${gabarit}-r${essai}@example.test`,

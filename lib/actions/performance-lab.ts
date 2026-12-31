@@ -8,17 +8,24 @@ import {
   lireKmLab,
   lireObjectifLab,
   lireTempsLab,
+  lireValeurMesureLab,
+  provenanceMesureLab,
+  typeMesureLab,
 } from '@/lib/domain/saisie-lab';
+import { dateDuJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { PROTOCOLES_TEST } from '@/lib/performance-lab/essais';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import {
+  corrigerMesureLab,
   definirSelectionLab,
   enregistrerCourseLab,
+  enregistrerMesureLab,
   enregistrerPrevuLab,
   enregistrerProfilLab,
   enregistrerTestLab,
+  supprimerMesureLab,
   proposerAvisLab,
   publierAvisLab,
   validerTestLab,
@@ -145,6 +152,70 @@ export async function enregistrerTestAthlete(_etat: EtatForm, formData: FormData
     rafraichirAthlete();
     return { reussi: true, message: getT(langue)('lab.testSaved') };
   }, valeurs);
+}
+
+function instantMesure(date: string): string {
+  const maintenant = new Date();
+  if (date === dateDuJour(maintenant)) return maintenant.toISOString();
+  return `${date}T16:00:00.000Z`;
+}
+
+export async function enregistrerMesureAthlete(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const usager = await exigerUsager('/mon-espace/performance');
+  const valeurs = valeursDe(formData, ['type', 'valeur', 'date', 'provenance']);
+  return executer(async () => {
+    const type = typeMesureLab(valeurs.type ?? '');
+    const valeur = lireValeurMesureLab(valeurs.valeur ?? '');
+    const date = lireDateLab(valeurs.date ?? '');
+    const provenance = provenanceMesureLab(valeurs.provenance ?? '');
+    const erreurs: Record<string, string> = {};
+    if (!type) erreurs.type = getT(langue)('lab.invalidMeasure');
+    if (valeur === null) erreurs.valeur = getT(langue)('lab.invalidMeasureValue');
+    if (!date) erreurs.date = getT(langue)('lab.invalidDate');
+    if (!provenance) erreurs.provenance = getT(langue)('lab.invalidProvenance');
+    if (Object.keys(erreurs).length > 0) {
+      return { message: getT(langue)('forms.fixFields'), erreurs, valeurs };
+    }
+    await enregistrerMesureLab(usager.id, {
+      type: type!.type,
+      valeur: valeur!,
+      unite: type!.unite,
+      provenance: provenance!,
+      mesureLe: instantMesure(date!),
+    });
+    rafraichirAthlete();
+    return { reussi: true, message: getT(langue)('lab.measureSaved') };
+  }, valeurs);
+}
+
+export async function corrigerMesureAthlete(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const usager = await exigerUsager('/mon-espace/performance');
+  const valeurs = valeursDe(formData, ['mesureId', 'valeur']);
+  return executer(async () => {
+    const valeur = lireValeurMesureLab(valeurs.valeur ?? '');
+    if (valeur === null) {
+      return {
+        message: getT(langue)('forms.fixFields'),
+        erreurs: { valeur: getT(langue)('lab.invalidMeasureValue') },
+        valeurs,
+      };
+    }
+    await corrigerMesureLab(usager.id, valeurs.mesureId ?? '', valeur);
+    rafraichirAthlete();
+    return { reussi: true, message: getT(langue)('lab.measureCorrected') };
+  }, valeurs);
+}
+
+export async function retirerMesureAthlete(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const usager = await exigerUsager('/mon-espace/performance');
+  return executer(async () => {
+    await supprimerMesureLab(usager.id, texteDe(formData, 'mesureId'));
+    rafraichirAthlete();
+    return { reussi: true, message: getT(langue)('lab.measureRemoved') };
+  });
 }
 
 export async function enregistrerSelectionAthlete(_etat: EtatForm, formData: FormData): Promise<EtatForm> {

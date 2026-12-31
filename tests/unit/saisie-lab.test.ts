@@ -6,6 +6,9 @@ import {
   lireKmLab,
   lireObjectifLab,
   lireTempsLab,
+  lireValeurMesureLab,
+  provenanceMesureLab,
+  typeMesureLab,
 } from '@/lib/domain/saisie-lab';
 
 describe('saisie du laboratoire', () => {
@@ -24,5 +27,12 @@ describe('saisie du laboratoire', () => {
     expect(lireDisciplineLab('natation')).toBeUndefined();
     expect(lireObjectifLab('  10 km  ')).toBe('10 km');
     expect(lireObjectifLab('x'.repeat(201))).toBeUndefined();
+    expect(typeMesureLab('allure')?.unite).toBe('s/km');
+    expect(typeMesureLab('fc')).toBeNull();
+    expect(provenanceMesureLab('declaree')).toBe('declaree');
+    expect(provenanceMesureLab('estimee')).toBeNull();
+    expect(lireValeurMesureLab('246')).toBe(246);
+    expect(lireValeurMesureLab('4:06')).toBe(246);
+    expect(lireValeurMesureLab('0')).toBeNull();
   });
 });

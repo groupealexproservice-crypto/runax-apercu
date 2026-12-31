@@ -177,6 +177,22 @@ interface TextesPerformance {
     resultatPlusLent: string;
     resultatPlusRapide: string;
     resultatEgal: string;
+    mesureTitre: string;
+    mesureLead: string;
+    mesureType: string;
+    mesureValeur: string;
+    mesureValeurIndice: string;
+    mesureProvenance: string;
+    enregistrerMesure: string;
+    aucuneMesure: string;
+    /** Marques « {date} », « {type} », « {valeur} », « {unite} » et « {provenance} ». */
+    ligneMesure: string;
+    mesureCorrigee: string;
+    corrigerMesure: string;
+    enregistrerCorrection: string;
+    retirerMesure: string;
+    mesureTypes: { allure: string };
+    mesureProvenances: { declaree: string; mesuree: string };
     testTitre: string;
     protocole: string;
     dureeTest: string;
@@ -371,6 +387,22 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       resultatPlusLent: 'Le résultat saisi est {delta} plus lent que l’objectif.',
       resultatPlusRapide: 'Le résultat saisi est {delta} plus rapide que l’objectif.',
       resultatEgal: 'Le résultat saisi est égal à l’objectif.',
+      mesureTitre: 'Mesure du laboratoire',
+      mesureLead:
+        'Une mesure saisie ici reste la vôtre. Elle n’est pas un avis médical. Le coach d’un suivi actif peut la lire.',
+      mesureType: 'Type de mesure',
+      mesureValeur: 'Valeur',
+      mesureValeurIndice: 'Pour l’allure : secondes par kilomètre, ou un temps comme 4:06.',
+      mesureProvenance: 'Provenance',
+      enregistrerMesure: 'Enregistrer la mesure',
+      aucuneMesure: 'Aucune mesure enregistrée.',
+      ligneMesure: '{date} · {type} · {valeur} {unite} · {provenance}',
+      mesureCorrigee: 'corrigée',
+      corrigerMesure: 'Nouvelle valeur',
+      enregistrerCorrection: 'Corriger la mesure',
+      retirerMesure: 'Retirer cette mesure',
+      mesureTypes: { allure: 'Allure' },
+      mesureProvenances: { declaree: 'déclarée', mesuree: 'mesurée' },
       testTitre: 'Résultat de test',
       protocole: 'Protocole',
       dureeTest: 'Durée du test',
@@ -567,6 +599,22 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       resultatPlusLent: 'The logged result is {delta} slower than the goal.',
       resultatPlusRapide: 'The logged result is {delta} faster than the goal.',
       resultatEgal: 'The logged result matches the goal.',
+      mesureTitre: 'Lab measurement',
+      mesureLead:
+        'A measurement saved here stays yours. It is not medical advice. A coach on an active follow-up may read it.',
+      mesureType: 'Measurement type',
+      mesureValeur: 'Value',
+      mesureValeurIndice: 'For pace: seconds per kilometre, or a time such as 4:06.',
+      mesureProvenance: 'Source',
+      enregistrerMesure: 'Save the measurement',
+      aucuneMesure: 'No measurement saved.',
+      ligneMesure: '{date} · {type} · {valeur} {unite} · {provenance}',
+      mesureCorrigee: 'corrected',
+      corrigerMesure: 'New value',
+      enregistrerCorrection: 'Correct the measurement',
+      retirerMesure: 'Remove this measurement',
+      mesureTypes: { allure: 'Pace' },
+      mesureProvenances: { declaree: 'declared', mesuree: 'measured' },
       testTitre: 'Test result',
       protocole: 'Protocol',
       dureeTest: 'Test duration',

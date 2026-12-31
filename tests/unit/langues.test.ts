@@ -2677,6 +2677,7 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
           'atelier.ligneProfilSansObjectif',
           'atelier.date',
           'atelier.distance',
+          'atelier.ligneMesure',
           'atelier.protocoles.marathon',
           'atelier.distancesCourse.marathon',
         ],
@@ -3030,6 +3031,10 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
         'Profil du laboratoire',
         'Aucun profil de laboratoire enregistré.',
         'Discipline et objectif saisis par l’athlète. Lecture seulement.',
+        'Mesures du laboratoire',
+        'Aucune mesure enregistrée.',
+        'Mesures saisies par l’athlète. Lecture seulement. Ce n’est pas un avis médical.',
+        '{date} · {type} · {valeur} {unite}',
       ]),
     );
     expect(Object.values(formulaire)).toEqual(

@@ -400,6 +400,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
             prevus={atelier.prevus}
             course={atelier.course}
             tests={atelier.tests}
+            mesures={atelier.mesures}
             selection={atelier.selection}
             sorties={comptees
               .filter((sortie) => sortie.origine !== 'strava')

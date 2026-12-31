@@ -31,6 +31,7 @@ import { TestsLabCoach } from '@/components/performance/TestsLabCoach';
 import {
   avisLabPourCoach,
   coursePourCoach,
+  mesuresPourCoach,
   profilPourCoach,
   selectionPourCoach,
   testsPourCoach,
@@ -73,6 +74,7 @@ export default async function Page({
   const testsLab = await testsPourCoach(usager.id, suivi.athleteId);
   const courseLab = await coursePourCoach(usager.id, suivi.athleteId);
   const profilLab = await profilPourCoach(usager.id, suivi.athleteId);
+  const mesuresLab = await mesuresPourCoach(usager.id, suivi.athleteId);
   const disciplineLab = DISCIPLINES.find((item) => item.id === profilLab?.discipline);
   const passagesCourse = courseLab ? lirePassagesStockes(courseLab.passages) : [];
   const aujourdhui = dateDuJour(new Date());
@@ -155,6 +157,25 @@ export default async function Page({
             </p>
           ) : (
             <p>{t.aucunProfilLab}</p>
+          )}
+
+          <h2>{t.mesuresLab}</h2>
+          <p>{t.mesuresLabLead}</p>
+          {mesuresLab.length === 0 ? (
+            <p>{t.aucuneMesureLab}</p>
+          ) : (
+            <ul>
+              {mesuresLab.map((mesure) => (
+                <li key={mesure.id}>
+                  {remplir(t.ligneMesureLab, {
+                    date: formaterDateLongue(dateDuJour(new Date(mesure.mesureLe)), langue),
+                    type: mesure.type === 'allure' ? (langue === 'en' ? 'Pace' : 'Allure') : mesure.type,
+                    valeur: String(mesure.valeur),
+                    unite: mesure.unite,
+                  })}
+                </li>
+              ))}
+            </ul>
           )}
 
           <h2>{t.courseLab}</h2>

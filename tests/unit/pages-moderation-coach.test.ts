@@ -79,6 +79,7 @@ vi.mock('@/lib/serveur/performance-lab', () => ({
   ]),
   avisLabPourCoach: serveur('avisLab', () => []),
   profilPourCoach: serveur('profilLab', () => null),
+  mesuresPourCoach: serveur('mesuresLab', () => []),
   coursePourCoach: serveur('courseLab', () => null),
   testsPourCoach: serveur('testsLab', () => [
     {
@@ -1006,6 +1007,7 @@ describe('espace coach, dans chaque langue', () => {
           'Proposer un écart d’allure',
           'Séances partagées pour le laboratoire',
           'Profil du laboratoire',
+          'Mesures du laboratoire',
           'Course visée par l’athlète',
           'Tests saisis par l’athlète',
           'Avis du laboratoire',
@@ -1030,6 +1032,7 @@ describe('espace coach, dans chaque langue', () => {
           'Suggest a pace change',
           'Sessions shared for the lab',
           'Lab profile',
+          'Lab measurements',
           'Race targeted by the athlete',
           'Tests entered by the athlete',
           'Lab note',
@@ -1075,8 +1078,10 @@ describe('espace coach, dans chaque langue', () => {
     expect(textes(await rendre('en', ouvrir()))).toContain('No target race saved.');
     expect(textes(await rendre('fr', ouvrir()))).toContain('Aucun profil de laboratoire enregistré.');
     expect(textes(await rendre('en', ouvrir()))).toContain('No lab profile saved.');
+    expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune mesure enregistrée.');
+    expect(textes(await rendre('en', ouvrir()))).toContain('No measurement saved.');
     // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
-    expect(etat.appels.slice(-8)).toEqual([
+    expect(etat.appels.slice(-9)).toEqual([
       ['espace', 'compte-test', 'affectation-test'],
       ['poste', 'compte-athlete'],
       ['plans', 'compte-test', 'affectation-test'],
@@ -1085,6 +1090,7 @@ describe('espace coach, dans chaque langue', () => {
       ['testsLab', 'compte-test', 'compte-athlete'],
       ['courseLab', 'compte-test', 'compte-athlete'],
       ['profilLab', 'compte-test', 'compte-athlete'],
+      ['mesuresLab', 'compte-test', 'compte-athlete'],
     ]);
   });
 

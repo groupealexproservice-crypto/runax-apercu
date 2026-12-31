@@ -702,6 +702,9 @@
     "invalidProtocol": "Choisissez un protocole de test.",
     "invalidDiscipline": "Choisissez une discipline connue, ou laissez le champ vide.",
     "invalidGoal": "L’objectif du laboratoire tient en 200 caractères au plus.",
+    "invalidMeasure": "Choisissez un type de mesure connu.",
+    "invalidMeasureValue": "Indiquez une valeur positive, en secondes ou comme 4:06.",
+    "invalidProvenance": "Indiquez si la mesure est déclarée ou mesurée.",
     "emptyNote": "Écrivez l’avis avant de l’enregistrer.",
     "followUpMissing": "Ce suivi est introuvable ou n’est plus actif.",
     "profileSaved": "Profil du laboratoire enregistré. Les moteurs le lisent sans inventer de séance.",
@@ -711,6 +714,9 @@
     "shareSaved": "Séances partagées avec le coach mises à jour.",
     "noteDrafted": "Avis enregistré en brouillon. L’athlète ne le voit pas encore.",
     "notePublished": "Avis publié. L’athlète le voit sur sa page Performance.",
-    "testValidated": "Test validé. Il peut maintenant entrer dans les lectures."
+    "testValidated": "Test validé. Il peut maintenant entrer dans les lectures.",
+    "measureSaved": "Mesure enregistrée. Le coach d’un suivi actif peut la lire.",
+    "measureCorrected": "Mesure corrigée.",
+    "measureRemoved": "Mesure retirée de la liste. L’historique du compte la conserve."
   }
 }

@@ -11,7 +11,7 @@ import { ajouterJoursIso } from '@/lib/domain/validation';
 import { planApplicable, validerTexteAvis } from '@/lib/performance-lab/coaching';
 import type { LabV1 } from '@/lib/performance-lab/contrat';
 import { validerResultatTest } from '@/lib/performance-lab/essais';
-import { lireDisciplineLab, lireObjectifLab } from '@/lib/domain/saisie-lab';
+import { lireDisciplineLab, lireObjectifLab, provenanceMesureLab, typeMesureLab } from '@/lib/domain/saisie-lab';
 import { passagesObjectif } from '@/lib/performance-lab/race';
 import { dateDuJour, estDateIso } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
@@ -108,6 +108,7 @@ export interface AtelierLab {
   prevus: LabPrevuStocke[];
   course: LabCourseStockee | null;
   tests: LabTestStocke[];
+  mesures: LabMesureStockee[];
   selection: string[];
 }
 
@@ -122,11 +123,15 @@ export async function atelierLabDe(usagerId: string, options?: OptionsStockage):
     const tests = [...(await d.labTests.liste({ usagerId }))].sort(
       (a, b) => b.date.localeCompare(a.date) || b.saisiLe.localeCompare(a.saisiLe) || a.id.localeCompare(b.id),
     );
+    const mesures = [...(await d.labMesures.liste({ usagerId }))]
+      .filter((mesure) => mesure.supprimeeLe === null)
+      .sort((a, b) => b.mesureLe.localeCompare(a.mesureLe) || a.id.localeCompare(b.id));
     return {
       profil: (await d.labProfils.trouver({ usagerId })) ?? null,
       prevus,
       course: await d.labCourses.trouver({ usagerId }),
       tests,
+      mesures,
       selection: (await d.labSelection.liste({ usagerId })).map((ligne) => ligne.sortieId),
     };
   });
@@ -210,6 +215,12 @@ export async function enregistrerMesureLab(
 ): Promise<LabMesureStockee> {
   const maintenant = maintenantDe(options).toISOString();
   if (champs.mesureLe > maintenant) throw new ErreurMetier('Mesure datée dans le futur.');
+  const type = typeMesureLab(champs.type);
+  if (!type || champs.unite !== type.unite) throw new ErreurMetier('Choisissez une mesure connue.');
+  if (!provenanceMesureLab(champs.provenance) && champs.provenance !== 'estimee') {
+    throw new ErreurMetier('Indiquez si la mesure est déclarée ou mesurée.');
+  }
+  if (!Number.isFinite(champs.valeur) || champs.valeur <= 0) throw new ErreurMetier('Indiquez une valeur positive.');
   const ligne: LabMesureStockee = {
     id: randomUUID(),
     usagerId,
@@ -234,6 +245,7 @@ export async function corrigerMesureLab(
   await stockageDe(options).transaction(async (d) => {
     const mesure = await d.labMesures.trouver({ id: mesureId }, { verrouiller: true });
     if (!mesure || mesure.usagerId !== usagerId || mesure.supprimeeLe !== null) throw new ErreurMetier(REFUS);
+    if (!Number.isFinite(valeur) || valeur <= 0) throw new ErreurMetier('Indiquez une valeur positive.');
     const corrigeeLe = instant < mesure.mesureLe ? mesure.mesureLe : instant;
     await d.labMesures.modifier({ id: mesureId }, { valeur, corrigeeLe });
   });
@@ -304,6 +316,20 @@ export async function coursePourCoach(
   return stockageDe(options).lire(async (d) => {
     if (!(await coachActif(d, coachId, athleteId))) return null;
     return (await d.labCourses.trouver({ usagerId: athleteId })) ?? null;
+  });
+}
+
+/** Mesures de l’athlète, lisibles seulement par le coach d’un suivi actif. */
+export async function mesuresPourCoach(
+  coachId: string,
+  athleteId: string,
+  options?: OptionsStockage,
+): Promise<LabMesureStockee[]> {
+  return stockageDe(options).lire(async (d) => {
+    if (!(await coachActif(d, coachId, athleteId))) return [];
+    return [...(await d.labMesures.liste({ usagerId: athleteId }))]
+      .filter((mesure) => mesure.supprimeeLe === null)
+      .sort((a, b) => b.mesureLe.localeCompare(a.mesureLe) || a.id.localeCompare(b.id));
   });
 }
 

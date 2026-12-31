@@ -84,6 +84,11 @@ interface TextesEspaceCoach {
     profilLab: string;
     aucunProfilLab: string;
     profilLabLead: string;
+    mesuresLab: string;
+    aucuneMesureLab: string;
+    mesuresLabLead: string;
+    /** Marques « {date} », « {type} », « {valeur} » et « {unite} ». */
+    ligneMesureLab: string;
   };
   avisLab: {
     titre: string;
@@ -164,6 +169,10 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       profilLab: 'Profil du laboratoire',
       aucunProfilLab: 'Aucun profil de laboratoire enregistré.',
       profilLabLead: 'Discipline et objectif saisis par l’athlète. Lecture seulement.',
+      mesuresLab: 'Mesures du laboratoire',
+      aucuneMesureLab: 'Aucune mesure enregistrée.',
+      mesuresLabLead: 'Mesures saisies par l’athlète. Lecture seulement. Ce n’est pas un avis médical.',
+      ligneMesureLab: '{date} · {type} · {valeur} {unite}',
     },
     avisLab: {
       titre: 'Avis du laboratoire',
@@ -248,6 +257,10 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       profilLab: 'Lab profile',
       aucunProfilLab: 'No lab profile saved.',
       profilLabLead: 'Discipline and goal entered by the athlete. Read only.',
+      mesuresLab: 'Lab measurements',
+      aucuneMesureLab: 'No measurement saved.',
+      mesuresLabLead: 'Measurements entered by the athlete. Read only. This is not medical advice.',
+      ligneMesureLab: 'On {date}: {type}, {valeur} {unite}',
     },
     avisLab: {
       titre: 'Lab note',

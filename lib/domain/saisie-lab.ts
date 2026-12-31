@@ -10,6 +10,11 @@ import { DISTANCES_RACE } from '@/lib/performance-lab/race';
 
 export const DISTANCES_COURSE_LAB = [DISTANCES_RACE.dixKm, DISTANCES_RACE.semi, DISTANCES_RACE.marathon] as const;
 
+/** Seul type de mesure déjà présent dans les données du laboratoire. */
+export const TYPES_MESURE_LAB = [{ type: 'allure', unite: 's/km' }] as const;
+
+export const PROVENANCES_MESURE_LAB = ['declaree', 'mesuree'] as const;
+
 export function lireDateLab(saisie: string): string | null {
   const propre = saisie.trim();
   return estDateIso(propre) ? propre : null;
@@ -49,4 +54,22 @@ export function lireObjectifLab(saisie: string): string | null | undefined {
   if (propre === '') return null;
   if (propre.length > OBJECTIF_MAX) return undefined;
   return propre;
+}
+
+export function typeMesureLab(saisie: string): (typeof TYPES_MESURE_LAB)[number] | null {
+  return TYPES_MESURE_LAB.find((item) => item.type === saisie) ?? null;
+}
+
+export function provenanceMesureLab(saisie: string): (typeof PROVENANCES_MESURE_LAB)[number] | null {
+  return PROVENANCES_MESURE_LAB.find((item) => item === saisie) ?? null;
+}
+
+/** Valeur d’allure : secondes, ou un temps mm:ss. Null si illisible ou non positive. */
+export function lireValeurMesureLab(saisie: string): number | null {
+  const propre = saisie.trim().replace(',', '.');
+  if (propre.includes(':')) return lireTempsLab(propre);
+  if (!/^\d+(\.\d+)?$/.test(propre)) return null;
+  const valeur = Number(propre);
+  if (!Number.isFinite(valeur) || valeur <= 0) return null;
+  return valeur;
 }

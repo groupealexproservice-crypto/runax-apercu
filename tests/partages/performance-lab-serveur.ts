@@ -22,6 +22,7 @@ import {
   supprimerMesureLab,
   corrigerMesureLab,
   coursePourCoach,
+  mesuresPourCoach,
   profilPourCoach,
   testsPourCoach,
   validerTestLab,
@@ -251,6 +252,26 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
     await expect(
       enregistrerProfilLab('ana', { discipline: 'natation', objectif: '10 km' }, le('2026-12-21')),
     ).rejects.toBeInstanceOf(ErreurMetier);
+  });
+
+  it('l’athlète saisit, corrige et retire une mesure ; seul le coach d’un suivi actif la lit', async () => {
+    const mesure = await enregistrerMesureLab(
+      'ana',
+      { type: 'allure', valeur: 246, unite: 's/km', provenance: 'declaree', mesureLe: '2026-12-21T12:00:00.000Z' },
+      le('2026-12-21'),
+    );
+    expect(await mesuresPourCoach('coach', 'ana', le('2026-12-21'))).toEqual([
+      expect.objectContaining({ id: mesure.id, valeur: 246 }),
+    ]);
+    expect(await mesuresPourCoach('tiers', 'ana', le('2026-12-21'))).toEqual([]);
+    expect(await mesuresPourCoach('ana', 'ana', le('2026-12-21'))).toEqual([]);
+    await expect(corrigerMesureLab('tiers', mesure.id, 240, le('2026-12-22'))).rejects.toBeInstanceOf(ErreurMetier);
+    await expect(corrigerMesureLab('coach', mesure.id, 240, le('2026-12-22'))).rejects.toBeInstanceOf(ErreurMetier);
+    await corrigerMesureLab('ana', mesure.id, 240, le('2026-12-22'));
+    expect((await mesuresPourCoach('coach', 'ana', le('2026-12-22')))[0]?.valeur).toBe(240);
+    await expect(supprimerMesureLab('coach', mesure.id, le('2026-12-23'))).rejects.toBeInstanceOf(ErreurMetier);
+    await supprimerMesureLab('ana', mesure.id, le('2026-12-23'));
+    expect(await mesuresPourCoach('coach', 'ana', le('2026-12-23'))).toEqual([]);
   });
 
   it('partage seulement la sélection, et suit correction, export et suppression du compte', async () => {

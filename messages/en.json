@@ -702,6 +702,9 @@
     "invalidProtocol": "Choose a test protocol.",
     "invalidDiscipline": "Choose a known discipline, or leave the field empty.",
     "invalidGoal": "The lab goal is 200 characters at most.",
+    "invalidMeasure": "Choose a known measurement type.",
+    "invalidMeasureValue": "Enter a positive value, in seconds or as 4:06.",
+    "invalidProvenance": "Say whether the measurement is declared or measured.",
     "emptyNote": "Write the note before saving it.",
     "followUpMissing": "This coaching cannot be found or is no longer active.",
     "profileSaved": "Lab profile saved. The engines read it without inventing a session.",
@@ -711,6 +714,9 @@
     "shareSaved": "Sessions shared with the coach have been updated.",
     "noteDrafted": "Note saved as a draft. The athlete cannot see it yet.",
     "notePublished": "Note published. The athlete sees it on the Performance page.",
-    "testValidated": "Test validated. It can now enter the readings."
+    "testValidated": "Test validated. It can now enter the readings.",
+    "measureSaved": "Measurement saved. A coach on an active follow-up may read it.",
+    "measureCorrected": "Measurement corrected.",
+    "measureRemoved": "Measurement removed from the list. The account history keeps it."
   }
 }
