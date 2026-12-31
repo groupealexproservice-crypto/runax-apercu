@@ -42,7 +42,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
+        <div className="wrap--narrow pile carriere-bureau">
           {vide ? (
             <>
               <p className="callout">{t.vide.texte}</p>
