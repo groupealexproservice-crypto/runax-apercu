@@ -56,31 +56,62 @@ export default async function Page({
 }) {
   const { id } = await params;
   const usager = await exigerUsager(`/mon-espace/coach/athletes/${id}`);
-  const acces = await empreinteAcces(usager.id, id);
-  const suivi = acces === null ? null : await espaceCoachPour(usager.id, id);
-  // Hors d'un suivi actif de ce coach, la page n'existe pas.
-  if (!suivi) notFound();
   const langue = await langueDeLaRequete();
   const { espace, suivi: t, alertes: ta } = textesEspaceCoach[langue];
   const { avis } = await searchParams;
   const avisTexte = avisCoaching(avis, langue);
   const date = (instant: string) => formaterJour(instant, langue);
-  const poste = await postePourCoach(usager.id, suivi.athleteId);
-  if (!poste) notFound();
-  const ouvertes = poste.alertes.filter((alerte) => alerteOuverte(alerte.statut));
-  const plans = await plansPourCoach(usager.id, id);
-  const demandeReference = await referencePourCoach(usager.id, id);
-  const seancesLab = (await selectionPourCoach(usager.id, suivi.athleteId)) ?? [];
-  const avisLab = await avisLabPourCoach(usager.id, suivi.athleteId);
-  const testsLab = await testsPourCoach(usager.id, suivi.athleteId);
-  const courseLab = await coursePourCoach(usager.id, suivi.athleteId);
-  const rapports = await rapportsPourCoach(usager.id, id);
-  const passagesCourse = courseLab ? lirePassagesStockes(courseLab.passages) : [];
   const aujourdhui = dateDuJour(new Date());
-  // Dernière lecture, avant de répondre : suivi fini, refus ; partage ou accord changé entre-temps, tout est relu.
-  const accesFinal = await empreinteAcces(usager.id, id);
-  if (accesFinal === null) notFound();
-  if (accesFinal !== acces) redirect(await adresseDansLaLangue(`/mon-espace/coach/athletes/${encodeURIComponent(id)}`));
+  // Une passe lit l'empreinte, puis les données. Si un partage, un accord ou le suivi change pendant
+  // la requête, rien de cette passe n'est rendu : la page relit. Suivi fini, la page n'existe plus.
+  const lire = async () => {
+    const acces = await empreinteAcces(usager.id, id);
+    const suivi = acces === null ? null : await espaceCoachPour(usager.id, id);
+    if (!suivi) return null;
+    const poste = await postePourCoach(usager.id, suivi.athleteId);
+    if (!poste) return null;
+    const ouvertes = poste.alertes.filter((alerte) => alerteOuverte(alerte.statut));
+    const plans = await plansPourCoach(usager.id, id);
+    const demandeReference = await referencePourCoach(usager.id, id);
+    const seancesLab = (await selectionPourCoach(usager.id, suivi.athleteId)) ?? [];
+    const avisLab = await avisLabPourCoach(usager.id, suivi.athleteId);
+    const testsLab = await testsPourCoach(usager.id, suivi.athleteId);
+    const courseLab = await coursePourCoach(usager.id, suivi.athleteId);
+    const rapports = await rapportsPourCoach(usager.id, id);
+    const passagesCourse = courseLab ? lirePassagesStockes(courseLab.passages) : [];
+    const accesFinal = await empreinteAcces(usager.id, id);
+    if (accesFinal === null) return null;
+    return {
+      suivi,
+      ouvertes,
+      plans,
+      demandeReference,
+      seancesLab,
+      avisLab,
+      testsLab,
+      courseLab,
+      rapports,
+      passagesCourse,
+      stable: accesFinal === acces,
+    };
+  };
+  let lu = await lire();
+  // Un retrait unique peut tomber pendant la relecture : trois passes bornent la même réponse.
+  for (let passe = 0; passe < 3 && lu && !lu.stable; passe++) lu = await lire();
+  if (!lu) notFound();
+  if (!lu.stable) redirect(await adresseDansLaLangue(`/mon-espace/coach/athletes/${encodeURIComponent(id)}`));
+  const {
+    suivi,
+    ouvertes,
+    plans,
+    demandeReference,
+    seancesLab,
+    avisLab,
+    testsLab,
+    courseLab,
+    rapports,
+    passagesCourse,
+  } = lu;
 
   return (
     <>

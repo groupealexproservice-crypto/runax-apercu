@@ -122,8 +122,9 @@ const accordDeRecuperation = (accords: readonly ConsentementStocke[]) =>
  * les séances choisies pour le laboratoire et les rapports partagés. Null si le suivi n'est pas le sien ou n'est plus en cours.
  *
  * Une page fait plusieurs lectures. Elle prend cette empreinte avant la première et la compare après la dernière : égale,
- * chaque lecture s'est faite sous les mêmes autorisations, encore en vigueur à la fin. Différente, rien n'est rendu et la
- * page se recharge. Les retraits gardent leur ligne : un partage donné puis retiré entre-temps change aussi l'empreinte.
+ * chaque lecture s'est faite sous les mêmes autorisations, encore en vigueur à la fin. Différente, rien de cette passe
+ * n'est rendu : la fiche détail et la vue d'ensemble relisent dans la même réponse. Suivi fini, l'empreinte est nulle.
+ * Les retraits gardent leur ligne : un partage donné puis retiré entre-temps change aussi l'empreinte.
  */
 export async function empreinteAcces(
   coachId: string,

@@ -375,13 +375,12 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
           const barriere = vi.fn(retrait);
           etat[moment] = barriere;
           const pendant = await vue[rendu]();
-          // La fiche détail recharge encore. La vue d’ensemble relit dans la même réponse :
-          // SEC-P0-A exige HTTP 200, la donnée encore autorisée présente, la donnée retirée absente.
-          if (rendu === 'detail') expect(pendant).toBe(RECHARGE);
-          else {
-            expect(pendant).toContain('Mes athlètes');
-            expect(pendant).not.toContain(secret);
-          }
+          // Les deux pages relisent dans la même réponse : la donnée encore autorisée reste,
+          // la donnée retirée est absente. Un rechargement ne prouverait pas cette absence.
+          expect(pendant).not.toBe(RECHARGE);
+          expect(pendant).not.toBe(ABSENT);
+          expect(pendant).toContain(rendu === 'detail' ? 'Suivi de test-p1c-athlete-a' : 'Mes athlètes');
+          expect(pendant).not.toContain(secret);
           expect(barriere).toHaveBeenCalledOnce();
           expect(await vue[rendu]()).not.toContain(secret);
         });
