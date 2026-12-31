@@ -306,6 +306,36 @@ describe('page Intelligence : données insuffisantes, score absent et estimation
       );
     },
   );
+
+  it.each(['fr', 'en'] as const)('%s : sans accord, l’indice de récupération reste indisponible', async (langue) => {
+    const lu = assemblerIntelligence({
+      aujourdhui: AUJOURDHUI,
+      sorties: [],
+      accordRecuperation: false,
+      bilans: [{ date: AUJOURDHUI, fatigue: 3, sommeilMin: 450, qualiteSommeil: 3 }],
+      distanceCibleM: null,
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      tests: [],
+      seancesManquees: 0,
+    });
+    expect(lu.recuperation.valeur).toBeNull();
+    expect(lu.recuperation.facteurs).toEqual(['accord-recuperation-absent']);
+    etat.instantane = lu;
+    const page = await rendre(langue);
+    expect(page).toContain(
+      langue === 'fr'
+        ? 'Indice indisponible : accord de récupération, bilan manquant ou bilan incomplet.'
+        : 'Index unavailable: recovery consent, check-in missing or check-in incomplete.',
+    );
+    expect(page).toContain(
+      langue === 'fr'
+        ? 'Sans l’accord de récupération, aucun bilan de santé n’entre dans l’indice.'
+        : 'Without recovery consent, no health check-in enters the index.',
+    );
+    expect(page).not.toMatch(langue === 'fr' ? /Indice estimé : \d+\/100/ : /Estimated index: \d+\/100/);
+  });
 });
 
 describe('séances prévues sans sortie', () => {

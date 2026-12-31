@@ -461,4 +461,78 @@ export function suiteHuitMoteursServeur(fabrique: FabriqueStockage): void {
     expect(lab.prediction.confiance).toBe(intel.prediction.confiance);
     expect(lab.prediction.nature).toBe('estimation');
   });
+
+  it('la récupération ignore un bilan sans accord ou daté plus tard ; sans dénivelé, l’estimation reste incertaine', async () => {
+    await stockage.transaction(async (d) => {
+      await d.bilansRecuperation.enregistrer({
+        athleteId: 'ana',
+        dateBilan: JOUR,
+        fatigue: 3,
+        sommeilMin: 450,
+        qualiteSommeil: 3,
+        note: null,
+        saisiLe: options().maintenant.toISOString(),
+      });
+    });
+    const sansAccord = await lireIntelligenceDe('ana', options());
+    expect(sansAccord.recuperation).toMatchObject({
+      valeur: null,
+      dateBilan: null,
+      facteurs: ['accord-recuperation-absent'],
+      nature: 'estimation',
+    });
+
+    await accorderConsentement('ana', 'recuperation', 'fr', options());
+    await enregistrerBilanDuJour('ana', { fatigue: 3, sommeilMin: 450, qualiteSommeil: 3, note: null }, options());
+    await stockage.transaction(async (d) => {
+      await d.bilansRecuperation.enregistrer({
+        athleteId: 'ana',
+        dateBilan: ajouterJoursIso(JOUR, 2),
+        fatigue: 5,
+        sommeilMin: 300,
+        qualiteSommeil: 1,
+        note: null,
+        saisiLe: options().maintenant.toISOString(),
+      });
+    });
+    const avec = await lireIntelligenceDe('ana', options());
+    // 50 + 8 (fatigue 3) + 10 (450 min) = 68 ; le bilan futur n’entre pas.
+    expect(avec.recuperation).toMatchObject({
+      valeur: 68,
+      dateBilan: JOUR,
+      confiance: 'insuffisante',
+      nature: 'estimation',
+    });
+
+    await enregistrerCourseLab(
+      'ana',
+      { date: '2027-01-10', distanceM: 10_000, objectifS: null, resultatS: null },
+      options(),
+    );
+    await creerSortie(
+      'ana',
+      {
+        date: ajouterJoursIso(JOUR, -2),
+        type: 'facile',
+        sport: 'course',
+        terrain: 'route',
+        titre: 'Course sans dénivelé fictive',
+        distanceM: 10_000,
+        dureeS: 3000,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+        rpe: 4,
+      },
+      'saisie',
+      options(),
+    );
+    const intel = await lireIntelligenceDe('ana', options());
+    const lab = await lireMoteursDe('ana', options());
+    expect(intel.prediction).toMatchObject({ estimeS: 3000, confiance: 'elevee', nature: 'estimation' });
+    expect(intel.prediction.facteurs).not.toContain('effort-avec-denivele');
+    expect(lab.prediction.estimeS).toBe(3000);
+    expect(lab.prediction.confiance).toBe('elevee');
+    expect(lab.prediction.nature).toBe('estimation');
+  });
 }
