@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { lireJournalSeanceRepetitions } from '@/lib/domain/lecture-seance-repetitions';
+import {
+  lireJournalSeanceRepetitions,
+  seancesRepetitionsPourCalendrier,
+} from '@/lib/domain/lecture-seance-repetitions';
 
 const JOUR = '2026-12-31';
 const COURSE = {
@@ -39,5 +42,28 @@ describe('lecture du journal pour une séance à répétitions', () => {
       titres: ['Footing autre'],
     });
     expect(lireJournalSeanceRepetitions({ status: 'done', localDay: JOUR }, [COURSE])).toEqual({ etat: 'confirmee' });
+  });
+
+  it('le calendrier garde une séance passée et ne la marque pas réalisée après une course', () => {
+    const seance = {
+      status: 'planned' as const,
+      localDay: '2026-12-30',
+      blocks: [
+        { phase: 'work' as const, rep: 1, metres: 400, targetSecKm: 300 },
+        { phase: 'recovery' as const, seconds: 90 },
+        { phase: 'work' as const, rep: 2, metres: 400, targetSecKm: 300 },
+      ],
+    };
+    expect(seancesRepetitionsPourCalendrier([seance], [{ ...COURSE, date: '2026-12-30' }])).toEqual([
+      {
+        index: 0,
+        localDay: '2026-12-30',
+        status: 'planned',
+        nombre: 2,
+        metres: 400,
+        allureSecKm: 300,
+        journal: { etat: 'partielle', distanceM: 3000, dureeS: 1080, titres: ['Footing autre'] },
+      },
+    ]);
   });
 });

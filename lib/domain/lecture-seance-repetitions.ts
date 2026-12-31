@@ -5,6 +5,7 @@
  */
 
 import { courses, metresCourus } from './comptage';
+import type { BlocSeance } from './entrainement-fusion';
 import type { SportSortie } from './sorties';
 
 export interface SortieLue {
@@ -34,4 +35,37 @@ export function lireJournalSeanceRepetitions(
     dureeS: courues.reduce((somme, sortie) => somme + sortie.dureeS, 0),
     titres: courues.map((sortie) => sortie.titre),
   };
+}
+
+export interface SeanceRepetitionCalendrier {
+  index: number;
+  localDay: string;
+  status: 'planned' | 'done';
+  nombre: number;
+  metres: number;
+  allureSecKm: number;
+  journal: LectureJournalSeance;
+}
+
+/** Séances à répétitions d'un plan, jours passés compris, avec la lecture du journal. Le statut n'est pas modifié. */
+export function seancesRepetitionsPourCalendrier(
+  seances: readonly { status: 'planned' | 'done'; localDay: string; blocks: readonly BlocSeance[] }[],
+  sorties: readonly SortieLue[],
+): SeanceRepetitionCalendrier[] {
+  return seances.flatMap((seance, index) => {
+    const travaux = seance.blocks.filter((bloc) => bloc.phase === 'work');
+    const premier = travaux[0];
+    if (!premier || premier.phase !== 'work') return [];
+    return [
+      {
+        index,
+        localDay: seance.localDay,
+        status: seance.status,
+        nombre: travaux.length,
+        metres: premier.metres,
+        allureSecKm: premier.targetSecKm,
+        journal: lireJournalSeanceRepetitions(seance, sorties),
+      },
+    ];
+  });
 }
