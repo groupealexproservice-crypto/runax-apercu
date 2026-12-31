@@ -52,6 +52,10 @@ jobs:
           etat=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose -f infra/preproduction/compose.yml ps -q app)")
           echo "healthcheck=$etat"
           test "$etat" = "healthy"
+          docker compose -f infra/preproduction/compose.yml exec -T app \
+            npm run preprod:sante -- --url http://127.0.0.1:3000
+          docker compose -f infra/preproduction/compose.yml exec -T app \
+            npm run preprod:surveillance
 
       - name: Paiements fermés
         run: |

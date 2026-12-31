@@ -104,6 +104,12 @@ function verifier() {
   if (!workflow.includes('preprod:retour')) {
     erreurs.push('Le workflow de préproduction doit rappeler le retour arrière, sans déploiement.');
   }
+  if (!workflow.includes('preprod:sante')) {
+    erreurs.push('Le workflow de préproduction doit lancer preprod:sante contre la pile compose.');
+  }
+  if (!workflow.includes('preprod:surveillance')) {
+    erreurs.push('Le workflow de préproduction doit afficher le plan de surveillance, sans cron.');
+  }
   const image = readFileSync(join(racine, 'infra/preproduction/Dockerfile'), 'utf8');
   if (!image.includes('postgresql-client-16')) {
     erreurs.push('L’image de préproduction doit installer postgresql-client-16 pour les sauvegardes.');

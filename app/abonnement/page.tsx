@@ -136,7 +136,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
                 ? t.paiement.shopifyPret
                 : shopify.raison === 'plan-mensuel-manquant'
                   ? t.paiement.shopifyPlanManquant
-                  : t.paiement.shopifyBrouillon}
+                  : shopify.raison === 'panier-non-recurrent'
+                    ? t.paiement.shopifyPanierNonRecurrent
+                    : t.paiement.shopifyBrouillon}
             </p>
             {shopify.ouvert && shopify.url ? (
               <p>

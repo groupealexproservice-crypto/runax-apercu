@@ -1,7 +1,7 @@
 /**
  * Checkout Shopify du coaching humain. Aucun appel réseau.
- * Tant que le produit reste en brouillon, que le plan mensuel n’est pas vérifié, ou que le drapeau est faux,
- * aucun lien de paiement n’est rendu. Le prix reste celui de lib/domain/taxes.ts.
+ * Aucun lien de paiement n’est rendu. Un panier `/cart/<variante>:1` n’attache pas de plan de vente :
+ * même avec tous les drapeaux, ce ne serait pas un abonnement. Le prix reste celui de lib/domain/taxes.ts.
  */
 
 import { PRIX_ABONNEMENT_HT_CENTS } from './taxes';
@@ -17,7 +17,13 @@ export const DOMAINE_TECHNIQUE_SHOPIFY = 'ukgst1-rr.myshopify.com';
 export interface CheckoutShopify {
   ouvert: boolean;
   url: string | null;
-  raison: 'coupe' | 'domaine-manquant' | 'variante-manquante' | 'produit-brouillon' | 'plan-mensuel-manquant' | 'pret';
+  raison:
+    | 'coupe'
+    | 'domaine-manquant'
+    | 'variante-manquante'
+    | 'produit-brouillon'
+    | 'plan-mensuel-manquant'
+    | 'panier-non-recurrent';
 }
 
 function texte(env: Env, nom: string): string {
@@ -38,9 +44,8 @@ export function varianteShopifyValide(variante: string): boolean {
 }
 
 /**
- * Adresse du panier Shopify. Null si le checkout ne doit pas s’ouvrir.
- * Le produit lu le 26 décembre 2026 est en brouillon, sans plan de vente : SHOPIFY_PRODUIT_PUBLIE et
- * SHOPIFY_PLAN_MENSUEL_VERIFIE doivent rester faux. Un panier au prix du coaching, sans plan mensuel, n’est pas un abonnement.
+ * Diagnostic des réglages. L’adresse reste nulle : un panier de variante, sans plan de vente attaché,
+ * n’est pas un abonnement mensuel. Une ouverture future exige une implémentation distincte.
  */
 export function checkoutShopify(env: Env): CheckoutShopify {
   if (!drapeau(env, 'SHOPIFY_CHECKOUT_ENABLED')) {
@@ -61,9 +66,9 @@ export function checkoutShopify(env: Env): CheckoutShopify {
     return { ouvert: false, url: null, raison: 'variante-manquante' };
   }
   return {
-    ouvert: true,
-    url: `https://${domaine}/cart/${variante}:1`,
-    raison: 'pret',
+    ouvert: false,
+    url: null,
+    raison: 'panier-non-recurrent',
   };
 }
 

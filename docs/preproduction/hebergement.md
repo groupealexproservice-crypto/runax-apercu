@@ -23,7 +23,7 @@ npm run sauvegarde:lister
 
 `preprod:sauvegarder` refuse la production, un paiement ouvert et `runax.ca`, puis appelle `sauvegarde:creer`.
 
-Le job GitHub de la pile compose crée une clé jetable hors dépôt, sauvegarde la base de préproduction, puis restaure vers `runax_preprod_restore`. Cette base n’est pas la base en service.
+Le job GitHub de la pile compose crée une clé jetable hors dépôt, sauvegarde la base de préproduction, puis restaure vers `runax_preprod_restore`. Cette base n’est pas la base en service. Sur `f32f00c8`, ce job a réussi : 67 tables, 31 lignes, schéma `0027`.
 
 Aucune tâche n’est planifiée chez un hébergeur : aucun hébergeur de préproduction n’a été ouvert.
 
@@ -43,7 +43,7 @@ npm run preprod:retour -- --commit <empreinte>
 
 La commande n’exécute aucun déploiement. Elle rappelle l’ordre : arrêter l’application, restaurer la copie d’avant migration si le schéma a changé, redéployer l’ancien commit **sur la préproduction seulement**, vérifier `/api/sante`.
 
-Le job GitHub `docker-preprod` lance ce rappel à blanc, puis relit `/api/sante`. Aucun hébergeur n’est visé.
+Le job GitHub `docker-preprod` lance ce rappel à blanc, puis relit `/api/sante`. Aucun hébergeur n’est visé. Sur `f32f00c8`, cette étape a réussi.
 
 Si le schéma n’a pas changé, redéployer l’ancien commit suffit. Une migration ne se défait pas.
 

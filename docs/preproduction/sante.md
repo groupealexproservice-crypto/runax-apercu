@@ -17,7 +17,7 @@ La commande refuse `runax.ca`. Elle vérifie :
 3. `POST /api/shopify/webhook` répond 404
 4. `POST /api/stripe/webhook` répond 404
 
-Le compose de préproduction déclare aussi un healthcheck vers `/api/sante`. Docker n’est pas installé sur la machine de ce lot : ce healthcheck n’a pas été exécuté ici.
+Le compose de préproduction déclare aussi un healthcheck vers `/api/sante`. Docker n’est pas installé sur la machine de ce lot : ce healthcheck n’a pas été exécuté ici. `preprod:sante` a réussi en local contre `http://localhost:3000`. Le job GitHub `docker-preprod` de `f32f00c8` a déjà vérifié `/api/sante` ; l’appel `preprod:sante` dans ce job n’a pas encore tourné.
 
 ## Ce qui n’est pas une préproduction
 

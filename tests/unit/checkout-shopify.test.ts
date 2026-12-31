@@ -52,12 +52,13 @@ describe('checkout Shopify du coaching', () => {
     ).toEqual({ ouvert: false, url: null, raison: 'plan-mensuel-manquant' });
   });
 
-  it('n’ouvre le panier que si le drapeau, la publication, le plan mensuel, le domaine et la variante sont posés', () => {
+  it('refuse encore le panier même si tous les drapeaux et identifiants sont posés', () => {
     expect(checkoutShopify(pret)).toEqual({
-      ouvert: true,
-      url: 'https://ukgst1-rr.myshopify.com/cart/48496758489177:1',
-      raison: 'pret',
+      ouvert: false,
+      url: null,
+      raison: 'panier-non-recurrent',
     });
+    expect(reglagesCheckoutShopifyManquants(pret)).toEqual([]);
     expect(
       checkoutShopify({
         ...pret,
