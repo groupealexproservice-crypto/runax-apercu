@@ -72,7 +72,10 @@ vi.mock('@/lib/serveur/pilotage', () => ({
     rappels: [],
   })),
 }));
-vi.mock('@/lib/serveur/journal', () => ({ journalPourCoach: serveur('journal', () => etat.sorties) }));
+vi.mock('@/lib/serveur/journal', () => ({
+  journalPourCoach: serveur('journal', () => etat.sorties),
+  coursesDuJourPourCoach: serveur('coursesJour', () => []),
+}));
 vi.mock('@/lib/serveur/performance-lab', () => ({
   selectionPourCoach: serveur('selectionLab', () => [
     { id: 'sortie-lab', date: '2026-06-10', metres: 10_000, dureeS: 2400 },
@@ -1007,6 +1010,7 @@ describe('espace coach, dans chaque langue', () => {
           'Alertes à examiner',
           'Proposer un écart d’allure',
           'Séances partagées pour le laboratoire',
+          'Courses réalisées aujourd’hui',
           'Séances prévues aujourd’hui',
           'Profil du laboratoire',
           'Mesures du laboratoire',
@@ -1033,6 +1037,7 @@ describe('espace coach, dans chaque langue', () => {
           'Alerts to review',
           'Suggest a pace change',
           'Sessions shared for the lab',
+          'Runs completed today',
           'Sessions planned today',
           'Lab profile',
           'Lab measurements',
@@ -1085,8 +1090,10 @@ describe('espace coach, dans chaque langue', () => {
     expect(textes(await rendre('en', ouvrir()))).toContain('No measurement saved.');
     expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune séance prévue pour aujourd’hui.');
     expect(textes(await rendre('en', ouvrir()))).toContain('No session planned for today.');
+    expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune course réalisée aujourd’hui.');
+    expect(textes(await rendre('en', ouvrir()))).toContain('No run completed today.');
     // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
-    expect(etat.appels.slice(-10)).toEqual([
+    expect(etat.appels.slice(-11)).toEqual([
       ['espace', 'compte-test', 'affectation-test'],
       ['poste', 'compte-athlete'],
       ['plans', 'compte-test', 'affectation-test'],
@@ -1097,6 +1104,7 @@ describe('espace coach, dans chaque langue', () => {
       ['profilLab', 'compte-test', 'compte-athlete'],
       ['mesuresLab', 'compte-test', 'compte-athlete'],
       ['prevusJourLab', 'compte-test', 'compte-athlete'],
+      ['coursesJour', 'compte-test', 'compte-athlete'],
     ]);
   });
 

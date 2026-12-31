@@ -10,6 +10,7 @@ import {
   definirPartage,
   definirSortieDistincte,
   journalDe,
+  coursesDuJourPourCoach,
   journalPourCoach,
   sortiePourLecteur,
   type OptionsCreationSortie,
@@ -82,6 +83,22 @@ export function suiteJournalServeur(fabrique: FabriqueStockage): void {
     expect(await lire('coach')).toMatchObject(sans);
     expect(await lire('bo', true)).toMatchObject(sans);
     expect((await journalPourCoach('coach', 'ana', options()))?.[0]).toMatchObject(sans);
+  });
+
+  it('le coach d’un suivi actif lit les courses du jour ; Strava, un doublon et un autre compte restent dehors', async () => {
+    await suivre();
+    await courir('ana', { titre: 'Course du jour', notes: 'Note privée', ressenti: 'facile' });
+    await courir('ana', { titre: 'Sortie Strava', date: '2026-12-10' }, 'strava', { depart: DEPART });
+    await courir('ana', { titre: 'Marche du jour', sport: 'autre', distanceM: 3000, dureeS: 1800 });
+    await courir('ana', { titre: 'Course d’hier', date: '2026-12-09' });
+    await courir('ana', { titre: 'Même course, fichier' }, 'fichier', { depart: DEPART });
+    const vues = await coursesDuJourPourCoach('coach', 'ana', options());
+    expect(vues).toHaveLength(1);
+    expect(vues[0]).toMatchObject({ date: '2026-12-10', distanceM: 5000, dureeS: 1500 });
+    expect(['Course du jour', 'Même course, fichier']).toContain(vues[0]?.titre);
+    expect(JSON.stringify(vues)).not.toMatch(/Note privée|facile|strava/i);
+    expect(await coursesDuJourPourCoach('bo', 'ana', options())).toEqual([]);
+    expect(await coursesDuJourPourCoach('ana', 'ana', options())).toEqual([]);
   });
 
   describe('journal : la même sortie venue de deux sources', () => {

@@ -95,6 +95,11 @@ interface TextesEspaceCoach {
     /** Marques « {temps} » et « {km} ». */
     lignePrevuJourLab: string;
     lignePrevuJourLabSansKm: string;
+    coursesJour: string;
+    aucuneCourseJour: string;
+    coursesJourLead: string;
+    /** Marques « {titre} », « {km} » et « {temps} ». */
+    ligneCourseJour: string;
   };
   avisLab: {
     titre: string;
@@ -185,6 +190,11 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
         'Séances prévues saisies par l’athlète. Lecture seulement. Elles restent distinctes du journal.',
       lignePrevuJourLab: 'Prévu {temps} · {km} km',
       lignePrevuJourLabSansKm: 'Prévu {temps}',
+      coursesJour: 'Courses réalisées aujourd’hui',
+      aucuneCourseJour: 'Aucune course réalisée aujourd’hui.',
+      coursesJourLead:
+        'Courses du journal que vous pouvez lire. Lecture seulement. Une sortie Strava n’est jamais montrée.',
+      ligneCourseJour: '{titre} · {km} km · {temps}',
     },
     avisLab: {
       titre: 'Avis du laboratoire',
@@ -278,6 +288,10 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       prevusJourLabLead: 'Planned sessions entered by the athlete. Read only. They stay separate from the log.',
       lignePrevuJourLab: 'Planned {temps} · {km} km',
       lignePrevuJourLabSansKm: 'Planned {temps}',
+      coursesJour: 'Runs completed today',
+      aucuneCourseJour: 'No run completed today.',
+      coursesJourLead: 'Runs from the log that you may read. Read only. A Strava run is never shown.',
+      ligneCourseJour: '{titre} · {km} km · {temps}',
     },
     avisLab: {
       titre: 'Lab note',

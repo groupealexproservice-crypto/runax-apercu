@@ -3040,6 +3040,10 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
         'Séances prévues saisies par l’athlète. Lecture seulement. Elles restent distinctes du journal.',
         'Prévu {temps} · {km} km',
         'Prévu {temps}',
+        'Courses réalisées aujourd’hui',
+        'Aucune course réalisée aujourd’hui.',
+        'Courses du journal que vous pouvez lire. Lecture seulement. Une sortie Strava n’est jamais montrée.',
+        '{titre} · {km} km · {temps}',
       ]),
     );
     expect(Object.values(formulaire)).toEqual(

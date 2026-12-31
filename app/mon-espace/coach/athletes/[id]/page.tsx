@@ -39,6 +39,7 @@ import {
 } from '@/lib/serveur/performance-lab';
 import { DISCIPLINES } from '@/lib/domain/onboarding';
 import { lirePassagesStockes } from '@/lib/performance-lab/race';
+import { coursesDuJourPourCoach } from '@/lib/serveur/journal';
 import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -77,6 +78,7 @@ export default async function Page({
   const profilLab = await profilPourCoach(usager.id, suivi.athleteId);
   const mesuresLab = await mesuresPourCoach(usager.id, suivi.athleteId);
   const prevusJourLab = await prevusDuJourPourCoach(usager.id, suivi.athleteId);
+  const coursesJour = await coursesDuJourPourCoach(usager.id, suivi.athleteId);
   const disciplineLab = DISCIPLINES.find((item) => item.id === profilLab?.discipline);
   const passagesCourse = courseLab ? lirePassagesStockes(courseLab.passages) : [];
   const aujourdhui = dateDuJour(new Date());
@@ -136,6 +138,24 @@ export default async function Page({
                     date: date(seance.date),
                     km: formaterKm(seance.metres, langue),
                     temps: formaterTemps(seance.dureeS),
+                  })}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <h2>{t.coursesJour}</h2>
+          <p>{t.coursesJourLead}</p>
+          {coursesJour.length === 0 ? (
+            <p>{t.aucuneCourseJour}</p>
+          ) : (
+            <ul>
+              {coursesJour.map((course) => (
+                <li key={course.id}>
+                  {remplir(t.ligneCourseJour, {
+                    titre: course.titre,
+                    km: formaterKm(course.distanceM, langue),
+                    temps: formaterTemps(course.dureeS),
                   })}
                 </li>
               ))}

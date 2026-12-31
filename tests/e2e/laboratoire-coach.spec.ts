@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { devices, expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
+import { dateDuJour } from '../../lib/domain/validation';
 import { refuserTemoins } from './controles';
 import { attendreCourriel, lienDe } from './courriels';
 
@@ -122,6 +123,13 @@ test('le coach d’un suivi actif lit le profil et la mesure ; un autre compte n
     await prevu.getByLabel('Distance prévue (km)').fill('10');
     await athleteSession.page.getByRole('button', { name: 'Enregistrer la séance prévue' }).click();
     await expect(athleteSession.page.getByText('prévu 41:00 · 10 km')).toBeVisible();
+    await athleteSession.page.goto('/mon-espace/sorties/nouvelle');
+    await athleteSession.page.getByLabel('Date').fill(dateDuJour(new Date()));
+    await athleteSession.page.getByLabel('Titre').fill('Course du jour fictive');
+    await athleteSession.page.getByLabel('Distance (km)').fill('5');
+    await athleteSession.page.getByLabel('Durée', { exact: true }).fill('25:00');
+    await athleteSession.page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(athleteSession.page.getByRole('heading', { level: 1 })).toHaveText('Course du jour fictive');
 
     await coachSession.page.goto('/mon-espace/coach');
     await coachSession.page.getByRole('link', { name: 'Ouvrir le suivi' }).click();
@@ -134,6 +142,9 @@ test('le coach d’un suivi actif lit le profil et la mesure ; un autre compte n
     await expect(coachSession.page.getByRole('heading', { name: 'Séances prévues aujourd’hui' })).toBeVisible();
     await expect(coachSession.page.getByText('Prévu 41:00 · 10 km')).toBeVisible();
     await expect(coachSession.page.getByRole('button', { name: 'Enregistrer la séance prévue' })).toHaveCount(0);
+    await expect(coachSession.page.getByRole('heading', { name: 'Courses réalisées aujourd’hui' })).toBeVisible();
+    await expect(coachSession.page.getByText('Course du jour fictive · 5 km · 25:00')).toBeVisible();
+    await expect(coachSession.page.getByRole('link', { name: 'Course du jour fictive' })).toHaveCount(0);
 
     expect((await tiersSession.page.goto('/mon-espace/coach'))?.status()).toBe(404);
     await athleteSession.page.goto('/mon-espace/coach');

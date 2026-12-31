@@ -7,7 +7,9 @@ import { randomUUID } from 'node:crypto';
 import { chargeSeance } from '@/lib/domain/charge';
 import { estConnecteur } from '@/lib/domain/connecteurs';
 import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domain/consentements';
+import { courses } from '@/lib/domain/comptage';
 import { dejaAuJournal, doublonsParmi, estEmpreinteFichier } from '@/lib/domain/doublons';
+import { dateDuJour } from '@/lib/domain/validation';
 import { toursSansFrequence, type ToursStockes } from '@/lib/domain/tours';
 import { passagesConcordants, type PassagesStockes } from '@/lib/domain/passages';
 import {
@@ -236,6 +238,38 @@ export async function journalPourCoach(
     (sortie) => sortie.origine !== 'strava',
   );
   return versJournal(sorties).map(pourAutrui);
+}
+
+export interface CourseDuJourCoach {
+  id: string;
+  titre: string;
+  date: string;
+  distanceM: number;
+  dureeS: number;
+}
+
+/**
+ * Courses à pied du jour, lues par le coach d’un suivi actif.
+ * Strava est écarté avant le dédoublonnage. Fréquence cardiaque, notes, ressenti et heure de départ restent hors de cette vue.
+ * Un autre compte ne reçoit rien.
+ */
+export async function coursesDuJourPourCoach(
+  coachId: string,
+  athleteId: string,
+  options?: OptionsStockage,
+): Promise<CourseDuJourCoach[]> {
+  const journal = await journalPourCoach(coachId, athleteId, options);
+  if (!journal) return [];
+  const aujourdhui = dateDuJour(maintenantDe(options));
+  return courses(journal)
+    .filter((sortie) => sortie.date === aujourdhui)
+    .map((sortie) => ({
+      id: sortie.id,
+      titre: sortie.titre,
+      date: sortie.date,
+      distanceM: sortie.distanceM,
+      dureeS: sortie.dureeS,
+    }));
 }
 
 /** Une sortie privée qui n'a que ce que dit sa saisie : rien de ce qu'un fichier ou un connecteur peut ajouter. */

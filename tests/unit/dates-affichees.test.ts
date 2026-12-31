@@ -81,6 +81,7 @@ vi.mock('@/lib/serveur/coaching', () => ({
 vi.mock('@/lib/serveur/journal', () => ({
   sortiePourLecteur: serveur('sortie'),
   journalDe: serveur('journal'),
+  coursesDuJourPourCoach: serveur('coursesJour'),
 }));
 vi.mock('@/lib/serveur/pilotage', () => ({ posteDe: serveur('poste') }));
 vi.mock('@/lib/serveur/plans-enregistres', () => ({
@@ -529,7 +530,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
         },
       ],
     };
-    etat.donnees = { espaceCoach: espace, poste: { alertes: [] }, plansDuCoach: [] };
+    etat.donnees = { espaceCoach: espace, poste: { alertes: [] }, plansDuCoach: [], coursesJour: [] };
     const html = await rendre(langue, () =>
       Page({ params: Promise.resolve({ id: 'affectation-test' }), searchParams: Promise.resolve({}) }),
     );
