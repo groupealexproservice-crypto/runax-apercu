@@ -1,6 +1,6 @@
 # Inventaire des pièces de patrimoine déjà présentes
 
-Date initiale : 26 décembre 2026, 15 h 49 HNE. Actualisation : 31 décembre 2026, 10 h 07 HNE. Branche : `feature/benex-pole-e-operations`, tête de départ `1040ddee`. Suite de E-01. Cet inventaire liste des pièces déjà dans le dépôt. Il n’établit aucun titulaire juridique qui n’est pas écrit. Il n’additionne aucune estimation. Un même fichier, relu sur plusieurs branches, reste un seul actif.
+Date initiale : 26 décembre 2026, 15 h 49 HNE. Actualisation : 31 décembre 2026, 10 h 07 HNE. Inventaire juridique : 31 décembre 2026, 10 h 16 HNE. Branche : `feature/benex-pole-e-operations`, tête de départ `3c792dbb`. Suite de E-01. Cet inventaire liste des pièces déjà dans le dépôt. Il n’établit aucun titulaire juridique qui n’est pas écrit. Il n’additionne aucune estimation. Un même fichier, relu sur plusieurs branches, reste un seul actif.
 
 ## Titulaire
 
@@ -20,13 +20,13 @@ Sur cette branche, `docs/valuation/intellectual-property.md` écrit : propriéta
 
 ## Propriété intellectuelle déclarée dans le dépôt
 
-| Élément                       | Où c’est écrit                            | Droit établi              |
-| ----------------------------- | ----------------------------------------- | ------------------------- |
-| Code TypeScript et SQL        | dépôt                                     | non établi                |
-| Méthodes Riegel, Foster, ACWR | `docs/valuation/intellectual-property.md` | non exclusif              |
-| Nom public                    | `lib/ecosysteme/marque.ts`                | non établi                |
-| Brouillons juridiques         | `docs/juridique/README.md`                | brouillons à faire relire |
-| Documentation                 | `docs/`                                   | non établi                |
+| Élément                       | Où c’est écrit                            | Droit établi                                             |
+| ----------------------------- | ----------------------------------------- | -------------------------------------------------------- |
+| Code TypeScript et SQL        | dépôt                                     | non établi                                               |
+| Méthodes Riegel, Foster, ACWR | `docs/valuation/intellectual-property.md` | non exclusif                                             |
+| Nom public                    | `lib/ecosysteme/marque.ts`                | non établi                                               |
+| Brouillons juridiques         | `docs/juridique/`                         | brouillons à faire relire ; aucun n’établit le titulaire |
+| Documentation                 | `docs/`                                   | non établi                                               |
 
 La phrase de `lib/contenu/runax.ts` selon laquelle les contenus appartiennent à la marque est une déclaration de page. Elle n’établit pas le titulaire.
 
@@ -64,6 +64,42 @@ Ces documents existent hors de cette branche. Ils ne sont pas réécrits ici. Le
 | `codex/startup-dataroom-01`       | `73504734` | `docs/strategy/startup-dataroom-01.md`         | index de diligence ; aucune data room constituée selon ce texte   |
 | `codex/ip-fonts-notices-2027`     | `95b049c9` | notices OFL ci-dessus                          | travail déjà livré sur cette branche ; non fusionné par le pôle E |
 
+## Pièces juridiques déjà présentes
+
+Relevé du 31 décembre 2026, 10 h 16 HNE, sur `docs/juridique/` de cette branche. Les onze fichiers ont les mêmes blobs sur `feature/grok-super-lab-a` à `abcdc01f`, `cursor/benex-pole-b-produit-c4ab` à `f27e7b6d`, `cursor/benex-pole-c-infra-ce58` à `812a1e94` et `feature/challenges-and-recap`. Chaque fichier est compté une fois. La version anglaise est une traduction de relecture, pas un second texte adopté. Le français prévaut, selon `docs/juridique/README.md`.
+
+Aucun de ces fichiers n’écrit une dénomination légale, un NEQ ou une cession. Les passages `[À COMPLÉTER : dénomination légale…]` laissent le titulaire vide. Ce dossier n’établit donc pas le titulaire.
+
+### Index déjà présent
+
+| Fichier                    | Blob                                       | Nature                                 | Titulaire établi |
+| -------------------------- | ------------------------------------------ | -------------------------------------- | ---------------- |
+| `docs/juridique/README.md` | `2950a1837d26314a71f51f1299aa45d503308228` | index des brouillons, 24 décembre 2026 | non              |
+
+### Brouillons déjà présents, à faire relire
+
+| Pièce                        | Français, blob                                                               | Anglais, blob                                                           | `[À COMPLÉTER]` fr / en | Publié selon le README                  |
+| ---------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------- | --------------------------------------- |
+| Politique de confidentialité | `politique-confidentialite.fr.md` `348a57d001341afc8d9284e008b4d93f36585366` | `privacy-policy.en.md` `2b772c15ff6b1414e3725c3222b0499d6984574c`       | 12 / 12                 | non ; le site garde une version courte  |
+| Conditions d’utilisation     | `conditions-utilisation.fr.md` `243201aa50ed464941b7740be0ebfec9a345fe7e`    | `terms-of-use.en.md` `2b05238724076c07b9e00378167f0701e8971722`         | 5 / 5                   | non ; le site garde une version courte  |
+| Règles pour les mineurs      | `regles-mineurs.fr.md` `d25a421cd877335647d2f3d469216c16ccceacbb`            | `minors-policy.en.md` `4e7217f68ceb91442d340c643392b0545636b72a`        | 2 / 2                   | aucune page                             |
+| Registre des traitements     | `registre-traitements.fr.md` `c35ccebd45040471e2d4be607c78b139747e2042`      | `record-of-processing.en.md` `4f7b9ec1895530ff973b1ad980ee48f5b55cbe07` | 8 / 8                   | document interne, non publié            |
+| Évaluation vie privée        | `efvp.fr.md` `4ca147673ad211f5abfd44fec5d66f6d8b0908cf`                      | `pia.en.md` `6ebb3d4f7f43366e1d319f9d3980cc9b139f3268`                  | 0 / 0                   | document interne, à compléter et signer |
+
+Chaque brouillon porte la mention de brouillon et « Ne pas publier tel quel », ou l’équivalent anglais. L’EFVP écrit qu’elle ne remplace pas l’évaluation que la personne responsable doit signer.
+
+### Textes déjà servis, hors de ce dossier
+
+Ces textes existent dans le code. Ils ne sont pas des fichiers de `docs/juridique/`. Ils ne sont pas additionnés aux onze fichiers. Ils n’établissent pas non plus le titulaire.
+
+| Texte                      | Où il est écrit           | Blob du fichier source                     | Ce qu’il est                                                                            |
+| -------------------------- | ------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `/legal/confidentialite`   | `lib/contenu/runax.ts`    | `864440ff7856f92663d9e9df92627663de8e6a0b` | version courte ; étiquette « Modèle à faire valider par un juriste avant publication. » |
+| `/legal/conditions`        | `lib/contenu/runax.ts`    | même fichier                               | version courte ; même étiquette                                                         |
+| traduction anglaise courte | `lib/contenu/legal-en.ts` | `df8ac8b0f9bc6d2fdeef21248ea721a7d34bffb8` | traduction de la version courte                                                         |
+
+`POLITIQUE_VERSION` dans `lib/domain/comptes.ts` vaut `2026-12-24`. Cette version n’est pas une preuve de titularité.
+
 ## Site public observé, hors écriture
 
 Le 31 décembre 2026 vers 10 h 07 HNE, `https://runax.ca/` répond 200, serveur `railway-hikari`, titre « RUNAX — Apprendre à courir, s'entraîner avec méthode », sans Shopify dans le HTML lu. `/legal/licences` et `/licences/inter-OFL-1.1.txt` répondent 401, `Basic realm="Recette RUNAX"`. `https://www.runax.ca` répond 301 vers `https://runax.ca/` avec encore des en-têtes Shopify. Le pôle E n’a rien déployé et n’a pas modifié le site. Cette lecture ne prouve ni la titularité, ni une mise en production autorisée, ni la présence des notices OFL sur le site servi.
@@ -76,3 +112,5 @@ Le 31 décembre 2026 vers 10 h 07 HNE, `https://runax.ca/` répond 200, serveur 
 - Il ne compte pas deux fois les mêmes polices, les mêmes notices ou le même verrou npm.
 - Il ne modifie pas `docs/valuation/consolidation-sources.md`.
 - Il ne recopie pas les inventaires Codex déjà écrits sur leurs branches.
+- Il ne compte pas la traduction anglaise d’un brouillon comme un second texte adopté.
+- Il ne traite pas les pages courtes `/legal/confidentialite` et `/legal/conditions` comme les brouillons de `docs/juridique/`.

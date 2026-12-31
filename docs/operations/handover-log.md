@@ -13,6 +13,18 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-31 10 h 16 HNE — Pôle E — inventaire des brouillons juridiques
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`. Distant relu avant écriture : `3c792dbb4b17eea5df60f82886c52d767dc9357b`, identique au local. Aucun commit local non poussé. Aucun stash.
+- Mission déjà proposée, non encore écrite : inventorier `docs/juridique/` sans double compte. L’inventaire précédent ne citait que le dossier et le README.
+- Onze fichiers lus. Mêmes blobs sur A `abcdc01f`, B `f27e7b6d`, C `812a1e94` et `feature/challenges-and-recap`. Cinq paires français-anglais, plus le README. Aucun fichier n’établit le titulaire. Les pages courtes `/legal/confidentialite` et `/legal/conditions` sont distinguées des brouillons.
+- Têtes relues en lecture seule à 10 h 16 HNE : A `feature/grok-super-lab-a` à `abcdc01f2828f2022dafb574a5b50510e1f6e576`, « Ignorer un test validé daté après le jour lu » ; B `cursor/benex-pole-b-produit-c4ab` encore à `f27e7b6d` ; C `cursor/benex-pole-c-infra-ce58` encore à `812a1e94`. `abcdc01f` n’est pas ancêtre de cette branche. Base commune toujours `ded0c00`.
+- CI de `3c792dbb` à 10 h 16 HNE : `qualite` succès ; `postgres` et `parcours` in_progress ; Cursor Approval et Cursor Security `neutral`, démarrage refusé. Aucun échec lu. CI non déclarée réussie.
+- CI lue ailleurs, non rejouée ici : A `abcdc01f` `qualite`, `postgres` et `parcours` queued. B `f27e7b6d` : Cursor Approval et Cursor Security succès ; jobs GitHub `qualite`, `postgres` et `parcours` non lus. PR nº 34 encore `mergeable: false`, `dirty`. C `812a1e94` : `qualite` succès ; deux `docker-preprod` succès ; `postgres` et `parcours` in_progress ; Cursor succès. PR nº 29 `mergeable: true`, `unstable`.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible. Titulaire toujours non établi.
+- Non fait : aucune fusion, aucune mise à jour de pull request, aucune écriture hors `docs/operations/`, aucun déploiement.
+
 ### 2026-12-31 10 h 07 HNE — Pôle E — reprise après l’arrêt du 26 décembre
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`

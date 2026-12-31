@@ -6,7 +6,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE
 
 | Branche                                    | Propriétaire            | Droit d’écriture | Interdit                                                                 |
 | ------------------------------------------ | ----------------------- | ---------------- | ------------------------------------------------------------------------ |
-| `feature/grok-super-lab-a`                 | Pôle A                  | pôle A seulement | `7d3e870d626b` le 31 décembre 2026 à 10 h 10 HNE                         |
+| `feature/grok-super-lab-a`                 | Pôle A                  | pôle A seulement | `abcdc01f2828` le 31 décembre 2026 à 10 h 16 HNE                         |
 | `cursor/pole-a-moteurs-science`            | hors écriture du pôle E | lecture          | tête `cc5dd6979db66492897195e48b6967f41feb634e` ; PR nº 26               |
 | `feature/benex-revue-moteurs`              | hors écriture du pôle E | lecture          | tête `9d4168668a72` à 17 h 17 HNE ; PR nº 30                             |
 | `feature/benex-revue-securite`             | hors écriture du pôle E | lecture          | tête `6c447b274076` à 17 h 17 HNE                                        |

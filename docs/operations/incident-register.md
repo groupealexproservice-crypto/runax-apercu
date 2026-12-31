@@ -6,7 +6,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 
 ### INC-001 — Divergence des branches A et challenges après la PR nº 24
 
-- Gravité : la PR nº 22 a été lue fusionnée le 26 décembre 2026 à 18 h 55 HNE, commit `e2ec3f66`. Le pôle E n’a pas fusionné. Cette branche E reste basée sur `ded0c00` et n’a ni `4b50826a` ni `7d3e870d` comme ancêtre.
+- Gravité : la PR nº 22 a été lue fusionnée le 26 décembre 2026 à 18 h 55 HNE, commit `e2ec3f66`. Le pôle E n’a pas fusionné. Cette branche E reste basée sur `ded0c00` et n’a pas `abcdc01f` comme ancêtre.
 - Reprise du 31 décembre 2026 : l’intégration de la mémoire E vers A n’est pas faite. La base API de la PR nº 25 est encore `089605c0`.
 - Fait à 15 h 44 HNE : PR nº 22 ouverte, `mergeable: false`, `mergeable_state: dirty`, tête `ded0c00`. `feature/grok-super-lab-a` encore `ded0c00`.
 - Contrôle de 15 h 54 HNE : pôle A `RUNNING`, branche encore lue à `ded0c00`, PR nº 22 ouverte.
@@ -84,9 +84,15 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 ### INC-009 — PR nº 34 en conflit après la reprise
 
 - Gravité : bloquant pour intégrer la contribution du pôle B tant que le conflit n’est pas résolu par ce pôle.
-- Fait : le 31 décembre 2026 à 10 h 10 HNE, PR nº 34 ouverte, tête `f27e7b6d`, `mergeable: false`, `mergeable_state: dirty`. Base API `150133d0`. À 10 h 10 HNE, `feature/grok-super-lab-a` était encore `4b50826a` ; à 10 h 10 min 31 s HNE, cette branche était à `7d3e870d`.
+- Fait : le 31 décembre 2026 à 10 h 10 HNE, PR nº 34 ouverte, tête `f27e7b6d`, `mergeable: false`, `mergeable_state: dirty`. Base API `150133d0`. Relecture à 10 h 16 HNE : toujours `dirty`, tête encore `f27e7b6d`. `feature/grok-super-lab-a` alors à `abcdc01f`.
 - Suite : le pôle B traite le conflit sur sa branche. Le pôle E ne réécrit pas cette branche et ne fusionne pas.
+
+### INC-010 — Brouillons juridiques sans titulaire établi
+
+- Gravité : bloquant pour présenter un texte juridique comme adopté ou pour nommer un titulaire.
+- Fait : le 31 décembre 2026 à 10 h 16 HNE, `docs/juridique/` contient onze fichiers. Tous portent une mention de brouillon ou d’index de brouillons. La dénomination légale et le NEQ restent `[À COMPLÉTER]`. Les pages courtes du site restent des modèles à faire valider.
+- Suite : le pôle E n’adopte aucun texte et ne choisit pas de titulaire.
 
 ## Clos dans ce lot
 
-Aucun incident de production n’a été clos. La création de `docs/operations/` traite le manque de mémoire commune ; elle ne clôt pas INC-001 à INC-009. La fusion lue de la PR nº 22 ne clôt pas à elle seule INC-001, parce que cette branche E n’a pas repris la tête de A.
+Aucun incident de production n’a été clos. La création de `docs/operations/` traite le manque de mémoire commune ; elle ne clôt pas INC-001 à INC-010. La fusion lue de la PR nº 22 ne clôt pas à elle seule INC-001, parce que cette branche E n’a pas repris la tête de A.

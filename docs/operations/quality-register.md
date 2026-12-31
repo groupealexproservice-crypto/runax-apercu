@@ -187,6 +187,15 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE
 | PR nº 34, tête `f27e7b6d` | `qualite`, `postgres`, `parcours`                   | pas encore lus                | 31 décembre 2026, 10 h 10 HNE                                     |
 | PR nº 34, tête `f27e7b6d` | fusionnabilité                                      | `mergeable: false`, `dirty`   | 31 décembre 2026, 10 h 10 HNE                                     |
 | `7d3e870d`                | `qualite`, `postgres`, `parcours`                   | queued                        | 31 décembre 2026, 10 h 10 HNE ; aucun échec lu                    |
+| PR nº 25, tête `3c792dbb` | `qualite`                                           | succès                        | 31 décembre 2026, 10 h 16 HNE                                     |
+| PR nº 25, tête `3c792dbb` | `postgres`, `parcours`                              | in_progress                   | 31 décembre 2026, 10 h 16 HNE ; aucun échec lu                    |
+| PR nº 25, tête `3c792dbb` | Cursor Approval, Cursor Security                    | neutral                       | 31 décembre 2026, 10 h 16 HNE ; démarrage refusé                  |
+| `abcdc01f`                | `qualite`, `postgres`, `parcours`                   | queued                        | 31 décembre 2026, 10 h 16 HNE ; aucun échec lu                    |
+| PR nº 34, tête `f27e7b6d` | Cursor Approval, Cursor Security                    | succès                        | 31 décembre 2026, 10 h 16 HNE                                     |
+| PR nº 34, tête `f27e7b6d` | `qualite`, `postgres`, `parcours`                   | pas encore lus                | 31 décembre 2026, 10 h 16 HNE                                     |
+| PR nº 29, tête `812a1e94` | `qualite`                                           | succès                        | 31 décembre 2026, 10 h 16 HNE                                     |
+| PR nº 29, tête `812a1e94` | `docker-preprod`                                    | succès                        | 31 décembre 2026, 10 h 16 HNE ; deux jobs lus                     |
+| PR nº 29, tête `812a1e94` | `postgres`, `parcours`                              | in_progress                   | 31 décembre 2026, 10 h 16 HNE ; aucun échec lu                    |
 
 Les succès de CI de la PR nº 22 lus sur `ded0c00` portent sur cette tête antérieure. Ils ne sont pas reportés sur `8dfd4228`. La fusionnabilité `true` n’est pas un succès de CI.
 
@@ -202,6 +211,7 @@ Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm 
 | CI de la PR nº 25, tête `391a44bc`           | GitHub encore queued à 17 h 17 HNE ; Cursor Approval et Cursor Security `neutral` ; aucun échec lu ; non déclarée réussie    |
 | CI de la PR nº 25, tête `1040ddee`           | relue le 31 décembre 2026 : `qualite`, `postgres` et `parcours` succès ; le pôle E n’a pas relancé ces jobs localement       |
 | Vérification d’inventaire du 31 décembre     | blobs des cinq polices identiques sur quatre têtes ; notices OFL absentes ici et présentes, même blob, sur deux autres têtes |
+| Inventaire juridique du 31 décembre          | onze blobs de `docs/juridique/` identiques sur cinq têtes ; chaque brouillon porte la mention de brouillon                   |
 | Règle d’intégration                          | écrite dans `integration-rules.md` ; aucune fusion                                                                           |
 
 ## Produit — anomalies bloquantes déjà connues
@@ -210,7 +220,7 @@ Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm 
 | ---- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | Q-01 | `runax.ca` n’est pas une production autorisée constatée                                                    | oui                                                                            | 31 décembre 2026 : accueil 200 Railway ; `/legal/licences` 401 ; `www` encore Shopify |
 | Q-02 | Huit moteurs `termine: false`                                                                              | oui pour l’objectif « moteurs fonctionnels »                                   | `docs/intelligence-moteurs.md` sur `8dfd4228`                                         |
-| Q-03 | PR nº 22 lue fusionnée ; cette branche E n’a pas la tête actuelle de A comme ancêtre                       | oui pour toute intégration de la mémoire E tant que la base n’est pas reprise  | `git merge-base` = `ded0c00` ; A à `7d3e870d` à 10 h 10 HNE                           |
+| Q-03 | PR nº 22 lue fusionnée ; cette branche E n’a pas la tête actuelle de A comme ancêtre                       | oui pour toute intégration de la mémoire E tant que la base n’est pas reprise  | `git merge-base` = `ded0c00` ; A à `abcdc01f` à 10 h 16 HNE                           |
 | Q-04 | PR nº 23, trois contrôles en échec                                                                         | oui pour toute fusion vers `main`                                              | check-runs GitHub                                                                     |
 | Q-05 | Paiement réel fermé ; checkout Shopify fermé                                                               | oui pour l’infrastructure commerciale exploitable                              | `docs/mise-en-ligne-runax-ca.md` sur `8dfd4228`                                       |
 | Q-06 | Applications natives absentes                                                                              | oui pour « applications web et mobiles opérationnelles »                       | `docs/valuation/asset-register.md` BA-011                                             |
