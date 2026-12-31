@@ -43,7 +43,8 @@ export const BACKLOG: readonly LigneBacklog[] = [
   {
     id: 'health-recovery',
     preuve: 'tests/e2e/recuperation.spec.ts',
-    critere: 'Les bilans se lisent sous accord. Aucune montre n’alimente ces bilans.',
+    critere:
+      'Les bilans se lisent sous accord, et seulement par la personne. La page dit qu’aucune montre n’alimente ces bilans.',
     manque: 'Relecture santé non consignée.',
     dependance: 'SEC-P0-B reste ouvert.',
   },
