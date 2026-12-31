@@ -297,4 +297,120 @@ export function suiteHuitMoteursServeur(fabrique: FabriqueStockage): void {
     expect(bilanPartiel.recuperation.confiance).toBe('insuffisante');
     expect(bilanPartiel.recuperation.facteurs).toContain('donnees-recuperation-partielles');
   });
+
+  it('un signal non vérifiable est nommé, et le hub garde la provenance sans compter Strava', async () => {
+    const vide = await lireIntelligenceDe('ana', options());
+    expect(vide.signaux.map((s) => s.code)).toEqual(['historique-court']);
+    expect(vide.signauxNonCalcules.map((s) => [s.code, s.motif.code])).toEqual([
+      ['charge-hausse', 'charge-non-comparable'],
+      ['fatigue-declaree', 'fatigue-non-declaree'],
+      ['acwr-eleve', 'charge-quotidienne-incomplete'],
+      ['reprise-apres-interruption', 'derniere-course-inconnue'],
+      ['monotonie-elevee', 'charge-quotidienne-incomplete'],
+      ['allure-ralentie', 'allure-non-comparable'],
+    ]);
+    const labVide = await lireMoteursDe('ana', options());
+    expect(labVide.signaux.map((s) => s.code)).toEqual(['historique-court']);
+
+    await creerSortie(
+      'ana',
+      {
+        date: ajouterJoursIso(JOUR, -2),
+        type: 'facile',
+        sport: 'course',
+        terrain: 'route',
+        titre: 'Course saisie fictive',
+        distanceM: 8_000,
+        dureeS: 2400,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+        rpe: null,
+      },
+      'saisie',
+      options(),
+    );
+    await creerSortie(
+      'ana',
+      {
+        date: ajouterJoursIso(JOUR, -5),
+        type: 'facile',
+        sport: 'course',
+        terrain: 'route',
+        titre: 'Course fichier fictive',
+        distanceM: 8_000,
+        dureeS: 2400,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+        rpe: null,
+      },
+      'fichier',
+      options(),
+    );
+    await creerSortie(
+      'ana',
+      {
+        date: ajouterJoursIso(JOUR, -3),
+        type: 'longue',
+        sport: 'course',
+        terrain: 'route',
+        titre: 'Course Strava fictive',
+        distanceM: 21_000,
+        dureeS: 7000,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+        rpe: 5,
+      },
+      'strava',
+      options(),
+    );
+    await creerSortie(
+      'ana',
+      {
+        date: ajouterJoursIso(JOUR, 2),
+        type: 'facile',
+        sport: 'course',
+        terrain: 'route',
+        titre: 'Course future fictive',
+        distanceM: 12_000,
+        dureeS: 3600,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+        rpe: 4,
+      },
+      'saisie',
+      options(),
+    );
+
+    const lu = await lireIntelligenceDe('ana', options());
+    const lab = await lireMoteursDe('ana', options());
+    expect(lu.hub).toMatchObject({
+      seances: 2,
+      seancesRetenues: 2,
+      metres: 16_000,
+      dureeS: 4_800,
+      sources: { saisie: 1, fichier: 1, autre: 0 },
+      stravaExclues: 1,
+    });
+    // Le Lab expose une projection plus courte du même hub : séances, doublons et sources.
+    expect(lab.hub).toMatchObject({
+      seances: 2,
+      doublons: 0,
+      sources: { saisie: 1, fichier: 1, autre: 0 },
+    });
+    expect(lu.signaux.map((s) => s.code)).toEqual(['historique-court']);
+    expect(lu.signauxNonCalcules.map((s) => [s.code, s.motif.code])).toEqual([
+      ['charge-hausse', 'charge-non-comparable'],
+      ['rpe-eleve', 'efforts-non-notes'],
+      ['fatigue-declaree', 'fatigue-non-declaree'],
+      ['acwr-eleve', 'charge-quotidienne-incomplete'],
+      ['monotonie-elevee', 'charge-quotidienne-incomplete'],
+      ['allure-ralentie', 'allure-non-comparable'],
+    ]);
+    expect(lab.signaux.map((s) => s.code)).toEqual(lu.signaux.map((s) => s.code));
+    expect(lu.score.valeur).toBeNull();
+  });
 }

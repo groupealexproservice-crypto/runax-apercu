@@ -238,6 +238,41 @@ describe('page Intelligence : données insuffisantes, score absent et estimation
       }
     },
   );
+
+  it.each(['fr', 'en'] as const)('%s : un signal non vérifié est nommé, sans assurance d’absence', async (langue) => {
+    const lu = assemblerIntelligence({
+      aujourdhui: AUJOURDHUI,
+      sorties: [],
+      accordRecuperation: false,
+      bilans: [],
+      distanceCibleM: null,
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      tests: [],
+      seancesManquees: 0,
+    });
+    expect(lu.signaux.map((s) => s.code)).toEqual(['historique-court']);
+    expect(lu.signauxNonCalcules.map((s) => s.code)).toContain('charge-hausse');
+    etat.instantane = lu;
+    const page = await rendre(langue);
+    expect(page).toContain(lu.signaux[0]!.explication[langue]);
+    expect(page).toContain(
+      langue === 'fr'
+        ? 'Quels signaux n’ont pas pu être vérifiés, et pourquoi ?'
+        : 'Which signals could not be checked, and why?',
+    );
+    expect(page).toContain(
+      langue === 'fr'
+        ? 'La charge d’une des deux semaines n’est pas connue : aucune course notée, ou un effort ressenti ou une durée manque.'
+        : 'Load for one of the two weeks is unknown: no logged run, or a missing perceived effort or duration.',
+    );
+    expect(page).not.toContain(
+      langue === 'fr'
+        ? 'Aucun signal inhabituel. L’absence de signal n’est pas une assurance.'
+        : 'No unusual signal. The absence of a signal is not an assurance.',
+    );
+  });
 });
 
 describe('séances prévues sans sortie', () => {
