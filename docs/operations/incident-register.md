@@ -84,7 +84,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 ### INC-009 — PR nº 34 en conflit après la reprise
 
 - Gravité : bloquant pour intégrer la contribution du pôle B tant que le conflit n’est pas résolu par ce pôle.
-- Fait : le 31 décembre 2026 à 10 h 10 HNE, PR nº 34 ouverte, tête `f27e7b6d`, `mergeable: false`, `mergeable_state: dirty`. Base API `150133d0`. Relecture à 10 h 32 HNE : tête encore `d938f390` ; A alors à `10b9e85e`. `git merge-tree` signale encore un conflit dans `app/mon-espace/intelligence/page.tsx` et `lib/i18n/textes/intelligence.ts`. L’API avait alors `mergeable_state: unknown`.
+- Fait : le 31 décembre 2026 à 10 h 10 HNE, PR nº 34 ouverte, tête `f27e7b6d`, `mergeable: false`, `mergeable_state: dirty`. Base API `150133d0`. Relecture à 10 h 41 HNE : B à `6b1808c9`, A à `7a82bd71`. `git merge-tree` signale encore un conflit dans `app/mon-espace/intelligence/page.tsx` et `lib/i18n/textes/intelligence.ts`. Les blobs de ces deux fichiers n’ont pas changé depuis 10 h 33 HNE. Le pôle E ne conclut pas que B a fini d’examiner le conflit.
 - Suite : le pôle B traite le conflit sur sa branche. Une proposition est écrite dans `plan-integration.md`. Le pôle E ne l’applique pas et ne fusionne pas.
 
 ### INC-010 — Brouillons juridiques sans titulaire établi

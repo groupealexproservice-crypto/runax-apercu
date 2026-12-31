@@ -6,17 +6,17 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE
 
 | Branche                                    | Propriétaire            | Droit d’écriture | Interdit                                                                 |
 | ------------------------------------------ | ----------------------- | ---------------- | ------------------------------------------------------------------------ |
-| `feature/grok-super-lab-a`                 | Pôle A                  | pôle A seulement | `10b9e85e2090` le 31 décembre 2026 à 10 h 32 HNE                         |
+| `feature/grok-super-lab-a`                 | Pôle A                  | pôle A seulement | `7a82bd71ad42` le 31 décembre 2026 à 10 h 41 HNE                         |
 | `cursor/pole-a-moteurs-science`            | hors écriture du pôle E | lecture          | tête `cc5dd6979db66492897195e48b6967f41feb634e` ; PR nº 26               |
 | `feature/benex-revue-moteurs`              | hors écriture du pôle E | lecture          | tête `9d4168668a72` à 17 h 17 HNE ; PR nº 30                             |
 | `feature/benex-revue-securite`             | hors écriture du pôle E | lecture          | tête `6c447b274076` à 17 h 17 HNE                                        |
 | `feature/benex-tests-integration`          | hors écriture du pôle E | lecture          | tête `5d9c517f2df7` à 17 h 17 HNE ; PR nº 37                             |
 | `feature/benex-reconciliation`             | hors écriture du pôle E | lecture          | tête `6190cc40809c` ; PR nº 38 lue fusionnée le 26 décembre 2026         |
 | `feature/benex-pole-b-produit`             | Pôle B                  | pôle B seulement | encore absente du distant le 31 décembre 2026 à 10 h 05 HNE              |
-| `cursor/benex-pole-b-produit-c4ab`         | hors écriture du pôle E | lecture          | `d938f39024b4` le 31 décembre 2026 à 10 h 32 HNE ; PR nº 34              |
+| `cursor/benex-pole-b-produit-c4ab`         | hors écriture du pôle E | lecture          | `6b1808c9e9b4` le 31 décembre 2026 à 10 h 41 HNE ; PR nº 34              |
 | `feature/benex-pole-c-infra`               | Pôle C                  | pôle C seulement | encore absente du distant le 31 décembre 2026 à 10 h 05 HNE              |
 | `cursor/pole-c-infra-mobile-preprod`       | hors écriture du pôle E | lecture          | tête `6a2ae98fe415dade19f4ed71accb6050b38ec0d2` ; PR nº 28               |
-| `cursor/benex-pole-c-infra-ce58`           | hors écriture du pôle E | lecture          | `4a2232054567` le 31 décembre 2026 à 10 h 32 HNE ; PR nº 29              |
+| `cursor/benex-pole-c-infra-ce58`           | hors écriture du pôle E | lecture          | `d662ff85a369` le 31 décembre 2026 à 10 h 41 HNE ; PR nº 29              |
 | `codex/benex-coaching-35`                  | hors écriture du pôle E | lecture          | tête `9b26b75ecc21` à 17 h 17 HNE ; PR brouillon nº 32                   |
 | `codex/benex-donnees-absentes`             | hors écriture du pôle E | lecture          | tête `f7bc620ce219` à 17 h 17 HNE ; PR brouillon nº 36                   |
 | `codex/benex-parcours-espaces`             | hors écriture du pôle E | lecture          | tête `653e2378b1c2` le 31 décembre 2026 ; PR brouillon nº 33             |

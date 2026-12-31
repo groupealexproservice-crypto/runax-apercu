@@ -13,6 +13,16 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-31 10 h 42 HNE — Pôle E — relecture du conflit et reste de docs/
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`. Distant relu avant écriture : `30c607925e3c67c675900a9102ba78145e4b7ce8`, identique au local. Aucun commit local non poussé. Aucun stash.
+- CI de `30c60792` lue une fois vers 10 h 41 HNE, sans attendre la conclusion : `qualite` succès ; `postgres` et `parcours` in_progress ; Cursor Approval et Cursor Security succès. Aucun échec lu. CI non déclarée réussie.
+- Têtes relues : A `7a82bd71` ; B `6b1808c9` ; C `d662ff85`. Le conflit A+B persiste dans les deux mêmes fichiers, avec les mêmes blobs. Le nouveau commit de B ne touche pas ces fichiers. Le pôle E ne conclut pas que B a fini d’examiner le conflit.
+- Inventaire : 21 fichiers de `docs/` présents ici et encore non nommés ; 16 fichiers présents seulement sur A, B ou C, non copiés. `docs/decisions.md` et `docs/reprise-a.md` ont deux versions, un fichier chacun.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible. Titulaire toujours non établi.
+- Non fait : aucune fusion, aucune écriture sur une autre branche, aucune mise à jour de pull request, aucun déploiement.
+
 ### 2026-12-31 10 h 33 HNE — Pôle E — conflit A+B et procédures
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`

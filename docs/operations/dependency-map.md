@@ -18,7 +18,8 @@ Les pôles B, C, D et E peuvent avancer en parallèle sur des fichiers distincts
 
 | Fait                                          | Preuve                                                                                                                                                                            |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `feature/grok-super-lab-a`                    | `10b9e85e209054c8cf4de3f6a3b6059c3080249e` à 10 h 32 HNE                                                                                                                          |
+| `feature/grok-super-lab-a`                    | `7a82bd71ad427a9d49a6bf9d93bcb9bf63b85f74` à 10 h 41 HNE                                                                                                                          |
+| Conflit A+B                                   | encore lu à 10 h 41 HNE sur `app/mon-espace/intelligence/page.tsx` et `lib/i18n/textes/intelligence.ts` ; B à `6b1808c9` ; examen par B non conclu                                |
 | `docs/juridique/`                             | onze fichiers, mêmes blobs sur cette branche, A `10b9e85e`, B `d938f390`, C `4a223205` et `challenges-and-recap` ; brouillons, titulaire non établi                               |
 | `docs/procedures/`                            | trois brouillons, mêmes blobs sur ces cinq têtes ; distincts de `docs/juridique/`                                                                                                 |
 | `docs/conformite.md`                          | blob `96977bc5` identique sur ces cinq têtes ; suivi, pas un brouillon de `docs/juridique/`                                                                                       |

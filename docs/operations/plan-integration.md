@@ -1,6 +1,6 @@
 # Plan d’intégration en lecture seule
 
-Relevé initial : 31 décembre 2026, 10 h 26 HNE. Relevé actuel : 31 décembre 2026, 10 h 33 HNE. Ce texte décrit les écarts et une proposition de résolution. Il n’intègre rien. Le pôle E n’exécute aucune fusion, n’écrit sur aucune autre branche et ne met à jour aucune pull request.
+Relevé initial : 31 décembre 2026, 10 h 26 HNE. Relevé précédent : 31 décembre 2026, 10 h 33 HNE. Relecture : 31 décembre 2026, 10 h 42 HNE. Ce texte décrit les écarts et une proposition de résolution. Il n’intègre rien. Le pôle E n’exécute aucune fusion, n’écrit sur aucune autre branche et ne met à jour aucune pull request.
 
 ## Têtes lues à 10 h 32 HNE
 
@@ -77,6 +77,14 @@ Cette proposition conserve l’accord en nombre et le test validé du pôle A, e
 L’ordre déjà écrit dans `integration-rules.md` reste : mémoire `docs/operations/` si elle n’est pas déjà sur la base, puis A, puis B, puis D, puis C. La production vient après D et après les décisions d’Alexandre Ben Amor, athlète et coach.
 
 Avant toute intégration : `qualite`, `postgres` et `parcours` en `success` sur la tête candidate ; pull request fusionnable ; aucune anomalie bloquante ouverte pour le périmètre. Un contrôle en cours n’est pas un succès.
+
+## Relecture du conflit A+B à 10 h 41 HNE
+
+Têtes relues : A `7a82bd71ad427a9d49a6bf9d93bcb9bf63b85f74`, « Ne pas compter une sortie Strava comme séance prévue réalisée » ; B `6b1808c9e9b45cfc11e8c0d61585b7b36e965255`, « Dégager le bouton de mesure à 375 px et montrer au coach les séances prévues du jour ». Base commune encore `150133d0`.
+
+Les deux fichiers en conflit ont les mêmes blobs qu’à 10 h 33 HNE : page A `60068be2`, page B `e8eeca91` ; textes A `bdcb2288`, textes B `42d3d46f`. Le commit de B depuis `d938f390` ne touche ni `app/mon-espace/intelligence/page.tsx` ni `lib/i18n/textes/intelligence.ts`. `git merge-tree` entre A `7a82bd71` et B `6b1808c9` signale encore un conflit de contenu dans ces deux fichiers.
+
+Cette relecture ne conclut pas que le pôle B a fini d’examiner le conflit. La proposition écrite plus haut reste non appliquée. Le pôle E ne l’applique pas.
 
 ## Ce que ce plan ne fait pas
 

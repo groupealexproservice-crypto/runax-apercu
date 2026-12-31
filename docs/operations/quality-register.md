@@ -203,21 +203,24 @@ Les succès de CI de la PR nº 22 lus sur `ded0c00` portent sur cette tête ant�
 
 Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm run test:postgres`, `npm run e2e` ni `npm run build`. `node_modules` était absent de l’environnement au début du lot.
 
-| Contrôle                                     | État                                                                                                                         |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Présence des dix fichiers `docs/operations/` | confirmée dans le commit `0d38ac20`                                                                                          |
-| `docs/valuation/` d’origine conservé         | les fichiers de `ded0c00` restent ; ajout de `consolidation-sources.md`                                                      |
-| Aucun secret ajouté                          | confirmé                                                                                                                     |
-| CI de la PR nº 25, tête `391a44bc`           | GitHub encore queued à 17 h 17 HNE ; Cursor Approval et Cursor Security `neutral` ; aucun échec lu ; non déclarée réussie    |
-| CI de la PR nº 25, tête `1040ddee`           | relue le 31 décembre 2026 : `qualite`, `postgres` et `parcours` succès ; le pôle E n’a pas relancé ces jobs localement       |
-| Vérification d’inventaire du 31 décembre     | blobs des cinq polices identiques sur quatre têtes ; notices OFL absentes ici et présentes, même blob, sur deux autres têtes |
-| Inventaire juridique du 31 décembre          | onze blobs de `docs/juridique/` identiques sur cinq têtes ; chaque brouillon porte la mention de brouillon                   |
-| Inventaire de conformité du 31 décembre      | `docs/conformite.md` un blob sur cinq têtes ; `docs/a-confirmer.md` deux blobs, un seul fichier                              |
-| Plan d’intégration du 31 décembre            | `git merge-tree` lu ; conflit A+B sur deux fichiers ; aucune fusion                                                          |
-| CI de la PR nº 25, tête `99425099`           | lue une fois vers 10 h 24 HNE : un `qualite` succès, autres jobs GitHub encore queued ou in_progress ; non déclarée réussie  |
-| CI de la PR nº 25, tête `1f805d21`           | lue une fois vers 10 h 31 HNE : GitHub queued ou in_progress ; Cursor succès ; aucun échec lu ; non déclarée réussie         |
-| Procédures inventoriées                      | trois blobs identiques sur cinq têtes ; chaque fichier se déclare brouillon                                                  |
-| Règle d’intégration                          | écrite dans `integration-rules.md` ; aucune fusion                                                                           |
+| Contrôle                                     | État                                                                                                                           |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Présence des dix fichiers `docs/operations/` | confirmée dans le commit `0d38ac20`                                                                                            |
+| `docs/valuation/` d’origine conservé         | les fichiers de `ded0c00` restent ; ajout de `consolidation-sources.md`                                                        |
+| Aucun secret ajouté                          | confirmé                                                                                                                       |
+| CI de la PR nº 25, tête `391a44bc`           | GitHub encore queued à 17 h 17 HNE ; Cursor Approval et Cursor Security `neutral` ; aucun échec lu ; non déclarée réussie      |
+| CI de la PR nº 25, tête `1040ddee`           | relue le 31 décembre 2026 : `qualite`, `postgres` et `parcours` succès ; le pôle E n’a pas relancé ces jobs localement         |
+| Vérification d’inventaire du 31 décembre     | blobs des cinq polices identiques sur quatre têtes ; notices OFL absentes ici et présentes, même blob, sur deux autres têtes   |
+| Inventaire juridique du 31 décembre          | onze blobs de `docs/juridique/` identiques sur cinq têtes ; chaque brouillon porte la mention de brouillon                     |
+| Inventaire de conformité du 31 décembre      | `docs/conformite.md` un blob sur cinq têtes ; `docs/a-confirmer.md` deux blobs, un seul fichier                                |
+| Plan d’intégration du 31 décembre            | `git merge-tree` lu ; conflit A+B sur deux fichiers ; aucune fusion                                                            |
+| CI de la PR nº 25, tête `99425099`           | lue une fois vers 10 h 24 HNE : un `qualite` succès, autres jobs GitHub encore queued ou in_progress ; non déclarée réussie    |
+| CI de la PR nº 25, tête `1f805d21`           | lue une fois vers 10 h 31 HNE : GitHub queued ou in_progress ; Cursor succès ; aucun échec lu ; non déclarée réussie           |
+| Procédures inventoriées                      | trois blobs identiques sur cinq têtes ; chaque fichier se déclare brouillon                                                    |
+| CI de la PR nº 25, tête `30c60792`           | lue une fois vers 10 h 41 HNE : `qualite` succès ; `postgres` et `parcours` in_progress ; Cursor succès ; non déclarée réussie |
+| Relecture du conflit A+B                     | à 10 h 41 HNE, `merge-tree` encore en conflit sur les deux mêmes fichiers ; examen par B non conclu                            |
+| Inventaire du reste de `docs/`               | 21 fichiers nommés sur cette branche ; 16 fichiers lus ailleurs, non copiés                                                    |
+| Règle d’intégration                          | écrite dans `integration-rules.md` ; aucune fusion                                                                             |
 
 ## Produit — anomalies bloquantes déjà connues
 
