@@ -66,13 +66,13 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 ### INC-006 — Branches des pôles B, C et D absentes au lancement
 
 - Gravité : suivi, pas un échec de mission.
-- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE, puis aux contrôles jusqu’à 17 h 17 HNE, puis à la reprise du 31 décembre 2026 à 10 h 05 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées. À 16 h 04 HNE, le pôle C était lu sur `cursor/benex-pole-c-infra-ce58`. À 16 h 13 HNE, le pôle B était lu sur `cursor/benex-pole-b-produit-c4ab`. À la reprise, le pôle B était encore à `89a3b9a1` et le pôle C encore à `f32f00c8` sur ces mêmes branches.
+- Fait : sessions B, C et D `RUNNING` au relevé de 15 h 42 HNE. Relecture `git ls-remote` à 15 h 44 HNE, puis aux contrôles jusqu’à 17 h 17 HNE, puis à la reprise du 31 décembre 2026 à 10 h 05 HNE : `feature/benex-pole-b-produit`, `feature/benex-pole-c-infra` et `feature/benex-pole-d-qualite` toujours non poussées. À 16 h 04 HNE, le pôle C était lu sur `cursor/benex-pole-c-infra-ce58`. À 16 h 13 HNE, le pôle B était lu sur `cursor/benex-pole-b-produit-c4ab`. À 10 h 05 HNE, le pôle B était encore à `89a3b9a1` et le pôle C encore à `f32f00c8`. À 10 h 08 HNE, le pôle C était à `812a1e94`.
 - Suite : chaque pôle pousse sa propre branche. Le pôle E ne les crée pas à leur place.
 
 ### INC-007 — Arrêt en erreur des cinq pôles le 26 décembre vers 17 h 19 HNE
 
 - Gravité : la coordination s’est interrompue. La reprise est demandée le 31 décembre 2026.
-- Fait : dernier commit de cette branche à 17 h 19 HNE. À la reprise, les sessions A, B, C, D et E étaient `RUNNING`. Les têtes A, B et C n’avaient pas avancé.
+- Fait : dernier commit de cette branche à 17 h 19 HNE. À 10 h 05 HNE, les sessions A, B, C, D et E étaient `RUNNING`. Les têtes A, B et C n’avaient pas encore avancé. À 10 h 08 HNE, le pôle C avait poussé `812a1e94`.
 - Suite : chaque pôle reprend sur sa branche. Le pôle E n’écrit pas sur les autres branches et ne relance pas de doublon.
 
 ### INC-008 — Notices OFL absentes de la tête de coordination

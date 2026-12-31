@@ -179,6 +179,10 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Actualisation vérifiée : 15 h 59 HNE
 | PR nº 25                  | fusionnabilité                                      | `mergeable: true`, `clean`    | 31 décembre 2026, 10 h 05 HNE                                     |
 | `40e88079`                | `qualite`, `postgres`, `parcours`, `docker-preprod` | succès                        | relu le 31 décembre 2026 ; le pôle E n’a pas rejoué ces jobs      |
 | `95b049c9`                | contrôles GitHub                                    | aucun check-run lu            | 31 décembre 2026                                                  |
+| PR nº 29, tête `812a1e94` | `qualite`, `postgres`, `parcours`, `docker-preprod` | in_progress                   | 31 décembre 2026, 10 h 08 HNE ; aucun échec lu                    |
+| PR nº 29, tête `812a1e94` | Cursor Approval, Cursor Security                    | in_progress                   | 31 décembre 2026, 10 h 08 HNE                                     |
+| PR nº 29, tête `812a1e94` | fusionnabilité                                      | `mergeable: true`, `unstable` | 31 décembre 2026, 10 h 08 HNE                                     |
+| PR nº 25, tête `a38dba65` | `qualite`, `postgres`, `parcours`                   | queued                        | 31 décembre 2026, après la poussée ; aucun échec lu               |
 
 Les succès de CI de la PR nº 22 lus sur `ded0c00` portent sur cette tête antérieure. Ils ne sont pas reportés sur `8dfd4228`. La fusionnabilité `true` n’est pas un succès de CI.
 
@@ -209,7 +213,7 @@ Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm 
 | Q-07 | Titulaire juridique non établi sur `ded0c00`                                                               | oui pour une valorisation opposable                                            | `docs/valuation/intellectual-property.md`                                             |
 | Q-08 | Contrôle cinq minutes : passages lus jusqu’à 17 h 17 HNE ; arrêt vers 17 h 19 HNE ; reprise le 31 décembre | oui pour « surveillance automatisée » déclarée active au-delà des passages lus | `incident-register.md`                                                                |
 | Q-11 | Notices OFL absentes de cette branche alors que les polices y sont livrées                                 | oui pour une redistribution des polices depuis cette tête                      | `git cat-file` le 31 décembre 2026 ; notices présentes ailleurs, non copiées          |
-| Q-09 | PR nº 29 tête `f32f00c8` `mergeable: true`, `unstable` ; CI GitHub encore queued                           | oui pour intégrer cette contribution tant que la CI n’est pas réussie          | API GitHub, 17 h 17 HNE                                                               |
+| Q-09 | PR nº 29 tête `812a1e94` `mergeable: true`, `unstable` ; CI GitHub in_progress                             | oui pour intégrer cette contribution tant que la CI n’est pas réussie          | API GitHub, 31 décembre 2026, 10 h 08 HNE                                             |
 | Q-10 | 404 et page blanche signalés ; Playwright lu sur `3fe8e66` : 4 réussis ; CI de `089605c0` non terminée     | oui tant que la CI de la tête actuelle n’est pas réussie                       | contrôle de 17 h 17 HNE ; pôle E n’a pas rejoué le parcours                           |
 
 ## Règle
