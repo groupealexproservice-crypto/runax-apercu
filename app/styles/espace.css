@@ -311,4 +311,16 @@ button.hdr__link {
   .espace .carriere-bureau > .callout {
     padding: var(--sp-5);
   }
+  .espace .academie-bureau .liste-modules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+  .espace .academie-bureau .carte-verre {
+    padding: var(--sp-4);
+  }
+}
+@media (min-width: 1440px) {
+  .espace .academie-bureau .liste-modules {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
