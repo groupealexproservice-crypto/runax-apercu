@@ -10,7 +10,7 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
 import pg from 'pg';
-import { configurerRecette, preparerBase, creerPortail } from './recette.mjs';
+import { commandeNext, configurerRecette, preparerBase, creerPortail } from './recette.mjs';
 
 const brut = process.env.RUNAX_TEST_PG_LOCAL_URL ?? '';
 const adresse = new URL(brut);
@@ -116,20 +116,8 @@ probe.listen(0, '127.0.0.1');
 await once(probe, 'listening');
 const backendPort = probe.address().port;
 await new Promise((resolve) => probe.close(resolve));
-const next = spawn(
-  process.execPath,
-  [
-    'node_modules/next/dist/bin/next',
-    'start',
-    '--hostname',
-    '127.0.0.1',
-    '--port',
-    String(backendPort),
-    '--keepAliveTimeout',
-    '100000',
-  ],
-  { env, stdio: 'inherit' },
-);
+// La même commande que le lanceur : c'est elle qui décide de la langue servie.
+const next = spawn(process.execPath, commandeNext(backendPort), { env, stdio: 'inherit' });
 let gate;
 try {
   let ready = false;
@@ -176,6 +164,11 @@ try {
       req.end();
     });
   }
+  // Un site anglais entier peut répondre 200 en français : la langue servie se lit, elle ne se suppose pas.
+  function verifierLangue(corps, chemin) {
+    const langue = /^\/en(?:\/|$)/.test(chemin) ? 'en-CA' : 'fr-CA';
+    assert.equal(/<html lang="([^"]+)"/.exec(corps)?.[1], langue, `langue de ${chemin}`);
+  }
   for (const chemin of [
     '/',
     '/en',
@@ -199,6 +192,7 @@ try {
       });
       assert.equal(page.status, 200, chemin);
       assert.match(page.body, /RUNAX/);
+      verifierLangue(page.body, chemin);
       assert.match(page.body, /Aperçu public RUNAX|Public RUNAX preview/);
       assert.ok(!page.body.includes(domaine));
       assert.equal(page.headers['set-cookie'], undefined);
@@ -235,7 +229,9 @@ try {
     assert.equal(reponse.status, 200, chemin);
     assert.equal(reponse.headers['x-robots-tag'], 'noindex, nofollow');
     assert.equal(reponse.headers['cache-control'], 'private, no-store');
-    if (chemin === '/' || chemin === '/en') assert.match(reponse.body, /RUNAX/);
+    if (chemin === '/api/sante') continue;
+    assert.match(reponse.body, /RUNAX/);
+    verifierLangue(reponse.body, chemin);
   }
   const membre = await appel('/mon-espace', true);
   assert.ok([302, 303, 307, 308].includes(membre.status));

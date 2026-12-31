@@ -404,6 +404,16 @@ export async function preparerBase(env) {
   }
 }
 
+/**
+ * Next en boucle locale, sous le nom « localhost » et non « 127.0.0.1 » : il écrit lui-même « localhost » dans les adresses
+ * que proxy.ts réécrit. Sous l'autre nom, il prenait « /en » pour un autre serveur, se rappelait par le réseau sans la
+ * langue, et servait tout le site anglais en français. IPv4 d'abord : le portail appelle 127.0.0.1, et rien d'autre.
+ */
+export function commandeNext(port) {
+  const reglages = ['--hostname', 'localhost', '--port', String(port), '--keepAliveTimeout', '100000'];
+  return ['--dns-result-order=ipv4first', 'node_modules/next/dist/bin/next', 'start', ...reglages];
+}
+
 async function verifierDemarrage(next) {
   for (let i = 0; i < 60; i++) {
     if (next.exitCode !== null || next.signalCode !== null) break;
@@ -421,20 +431,7 @@ async function principal() {
   const buildId = readFileSync('.next/BUILD_ID', 'utf8').trim();
   const recette = configurerRecette(process.env, buildId);
   await preparerBase(recette.environnement);
-  const next = spawn(
-    process.execPath,
-    [
-      'node_modules/next/dist/bin/next',
-      'start',
-      '--hostname',
-      '127.0.0.1',
-      '--port',
-      String(BACKEND_PORT),
-      '--keepAliveTimeout',
-      '100000',
-    ],
-    { env: recette.environnement, stdio: 'inherit' },
-  );
+  const next = spawn(process.execPath, commandeNext(BACKEND_PORT), { env: recette.environnement, stdio: 'inherit' });
   try {
     let enArret = false;
     const serveur = creerPortail(recette);

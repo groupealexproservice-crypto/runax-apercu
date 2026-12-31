@@ -11,6 +11,6 @@ test('recette Railway : inclut le banc HTTP privé dans la qualité sans modifie
   });
   expect(resultat.error).toBeUndefined();
   expect(resultat.status, resultat.stdout + resultat.stderr).toBe(0);
-  expect(resultat.stdout).toMatch(/^# pass 30$/m);
+  expect(resultat.stdout).toMatch(/^# pass 31$/m);
   expect(resultat.stdout).toMatch(/^# fail 0$/m);
 }, 45_000);

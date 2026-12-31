@@ -11,7 +11,8 @@ Les fichiers de cette variante n'altèrent ni le produit ni les workflows ; ils 
 
 - Dockerfile Node 22, dépôt à la racine, SHA imposé par l'argument Railway `RAILWAY_GIT_COMMIT_SHA`, puis comparé au
   fichier `.next/BUILD_ID` et au SHA attendu. Ce n'est pas un export statique.
-- Le seul point d'entrée réseau du service web est le portail HTTP. Next.js écoute exclusivement sur `127.0.0.1:3000`.
+- Le seul point d'entrée réseau du service web est le portail HTTP. Next.js écoute exclusivement sur `127.0.0.1:3000`,
+  sous le nom `localhost` (`commandeNext`) : lancé avec `--hostname 127.0.0.1`, il servait tout le site anglais en français.
   Le portail vérifie d'abord le domaine temporaire Railway, HTTPS vu par le répartiteur et une authentification Basic.
   Le mot de passe aléatoire et son empreinte ne vont ni dans Git ni dans une URL. Le portail ne transmet pas
   l'en-tête Authorization à Next ni les en-têtes de relais fournis par le client. La limitation d'IP du produit utilise
@@ -131,7 +132,7 @@ locale. Les cas couvrent pages, API, RSC et actifs refusés, credentials erroné
 corps/cookies, secret et en-têtes forgés non transmis, erreur amont sans données. Ce test utilise un serveur amont
 factice : il ne prouve pas le démarrage de l'application complète, les migrations, la persistance ou Railway.
 
-Le banc qualité Vitest `tests/unit/preproduction-railway.test.ts` appelle ces 27 essais autonomes. Une deuxième
+Le banc qualité Vitest `tests/unit/preproduction-railway.test.ts` appelle ces essais autonomes et vérifie leur nombre. Une deuxième
 preuve, manuelle et jetable, utilise un vrai PostgreSQL 16 vierge (sur `127.0.0.1` seulement) et Next déjà construit :
 
 ```sh
@@ -156,5 +157,8 @@ construction Next réussie, Build ID exact, 27 cas HTTP autonomes réussis, 42 m
 refusées, `fsync=on` et `full_page_writes=on`. Rouge d'abord sur la vraie page `/en` lorsqu'un proxy annonçait à Next
 un saut HTTPS alors qu'il était HTTP en boucle locale ; après correction du portail, 8 routes sans autorisation
 Basic refusées, 5 routes FR/EN/API authentifiées en 200, espace membre toujours soumis à sa connexion applicative.
+**31 décembre** : le banc PostgreSQL lit la langue de chaque page servie, et non plus seulement son statut. Rouge d'abord :
+`/en` répondait 200 en français, parce que Next ramène `127.0.0.1` à `localhost` dans une réécriture, prenait donc `/en`
+pour un autre serveur et se rappelait sans la langue. Vert ensuite, avec et sans l'aperçu public.
 Ces preuves ne sont pas des tests du réseau Railway, de sa facturation ni du certificat réel. La CI du SHA final et
 la recette réelle privée restent obligatoires.
