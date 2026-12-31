@@ -176,4 +176,148 @@ describe('intelligence côté serveur', () => {
     expect(instantane.adaptation.code).toBe('alleger');
     expect(instantane.adaptation.appliquee).toBe(false);
   });
+
+  it('ne compte pas une marche autorisée comme séance de course prévue', async () => {
+    const cree = await creerCompte(
+      {
+        pseudo: 'test-intel-marche',
+        courriel: 'intel-marche@example.test',
+        motDePasse: 'une phrase de passe de test',
+        ...QUEBEC,
+      },
+      options(),
+    );
+    await enregistrerPrevuLab(cree.usagerId, { date: '2026-12-20', dureeS: 2400, distanceM: 8_000 }, options());
+    await enregistrerPrevuLab(cree.usagerId, { date: '2026-12-22', dureeS: 1800, distanceM: 6_000 }, options());
+    await creerSortie(
+      cree.usagerId,
+      {
+        date: '2026-12-20',
+        titre: 'Marche fictive',
+        distanceM: 8_000,
+        dureeS: 2400,
+        type: 'facile',
+        sport: 'marche',
+        terrain: null,
+        rpe: 3,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+      },
+      'saisie',
+      options(),
+    );
+    await creerSortie(
+      cree.usagerId,
+      {
+        date: '2026-12-22',
+        titre: 'Autre sport fictif',
+        distanceM: 6_000,
+        dureeS: 1800,
+        type: 'facile',
+        sport: 'autre',
+        terrain: null,
+        rpe: 4,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+      },
+      'saisie',
+      options(),
+    );
+    const instantane = await lireIntelligenceDe(cree.usagerId, options());
+    expect(instantane.adaptation.code).toBe('alleger');
+    expect(instantane.adaptation.appliquee).toBe(false);
+  });
+
+  it('ne compte pas un doublon autorisé d’une course Strava comme séance prévue', async () => {
+    const cree = await creerCompte(
+      {
+        pseudo: 'test-intel-doublon',
+        courriel: 'intel-doublon@example.test',
+        motDePasse: 'une phrase de passe de test',
+        ...QUEBEC,
+      },
+      options(),
+    );
+    await enregistrerPrevuLab(cree.usagerId, { date: '2026-12-20', dureeS: 2400, distanceM: 8_000 }, options());
+    await enregistrerPrevuLab(cree.usagerId, { date: '2026-12-22', dureeS: 1800, distanceM: 6_000 }, options());
+    await creerSortie(
+      cree.usagerId,
+      {
+        date: '2026-12-20',
+        titre: 'Course Strava fictive',
+        distanceM: 8_000,
+        dureeS: 2400,
+        type: 'facile',
+        sport: 'course',
+        terrain: null,
+        rpe: 5,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+      },
+      'strava',
+      { ...options(), maintenant: new Date('2026-12-20T10:00:00.000Z') },
+    );
+    await creerSortie(
+      cree.usagerId,
+      {
+        date: '2026-12-20',
+        titre: 'Doublon fichier fictif',
+        distanceM: 8_000,
+        dureeS: 2400,
+        type: 'facile',
+        sport: 'course',
+        terrain: null,
+        rpe: 5,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+      },
+      'fichier',
+      { ...options(), maintenant: new Date('2026-12-20T12:00:00.000Z') },
+    );
+    await creerSortie(
+      cree.usagerId,
+      {
+        date: '2026-12-22',
+        titre: 'Autre course Strava fictive',
+        distanceM: 6_000,
+        dureeS: 1800,
+        type: 'facile',
+        sport: 'course',
+        terrain: null,
+        rpe: 4,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+      },
+      'strava',
+      { ...options(), maintenant: new Date('2026-12-22T10:00:00.000Z') },
+    );
+    await creerSortie(
+      cree.usagerId,
+      {
+        date: '2026-12-22',
+        titre: 'Autre doublon fichier fictif',
+        distanceM: 6_000,
+        dureeS: 1800,
+        type: 'facile',
+        sport: 'course',
+        terrain: null,
+        rpe: 4,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+      },
+      'fichier',
+      { ...options(), maintenant: new Date('2026-12-22T12:00:00.000Z') },
+    );
+    const instantane = await lireIntelligenceDe(cree.usagerId, options());
+    expect(instantane.stravaExclues).toBe(2);
+    expect(instantane.hub.doublons).toBe(2);
+    expect(instantane.adaptation.code).toBe('alleger');
+    expect(instantane.adaptation.appliquee).toBe(false);
+  });
 });

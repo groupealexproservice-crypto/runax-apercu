@@ -7,12 +7,12 @@ import { randomUUID } from 'node:crypto';
 import { assemblerLab, type SortieLab } from '@/lib/performance-lab/assemblage';
 import { assemblerMoteurs, type MoteursLab } from '@/lib/performance-lab/moteurs';
 import { chargeSeance, RPE_ELEVE } from '@/lib/domain/charge';
-import { ajouterJoursIso } from '@/lib/domain/validation';
+import { usageIaAutorise } from '@/lib/domain/sorties';
+import { ajouterJoursIso, dateDuJour, estDateIso } from '@/lib/domain/validation';
 import { planApplicable, validerTexteAvis } from '@/lib/performance-lab/coaching';
 import type { LabV1 } from '@/lib/performance-lab/contrat';
 import { validerResultatTest } from '@/lib/performance-lab/essais';
 import { passagesObjectif } from '@/lib/performance-lab/race';
-import { dateDuJour, estDateIso } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import { versJournal } from './journal';
@@ -63,10 +63,17 @@ export async function lireMoteursDe(usagerId: string, options?: OptionsStockage)
   return stockageDe(options).lire(async (d) => {
     const usager = await d.usagers.parId(usagerId);
     if (!usager) throw new ErreurMetier(REFUS);
-    const sorties = versJournal(await d.sorties.deAuteur(usagerId));
+    const sorties = versJournal(await d.sorties.deAuteur(usagerId)).filter(
+      (s) => s.date <= aujourdhui && usageIaAutorise(s.origine),
+    );
     const retenues = sorties.filter((s) => s.doublonDe === null && s.sport === 'course');
     const effort = retenues[0]
-      ? { distanceM: retenues[0].distanceM, dureeS: retenues[0].dureeS, date: retenues[0].date }
+      ? {
+          distanceM: retenues[0].distanceM,
+          dureeS: retenues[0].dureeS,
+          date: retenues[0].date,
+          deniveleM: retenues[0].deniveleM,
+        }
       : null;
     const course = await d.labCourses.trouver({ usagerId });
     const profil = await d.labProfils.trouver({ usagerId });

@@ -93,6 +93,47 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
     expect(moteurs.signaux.every((s) => s.diagnostic === false)).toBe(true);
   });
 
+  it('n’utilise ni une sortie Strava ni une sortie future pour la prédiction du Lab', async () => {
+    await enregistrerCourseLab(
+      'ana',
+      { date: '2027-04-18', distanceM: 10_000, objectifS: 2400, resultatS: null },
+      le('2026-12-20'),
+    );
+    await creerSortie(
+      'ana',
+      { ...COURSE, date: '2026-12-24', distanceM: 10_000, dureeS: 2400 },
+      'strava',
+      le('2026-12-24'),
+    );
+    await creerSortie(
+      'ana',
+      { ...COURSE, date: '2026-12-30', distanceM: 10_000, dureeS: 2100 },
+      'saisie',
+      le('2026-12-25'),
+    );
+    const moteurs = await lireMoteursDe('ana', le('2026-12-25'));
+    expect(moteurs.prediction.estimeS).toBeNull();
+    expect(moteurs.athlete.seancesJournal).toBe(0);
+    expect(moteurs.hub.seances).toBe(0);
+  });
+
+  it('garde une course autorisée du jour lu pour la prédiction du Lab', async () => {
+    await enregistrerCourseLab(
+      'ana',
+      { date: '2027-04-18', distanceM: 10_000, objectifS: 2400, resultatS: null },
+      le('2026-12-20'),
+    );
+    await creerSortie(
+      'ana',
+      { ...COURSE, date: '2026-12-25', distanceM: 10_000, dureeS: 2400 },
+      'saisie',
+      le('2026-12-25'),
+    );
+    const moteurs = await lireMoteursDe('ana', le('2026-12-25'));
+    expect(moteurs.prediction.estimeS).toBe(2400);
+    expect(moteurs.athlete.seancesJournal).toBe(1);
+  });
+
   it('retire le volume après suppression, sans doubler au réimport logique', async () => {
     const id = await creerSortie('ana', COURSE, 'saisie', le('2026-12-21'));
     expect((await lireLabDe('ana', le('2026-12-25'))).semaine.metres).toBe(10_000);
