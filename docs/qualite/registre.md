@@ -111,6 +111,50 @@ La CI GitHub de `4b50826` ne remplace pas les commandes locales ci-dessus. Les d
 
 Aucune correction de code n’a été faite dans ce lot : aucun test local n’a échoué sur `4b50826`, et les écarts de sécurité restants sont déjà livrés par la PR nº 27.
 
+## Suite du 31 décembre 2026, 10 h 41 HNE
+
+Tête distante relue : `bae11e1442bdfaca259816f5320d94c7890ad6c0`. Aucun travail local non poussé. Aucune pull request ouverte pour cette branche. GitHub n’a renvoyé aucun check-run sur `bae11e14` ni sur `cursor/benex-pole-d-qualite-91a0` : ce n’est pas un échec, c’est une absence de contrôle, faute de pull request. Le workflow ne se lance sur `push` que pour `claude/**`, `feature/**` et `main`.
+
+### Tête d’intégration relue
+
+`feature/challenges-and-recap` à `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af`.
+
+Les trois écarts de la PR nº 27 n’y sont plus présents :
+
+| Écart             | Lecture sur `e2ec3f66`                                                       |
+| ----------------- | ---------------------------------------------------------------------------- |
+| Webhook Stripe    | `lireCorpsBorne`, 413 si le corps est trop long                              |
+| `X-Forwarded-For` | `adresseDepuisEntete` n’accepte qu’une adresse IPv4 ou IPv6                  |
+| `suiteSure`       | le chemin décodé doit rester interne ; `/%2f%2fexemple.test` est donc refusé |
+
+`feature/grok-super-lab-a` à `7a82bd71ad427a9d49a6bf9d93bcb9bf63b85f74` conserve encore les trois écarts, comme cette branche. Les correctifs de la PR nº 27 n’ont pas été réécrits ici.
+
+### Dépendances de développement
+
+`npm audit` signalait encore deux avis modérés : `minimatch` 11.0.12 et `@isaacs/nonrecursive-glob-match` 1.1.0. Mise à jour ciblée par `overrides`, sans `npm audit fix` ni `--force` :
+
+- `minimatch` 11.0.31, seulement sous `@typescript-eslint/typescript-estree` ; `minimatch` 3.1.5 d’ESLint est inchangé ;
+- `@isaacs/nonrecursive-glob-match` 1.1.14 ;
+- `brace-expansion` 5.1.6, tiré par `minimatch` 11.0.31.
+
+Après installation : `npm audit` code 0, `npm audit --omit=dev` code 0.
+
+### Contrôles locaux de cette suite
+
+| Commande               | Résultat lu                              |
+| ---------------------- | ---------------------------------------- |
+| `npm run lint`         | code 0                                   |
+| `npm run typecheck`    | code 0                                   |
+| `npm run format:check` | code 0                                   |
+| `npm test`             | 141 fichiers, 1991 tests réussis, code 0 |
+| `npm run verif`        | code 0                                   |
+| `npm audit`            | 0 vulnérabilité, code 0                  |
+| `npm audit --omit=dev` | 0 vulnérabilité, code 0                  |
+
+Deux tests défensifs ont été ajoutés dans `tests/unit/webhook-stripe-ferme.test.ts` : le webhook Stripe répond 404 tant que le paiement est fermé, y compris avec un corps de 70 000 octets. Ils ne réécrivent pas la borne de la PR nº 27.
+
+`npm run test:postgres`, `npm run build` et `npm run e2e` n’ont pas été relancés dans cette suite : le changement porte sur le fichier de verrouillage des outils de développement et sur un test unitaire. Les derniers résultats lus restent ceux du relevé précédent sur `4b50826`.
+
 ## Prochaine mission proposée
 
-Relire `feature/challenges-and-recap` après les intégrations suivantes, puis vérifier si les trois écarts D-05 sont encore absents de la tête d’intégration. S’ils le sont encore, les reprendre sans réécrire les moteurs. Traiter ensuite les deux avis `npm audit` de développement, avec les tests déjà présents.
+Relancer `npm run test:postgres` et `npm run e2e` sur cette tête après la mise à jour du fichier de verrouillage, puis contrôler si `feature/grok-super-lab-a` a reçu les correctifs de la PR nº 27. Ne pas les réécrire s’ils sont déjà sur la tête d’intégration.
