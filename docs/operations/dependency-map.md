@@ -18,7 +18,7 @@ Les pôles B, C, D et E peuvent avancer en parallèle sur des fichiers distincts
 
 | Fait                                          | Preuve                                                                                                                                                                            |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `feature/grok-super-lab-a`                    | encore `4b50826aa6c40919b6fec6f9a4d28fa8a4a4b57d` à la reprise du 31 décembre 2026, 10 h 05 HNE                                                                                   |
+| `feature/grok-super-lab-a`                    | `4b50826a` à 10 h 05 HNE ; relecture 10 h 10 HNE : `7d3e870d626ba7a74ad8c8d43c86ebb3459e55ad`                                                                                     |
 | `feature/challenges-and-recap`                | `e2ec3f66f3c160fb2e5510035e4be5a8608ff7af` ; merge de la PR nº 22 lu le 26 décembre 2026 à 18 h 55 HNE ; le pôle E n’a pas fusionné                                               |
 | Base commune de cette branche E et de A       | `ded0c00ff3594e1d9d6c2e5c20da86247cd4f338` ; `4b50826a` n’est pas ancêtre de `feature/benex-pole-e-operations`                                                                    |
 | `ded0c00` n’est pas ancêtre de `e40afc7`      | `git merge-base --is-ancestor` ; lecture historique des deux têtes avant `16df2025`                                                                                               |

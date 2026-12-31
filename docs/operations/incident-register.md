@@ -6,7 +6,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 
 ### INC-001 — Divergence des branches A et challenges après la PR nº 24
 
-- Gravité : la PR nº 22 a été lue fusionnée le 26 décembre 2026 à 18 h 55 HNE, commit `e2ec3f66`. Le pôle E n’a pas fusionné. Cette branche E reste basée sur `ded0c00` et n’a pas `4b50826a` comme ancêtre.
+- Gravité : la PR nº 22 a été lue fusionnée le 26 décembre 2026 à 18 h 55 HNE, commit `e2ec3f66`. Le pôle E n’a pas fusionné. Cette branche E reste basée sur `ded0c00` et n’a ni `4b50826a` ni `7d3e870d` comme ancêtre.
 - Reprise du 31 décembre 2026 : l’intégration de la mémoire E vers A n’est pas faite. La base API de la PR nº 25 est encore `089605c0`.
 - Fait à 15 h 44 HNE : PR nº 22 ouverte, `mergeable: false`, `mergeable_state: dirty`, tête `ded0c00`. `feature/grok-super-lab-a` encore `ded0c00`.
 - Contrôle de 15 h 54 HNE : pôle A `RUNNING`, branche encore lue à `ded0c00`, PR nº 22 ouverte.
@@ -84,7 +84,7 @@ Relevé : 26 décembre 2026, 15 h 42 HNE. Relecture : 15 h 44 HNE. Contrôle : 1
 ### INC-009 — PR nº 34 en conflit après la reprise
 
 - Gravité : bloquant pour intégrer la contribution du pôle B tant que le conflit n’est pas résolu par ce pôle.
-- Fait : le 31 décembre 2026 à 10 h 10 HNE, PR nº 34 ouverte, tête `f27e7b6d`, `mergeable: false`, `mergeable_state: dirty`. Base API `150133d0`, alors que `feature/grok-super-lab-a` est à `4b50826a`.
+- Fait : le 31 décembre 2026 à 10 h 10 HNE, PR nº 34 ouverte, tête `f27e7b6d`, `mergeable: false`, `mergeable_state: dirty`. Base API `150133d0`. À 10 h 10 HNE, `feature/grok-super-lab-a` était encore `4b50826a` ; à 10 h 10 min 31 s HNE, cette branche était à `7d3e870d`.
 - Suite : le pôle B traite le conflit sur sa branche. Le pôle E ne réécrit pas cette branche et ne fusionne pas.
 
 ## Clos dans ce lot
