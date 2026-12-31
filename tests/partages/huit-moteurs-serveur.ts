@@ -1,10 +1,12 @@
 /** Les huit moteurs lus par le service, depuis un même journal fictif, sur les deux stockages. Résultats calculés à la main. */
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { ajouterJoursIso } from '@/lib/domain/validation';
+import { accorderConsentement } from '@/lib/serveur/consentements';
 import type { Stockage } from '@/lib/serveur/depots';
 import { lireIntelligenceDe } from '@/lib/serveur/intelligence';
 import { creerSortie } from '@/lib/serveur/journal';
 import { enregistrerCourseLab, enregistrerPrevuLab, lireMoteursDe } from '@/lib/serveur/performance-lab';
+import { enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const JOUR = '2026-12-20';
@@ -255,5 +257,44 @@ export function suiteHuitMoteursServeur(fabrique: FabriqueStockage): void {
     expect(intel.score.valeur).toBeNull();
     expect(intel.stravaExclues).toBe(1);
     expect(lab.hub.seances).toBe(2);
+  });
+
+  it('une donnée manquante laisse le score, la récupération et le chrono indisponibles', async () => {
+    for (const jours of [2, 5, 8, 16, 19, 22]) {
+      await creerSortie(
+        'ana',
+        {
+          date: ajouterJoursIso(JOUR, -jours),
+          type: 'facile',
+          sport: 'course',
+          terrain: 'route',
+          titre: 'Sortie fictive',
+          distanceM: 10_000,
+          dureeS: 3000,
+          deniveleM: null,
+          notes: '',
+          ressenti: '',
+          rpe: jours === 2 ? null : 4,
+        },
+        'saisie',
+        options(),
+      );
+    }
+    const sansRpe = await lireIntelligenceDe('ana', options());
+    expect(sansRpe.score.valeur).toBeNull();
+    expect(sansRpe.score.etat).toBe('indisponible');
+    expect(sansRpe.charge7Etat).toBe('partielle');
+    expect(sansRpe.prediction.estimeS).toBeNull();
+    expect(sansRpe.prediction.nature).toBe('estimation');
+    const labSansCible = await lireMoteursDe('ana', options());
+    expect(labSansCible.prediction.estimeS).toBeNull();
+    expect(labSansCible.prediction.nature).toBe('estimation');
+
+    await accorderConsentement('ana', 'recuperation', 'fr', options());
+    await enregistrerBilanDuJour('ana', { fatigue: 3, sommeilMin: null, qualiteSommeil: 3, note: null }, options());
+    const bilanPartiel = await lireIntelligenceDe('ana', options());
+    expect(bilanPartiel.recuperation.valeur).toBeNull();
+    expect(bilanPartiel.recuperation.confiance).toBe('insuffisante');
+    expect(bilanPartiel.recuperation.facteurs).toContain('donnees-recuperation-partielles');
   });
 }
