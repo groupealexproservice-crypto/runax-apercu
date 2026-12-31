@@ -173,6 +173,171 @@ describe('page Intelligence : la langue de la page, sans code interne ni seconde
   });
 });
 
+describe('page Intelligence : données insuffisantes, score absent et estimation incertaine', () => {
+  const insuffisant = () =>
+    assemblerIntelligence({
+      aujourdhui: AUJOURDHUI,
+      sorties: [
+        {
+          date: '2026-12-20',
+          distanceM: 8_000,
+          dureeS: 2400,
+          rpe: 4,
+          deniveleM: null,
+          doublonDe: null,
+          sport: 'course',
+          origine: 'saisie',
+        },
+        {
+          date: '2026-12-26',
+          distanceM: 10_000,
+          dureeS: 3000,
+          rpe: 5,
+          deniveleM: null,
+          doublonDe: null,
+          sport: 'course',
+          origine: 'saisie',
+        },
+      ],
+      accordRecuperation: false,
+      bilans: [],
+      distanceCibleM: 10_000,
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      tests: [],
+      seancesManquees: 0,
+    });
+
+  it.each(['fr', 'en'] as const)(
+    '%s : le score reste absent, la raison est dite, l’estimation reste incertaine',
+    async (langue) => {
+      const lu = insuffisant();
+      expect(lu.score.valeur).toBeNull();
+      expect(lu.score.facteurs).toContain('journal-insuffisant');
+      expect(lu.prediction.estimeS).not.toBeNull();
+      expect(lu.prediction.nature).toBe('estimation');
+      etat.instantane = lu;
+      const page = await rendre(langue);
+      if (langue === 'fr') {
+        expect(page).toContain(
+          'Score indisponible : journal trop court ou donnée manquante. Aucun score artificiel n’est affiché.',
+        );
+        expect(page).toContain('Moins de trois séances de course autorisées sur 28 jours. Le score reste vide.');
+        expect(page).toContain('Il faut au moins trois courses sur 28 jours');
+        expect(page).toMatch(/Estimation pour 10 km : .+, fourchette de .+ à .+\. Confiance :/);
+        expect(page).toContain('Ce n’est pas un chrono promis.');
+        expect(page).not.toMatch(/Score estimé : \d+\/100/);
+      } else {
+        expect(page).toContain('Score unavailable: log too short or missing data. No artificial score is shown.');
+        expect(page).toContain('Fewer than three authorized runs over 28 days. The score stays empty.');
+        expect(page).toContain('It takes at least three runs over 28 days');
+        expect(page).toMatch(/Estimate for 10 km: .+, range .+ to .+\. Confidence:/);
+        expect(page).toContain('This is not a promised time.');
+        expect(page).not.toMatch(/Estimated score: \d+\/100/);
+      }
+    },
+  );
+
+  it.each(['fr', 'en'] as const)('%s : un signal non vérifié est nommé, sans assurance d’absence', async (langue) => {
+    const lu = assemblerIntelligence({
+      aujourdhui: AUJOURDHUI,
+      sorties: [],
+      accordRecuperation: false,
+      bilans: [],
+      distanceCibleM: null,
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      tests: [],
+      seancesManquees: 0,
+    });
+    expect(lu.signaux.map((s) => s.code)).toEqual(['historique-court']);
+    expect(lu.signauxNonCalcules.map((s) => s.code)).toContain('charge-hausse');
+    etat.instantane = lu;
+    const page = await rendre(langue);
+    expect(page).toContain(lu.signaux[0]!.explication[langue]);
+    expect(page).toContain(
+      langue === 'fr'
+        ? 'Quels signaux n’ont pas pu être vérifiés, et pourquoi ?'
+        : 'Which signals could not be checked, and why?',
+    );
+    expect(page).toContain(
+      langue === 'fr'
+        ? 'La charge d’une des deux semaines n’est pas connue : aucune course notée, ou un effort ressenti ou une durée manque.'
+        : 'Load for one of the two weeks is unknown: no logged run, or a missing perceived effort or duration.',
+    );
+    expect(page).not.toContain(
+      langue === 'fr'
+        ? 'Aucun signal inhabituel. L’absence de signal n’est pas une assurance.'
+        : 'No unusual signal. The absence of a signal is not an assurance.',
+    );
+  });
+
+  it.each(['fr', 'en'] as const)(
+    '%s : sans journal, l’adaptation et le niveau restent indisponibles',
+    async (langue) => {
+      const lu = assemblerIntelligence({
+        aujourdhui: AUJOURDHUI,
+        sorties: [],
+        accordRecuperation: false,
+        bilans: [],
+        distanceCibleM: null,
+        discipline: null,
+        objectif: null,
+        versionProfil: null,
+        tests: [],
+        seancesManquees: 0,
+      });
+      expect(lu.adaptation.code).toBe('indisponible');
+      expect(lu.athlete.niveau).toBe('indetermine');
+      etat.instantane = lu;
+      const page = await rendre(langue);
+      expect(page).toContain(lu.adaptation[langue === 'en' ? 'texteEn' : 'texte']);
+      expect(page).toContain(
+        langue === 'fr'
+          ? 'Pas assez de séances pour décrire un niveau de pratique.'
+          : 'Not enough sessions to describe a practice level.',
+      );
+      expect(page).toContain(
+        langue === 'fr'
+          ? 'Le niveau ne tient compte ni de l’âge, ni du terrain, ni du dénivelé. Ce n’est pas un classement.'
+          : 'The level ignores age, terrain and elevation. It is not a ranking.',
+      );
+    },
+  );
+
+  it.each(['fr', 'en'] as const)('%s : sans accord, l’indice de récupération reste indisponible', async (langue) => {
+    const lu = assemblerIntelligence({
+      aujourdhui: AUJOURDHUI,
+      sorties: [],
+      accordRecuperation: false,
+      bilans: [{ date: AUJOURDHUI, fatigue: 3, sommeilMin: 450, qualiteSommeil: 3 }],
+      distanceCibleM: null,
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      tests: [],
+      seancesManquees: 0,
+    });
+    expect(lu.recuperation.valeur).toBeNull();
+    expect(lu.recuperation.facteurs).toEqual(['accord-recuperation-absent']);
+    etat.instantane = lu;
+    const page = await rendre(langue);
+    expect(page).toContain(
+      langue === 'fr'
+        ? 'Indice indisponible : accord de récupération, bilan manquant ou bilan incomplet.'
+        : 'Index unavailable: recovery consent, check-in missing or check-in incomplete.',
+    );
+    expect(page).toContain(
+      langue === 'fr'
+        ? 'Sans l’accord de récupération, aucun bilan de santé n’entre dans l’indice.'
+        : 'Without recovery consent, no health check-in enters the index.',
+    );
+    expect(page).not.toMatch(langue === 'fr' ? /Indice estimé : \d+\/100/ : /Estimated index: \d+\/100/);
+  });
+});
+
 describe('séances prévues sans sortie', () => {
   it('une vieille séance manquée ne propose plus d’alléger des mois après', () => {
     const vieilles = [{ date: '2026-05-01' }, { date: '2026-05-03' }];
