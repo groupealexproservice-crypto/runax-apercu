@@ -13,6 +13,17 @@ Chaque agent dépose ici un bloc, sans effacer les blocs précédents. Un résul
 
 ## Passations
 
+### 2026-12-31 10 h 33 HNE — Pôle E — conflit A+B et procédures
+
+- Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`
+- Branche : `feature/benex-pole-e-operations`. Distant relu avant écriture : `1f805d21a0d6d35a9c8348f9691360816fa7f213`, identique au local. Aucun commit local non poussé. Aucun stash.
+- CI de `1f805d21` lue une fois vers 10 h 31 HNE, sans attendre la conclusion : `qualite` queued ; `postgres` in_progress et queued ; `parcours` in_progress ; Cursor Approval et Cursor Security succès. Aucun échec lu. Aucune correction de CI à faire. CI non déclarée réussie.
+- Têtes relues : A `10b9e85e209054c8cf4de3f6a3b6059c3080249e` ; B encore `d938f390` ; C `4a2232054567e93f0bfb6b59c1e03da07346ec93`.
+- `git merge-tree` : A+B encore en conflit sur `app/mon-espace/intelligence/page.tsx` et `lib/i18n/textes/intelligence.ts`. A+C, B+C et A+E sans conflit. Proposition de résolution écrite dans `plan-integration.md`, non appliquée.
+- Inventaire nouveau : trois fichiers de `docs/procedures/`, mêmes blobs sur cinq têtes, tous brouillons. Migrations `0027` identiques sur A, B et C ; absentes de cette branche E partie de `ded0c00`.
+- Valorisation inchangée : 125 000 $ et 213 750 $ restent distincts. 500 000 $ reste une cible. Titulaire toujours non établi.
+- Non fait : aucune fusion, aucune écriture sur la branche B, aucune mise à jour de pull request, aucun déploiement.
+
 ### 2026-12-31 10 h 26 HNE — Pôle E — conformité et plan d’intégration
 
 - Agent : `bc-4bc2c7dd-c725-5d6a-ae19-e3cbdeed37a0`

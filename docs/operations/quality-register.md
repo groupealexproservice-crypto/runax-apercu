@@ -215,6 +215,8 @@ Ce lot ajoute seulement de la documentation. Il ne relance pas `npm test`, `npm 
 | Inventaire de conformité du 31 décembre      | `docs/conformite.md` un blob sur cinq têtes ; `docs/a-confirmer.md` deux blobs, un seul fichier                              |
 | Plan d’intégration du 31 décembre            | `git merge-tree` lu ; conflit A+B sur deux fichiers ; aucune fusion                                                          |
 | CI de la PR nº 25, tête `99425099`           | lue une fois vers 10 h 24 HNE : un `qualite` succès, autres jobs GitHub encore queued ou in_progress ; non déclarée réussie  |
+| CI de la PR nº 25, tête `1f805d21`           | lue une fois vers 10 h 31 HNE : GitHub queued ou in_progress ; Cursor succès ; aucun échec lu ; non déclarée réussie         |
+| Procédures inventoriées                      | trois blobs identiques sur cinq têtes ; chaque fichier se déclare brouillon                                                  |
 | Règle d’intégration                          | écrite dans `integration-rules.md` ; aucune fusion                                                                           |
 
 ## Produit — anomalies bloquantes déjà connues

@@ -46,4 +46,4 @@ Un contrôle encore en cours n’est pas un succès. Les succès d’un commit a
 
 Le pôle E tient cette règle, le registre et les passations. Il n’intègre pas les contributions des autres pôles. Il ne fusionne pas la PR nº 25.
 
-Le relevé des écarts du 31 décembre 2026 à 10 h 26 HNE est dans `plan-integration.md`. Ce relevé ne change pas l’ordre et n’exécute aucune fusion.
+Le relevé des écarts du 31 décembre 2026 à 10 h 33 HNE est dans `plan-integration.md`. Ce relevé ne change pas l’ordre et n’exécute aucune fusion.

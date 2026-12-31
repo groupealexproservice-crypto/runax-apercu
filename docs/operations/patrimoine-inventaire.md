@@ -1,6 +1,6 @@
 # Inventaire des pièces de patrimoine déjà présentes
 
-Date initiale : 26 décembre 2026, 15 h 49 HNE. Actualisation : 31 décembre 2026, 10 h 07 HNE. Inventaire juridique : 31 décembre 2026, 10 h 16 HNE. Inventaire de conformité : 31 décembre 2026, 10 h 26 HNE. Branche : `feature/benex-pole-e-operations`, tête de départ `99425099`. Suite de E-01. Cet inventaire liste des pièces déjà dans le dépôt. Il n’établit aucun titulaire juridique qui n’est pas écrit. Il n’additionne aucune estimation. Un même fichier, relu sur plusieurs branches, reste un seul actif.
+Date initiale : 26 décembre 2026, 15 h 49 HNE. Actualisation : 31 décembre 2026, 10 h 07 HNE. Inventaire juridique : 31 décembre 2026, 10 h 16 HNE. Inventaire de conformité : 31 décembre 2026, 10 h 26 HNE. Inventaire des procédures : 31 décembre 2026, 10 h 33 HNE. Branche : `feature/benex-pole-e-operations`, tête de départ `1f805d21`. Suite de E-01. Cet inventaire liste des pièces déjà dans le dépôt. Il n’établit aucun titulaire juridique qui n’est pas écrit. Il n’additionne aucune estimation. Un même fichier, relu sur plusieurs branches, reste un seul actif.
 
 ## Titulaire
 
@@ -13,6 +13,7 @@ Sur cette branche, `docs/valuation/intellectual-property.md` écrit : propriéta
 | Architecture et produit | `docs/architecture.md`, `docs/architecture-benex.md`, `docs/feature-inventory.md`, `docs/intelligence-moteurs.md`            |
 | Exploitation            | `docs/passation.md`, `docs/deploiement.md`, `docs/mise-en-ligne.md`, `docs/mise-en-ligne-runax-ca.md`, `docs/sauvegardes.md` |
 | Conformité              | `docs/conformite.md`, `docs/a-confirmer.md` ; les brouillons restent dans `docs/juridique/`                                  |
+| Procédures              | `docs/procedures/` : trois brouillons internes, distincts des brouillons juridiques et du suivi de conformité                |
 | Valorisation            | `docs/valuation/` y compris `consolidation-sources.md`                                                                       |
 | Coordination            | `docs/operations/`                                                                                                           |
 
@@ -113,6 +114,18 @@ Les deux blobs de `docs/a-confirmer.md` sont deux versions du même fichier, pas
 
 `docs/conformite.md` dit lui-même qu’il ne remplace pas un avis juridique. Les brouillons qu’il cite restent dans `docs/juridique/`, inventoriés plus haut, sans double compte.
 
+## Procédures internes, hors des brouillons juridiques
+
+Relevé du 31 décembre 2026, 10 h 33 HNE. Trois fichiers. Mêmes blobs sur cette branche, A `10b9e85e`, B `d938f390`, C `4a223205` et `feature/challenges-and-recap`. Comptés une fois chacun. Ils ne sont pas additionnés aux onze fichiers de `docs/juridique/`, ni à `docs/conformite.md`, ni à `docs/a-confirmer.md`. Chaque fichier se déclare brouillon interne à faire valider. Aucun n’établit le titulaire. Les pages courtes déjà servies restent celles inventoriées plus haut : `lib/contenu/runax.ts` blob `864440ff`, `lib/contenu/legal-en.ts` blob `df8ac8b0`, identiques sur A, B et C.
+
+| Fichier                                        | Blob                                       | Lignes | Lignes avec un manque entre crochets | Ce qu’il est                               |
+| ---------------------------------------------- | ------------------------------------------ | ------ | ------------------------------------ | ------------------------------------------ |
+| `docs/procedures/demandes-droits.md`           | `412ad4eba5d1926b4881e2eb3951ed993398f4cb` | 154    | 15                                   | demandes d’exercice des droits ; brouillon |
+| `docs/procedures/incidents-confidentialite.md` | `f6798f6bc0a1188bbce8a268a11e4cec2f2e7c16` | 167    | 18                                   | incidents de confidentialité ; brouillon   |
+| `docs/procedures/moderation.md`                | `45d5ac8f7940acd9b16d79ae53c75b25560f799b` | 129    | 13                                   | modération de la communauté ; brouillon    |
+
+Les manques lus comprennent la personne responsable, les délais et la liste des personnes de modération. `docs/a-confirmer.md` demande déjà qu’aucune modération ne soit ouverte avant validation de ces procédures.
+
 ## Site public observé, hors écriture
 
 Le 31 décembre 2026 vers 10 h 07 HNE, `https://runax.ca/` répond 200, serveur `railway-hikari`, titre « RUNAX — Apprendre à courir, s'entraîner avec méthode », sans Shopify dans le HTML lu. `/legal/licences` et `/licences/inter-OFL-1.1.txt` répondent 401, `Basic realm="Recette RUNAX"`. `https://www.runax.ca` répond 301 vers `https://runax.ca/` avec encore des en-têtes Shopify. Le pôle E n’a rien déployé et n’a pas modifié le site. Cette lecture ne prouve ni la titularité, ni une mise en production autorisée, ni la présence des notices OFL sur le site servi.
@@ -129,3 +142,4 @@ Le 31 décembre 2026 vers 10 h 07 HNE, `https://runax.ca/` répond 200, serveur 
 - Il ne traite pas les pages courtes `/legal/confidentialite` et `/legal/conditions` comme les brouillons de `docs/juridique/`.
 - Il ne compte pas `docs/conformite.md` ni `docs/a-confirmer.md` comme des fichiers de `docs/juridique/`.
 - Il ne compte pas les deux blobs de `docs/a-confirmer.md` comme deux documents.
+- Il ne compte pas les trois procédures comme des brouillons de `docs/juridique/`, ni comme des procédures adoptées.
