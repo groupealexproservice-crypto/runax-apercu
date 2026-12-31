@@ -195,6 +195,28 @@ export function suiteCoexistenceChargeReprise(lancer: () => Promise<EnService>):
           }
           for (const incompletes of manquantes)
             expect(await journaliser(copie.stockage, incompletes).controler()).not.toBeNull();
+          // Témoin intact, mais relu avec une clé qui ne l’a pas signé : aucune preuve, copie toujours fermée.
+          const autreCle = deriverCles(Buffer.alloc(32, 4));
+          const lectureAutre = await creerTemoinDossier(temoin, autreCle)
+            .toutLire()
+            .catch((erreur: Error) => erreur.message);
+          expect(lectureAutre).toBe('Confirmation fausse.');
+          const controleAutre = await creerStockageJournalise(copie.stockage, {
+            cles: autreCle,
+            temoin: creerTemoinDossier(temoin, autreCle),
+            ancre: ancres.at(-1)!,
+          })
+            .controler()
+            .catch((erreur: Error) => erreur.message);
+          expect(controleAutre).not.toBeNull();
+          expect(await copie.servir()).toEqual(QUARANTAINE);
+          expect(await etapes.relever(copie.stockage)).toEqual(RETIREE);
+          // Preuve locale : le retrait est dans la source. Preuve durable indépendante : le témoin le porte, pas la copie.
+          expect(await retraits(source)).toBe(1);
+          expect(await retraits(copie.stockage)).toBe(0);
+          expect((await creerTemoinDossier(temoin, finales).toutLire()).entrees.some((e) => e.type === 'partage')).toBe(
+            true,
+          );
           // Un témoin introuvable ne se lit pas : aucun verdict, et la copie reste refusée.
           const introuvable = creerTemoinDossier(path.join(temoinVide, 'introuvable'), finales);
           await expect(introuvable.toutLire()).rejects.toThrow();
