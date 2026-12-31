@@ -62,6 +62,12 @@ describe('huit moteurs nommés', () => {
     expect(indice.diagnostic).toBe(false);
     expect(indice.absents).toContain('variabilite-cardiaque');
     expect(indice.termine).toBe(false);
+    const avecFutur = indiceRecuperation(
+      [...bilans, { date: '2026-12-30', fatigue: 5, sommeilMin: 300, qualiteSommeil: 1, note: null }],
+      '2026-12-25',
+    );
+    expect(avecFutur.bilansUtilises).toBe(indice.bilansUtilises);
+    expect(avecFutur.indice).toBe(indice.indice);
   });
 
   it('assemble les huit moteurs sans les déclarer terminés et écarte Strava du score', () => {

@@ -2,6 +2,7 @@
  * Textes de la page Intelligence de Mon espace. Même forme dans les deux langues.
  * Le coach déterministe n'est pas un professionnel de la santé.
  */
+import type { Formes } from '@/lib/i18n/remplir';
 import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesIntelligence {
@@ -32,13 +33,13 @@ interface TextesIntelligence {
   hubAbsents: string;
   adaptationTitre: string;
   athleteTitre: string;
-  athleteTexte: string;
+  athleteTexte: Formes;
   athleteProfil: string;
   athleteTest: string;
   athleteSansTest: string;
   athleteAbsents: string;
   hubTitre: string;
-  hubTexte: string;
+  hubTexte: Formes;
   hubSources: string;
   strava: string;
   coachTitre: string;
@@ -85,13 +86,19 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     hubAbsents: 'Synchronisation montre, permissions fournisseur et historisation des corrections : indisponibles.',
     adaptationTitre: 'Adaptation proposée',
     athleteTitre: 'Athlète numérique',
-    athleteTexte: '{n} séances autorisées, {km} km connus. Représentation statistique, pas un double biologique.',
+    athleteTexte: {
+      un: '{n} séance autorisée, {km} km connus. Représentation statistique, pas un double biologique.',
+      plusieurs: '{n} séances autorisées, {km} km connus. Représentation statistique, pas un double biologique.',
+    },
     athleteProfil: 'Discipline : {discipline}. Objectif : {objectif}.',
     athleteTest: 'Dernier test validé : {protocole}, {date}.',
     athleteSansTest: 'Aucun test validé par une personne.',
     athleteAbsents: 'Habitudes, contraintes et préférences : indisponibles.',
     hubTitre: 'Hub de données',
-    hubTexte: '{n} séances lues, doublons : {doublons}, unités mètre et seconde, jour de Montréal.',
+    hubTexte: {
+      un: '{n} séance lue, doublons : {doublons}, unités mètre et seconde, jour de Montréal.',
+      plusieurs: '{n} séances lues, doublons : {doublons}, unités mètre et seconde, jour de Montréal.',
+    },
     hubSources: 'Sources : saisie {saisie}, fichier {fichier}, autre {autre}.',
     strava: 'Sorties Strava exclues de ces calculs : {n}.',
     coachTitre: 'Coach déterministe',
@@ -137,13 +144,19 @@ export const textesIntelligence = textesParLangue<TextesIntelligence>({
     hubAbsents: 'Watch sync, provider permissions, and correction history: unavailable.',
     adaptationTitre: 'Proposed adaptation',
     athleteTitre: 'Digital athlete',
-    athleteTexte: '{n} authorized sessions, {km} km known. A statistical picture, not a biological twin.',
+    athleteTexte: {
+      un: '{n} authorized session, {km} km known. A statistical picture, not a biological twin.',
+      plusieurs: '{n} authorized sessions, {km} km known. A statistical picture, not a biological twin.',
+    },
     athleteProfil: 'Discipline: {discipline}. Goal: {objectif}.',
     athleteTest: 'Latest validated test: {protocole}, {date}.',
     athleteSansTest: 'No test validated by a person.',
     athleteAbsents: 'Habits, constraints, and preferences: unavailable.',
     hubTitre: 'Data hub',
-    hubTexte: '{n} sessions read, duplicates: {doublons}, metre and second units, Montreal day.',
+    hubTexte: {
+      un: '{n} session read, duplicates: {doublons}, metre and second units, Montreal day.',
+      plusieurs: '{n} sessions read, duplicates: {doublons}, metre and second units, Montreal day.',
+    },
     hubSources: 'Sources: manual {saisie}, file {fichier}, other {autre}.',
     strava: 'Strava runs excluded from these calculations: {n}.',
     coachTitre: 'Deterministic coach',

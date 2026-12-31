@@ -4,7 +4,7 @@ import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterKm } from '@/lib/domain/formats';
 import { getT } from '@/lib/i18n/messages';
-import { remplir } from '@/lib/i18n/remplir';
+import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesIntelligence } from '@/lib/i18n/textes/intelligence';
@@ -125,8 +125,7 @@ export default async function Page() {
           <article className="seance-jour pile">
             <h2>{t.athleteTitre}</h2>
             <p>
-              {remplir(t.athleteTexte, {
-                n: instantane.athlete.seancesJournal,
+              {remplir(accorder(t.athleteTexte, instantane.athlete.seancesJournal, langue), {
                 km: formaterKm(instantane.athlete.metresConnus, langue),
               })}
             </p>
@@ -149,7 +148,11 @@ export default async function Page() {
 
           <article className="seance-jour pile">
             <h2>{t.hubTitre}</h2>
-            <p>{remplir(t.hubTexte, { n: instantane.hub.seances, doublons: instantane.hub.doublons })}</p>
+            <p>
+              {remplir(accorder(t.hubTexte, instantane.hub.seances, langue), {
+                doublons: instantane.hub.doublons,
+              })}
+            </p>
             <p className="small">
               {remplir(t.hubSources, {
                 saisie: instantane.hub.sources.saisie,

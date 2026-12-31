@@ -104,6 +104,35 @@ describe('indice de récupération', () => {
     expect(indice.valeur).toBeNull();
     expect(indice.facteurs).toContain('bilan-sans-mesure');
   });
+
+  it('garde le bilan du jour même et écarte un bilan daté après', () => {
+    const duJour = indiceRecuperation({
+      accord: true,
+      bilans: [
+        { date: '2026-12-20', fatigue: 2, sommeilMin: 450, qualiteSommeil: 4 },
+        { date: '2026-12-21', fatigue: 2, sommeilMin: 440, qualiteSommeil: 4 },
+        { date: JOUR, fatigue: 5, sommeilMin: 300, qualiteSommeil: 2 },
+      ],
+      aujourdhui: JOUR,
+      chargeRecente: null,
+      chargePrecedente: null,
+    });
+    const avecFutur = indiceRecuperation({
+      accord: true,
+      bilans: [
+        { date: '2026-12-20', fatigue: 2, sommeilMin: 450, qualiteSommeil: 4 },
+        { date: '2026-12-21', fatigue: 2, sommeilMin: 440, qualiteSommeil: 4 },
+        { date: JOUR, fatigue: 5, sommeilMin: 300, qualiteSommeil: 2 },
+        { date: '2026-12-30', fatigue: 1, sommeilMin: 500, qualiteSommeil: 5 },
+      ],
+      aujourdhui: JOUR,
+      chargeRecente: null,
+      chargePrecedente: null,
+    });
+    expect(duJour.valeur).not.toBeNull();
+    expect(avecFutur.valeur).toBe(duJour.valeur);
+    expect(avecFutur.facteurs).toContain('fatigue-au-dessus-de-la-reference');
+  });
 });
 
 describe('adaptation et coach', () => {
@@ -177,6 +206,27 @@ describe('adaptation et coach', () => {
     expect(instantane.athlete.dernierTestValide?.date).toBe('2026-12-21');
     expect(instantane.adaptation.code).toBe('alleger');
     expect(instantane.adaptation.appliquee).toBe(false);
+  });
+
+  it('n’utilise pas la fatigue d’un bilan daté après le jour lu', () => {
+    const instantane = assemblerIntelligence({
+      aujourdhui: JOUR,
+      sorties: [seance(JOUR, 5_000)],
+      accordRecuperation: true,
+      bilans: [
+        { date: JOUR, fatigue: 2, sommeilMin: 450, qualiteSommeil: 4 },
+        { date: '2026-12-30', fatigue: 5, sommeilMin: 300, qualiteSommeil: 2 },
+      ],
+      distanceCibleM: null,
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      tests: [],
+      seancesManquees: 0,
+    });
+    expect(instantane.adaptation.code).not.toBe('recuperer');
+    expect(instantane.signaux.some((signal) => signal.code === 'fatigue-declaree')).toBe(false);
+    expect(instantane.recuperation.facteurs).not.toContain('fatigue-declaree-forte');
   });
 
   it('écarte une sortie datée après le jour lu, et garde le jour même et les jours d’avant', () => {

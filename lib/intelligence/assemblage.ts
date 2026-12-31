@@ -98,7 +98,10 @@ export function assemblerIntelligence(entree: {
     tests: entree.tests,
     aujourdhui: entree.aujourdhui,
   });
-  const recuperation = indiceRecuperation(entree.bilans, entree.aujourdhui);
+  const recuperation = indiceRecuperation(
+    entree.bilans.filter((bilan) => bilan.date <= entree.aujourdhui),
+    entree.aujourdhui,
+  );
   const adaptation = entrainementAdaptatif({
     chargeRecente: entree.chargeRecente,
     chargePrecedente: entree.chargePrecedente,

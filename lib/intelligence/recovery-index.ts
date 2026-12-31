@@ -42,8 +42,10 @@ export function indiceRecuperation(entree: {
   if (!entree.accord) {
     return { ...vide, facteurs: ['accord-recuperation-absent'] };
   }
-  const tries = [...entree.bilans].sort((a, b) => b.date.localeCompare(a.date));
-  const dernier = tries.find((b) => b.date <= entree.aujourdhui) ?? null;
+  const tries = [...entree.bilans]
+    .filter((bilan) => bilan.date <= entree.aujourdhui)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const dernier = tries[0] ?? null;
   if (!dernier) return { ...vide, facteurs: ['aucun-bilan'] };
   if (dernier.fatigue === null && dernier.sommeilMin === null && dernier.qualiteSommeil === null) {
     return { ...vide, facteurs: ['bilan-sans-mesure'] };
