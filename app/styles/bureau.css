@@ -155,24 +155,63 @@
   }
 }
 @media (min-width: 1024px) {
-  .profil-bureau {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.8fr);
-    gap: var(--sp-4);
-    align-items: start;
+  .espace .profil-bureau,
+  .espace .reglages-bureau {
     width: min(var(--maxw), calc(100% - 2 * var(--gutter)));
   }
+  .profil-bureau {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.7fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .profil-bureau .form,
+  .profil-bureau__cote .card,
+  .reglages-bureau > section {
+    padding: var(--sp-4);
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .reglages-bureau {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3);
+    align-items: start;
+  }
+  .reglages-bureau > :not(section),
+  .reglages-bureau__large {
+    grid-column: 1 / -1;
+  }
   .admin-bureau .bande-espaces {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
-    margin-top: var(--sp-4);
+    margin-top: 0;
   }
   .admin-bureau .bande-espaces .card {
-    padding: 12px 14px;
+    padding: 14px 16px;
+    min-height: 72px;
   }
   .admin-bureau .bande-espaces h2 {
     font-size: 1rem;
     margin: 0;
+  }
+}
+@media (min-width: 1280px) {
+  .admin-bureau {
+    display: grid;
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .admin-bureau__etat {
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+  }
+}
+@media (min-width: 1600px) {
+  .admin-bureau .bande-espaces {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
