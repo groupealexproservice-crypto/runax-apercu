@@ -24,5 +24,6 @@ describe('backlog des douze domaines', () => {
     expect(backlogParId('marketplace')?.dependance).toMatch(/Paiements désactivés/);
     expect(backlogParId('data-hub')?.dependance).toMatch(/Aucune connexion présentée comme active/);
     expect(backlogParId('nutrition')?.critere).toMatch(/pas un diagnostic/);
+    expect(backlogParId('academy')?.critere).toMatch(/ni un coach, ni l’équipe/);
   });
 });

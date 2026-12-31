@@ -72,7 +72,7 @@ export function suiteAcademie(fabrique: FabriqueStockage): void {
       base = await fabrique();
       stockage = base.stockage;
       minutes = 0;
-      await insererUsagers(stockage, ...['a', 'b', 'c'].map((id) => usagerDeTest(id)));
+      await insererUsagers(stockage, ...['a', 'b', 'c', 'coach', 'equipe'].map((id) => usagerDeTest(id)));
     });
     afterEach(() => base.fermer());
 
@@ -247,6 +247,24 @@ export function suiteAcademie(fabrique: FabriqueStockage): void {
       expect(await page('b')).toMatchObject({ essai: { numero: 1, reponses: {} }, corriges: [] });
       expect(await lignes()).toHaveLength(2);
       expect(new Set((await lignes()).map(({ usagerId }) => usagerId))).toEqual(new Set(['a']));
+    });
+
+    it('un coach ou l’équipe ne lit ni n’efface les quiz d’une autre personne', async () => {
+      await envoyerEssai('a', saisie(JUSTES), le());
+      await garderReponses('a', saisie({ 'calcul-charge': '45' }, { numero: 2 }), le());
+      for (const lecteur of ['coach', 'equipe'] as const) {
+        expect(await page(lecteur)).toMatchObject({
+          enCours: null,
+          essai: { numero: 1, reponses: {} },
+          corriges: [],
+          detail: [],
+        });
+        expect((await bilansDesQuiz(lecteur, le()))(EFFORT)).toMatchObject({ gardees: null, dernier: null });
+        expect((await exporterDonnees(lecteur, { stockage })).academieQuiz).toEqual([]);
+        expect(await effacerEssais(lecteur, EFFORT, le())).toBe(false);
+      }
+      expect((await page('a')).corriges).toMatchObject([{ numero: 1, correctes: 3 }]);
+      expect(await lignes({ usagerId: 'a' })).toHaveLength(2);
     });
 
     it('un module sorti du profil ne s’essaie plus ; ses essais se lisent et s’effacent encore', async () => {

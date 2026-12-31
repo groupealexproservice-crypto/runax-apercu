@@ -57,7 +57,8 @@ export const BACKLOG: readonly LigneBacklog[] = [
   {
     id: 'academy',
     preuve: 'tests/e2e/academie.spec.ts',
-    critere: 'Les quiz restent à la personne. Aucune vidéo n’est publiée.',
+    critere:
+      'Les quiz restent à la personne : ni un coach, ni l’équipe ne les lisent. La page demande un compte. Aucune vidéo n’est publiée.',
     manque: 'Vidéos non tournées. Contenus non relus par une personne qualifiée.',
     dependance: 'Relecture des contenus écrits.',
   },
