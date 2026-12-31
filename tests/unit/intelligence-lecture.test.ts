@@ -173,6 +173,73 @@ describe('page Intelligence : la langue de la page, sans code interne ni seconde
   });
 });
 
+describe('page Intelligence : données insuffisantes, score absent et estimation incertaine', () => {
+  const insuffisant = () =>
+    assemblerIntelligence({
+      aujourdhui: AUJOURDHUI,
+      sorties: [
+        {
+          date: '2026-12-20',
+          distanceM: 8_000,
+          dureeS: 2400,
+          rpe: 4,
+          deniveleM: null,
+          doublonDe: null,
+          sport: 'course',
+          origine: 'saisie',
+        },
+        {
+          date: '2026-12-26',
+          distanceM: 10_000,
+          dureeS: 3000,
+          rpe: 5,
+          deniveleM: null,
+          doublonDe: null,
+          sport: 'course',
+          origine: 'saisie',
+        },
+      ],
+      accordRecuperation: false,
+      bilans: [],
+      distanceCibleM: 10_000,
+      discipline: null,
+      objectif: null,
+      versionProfil: null,
+      tests: [],
+      seancesManquees: 0,
+    });
+
+  it.each(['fr', 'en'] as const)(
+    '%s : le score reste absent, la raison est dite, l’estimation reste incertaine',
+    async (langue) => {
+      const lu = insuffisant();
+      expect(lu.score.valeur).toBeNull();
+      expect(lu.score.facteurs).toContain('journal-insuffisant');
+      expect(lu.prediction.estimeS).not.toBeNull();
+      expect(lu.prediction.nature).toBe('estimation');
+      etat.instantane = lu;
+      const page = await rendre(langue);
+      if (langue === 'fr') {
+        expect(page).toContain(
+          'Score indisponible : journal trop court ou donnée manquante. Aucun score artificiel n’est affiché.',
+        );
+        expect(page).toContain('Moins de trois séances de course autorisées sur 28 jours. Le score reste vide.');
+        expect(page).toContain('Il faut au moins trois courses sur 28 jours');
+        expect(page).toMatch(/Estimation pour 10 km : .+, fourchette de .+ à .+\. Confiance :/);
+        expect(page).toContain('Ce n’est pas un chrono promis.');
+        expect(page).not.toMatch(/Score estimé : \d+\/100/);
+      } else {
+        expect(page).toContain('Score unavailable: log too short or missing data. No artificial score is shown.');
+        expect(page).toContain('Fewer than three authorized runs over 28 days. The score stays empty.');
+        expect(page).toContain('It takes at least three runs over 28 days');
+        expect(page).toMatch(/Estimate for 10 km: .+, range .+ to .+\. Confidence:/);
+        expect(page).toContain('This is not a promised time.');
+        expect(page).not.toMatch(/Estimated score: \d+\/100/);
+      }
+    },
+  );
+});
+
 describe('séances prévues sans sortie', () => {
   it('une vieille séance manquée ne propose plus d’alléger des mois après', () => {
     const vieilles = [{ date: '2026-05-01' }, { date: '2026-05-03' }];

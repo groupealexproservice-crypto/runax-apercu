@@ -8,8 +8,14 @@ import type { SortieValidee } from '@/lib/domain/sorties';
 import { proposerAffectation, repondreAProposition } from '@/lib/serveur/coaching';
 import { accorderConsentement, retirerConsentement } from '@/lib/serveur/consentements';
 import type { Stockage } from '@/lib/serveur/depots';
+import { lireIntelligenceDe } from '@/lib/serveur/intelligence';
 import { creerSortie, journalDe, modifierSortie, supprimerSortie } from '@/lib/serveur/journal';
-import { definirSelectionLab, lireVuePerformanceDe, selectionPourCoach } from '@/lib/serveur/performance-lab';
+import {
+  definirSelectionLab,
+  lireMoteursDe,
+  lireVuePerformanceDe,
+  selectionPourCoach,
+} from '@/lib/serveur/performance-lab';
 import { enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
 import { deriverCles, pseudonyme } from '@/lib/serveur/revocations/journal';
 import { objetSeanceLab } from '@/lib/serveur/revocations/noter';
@@ -118,6 +124,8 @@ export function suiteScienceLectureCoherente(fabrique: FabriqueStockage) {
         charge: { valeur: 150, etat: 'complete', sources: { manuelles: 1 } },
         volume: { valeur: 5000 },
       });
+      // Une seule course : le score reste absent, avant, pendant et après l’écriture.
+      if ('score' in avant) expect(avant.score).toMatchObject({ valeur: null, etat: 'indisponible' });
       const pendant = await lire(
         intercalerEcriture(stockage, () =>
           suppression
@@ -140,6 +148,35 @@ export function suiteScienceLectureCoherente(fabrique: FabriqueStockage) {
         volume: { valeur: suppression ? null : 9000 },
       });
       expect(pendant).toEqual(avant);
+      if ('score' in pendant) expect(pendant.score).toMatchObject({ valeur: null, etat: 'indisponible' });
+    },
+  );
+
+  it.each([false, true])(
+    'une écriture entre Intelligence et le Lab ne mélange pas les deux lectures (suppression : %s)',
+    async (suppression) => {
+      const { stockage } = base;
+      const options = le(stockage);
+      const intel = await lireIntelligenceDe(ATHLETE, options);
+      expect(intel.metres7).toBe(5000);
+      expect(intel.score).toMatchObject({
+        valeur: null,
+        etat: 'indisponible',
+        facteurs: expect.arrayContaining(['journal-insuffisant']),
+      });
+      expect(intel.prediction.nature).toBe('estimation');
+
+      if (suppression) await supprimerSortie(ATHLETE, id, options);
+      else await modifierSortie(ATHLETE, id, MODIFICATION, options);
+
+      const lab = await lireMoteursDe(ATHLETE, options);
+      expect(lab.athlete.metresConnus).toBe(suppression ? 0 : 9000);
+      expect(lab.prediction.nature).toBe('estimation');
+      const intelApres = await lireIntelligenceDe(ATHLETE, options);
+      expect(intelApres.metres7).toBe(suppression ? 0 : 9000);
+      expect(intelApres.score.valeur).toBeNull();
+      expect(intelApres.score.etat).toBe(suppression ? 'vide' : 'indisponible');
+      expect(intel.metres7).toBe(5000);
     },
   );
 
