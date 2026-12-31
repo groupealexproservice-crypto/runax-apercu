@@ -374,16 +374,46 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
           expect(await vue[rendu]()).toContain(secret);
           const barriere = vi.fn(retrait);
           etat[moment] = barriere;
-          expect(await vue[rendu]()).toBe(RECHARGE);
+          const pendant = await vue[rendu]();
+          // Les deux pages relisent dans la même réponse : la donnée encore autorisée reste,
+          // la donnée retirée est absente. Un rechargement ne prouverait pas cette absence.
+          expect(pendant).not.toBe(RECHARGE);
+          expect(pendant).not.toBe(ABSENT);
+          if (rendu === 'detail') expect(pendant).toContain('Suivi de test-p1c-athlete-a');
+          else {
+            // Le titre de page ne suffit pas : la ligne de A doit rester, avec ce qui est encore autorisé.
+            expect(pendant).toContain('test-p1c-athlete-a');
+            expect(pendant).toContain(TITRE);
+            if (secret === ANCIENNE) {
+              expect(pendant).toContain(SOMMEIL);
+              expect(pendant).not.toContain('8,00 km');
+            } else {
+              expect(pendant).not.toContain(SIGNAL);
+            }
+          }
+          expect(pendant).not.toContain(secret);
           expect(barriere).toHaveBeenCalledOnce();
-          expect(await vue[rendu]()).not.toContain(secret);
+          const relu = await vue[rendu]();
+          expect(relu).not.toContain(secret);
+          if (rendu === 'dashboard') {
+            expect(relu).toContain('test-p1c-athlete-a');
+            expect(relu).toContain(TITRE);
+          }
         });
       }
       it('partage donné puis retiré pendant la même consultation : rien n’en reste', async () => {
         etat.apresListe = () => partager('journal');
         etat.apresBilans = () => partager();
-        expect(await dashboard()).toBe(RECHARGE);
-        expect(await dashboard()).not.toContain(ANCIENNE);
+        const pendant = await dashboard();
+        expect(pendant).toContain('test-p1c-athlete-a');
+        expect(pendant).toContain(TITRE);
+        expect(pendant).toContain(SOMMEIL);
+        expect(pendant).not.toContain(ANCIENNE);
+        expect(pendant).not.toContain('8,00 km');
+        const relu = await dashboard();
+        expect(relu).toContain('test-p1c-athlete-a');
+        expect(relu).not.toContain(ANCIENNE);
+        expect(relu).not.toContain('8,00 km');
       });
       it('sans changement, la page se rend normalement', async () => {
         await partager('journal', 'tests');
@@ -432,28 +462,94 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
         ['accord de récupération', 'apresAlertes', retirerAccord],
         ['suivi', 'apresAlertes', () => terminerMonCoaching(F, AFF_F, opts())],
       ] as const;
+      /** Ligne du tableau pour ce pseudo. Chaîne vide si la ligne manque : l'appelant doit alors l'exiger ou l'interdire. */
+      const rangeeDe = (html: string, pseudo: string): string => {
+        const [rangee = ''] = html.match(new RegExp(`<tr>(?:(?!</tr>).)*${pseudo}.*?</tr>`)) ?? [];
+        return rangee.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+      };
+      const presenceDeA = (html: string) => {
+        expect(html).toContain('test-p1c-athlete-a');
+        expect(html).toContain(TITRE);
+        expect(html).toContain(SOMMEIL);
+        expect(html).toMatch(/id="resume-titre">test-p1c-athlete-a</);
+      };
+      const ligneDeA = (html: string) => {
+        presenceDeA(html);
+        const rangee = rangeeDe(html, 'test-p1c-athlete-a');
+        expect(rangee).toMatch(/^\|test-p1c-athlete-a\|/);
+        return rangee;
+      };
       it.each(RETRAITS)(
         '%s retiré après sa lecture, avant la réponse : tout est relu',
-        async (_quoi, moment, retrait) => {
+        async (quoi, moment, retrait) => {
           const barriere = vi.fn(retrait);
           etat[moment] = barriere;
-          expect(await dashboard()).toBe(RECHARGE);
+          const pendant = await dashboard();
+          expect(pendant).not.toBe(RECHARGE);
+          expect(pendant).not.toBe(ABSENT);
+          if (quoi === 'suivi') presenceDeA(pendant);
+          else ligneDeA(pendant);
           expect(barriere).toHaveBeenCalledOnce();
-          expect(await ligne()).not.toMatch(/^\|test-p1c-athlete-f\|1\|44,21 km\|/);
+          if (quoi === 'suivi') {
+            // Ligne absente : une extraction vide ne doit pas faire passer `not.toMatch`.
+            expect(pendant).not.toContain('test-p1c-athlete-f');
+            expect(pendant).not.toContain('44,21 km');
+            expect(pendant).not.toContain(TOTAL);
+            expect(pendant).not.toContain('43,21');
+            expect(rangeeDe(pendant, 'test-p1c-athlete-f')).toBe('');
+          } else {
+            const rangee = rangeeDe(pendant, 'test-p1c-athlete-f');
+            expect(rangee).toMatch(/^\|test-p1c-athlete-f\|/);
+            expect(rangee).not.toMatch(/^\|test-p1c-athlete-f\|1\|44,21 km\|/);
+            if (quoi === 'journal') {
+              expect(pendant).not.toContain('44,21 km');
+              expect(pendant).not.toContain(TOTAL);
+              expect(pendant).not.toContain('43,21');
+            } else {
+              expect(rangee).not.toMatch(/^\|test-p1c-athlete-f\|1\|/);
+            }
+          }
+          const relu = await dashboard();
+          if (quoi === 'suivi') presenceDeA(relu);
+          else ligneDeA(relu);
+          if (quoi === 'suivi') {
+            expect(relu).not.toContain('test-p1c-athlete-f');
+            expect(relu).not.toContain('44,21 km');
+            expect(relu).not.toContain(TOTAL);
+          } else {
+            expect(rangeeDe(relu, 'test-p1c-athlete-f')).not.toMatch(/^\|test-p1c-athlete-f\|1\|44,21 km\|/);
+            if (quoi === 'journal') expect(relu).not.toContain('44,21 km');
+          }
         },
       );
       it('partage donné puis retiré pendant la même consultation : rien n’en reste', async () => {
         await partager();
         etat.apresListe = () => partager('journal');
         etat.apresAlertes = () => partager();
-        expect(await dashboard()).toBe(RECHARGE);
-        expect(await dashboard()).not.toContain(TOTAL);
+        const pendant = await dashboard();
+        expect(pendant).not.toBe(RECHARGE);
+        ligneDeA(pendant);
+        expect(pendant).toContain('test-p1c-athlete-f');
+        expect(pendant).not.toContain(TOTAL);
+        expect(pendant).not.toContain('44,21 km');
+        const relu = await dashboard();
+        ligneDeA(relu);
+        expect(relu).not.toContain(TOTAL);
+        expect(relu).not.toContain('44,21 km');
       });
       it('un suivi sans aucun partage, fini pendant la consultation : tout est relu', async () => {
         await partager();
         etat.apresAlertes = () => terminerMonCoaching(F, AFF_F, opts());
-        expect(await dashboard()).toBe(RECHARGE);
-        expect(await dashboard()).not.toContain('test-p1c-athlete-f');
+        const pendant = await dashboard();
+        expect(pendant).not.toBe(RECHARGE);
+        presenceDeA(pendant);
+        expect(pendant).not.toContain('test-p1c-athlete-f');
+        expect(pendant).not.toContain('44,21 km');
+        expect(pendant).not.toContain(TOTAL);
+        const relu = await dashboard();
+        presenceDeA(relu);
+        expect(relu).not.toContain('test-p1c-athlete-f');
+        expect(relu).not.toContain('44,21 km');
       });
       it('le choix d’une personne que ce coach ne suit pas ne recharge rien', async () => {
         etat.apresAlertes = async () => void (await retirerConsentement(B, 'recuperation', opts()));
@@ -464,7 +560,16 @@ export function suiteSecP1cCoachRevocation(fabrique: FabriqueStockage, testerCou
         const sansChoix = () => rendre(() => Dashboard({ searchParams: Promise.resolve({ q: 'personne' }) }));
         expect(await sansChoix()).toContain('44,21 km');
         etat.apresAlertes = () => partager();
-        expect(await sansChoix()).toBe(RECHARGE);
+        const pendant = await sansChoix();
+        expect(pendant).not.toBe(RECHARGE);
+        expect(pendant).toContain('Vue d’ensemble');
+        expect(pendant).toContain('test-p1c-athlete-a');
+        expect(pendant).not.toContain('44,21 km');
+        expect(pendant).not.toContain(TOTAL);
+        const relu = await sansChoix();
+        expect(relu).toContain('test-p1c-athlete-a');
+        expect(relu).not.toContain('44,21 km');
+        expect(relu).not.toContain(TOTAL);
       });
     });
     it('acteur courant : sommeil minimal, poste autorisé, décision positive ; témoin et acteur croisé', async () => {

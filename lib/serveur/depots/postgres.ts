@@ -13,6 +13,7 @@
 
 import pg from 'pg';
 import { ErreurAcquisitionPostgres, ErreurConnexionPostgres } from '../erreurs';
+import { lireDansLaRequete } from './file-lecture';
 import {
   exigerBaseOuverte,
   exigerRepriseIntegre,
@@ -1953,25 +1954,27 @@ function construireStockagePostgres(pool: pg.Pool, verifier: (client: pg.PoolCli
   return {
     type: 'postgres',
     async lire(action) {
-      const emprunt = await acquerirClient(pool);
-      const { client } = emprunt;
-      let saine = true;
-      try {
-        emprunt.verifierConnexion();
-        await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
-        await exigerVerrouLectureReprise(client);
-        await verifier(client);
-        emprunt.verifierConnexion();
-        const resultat = await action(depotsSurClient(client));
-        emprunt.verifierConnexion();
-        await client.query('COMMIT');
-        return resultat;
-      } catch (erreur) {
-        saine = !emprunt.perdue() && (await annuler(client));
-        throw emprunt.erreur(erreur);
-      } finally {
-        emprunt.rendre(saine);
-      }
+      return lireDansLaRequete(async () => {
+        const emprunt = await acquerirClient(pool);
+        const { client } = emprunt;
+        let saine = true;
+        try {
+          emprunt.verifierConnexion();
+          await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+          await exigerVerrouLectureReprise(client);
+          await verifier(client);
+          emprunt.verifierConnexion();
+          const resultat = await action(depotsSurClient(client));
+          emprunt.verifierConnexion();
+          await client.query('COMMIT');
+          return resultat;
+        } catch (erreur) {
+          saine = !emprunt.perdue() && (await annuler(client));
+          throw emprunt.erreur(erreur);
+        } finally {
+          emprunt.rendre(saine);
+        }
+      });
     },
     async transaction(action) {
       for (let essai = 1; ; essai++) {

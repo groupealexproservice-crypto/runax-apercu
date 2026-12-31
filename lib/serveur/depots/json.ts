@@ -13,6 +13,7 @@ import type { JourActif } from '@/lib/domain/indicateurs';
 import { completerDonnees, STATUTS_COURRIEL, type CourrielStocke, type Donnees, type StatutCourriel } from '../modele';
 import type { Magasin } from '../stockage';
 import { depotsDecritsJson, retirerLignesLiees } from './decrites-json';
+import { lireDansLaRequete } from './file-lecture';
 import { ErreurConflit, type DepotLimitation, type Depots, type Stockage } from './types';
 
 /** Au-delà de ce nombre de clés, la mémoire est vidée plutôt que de grossir sans fin (rafale de clés différentes). */
@@ -1563,7 +1564,7 @@ export function creerStockageJson(magasin: Magasin): Stockage {
   return {
     type: 'json',
     async lire(action) {
-      return action(depotsSurDonnees(await magasin.lire(), limitation));
+      return lireDansLaRequete(async () => action(depotsSurDonnees(await magasin.lire(), limitation)));
     },
     transaction(action) {
       return magasin.transaction((donnees) => action(depotsSurDonnees(donnees, limitation)));

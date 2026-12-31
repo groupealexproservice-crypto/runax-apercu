@@ -1,7 +1,8 @@
 /**
  * SEC-P0-A : vue d'ensemble du coach, sur le serveur construit. Une personne suivie, autre que celle ouverte, retire un
  * choix pendant la requête. Le retrait se place juste avant chacune des lectures de la page, l'une après l'autre : tous ses
- * instants y passent. La réponse ne contient alors rien de ce qui vient d'être retiré, et l'autre personne ne change pas.
+ * instants y passent. Dans cette même réponse concurrente, le statut est 200, la donnée autorisée de l'autre personne reste
+ * présente, et rien de ce qui vient d'être retiré n'y figure. Une lecture suivante le confirme encore.
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -31,7 +32,7 @@ const DEMANDES: readonly (readonly [Langue, boolean])[] = [
 
 test('SEC-P0-A HTTP : un retrait placé avant chaque lecture de la vue d’ensemble ne laisse rien dans la réponse (FR/EN)', async ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium', 'Réponses HTTP, sans écran : une fois suffit.');
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const dossier = await mkdtemp(join(tmpdir(), 'runax-http-concurrence-'));
   const [donnees, barriere] = [join(dossier, 'donnees'), join(dossier, 'barriere')];
   await Promise.all([mkdir(donnees), mkdir(barriere)]);
@@ -154,12 +155,24 @@ test('SEC-P0-A HTTP : un retrait placé avant chaque lecture de la vue d’ensem
         .find((rangee) => rangee.includes(pseudo))
         ?.replace(/<[^>]+>/g, '|')
         .replace(/\|+/g, '|') ?? '';
+    /**
+     * Alerte encore lisible pour cette personne. En HTML, la ligne du tableau porte le compte.
+     * En RSC, le tableau n’est pas du HTML : le pseudo et « 1 » doivent encore se suivre dans la charge utile.
+     */
+    const alerteVisible = (corps: string, pseudo: string, rsc: boolean) => {
+      if (!rsc) return ligne(corps, pseudo).startsWith(`|${pseudo}|1|`);
+      const debut = corps.indexOf(pseudo);
+      if (debut < 0) return false;
+      const finCarte = corps.indexOf('carte-sortie', debut + pseudo.length);
+      const fenetre = corps.slice(debut, finCarte < 0 ? debut + 600 : finCarte);
+      return /(?:\d+ alertes? à examiner|\d+ alerts? to review)/.test(fenetre);
+    };
     type Suivie = Awaited<ReturnType<typeof suivre>>;
     const RETRAITS: readonly {
       quoi: string;
       demandes: typeof DEMANDES;
       retirer: (p: Suivie) => Promise<unknown>;
-      reste: (corps: string, p: Suivie) => boolean;
+      reste: (corps: string, p: Suivie, rsc: boolean) => boolean;
     }[] = [
       {
         quoi: 'partage du journal',
@@ -169,13 +182,13 @@ test('SEC-P0-A HTTP : un retrait placé avant chaque lecture de la vue d’ensem
       },
       {
         quoi: 'accord de récupération',
-        demandes: DEMANDES.filter(([, rsc]) => !rsc),
+        demandes: DEMANDES,
         retirer: (p) => retirerConsentement(p.id, 'recuperation', opts()),
-        reste: (corps, p) => ligne(corps, p.pseudo).startsWith(`|${p.pseudo}|1|`),
+        reste: (corps, p, rsc) => alerteVisible(corps, p.pseudo, rsc),
       },
       {
         quoi: 'suivi',
-        demandes: DEMANDES.filter(([langue, rsc]) => rsc === (langue === 'en')),
+        demandes: DEMANDES,
         retirer: (p) => terminerMonCoaching(p.id, p.suivi, opts()),
         reste: (corps, p) => TOTAL.test(corps) || corps.includes(p.pseudo),
       },
@@ -188,17 +201,22 @@ test('SEC-P0-A HTTP : un retrait placé avant chaque lecture de la vue d’ensem
         const temoin = (await demander(langue, rsc)).reponse;
         expect(temoin.statut, cas).toBe(200);
         expect(temoin.corps, cas).toMatch(TOTAL_OUVERTE);
-        expect(reste(temoin.corps, personne), cas).toBe(true);
+        expect(reste(temoin.corps, personne, rsc), cas).toBe(true);
         const oublis: number[] = [];
         let rang = 0;
         for (;;) {
           rang += 1;
           const { atteinte, reponse } = await demander(langue, rsc, rang, () => retirer(personne));
           if (!atteinte) break;
-          if (reste(reponse.corps, personne)) oublis.push(rang);
+          // Même réponse concurrente : 200, A encore là, B déjà absent.
+          expect(reponse.statut, cas).toBe(200);
+          expect(reponse.corps, `${cas} : A présent dans la réponse concurrente`).toMatch(TOTAL_OUVERTE);
+          expect(reste(reponse.corps, personne, rsc), `${cas} : B absent de la réponse concurrente`).toBe(false);
+          if (reste(reponse.corps, personne, rsc)) oublis.push(rang);
           const apres = (await demander(langue, rsc)).reponse;
+          expect(apres.statut, cas).toBe(200);
           expect(apres.corps, cas).toMatch(TOTAL_OUVERTE);
-          expect(reste(apres.corps, personne), cas).toBe(false);
+          expect(reste(apres.corps, personne, rsc), cas).toBe(false);
           await terminerMonCoaching(personne.id, personne.suivi, opts()).catch(() => undefined);
           personne = await suivre(43_210);
         }
