@@ -1,6 +1,6 @@
 import type { Server } from 'node:http';
 
-export function commandeNext(port?: number): string[];
+export function commandeNext(port: number): string[];
 export function creerPortail(reglages: {
   domaine: string;
   alias?: string;

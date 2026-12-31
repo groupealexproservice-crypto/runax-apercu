@@ -16,7 +16,7 @@ import { commandeNext, creerPortail } from '../../infra/preproduction/railway/re
 const DOMAINE = 'recette-fictive.up.railway.app';
 
 async function portLibre(): Promise<number> {
-  const sonde = createServer().listen(0, 'localhost');
+  const sonde = createServer().listen(0, '127.0.0.1');
   await once(sonde, 'listening');
   const { port } = sonde.address() as AddressInfo;
   await new Promise((fini) => sonde.close(fini));
@@ -47,12 +47,12 @@ test('recette : derrière le portail, chaque page garde sa langue', async ({}, t
   let portail: Server | undefined;
   try {
     await expect
-      .poll(async () => (await fetch(`http://localhost:${backendPort}/api/sante`).catch(() => null))?.status, {
+      .poll(async () => (await fetch(`http://127.0.0.1:${backendPort}/api/sante`).catch(() => null))?.status, {
         timeout: 30_000,
       })
       .toBe(200);
     const digest = createHash('sha256').update(acces).digest();
-    const ouvert = creerPortail({ domaine: DOMAINE, digest, backendPort }).listen(0, 'localhost');
+    const ouvert = creerPortail({ domaine: DOMAINE, digest, backendPort }).listen(0, '127.0.0.1');
     portail = ouvert;
     await once(ouvert, 'listening');
     const { port } = ouvert.address() as AddressInfo;
@@ -63,7 +63,7 @@ test('recette : derrière le portail, chaque page garde sa langue', async ({}, t
           'x-forwarded-proto': 'https',
           authorization: `Basic ${Buffer.from(acces).toString('base64')}`,
         };
-        request({ hostname: 'localhost', port, path: chemin, headers }, (reponse) => {
+        request({ hostname: '127.0.0.1', port, path: chemin, headers }, (reponse) => {
           let corps = '';
           reponse.setEncoding('utf8').on('data', (bloc: string) => (corps += bloc));
           reponse.on('end', () => rendre({ statut: reponse.statusCode, corps }));

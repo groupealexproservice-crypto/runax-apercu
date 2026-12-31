@@ -17,9 +17,6 @@ const BASE_NOM = 'runax_preprod';
 const BASE_USAGER = 'runax';
 const MARQUE_BASE = 'runax-recette-synthetique-v1';
 const BACKEND_PORT = 3000;
-// « localhost », jamais 127.0.0.1 : c'est le nom que Next se donne. Avec l'adresse chiffrée, la réécriture de /en lui
-// paraît sortir du site ; il la redemande par le réseau, la langue se perd et la page anglaise part en français.
-const BACKEND_HOTE = 'localhost';
 const ALIAS = 'runax.ca';
 const HOP = [
   'connection',
@@ -46,20 +43,6 @@ const FORMES = {
   secret: /^[A-Za-z0-9_-]{32,128}$/,
   domaine: /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.up\.railway\.app$/,
 };
-
-/** Commande exacte de l'application, la même en service et dans les essais. */
-export function commandeNext(port = BACKEND_PORT) {
-  return [
-    'node_modules/next/dist/bin/next',
-    'start',
-    '--hostname',
-    BACKEND_HOTE,
-    '--port',
-    String(port),
-    '--keepAliveTimeout',
-    '100000',
-  ];
-}
 
 class RefusRecette extends Error {}
 
@@ -291,7 +274,7 @@ export function creerPortail({
       'x-forwarded-for': req.socket.remoteAddress ?? '',
     });
     const amont = request(
-      { hostname: BACKEND_HOTE, port: backendPort, method: req.method, path: req.url, headers: entetes },
+      { hostname: '127.0.0.1', port: backendPort, method: req.method, path: req.url, headers: entetes },
       (reponse) => {
         const renvoyees = entetesSansSaut(reponse.headers);
         delete renvoyees['cache-control'];
@@ -426,12 +409,21 @@ export async function preparerBase(env) {
   }
 }
 
+/**
+ * Next en boucle locale, sous le nom « localhost » et non « 127.0.0.1 » : il écrit lui-même « localhost » dans les adresses
+ * que proxy.ts réécrit. Sous l'autre nom, il prenait « /en » pour un autre serveur, se rappelait par le réseau sans la
+ * langue, et servait tout le site anglais en français. IPv4 d'abord : le portail appelle 127.0.0.1, et rien d'autre.
+ */
+export function commandeNext(port) {
+  const reglages = ['--hostname', 'localhost', '--port', String(port), '--keepAliveTimeout', '100000'];
+  return ['--dns-result-order=ipv4first', 'node_modules/next/dist/bin/next', 'start', ...reglages];
+}
+
 async function verifierDemarrage(next) {
   for (let i = 0; i < 60; i++) {
     if (next.exitCode !== null || next.signalCode !== null) break;
     try {
-      if ((await fetch(`http://${BACKEND_HOTE}:${BACKEND_PORT}/api/sante`, { signal: AbortSignal.timeout(1500) })).ok)
-        return;
+      if ((await fetch(`http://127.0.0.1:${BACKEND_PORT}/api/sante`, { signal: AbortSignal.timeout(1500) })).ok) return;
     } catch {
       /* L'application n'écoute pas encore. */
     }
@@ -444,7 +436,7 @@ async function principal() {
   const buildId = readFileSync('.next/BUILD_ID', 'utf8').trim();
   const recette = configurerRecette(process.env, buildId);
   await preparerBase(recette.environnement);
-  const next = spawn(process.execPath, commandeNext(), { env: recette.environnement, stdio: 'inherit' });
+  const next = spawn(process.execPath, commandeNext(BACKEND_PORT), { env: recette.environnement, stdio: 'inherit' });
   try {
     let enArret = false;
     const serveur = creerPortail(recette);
@@ -466,7 +458,7 @@ async function principal() {
     process.once('SIGINT', arreter);
     await verifierDemarrage(next);
     exiger(!enArret, 'démarrage encore actif');
-    // Le portail est le seul point d'entrée HTTP. Next écoute exclusivement la boucle locale.
+    // Le portail est le seul point d'entrée HTTP. Next écoute exclusivement 127.0.0.1.
     await new Promise((resolve, reject) => {
       serveur.once('error', reject);
       serveur.listen(recette.port, '0.0.0.0', resolve);

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer, request } from 'node:http';
 import { test } from 'node:test';
-import { configurerRecette, creerPortail } from './recette.mjs';
+import { commandeNext, configurerRecette, creerPortail } from './recette.mjs';
 
 const sha = 'a'.repeat(40);
 const domaine = 'recette-fictive.up.railway.app';
@@ -124,6 +124,12 @@ function appel(port, chemin, { entetes = {}, methode = 'GET', corps } = {}) {
     req.end(corps);
   });
 }
+
+test('Next démarre en boucle locale sous le nom qu’il écrit dans ses réécritures : l’anglais reste en anglais', () => {
+  const commande = commandeNext(3000).join(' ');
+  assert.match(commande, /^--dns-result-order=ipv4first node_modules\/next\/dist\/bin\/next start /);
+  assert.match(commande, / --hostname localhost --port 3000 /);
+});
 
 test('portail privé : routes, actifs, RSC, API et formulaires refusent sans mot de passe ; amont jamais atteint', async (t) => {
   let lectures = 0;
