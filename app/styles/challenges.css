@@ -285,7 +285,7 @@ nav.chips .chip {
     gap: var(--sp-4);
     align-items: start;
   }
-  .fiche-bureau__grille > .pile {
+  .fiche-bureau__grille > * {
     padding: var(--sp-4);
     background: var(--graphite-2);
     border: 1px solid var(--line);
