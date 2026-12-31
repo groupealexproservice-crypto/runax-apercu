@@ -11,7 +11,8 @@ Les fichiers de cette variante n'altèrent ni le produit ni les workflows ; ils 
 
 - Dockerfile Node 22, dépôt à la racine, SHA imposé par l'argument Railway `RAILWAY_GIT_COMMIT_SHA`, puis comparé au
   fichier `.next/BUILD_ID` et au SHA attendu. Ce n'est pas un export statique.
-- Le seul point d'entrée réseau du service web est le portail HTTP. Next.js écoute exclusivement sur `127.0.0.1:3000`.
+- Le seul point d'entrée réseau du service web est le portail HTTP. Next.js écoute exclusivement la boucle locale, sous le nom `localhost:3000` :
+  avec `127.0.0.1`, Next croit que la page anglaise vient d'un autre site et la sert en français (vu en ligne le 31 décembre 2026).
   Le portail vérifie d'abord le domaine temporaire Railway, HTTPS vu par le répartiteur et une authentification Basic.
   Le mot de passe aléatoire et son empreinte ne vont ni dans Git ni dans une URL. Le portail ne transmet pas
   l'en-tête Authorization à Next ni les en-têtes de relais fournis par le client. La limitation d'IP du produit utilise
