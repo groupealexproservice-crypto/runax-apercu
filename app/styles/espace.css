@@ -280,3 +280,33 @@ button.hdr__link {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Plan et Activités : largeur d’ordinateur. Le téléphone garde sa pile. */
+@media (min-width: 1280px) {
+  .espace .plans-bureau .etat-vide,
+  .espace .activites-bureau .etat-vide {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    justify-items: start;
+    align-items: center;
+    text-align: left;
+    padding: var(--sp-5);
+  }
+  .espace .plans-bureau .etat-vide p,
+  .espace .activites-bureau .etat-vide p {
+    max-width: none;
+  }
+  .espace .plans-bureau .etat-vide .btn-row,
+  .espace .activites-bureau .etat-vide .btn-row {
+    justify-content: flex-end;
+  }
+  .espace .plans-bureau .liste-sorties,
+  .espace .activites-bureau .liste-sorties {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1440px) {
+  .espace .plans-bureau .liste-sorties,
+  .espace .activites-bureau .liste-sorties {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
