@@ -834,6 +834,11 @@ describe('outils en anglais (chronomètre, minuteur d’intervalles, calculateur
     for (const texte of textes) expect(texte).not.toMatch(RESTE_FRANCAIS);
     const tout = textes.join('\n').toLowerCase();
     for (const interdit of ['olympic', 'founder', 'champion', 'guarantee', 'diagnos']) {
+      if (interdit === 'diagnos') {
+        // « not a diagnosis » est permis : il nie, il ne promet pas.
+        expect(tout.replaceAll('not a diagnosis', '')).not.toContain(interdit);
+        continue;
+      }
       expect(tout).not.toContain(interdit);
     }
   });
