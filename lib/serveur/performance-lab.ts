@@ -333,6 +333,21 @@ export async function mesuresPourCoach(
   });
 }
 
+/** Séances prévues du jour, lisibles seulement par le coach d’un suivi actif. */
+export async function prevusDuJourPourCoach(
+  coachId: string,
+  athleteId: string,
+  options?: OptionsStockage,
+): Promise<LabPrevuStocke[]> {
+  const aujourdhui = dateDuJour(maintenantDe(options));
+  return stockageDe(options).lire(async (d) => {
+    if (!(await coachActif(d, coachId, athleteId))) return [];
+    return [...(await d.labPrevus.liste({ usagerId: athleteId }))]
+      .filter((prevu) => prevu.date === aujourdhui)
+      .sort((a, b) => a.id.localeCompare(b.id));
+  });
+}
+
 /** Tests saisis par l’athlète, visibles du coach d’un suivi actif. */
 export async function testsPourCoach(
   coachId: string,

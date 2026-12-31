@@ -32,6 +32,7 @@ import {
   avisLabPourCoach,
   coursePourCoach,
   mesuresPourCoach,
+  prevusDuJourPourCoach,
   profilPourCoach,
   selectionPourCoach,
   testsPourCoach,
@@ -75,6 +76,7 @@ export default async function Page({
   const courseLab = await coursePourCoach(usager.id, suivi.athleteId);
   const profilLab = await profilPourCoach(usager.id, suivi.athleteId);
   const mesuresLab = await mesuresPourCoach(usager.id, suivi.athleteId);
+  const prevusJourLab = await prevusDuJourPourCoach(usager.id, suivi.athleteId);
   const disciplineLab = DISCIPLINES.find((item) => item.id === profilLab?.discipline);
   const passagesCourse = courseLab ? lirePassagesStockes(courseLab.passages) : [];
   const aujourdhui = dateDuJour(new Date());
@@ -135,6 +137,25 @@ export default async function Page({
                     km: formaterKm(seance.metres, langue),
                     temps: formaterTemps(seance.dureeS),
                   })}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <h2>{t.prevusJourLab}</h2>
+          <p>{t.prevusJourLabLead}</p>
+          {prevusJourLab.length === 0 ? (
+            <p>{t.aucunPrevuJourLab}</p>
+          ) : (
+            <ul>
+              {prevusJourLab.map((prevu) => (
+                <li key={prevu.id}>
+                  {prevu.distanceM === null
+                    ? remplir(t.lignePrevuJourLabSansKm, { temps: formaterTemps(prevu.dureeS) })
+                    : remplir(t.lignePrevuJourLab, {
+                        temps: formaterTemps(prevu.dureeS),
+                        km: formaterKm(prevu.distanceM, langue),
+                      })}
                 </li>
               ))}
             </ul>

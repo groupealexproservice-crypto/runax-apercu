@@ -89,6 +89,12 @@ interface TextesEspaceCoach {
     mesuresLabLead: string;
     /** Marques « {date} », « {type} », « {valeur} » et « {unite} ». */
     ligneMesureLab: string;
+    prevusJourLab: string;
+    aucunPrevuJourLab: string;
+    prevusJourLabLead: string;
+    /** Marques « {temps} » et « {km} ». */
+    lignePrevuJourLab: string;
+    lignePrevuJourLabSansKm: string;
   };
   avisLab: {
     titre: string;
@@ -173,6 +179,12 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       aucuneMesureLab: 'Aucune mesure enregistrée.',
       mesuresLabLead: 'Mesures saisies par l’athlète. Lecture seulement. Ce n’est pas un avis médical.',
       ligneMesureLab: '{date} · {type} · {valeur} {unite}',
+      prevusJourLab: 'Séances prévues aujourd’hui',
+      aucunPrevuJourLab: 'Aucune séance prévue pour aujourd’hui.',
+      prevusJourLabLead:
+        'Séances prévues saisies par l’athlète. Lecture seulement. Elles restent distinctes du journal.',
+      lignePrevuJourLab: 'Prévu {temps} · {km} km',
+      lignePrevuJourLabSansKm: 'Prévu {temps}',
     },
     avisLab: {
       titre: 'Avis du laboratoire',
@@ -261,6 +273,11 @@ export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
       aucuneMesureLab: 'No measurement saved.',
       mesuresLabLead: 'Measurements entered by the athlete. Read only. This is not medical advice.',
       ligneMesureLab: 'On {date}: {type}, {valeur} {unite}',
+      prevusJourLab: 'Sessions planned today',
+      aucunPrevuJourLab: 'No session planned for today.',
+      prevusJourLabLead: 'Planned sessions entered by the athlete. Read only. They stay separate from the log.',
+      lignePrevuJourLab: 'Planned {temps} · {km} km',
+      lignePrevuJourLabSansKm: 'Planned {temps}',
     },
     avisLab: {
       titre: 'Lab note',

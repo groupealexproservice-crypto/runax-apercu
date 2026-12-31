@@ -80,6 +80,7 @@ vi.mock('@/lib/serveur/performance-lab', () => ({
   avisLabPourCoach: serveur('avisLab', () => []),
   profilPourCoach: serveur('profilLab', () => null),
   mesuresPourCoach: serveur('mesuresLab', () => []),
+  prevusDuJourPourCoach: serveur('prevusJourLab', () => []),
   coursePourCoach: serveur('courseLab', () => null),
   testsPourCoach: serveur('testsLab', () => [
     {
@@ -1006,6 +1007,7 @@ describe('espace coach, dans chaque langue', () => {
           'Alertes à examiner',
           'Proposer un écart d’allure',
           'Séances partagées pour le laboratoire',
+          'Séances prévues aujourd’hui',
           'Profil du laboratoire',
           'Mesures du laboratoire',
           'Course visée par l’athlète',
@@ -1031,6 +1033,7 @@ describe('espace coach, dans chaque langue', () => {
           'Alerts to review',
           'Suggest a pace change',
           'Sessions shared for the lab',
+          'Sessions planned today',
           'Lab profile',
           'Lab measurements',
           'Race targeted by the athlete',
@@ -1080,8 +1083,10 @@ describe('espace coach, dans chaque langue', () => {
     expect(textes(await rendre('en', ouvrir()))).toContain('No lab profile saved.');
     expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune mesure enregistrée.');
     expect(textes(await rendre('en', ouvrir()))).toContain('No measurement saved.');
+    expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune séance prévue pour aujourd’hui.');
+    expect(textes(await rendre('en', ouvrir()))).toContain('No session planned for today.');
     // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
-    expect(etat.appels.slice(-9)).toEqual([
+    expect(etat.appels.slice(-10)).toEqual([
       ['espace', 'compte-test', 'affectation-test'],
       ['poste', 'compte-athlete'],
       ['plans', 'compte-test', 'affectation-test'],
@@ -1091,6 +1096,7 @@ describe('espace coach, dans chaque langue', () => {
       ['courseLab', 'compte-test', 'compte-athlete'],
       ['profilLab', 'compte-test', 'compte-athlete'],
       ['mesuresLab', 'compte-test', 'compte-athlete'],
+      ['prevusJourLab', 'compte-test', 'compte-athlete'],
     ]);
   });
 

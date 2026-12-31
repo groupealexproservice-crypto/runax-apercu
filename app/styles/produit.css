@@ -264,6 +264,9 @@
   body:has(.espace) .assistant-fab {
     bottom: calc(84px + env(safe-area-inset-bottom));
   }
+  body:has(.espace) .form .btn {
+    scroll-margin-bottom: calc(148px + env(safe-area-inset-bottom));
+  }
   body:has(.espace) .assistant-panel {
     bottom: calc(144px + env(safe-area-inset-bottom));
     max-height: min(620px, calc(100vh - 190px));
@@ -344,5 +347,13 @@
   }
   .espace-plus-mobile {
     display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  /* À 375 px, le bouton d’action s’arrête avant l’assistant flottant. */
+  body:has(.espace) .form .btn {
+    width: calc(100% - 8.25rem);
+    max-width: calc(100% - 8.25rem);
   }
 }

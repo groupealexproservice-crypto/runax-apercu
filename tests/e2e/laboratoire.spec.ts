@@ -69,6 +69,27 @@ test('le laboratoire enregistre une séance prévue et une course visée, sans i
     await expect(page.getByText(/estimation/i).first()).toBeVisible();
     await verifierAccessibilite(page);
 
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/mon-espace/performance');
+    const enregistrerMesure = page.getByRole('button', { name: 'Enregistrer la mesure' });
+    await enregistrerMesure.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      window.scrollBy(0, rect.top - 690);
+    });
+    await page.evaluate(() =>
+      document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined,
+    );
+    const boutonMesure = await enregistrerMesure.boundingBox();
+    const assistant = await page.getByRole('button', { name: /^Assistant/ }).boundingBox();
+    expect(boutonMesure).not.toBeNull();
+    expect(assistant).not.toBeNull();
+    const seCroisent =
+      boutonMesure!.x < assistant!.x + assistant!.width &&
+      assistant!.x < boutonMesure!.x + boutonMesure!.width &&
+      boutonMesure!.y < assistant!.y + assistant!.height &&
+      assistant!.y < boutonMesure!.y + boutonMesure!.height;
+    expect(seCroisent).toBe(false);
+
     await page.goto('/espaces/pro');
     await expect(page.getByRole('heading', { name: 'Entraîneurs' })).toBeVisible();
     await expect(page.getByText('Ce compte n’a pas le rôle coach.')).toBeVisible();

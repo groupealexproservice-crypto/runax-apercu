@@ -23,6 +23,7 @@ import {
   corrigerMesureLab,
   coursePourCoach,
   mesuresPourCoach,
+  prevusDuJourPourCoach,
   profilPourCoach,
   testsPourCoach,
   validerTestLab,
@@ -272,6 +273,19 @@ export function suitePerformanceLabServeur(fabrique: FabriqueStockage): void {
     await expect(supprimerMesureLab('coach', mesure.id, le('2026-12-23'))).rejects.toBeInstanceOf(ErreurMetier);
     await supprimerMesureLab('ana', mesure.id, le('2026-12-23'));
     expect(await mesuresPourCoach('coach', 'ana', le('2026-12-23'))).toEqual([]);
+  });
+
+  it('le coach d’un suivi actif lit les séances prévues du jour ; un autre compte ne les voit pas', async () => {
+    await enregistrerPrevuLab('ana', { date: '2026-12-21', dureeS: 2460, distanceM: 10_000 }, le('2026-12-20'));
+    await enregistrerPrevuLab('ana', { date: '2026-12-22', dureeS: 1800, distanceM: null }, le('2026-12-20'));
+    expect(await prevusDuJourPourCoach('coach', 'ana', le('2026-12-21'))).toEqual([
+      expect.objectContaining({ date: '2026-12-21', dureeS: 2460, distanceM: 10_000 }),
+    ]);
+    expect(await prevusDuJourPourCoach('coach', 'ana', le('2026-12-22'))).toEqual([
+      expect.objectContaining({ date: '2026-12-22', dureeS: 1800, distanceM: null }),
+    ]);
+    expect(await prevusDuJourPourCoach('tiers', 'ana', le('2026-12-21'))).toEqual([]);
+    expect(await prevusDuJourPourCoach('ana', 'ana', le('2026-12-21'))).toEqual([]);
   });
 
   it('partage seulement la sélection, et suit correction, export et suppression du compte', async () => {

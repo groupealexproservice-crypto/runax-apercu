@@ -3035,6 +3035,11 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
         'Aucune mesure enregistrée.',
         'Mesures saisies par l’athlète. Lecture seulement. Ce n’est pas un avis médical.',
         '{date} · {type} · {valeur} {unite}',
+        'Séances prévues aujourd’hui',
+        'Aucune séance prévue pour aujourd’hui.',
+        'Séances prévues saisies par l’athlète. Lecture seulement. Elles restent distinctes du journal.',
+        'Prévu {temps} · {km} km',
+        'Prévu {temps}',
       ]),
     );
     expect(Object.values(formulaire)).toEqual(

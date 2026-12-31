@@ -117,6 +117,11 @@ test('le coach d’un suivi actif lit le profil et la mesure ; un autre compte n
     await mesure.getByLabel('Valeur', { exact: true }).fill('246');
     await mesure.getByRole('button', { name: 'Enregistrer la mesure' }).click();
     await expect(athleteSession.page.getByText('Allure · 246 s/km')).toBeVisible();
+    const prevu = athleteSession.page.getByRole('region', { name: 'Séance prévue' });
+    await prevu.getByLabel('Durée prévue').fill('41:00');
+    await prevu.getByLabel('Distance prévue (km)').fill('10');
+    await athleteSession.page.getByRole('button', { name: 'Enregistrer la séance prévue' }).click();
+    await expect(athleteSession.page.getByText('prévu 41:00 · 10 km')).toBeVisible();
 
     await coachSession.page.goto('/mon-espace/coach');
     await coachSession.page.getByRole('link', { name: 'Ouvrir le suivi' }).click();
@@ -126,6 +131,9 @@ test('le coach d’un suivi actif lit le profil et la mesure ; un autre compte n
     await expect(coachSession.page.getByText('Allure · 246 s/km')).toBeVisible();
     await expect(coachSession.page.getByRole('button', { name: 'Corriger la mesure' })).toHaveCount(0);
     await expect(coachSession.page.getByRole('button', { name: 'Retirer cette mesure' })).toHaveCount(0);
+    await expect(coachSession.page.getByRole('heading', { name: 'Séances prévues aujourd’hui' })).toBeVisible();
+    await expect(coachSession.page.getByText('Prévu 41:00 · 10 km')).toBeVisible();
+    await expect(coachSession.page.getByRole('button', { name: 'Enregistrer la séance prévue' })).toHaveCount(0);
 
     expect((await tiersSession.page.goto('/mon-espace/coach'))?.status()).toBe(404);
     await athleteSession.page.goto('/mon-espace/coach');
