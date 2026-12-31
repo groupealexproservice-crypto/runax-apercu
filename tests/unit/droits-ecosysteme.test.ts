@@ -38,10 +38,14 @@ describe('textes honnêtes de l’Académie et des événements', () => {
     expect(textesAcademie.en.vitrine.limites.join(' ')).toMatch(/neither the coach/);
   });
 
-  it('dit que les sorties de club ne sont pas sur la liste des événements, sans paiement', () => {
+  it('dit que les sorties de club ne sont pas sur la liste des événements, sans paiement ni course officielle', () => {
     expect(textesSocial.fr.evenements.lead).toMatch(/sorties d’un club/);
     expect(textesSocial.fr.evenements.lead).toMatch(/droit d’entrée/);
+    expect(textesSocial.fr.evenements.lead).toMatch(/calendrier officiel/);
+    expect(textesSocial.fr.evenements.lead).toMatch(/inscription à une course/);
     expect(textesSocial.en.evenements.lead).toMatch(/club outing/);
     expect(textesSocial.en.evenements.lead).toMatch(/entry fee/);
+    expect(textesSocial.en.evenements.lead).toMatch(/official race calendar/);
+    expect(textesSocial.en.evenements.lead).toMatch(/race registration/);
   });
 });

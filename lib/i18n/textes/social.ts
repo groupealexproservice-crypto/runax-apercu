@@ -113,7 +113,7 @@ export const textesSocial = textesParLangue<TextesSocial>({
     evenements: {
       metaTitre: 'Événements',
       titre: 'Événements sportifs',
-      lead: 'Un événement est créé par un membre. Aucun événement n’est inventé, et aucun droit d’entrée n’est encaissé. Les sorties d’un club restent sur la page du club.',
+      lead: 'Un événement est créé par un membre. Aucun événement n’est inventé, et aucun droit d’entrée n’est encaissé. Les sorties d’un club restent sur la page du club. Aucun calendrier officiel de courses n’est publié, et aucune inscription à une course n’est ouverte.',
       aucun: 'Aucun événement publié pour l’instant.',
       creer: 'Proposer un événement',
       bouton: 'Publier l’événement',
@@ -167,7 +167,7 @@ export const textesSocial = textesParLangue<TextesSocial>({
     evenements: {
       metaTitre: 'Events',
       titre: 'Sports events',
-      lead: 'An event is created by a member. No event is made up, and no entry fee is collected. A club outing stays on the club page.',
+      lead: 'An event is created by a member. No event is made up, and no entry fee is collected. A club outing stays on the club page. No official race calendar is published, and no race registration is open.',
       aucun: 'No event published yet.',
       creer: 'Propose an event',
       bouton: 'Publish the event',

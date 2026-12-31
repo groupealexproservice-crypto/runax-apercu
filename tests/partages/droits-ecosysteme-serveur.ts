@@ -1,5 +1,5 @@
 /**
- * Droits de l’écosystème, joués sur les deux stockages : club, challenge de club, modération et connexion d’essai.
+ * Droits de l’écosystème, joués sur les deux stockages : club, challenge de club, événement, modération et connexion d’essai.
  * Usagers A et B, visiteur, membre et encadrement. Données fictives seulement.
  */
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -14,8 +14,15 @@ import {
   challengesVisibles,
   classementChallenge,
   creerChallenge,
+  creerEvenement,
+  definirSocialMasque,
+  evenementsVisibles,
+  modifierEvenement,
   pageChallenge,
+  pageEvenement,
   rejoindreChallenge,
+  rejoindreEvenement,
+  supprimerEvenementCree,
 } from '@/lib/serveur/social';
 import { proposerSortie } from '@/lib/serveur/sorties-club';
 import { COURSE, insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
@@ -118,6 +125,49 @@ export function suiteDroitsEcosysteme(fabrique: FabriqueStockage): void {
     await quitterClub('membre', club.id, options());
     expect(await pageChallenge('membre', challengeId, options())).toBeNull();
     expect(await classementChallenge(challengeId, 'membre', options())).toEqual([]);
+  });
+
+  it('garde les événements ouverts entre membres, hors des sorties de club, et refuse l’écriture à une autre personne', async () => {
+    const evenementId = await creerEvenement(
+      'createur',
+      { titre: 'Sortie ouverte fictive', lieu: 'Parc fictif', debutLe: '2027-01-15', description: '' },
+      options(),
+    );
+    expect((await evenementsVisibles('temoin', options())).map((evenement) => evenement.id)).toContain(evenementId);
+    expect(await pageEvenement('temoin', evenementId, options())).toMatchObject({
+      participe: false,
+      estCreateur: false,
+    });
+    await expect(
+      modifierEvenement(
+        'temoin',
+        evenementId,
+        { titre: 'Titre pris', lieu: 'Ailleurs', debutLe: '2027-01-16', description: '' },
+        options(),
+      ),
+    ).rejects.toMatchObject({ cle: 'social.notCreator' });
+    await expect(supprimerEvenementCree('temoin', evenementId, options())).rejects.toMatchObject({
+      cle: 'social.notCreator',
+    });
+    expect(await pageEvenement('createur', evenementId, options())).toMatchObject({ estCreateur: true });
+
+    const club = await creerClub('createur', { nom: 'Club des sorties', description: '', acces: 'public' }, options());
+    const sortieId = await proposerSortie('createur', club.id, SORTIE_CLUB, options());
+    expect((await evenementsVisibles('createur', options())).map((evenement) => evenement.id)).not.toContain(sortieId);
+    expect((await evenementsVisibles('temoin', options())).map((evenement) => evenement.id)).not.toContain(sortieId);
+    expect(await pageEvenement('createur', sortieId, options())).toBeNull();
+    expect(await pageEvenement('temoin', sortieId, options())).toBeNull();
+    await expect(rejoindreEvenement('temoin', sortieId, options())).rejects.toMatchObject({
+      cle: 'social.eventUnavailable',
+    });
+
+    await essai.stockage.transaction((d) => definirSocialMasque(d, 'evenement', evenementId, true));
+    expect(await pageEvenement('createur', evenementId, options())).toBeNull();
+    expect(await pageEvenement('temoin', evenementId, options())).toBeNull();
+    expect((await evenementsVisibles('temoin', options())).map((evenement) => evenement.id)).not.toContain(evenementId);
+    await expect(rejoindreEvenement('temoin', evenementId, options())).rejects.toMatchObject({
+      cle: 'social.eventUnavailable',
+    });
   });
 
   it('cache à l’auteur qui a signalé, et refuse la lecture et la contestation à une autre personne', async () => {

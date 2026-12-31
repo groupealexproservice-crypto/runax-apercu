@@ -71,7 +71,8 @@ export const BACKLOG: readonly LigneBacklog[] = [
   {
     id: 'events',
     preuve: 'tests/e2e/calendrier-nutrition.spec.ts',
-    critere: 'Le calendrier personnel est joué. Aucune course officielle n’est inscrite.',
+    critere:
+      'Le calendrier personnel est joué. Un événement ouvert demande un compte. Une sortie de club n’entre pas dans la liste. Aucune course officielle n’est inscrite.',
     manque: 'Calendrier officiel des courses et inscription à une course.',
     dependance: 'Source officielle autorisée.',
   },
