@@ -230,7 +230,7 @@ export const textesClubs = textesParLangue<TextesClubs>({
       description:
         'Des clubs de course à pied créés par les membres : des sorties à heure dite, un groupe qui s’organise, sans classement au kilomètre.',
       titre: 'Courir en club',
-      lead: 'Des sorties à heure dite, un groupe qui s’organise, et aucun classement au kilomètre.',
+      lead: 'Des sorties à heure dite, un groupe qui s’organise, et aucun classement au kilomètre. Le lieu et l’heure d’une sortie restent aux membres du club.',
       miens: 'Mes clubs',
       autres: 'Clubs à découvrir',
       ouverts: 'Clubs ouverts',
@@ -435,7 +435,7 @@ export const textesClubs = textesParLangue<TextesClubs>({
       description:
         'Running clubs created by members: runs at a set time, a group that organizes itself, and no mileage ranking.',
       titre: 'Run with a club',
-      lead: 'Runs at a set time, a group that organizes itself, and no mileage ranking.',
+      lead: 'Runs at a set time, a group that organizes itself, and no mileage ranking. The place and time of a run stay with the club’s members.',
       miens: 'My clubs',
       autres: 'Clubs to discover',
       ouverts: 'Open clubs',

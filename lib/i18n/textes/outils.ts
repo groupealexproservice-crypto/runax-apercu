@@ -58,7 +58,7 @@ const fr = {
     description:
       'Additionnez les valeurs imprimées sur les étiquettes de vos aliments et boissons, dans votre navigateur.',
     titre: 'Addition des étiquettes',
-    lead: 'Recopiez les valeurs imprimées sur vos étiquettes. L’outil les additionne, sans juger ni conseiller.',
+    lead: 'Recopiez les valeurs imprimées sur vos étiquettes. L’outil les additionne, sans juger ni conseiller. Ce n’est pas un diagnostic.',
     aliment: 'Aliment ou boisson {n}',
     nom: 'Nom (facultatif)',
     quantite: 'Quantité prise',
@@ -153,7 +153,7 @@ const en: TextesOutils = {
     metaTitre: 'Nutrition label calculator',
     description: 'Add up the values printed on the labels of your food and drinks, in your browser.',
     titre: 'Nutrition label calculator',
-    lead: 'Copy the values printed on your labels. The tool adds them up, without judging or advising.',
+    lead: 'Copy the values printed on your labels. The tool adds them up, without judging or advising. This is not a diagnosis.',
     aliment: 'Food or drink {n}',
     nom: 'Name (optional)',
     quantite: 'Amount taken',

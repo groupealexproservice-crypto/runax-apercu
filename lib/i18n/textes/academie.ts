@@ -163,6 +163,7 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
       limites: [
         'Aucune vidéo : elles ne sont pas tournées. Tout est écrit.',
         'Aucun certificat et aucune formation reconnue.',
+        'Les quiz restent à la personne : ni le coach, ni un club, ni l’équipe ne les lisent.',
       ],
       cours: 'Lire les cours, sans compte',
     },
@@ -246,6 +247,7 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
       limites: [
         'No video: they have not been filmed. Everything is written.',
         'No certificate and no recognised course.',
+        'Quizzes stay with the person: neither the coach, nor a club, nor the team reads them.',
       ],
       cours: 'Read the lessons, no account needed',
     },

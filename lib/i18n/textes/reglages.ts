@@ -150,7 +150,7 @@ const fr: TextesReglages = {
         'Aucune connexion n’est ouverte. Ces données ne se lisent que depuis une application native, qui n’existe pas : un site web n’y a pas accès.',
     },
     importer: 'Importer un fichier',
-    note: 'Un fournisseur n’est connecté qu’après son approbation. Aucune clé ni identifiant d’application n’est demandé ni enregistré tant que la connexion n’est pas ouverte.',
+    note: 'Un fournisseur n’est connecté qu’après son approbation. Aucune clé ni identifiant d’application n’est demandé ni enregistré tant que la connexion n’est pas ouverte. Le connecteur d’essai, lorsqu’il est ouvert, n’est pas une montre : il ne reçoit que des sorties fictives.',
     essai: {
       titre: 'Connecteur d’essai',
       description:
@@ -276,7 +276,7 @@ const en: TextesReglages = {
         'No connection is open. This data can only be read from a native app, which does not exist: a website has no access to it.',
     },
     importer: 'Import a file',
-    note: 'A provider is connected only after it has given its approval. No key or app identifier is requested or stored until the connection is open.',
+    note: 'A provider is connected only after it has given its approval. No key or app identifier is requested or stored until the connection is open. The test connector, when it is open, is not a watch: it only receives made-up runs.',
     essai: {
       titre: 'Test connector',
       description: 'It checks that runs are received properly before a real service opens. It only sends made-up data.',

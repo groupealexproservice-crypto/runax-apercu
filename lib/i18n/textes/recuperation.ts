@@ -96,7 +96,7 @@ export const textesRecuperation = textesParLangue<TextesRecuperation>({
     savoir: {
       titre: 'À savoir',
       points: [
-        'Cette page montre vos réponses : aucun score, aucun diagnostic, aucun conseil médical.',
+        'Cette page montre vos réponses : aucun score, aucun diagnostic, aucun conseil médical. Aucune montre n’alimente ces bilans.',
         'Si un coach vous suit, il voit seulement la durée moyenne de votre sommeil et les alertes de santé, jamais vos réponses ni vos notes.',
         'Vous pouvez retirer votre accord à tout moment : vos bilans sont alors effacés.',
         'Vos bilans plus anciens restent dans l’export de vos données.',
@@ -149,7 +149,7 @@ export const textesRecuperation = textesParLangue<TextesRecuperation>({
     savoir: {
       titre: 'Good to know',
       points: [
-        'This page shows your answers: no score, no diagnosis, no medical advice.',
+        'This page shows your answers: no score, no diagnosis, no medical advice. No watch feeds these check-ins.',
         'If a coach follows you, they only see your average sleep duration and the health alerts, never your answers or your notes.',
         'You can withdraw your consent at any time: your check-ins are then erased.',
         'Your older check-ins remain in your data export.',

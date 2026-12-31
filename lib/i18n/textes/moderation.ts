@@ -94,7 +94,7 @@ export const textesModeration = textesParLangue<TextesModeration>({
     decisions: {
       titre: 'Décisions sur vos contenus',
       intro:
-        'Un contenu masqué n’est plus visible des autres membres, mais il n’est pas supprimé. Sur un profil, l’équipe peut remplacer le pseudo par un pseudo neutre ou retirer la présentation ; vous pouvez en choisir de nouveaux dans <lien>Mon profil</lien>. Vous pouvez contester une décision pendant six mois : une personne de l’équipe la réexamine et vous répond ici. Vous gardez aussi la possibilité de vous adresser aux tribunaux ou, dans l’Union européenne, à un organisme certifié de règlement extrajudiciaire des litiges.',
+        'Un contenu masqué n’est plus visible des autres membres, mais il n’est pas supprimé. Sur un profil, l’équipe peut remplacer le pseudo par un pseudo neutre ou retirer la présentation ; vous pouvez en choisir de nouveaux dans <lien>Mon profil</lien>. Vous ne voyez jamais qui a signalé votre contenu, ni quelle personne de l’équipe a décidé. Vous pouvez contester une décision pendant six mois : une personne de l’équipe la réexamine et vous répond ici. Vous gardez aussi la possibilité de vous adresser aux tribunaux ou, dans l’Union européenne, à un organisme certifié de règlement extrajudiciaire des litiges.',
       aucune: 'Aucune décision ne concerne vos contenus.',
       du: 'Décision du {date}',
       mesureEnVigueur: 'Mesure en vigueur sur votre profil',
@@ -167,7 +167,7 @@ export const textesModeration = textesParLangue<TextesModeration>({
     decisions: {
       titre: 'Decisions about your content',
       intro:
-        'Hidden content is no longer visible to other members, but it is not deleted. On a profile, the team can replace the username with a neutral username or remove the bio; you can choose new ones in <lien>My profile</lien>. You can appeal a decision for six months: a person on the team re-examines it and answers you here. You can also turn to the courts or, in the European Union, to a certified out-of-court dispute settlement body.',
+        'Hidden content is no longer visible to other members, but it is not deleted. On a profile, the team can replace the username with a neutral username or remove the bio; you can choose new ones in <lien>My profile</lien>. You never see who reported your content, nor which person on the team decided. You can appeal a decision for six months: a person on the team re-examines it and answers you here. You can also turn to the courts or, in the European Union, to a certified out-of-court dispute settlement body.',
       aucune: 'No decision concerns your content.',
       du: 'Decision of {date}',
       mesureEnVigueur: 'Measure in effect on your profile',

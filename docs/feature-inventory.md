@@ -1,5 +1,24 @@
 # Inventaire fonctionnel de RUNAX
 
+## Douze domaines, états au 31 décembre 2026
+
+Source : `lib/ecosysteme/domaines.ts`, vérifiée par `tests/unit/domaines-ecosysteme.test.ts`. Un domaine a un seul état. Aucun n’est **autorisé**. Aucun pourcentage.
+
+| Domaine           | État             | Preuve                                   | Limite                                     |
+| ----------------- | ---------------- | ---------------------------------------- | ------------------------------------------ |
+| Athlete           | présent et testé | `tests/e2e/parcours-donnees.spec.ts`     | Ouverture publique non autorisée           |
+| Coach             | présent et testé | `tests/e2e/coaching.spec.ts`             | Paiement fermé                             |
+| Performance Lab   | présent et testé | `tests/e2e/laboratoire.spec.ts`          | Rapport composé par le coach encore absent |
+| Health & Recovery | présent et testé | `tests/e2e/recuperation.spec.ts`         | Aucune montre ; SEC-P0-B ouvert            |
+| Nutrition         | présent et testé | `tests/e2e/nutrition.spec.ts`            | Addition déclarée, pas un diagnostic       |
+| Academy           | présent et testé | `tests/e2e/academie.spec.ts`             | Vidéos non tournées                        |
+| Community         | présent et testé | `tests/e2e/clubs.spec.ts`                | Communauté non ouverte                     |
+| Events            | présent et testé | `tests/e2e/calendrier-nutrition.spec.ts` | Pas de calendrier officiel                 |
+| Camps             | intégrable       | `tests/e2e/stages.spec.ts`               | Liste d’attente du lot 0044 non reprise    |
+| Marketplace       | différé          | `tests/e2e/partenaires.spec.ts`          | Paiements désactivés                       |
+| Enterprise        | intégrable       | `tests/e2e/organisations.spec.ts`        | Lot 0045 non repris ; espace fermé         |
+| Data Hub          | différé          | `tests/e2e/connecteurs.spec.ts`          | Aucune montre reliée                       |
+
 ## Douze domaines, au 28 décembre 2026
 
 Ce que chaque domaine a, ce qui est prouvé par un test, ce qui manque, et le chemin jusqu'à sa validation. **Rien n'est en
