@@ -24,8 +24,10 @@ Le brouillon de facture est décrit dans `docs/preproduction/facturation.md`. Il
 - Administration `/administration/abonnements` : pseudo, statut, offre, canaux fermés ; aucun numéro de carte
 - Administration `/administration/clients` : pseudo, cycle, suivi, facture non émise ; aucun courriel, aucun encaissement
 - Portail Stripe : branché dans le code, injoignable tant que le paiement est coupé
+- Actions `commencerAbonnement` et `ouvrirPortail` : refus tant que `paiementPret` est faux
 - Webhook Stripe : 404 tant que le paiement est coupé
-- Webhook Shopify : 404 tant que le checkout est fermé ; même ouvert, il n’active pas le coaching
+- Webhook Shopify : 404, y compris si les drapeaux préparatoires sont vrais ; le checkout ne s’ouvre pas
+- Démarrage : `SHOPIFY_CHECKOUT_ENABLED=true` arrête le serveur, même si les autres réglages sont posés
 
 ## Ce qui n’est pas fait
 

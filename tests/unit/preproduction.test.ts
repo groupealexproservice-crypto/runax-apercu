@@ -42,4 +42,22 @@ describe('garde-fous de préproduction', () => {
     expect(arreter).toHaveBeenCalledWith(1);
     expect(String(journal.error.mock.calls[0]?.[0])).toMatch(/SHOPIFY_PLAN_MENSUEL_VERIFIE/);
   });
+
+  it('arrête le démarrage si le checkout Shopify est demandé même avec tous les réglages', () => {
+    const arreter = vi.fn();
+    const journal = { error: vi.fn(), warn: vi.fn() };
+    verifierDemarrage(
+      {
+        SHOPIFY_CHECKOUT_ENABLED: 'true',
+        SHOPIFY_PRODUIT_PUBLIE: 'true',
+        SHOPIFY_PLAN_MENSUEL_VERIFIE: 'true',
+        SHOPIFY_STORE_DOMAIN: 'ukgst1-rr.myshopify.com',
+        SHOPIFY_VARIANT_ID: '48496758489177',
+      },
+      arreter,
+      journal,
+    );
+    expect(arreter).toHaveBeenCalledWith(1);
+    expect(String(journal.error.mock.calls[0]?.[0])).toMatch(/panier de variante/);
+  });
 });

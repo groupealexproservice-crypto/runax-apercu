@@ -101,6 +101,9 @@ export function verifierDemarrage(
       `[démarrage] Checkout Shopify refusé : ${checkoutShopify.join(', ')} manquent alors que SHOPIFY_CHECKOUT_ENABLED=true.`,
     );
     refuse = true;
+  } else if ((env.SHOPIFY_CHECKOUT_ENABLED ?? '').trim().toLowerCase() === 'true') {
+    journal.error('[démarrage] Checkout Shopify refusé : un panier de variante n’est pas un abonnement mensuel.');
+    refuse = true;
   }
   for (const raison of refusPreproduction(env)) {
     journal.error(`[démarrage] Préproduction refusée : ${raison}`);
