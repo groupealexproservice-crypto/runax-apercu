@@ -774,13 +774,31 @@ export async function verifierMiseEnLigne({
     `« ${contenu.name} », ${icones.length} icônes à la bonne taille`,
   );
 
-  // 13. Santé.
+  // 13. Santé. Le corps porte l’état du stockage et le SHA servi, rien d’autre.
+  let corpsSante = null;
+  try {
+    corpsSante = JSON.parse(sante.texte);
+  } catch {
+    corpsSante = null;
+  }
+  const commitSante = corpsSante && typeof corpsSante === 'object' ? corpsSante.commit : undefined;
+  const clesSante =
+    corpsSante && typeof corpsSante === 'object' && !Array.isArray(corpsSante) ? Object.keys(corpsSante).sort() : [];
   juger(
     'sante',
-    sante.statut === 200 && sante.texte === '{"etat":"ok"}'
-      ? []
-      : [`/api/sante : ${sante.statut} ${sante.texte.slice(0, 80)}`],
-    '/api/sante : 200, le stockage répond',
+    [
+      ...(sante.statut === 200 && corpsSante?.etat === 'ok'
+        ? []
+        : [`/api/sante : ${sante.statut} ${sante.texte.slice(0, 80)}`]),
+      ...(clesSante.join(',') === 'commit,etat' ? [] : ['/api/sante : champs inattendus']),
+      ...(commitSante === null || (typeof commitSante === 'string' && /^[0-9a-f]{40}$/.test(commitSante))
+        ? []
+        : ['/api/sante : commit absent ou mal formé']),
+      ...(commit && commitSante !== commit
+        ? [`/api/sante : commit ${commitSante ?? 'absent'}, attendu ${commit}`]
+        : []),
+    ],
+    `/api/sante : 200, le stockage répond, commit ${commitSante ?? 'inconnu'}`,
   );
   return finir('point non joué');
 }

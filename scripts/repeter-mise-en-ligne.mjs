@@ -168,7 +168,11 @@ async function demarrer(dossier, env) {
       (r) => r.text(),
       () => '',
     );
-    if (sante === '{"etat":"ok"}') return { arrete: false, port, arreter };
+    try {
+      if (JSON.parse(sante).etat === 'ok') return { arrete: false, port, arreter };
+    } catch {
+      /* pas encore prêt */
+    }
   }
   await arreter();
   throw new Error(`Le serveur n’est pas prêt en ${secondes(DEMARRAGE_MS)} :\n${sortie.slice(-1500)}`);

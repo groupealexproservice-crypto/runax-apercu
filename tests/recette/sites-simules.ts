@@ -95,7 +95,7 @@ export async function plateforme(defaut?: Defaut): Promise<Repondre> {
       };
     }
     if (chemin.startsWith('/api/recaps/')) return texte('application/json', '{}', 401);
-    if (chemin === '/api/sante') return texte('application/json', '{"etat":"ok"}');
+    if (chemin === '/api/sante') return texte('application/json', JSON.stringify({ etat: 'ok', commit: COMMIT }));
     if (chemin === '/robots.txt') return texte('text/plain', 'User-Agent: *\nDisallow: /\n');
     if (chemin === '/sitemap.xml') return texte('application/xml', '<?xml version="1.0"?><urlset></urlset>');
     if (chemin === '/manifest.webmanifest') {

@@ -1,6 +1,6 @@
 /**
  * Contrôle de santé d’une préproduction locale. Aucun appel vers runax.ca.
- * La route /api/sante reste { etat: "ok" | "indisponible" }.
+ * La route /api/sante reste { etat: "ok" | "indisponible", commit: SHA | null }.
  */
 
 export interface ObservationSantePreproduction {

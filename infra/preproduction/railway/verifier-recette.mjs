@@ -155,7 +155,6 @@ test('portail privé : routes, actifs, RSC, API et formulaires refusent sans mot
     ['/_next/static/fictive.js', 'GET'],
     ['/_next/image?url=%2Fimage.png&w=640&q=75', 'GET'],
     ['/mon-espace/coach?_rsc=fictive', 'GET'],
-    ['/api/sante', 'GET'],
     ['/compte/export', 'GET'],
     ['/robots.txt', 'GET'],
     ['/favicon.ico', 'HEAD'],
@@ -185,6 +184,22 @@ test('portail privé : routes, actifs, RSC, API et formulaires refusent sans mot
     421,
   );
   assert.equal(lectures, 0);
+  const sante = await appel(port, '/api/sante');
+  assert.equal(sante.statut, 200);
+  assert.equal(sante.entetes['cache-control'], 'private, no-store');
+  assert.equal(sante.entetes['x-robots-tag'], 'noindex, nofollow');
+  assert.equal(sante.corps, 'Donnee-fictive-interdite-sans-auth');
+  assert.equal(lectures, 1);
+  assert.equal((await appel(port, '/api/sante', { methode: 'POST' })).statut, 401);
+  assert.equal(
+    (await appel(port, '/api/sante', { entetes: { host: 'healthcheck.railway.app', 'x-forwarded-proto': 'http' } }))
+      .statut,
+    200,
+  );
+  assert.equal(
+    (await appel(port, '/', { entetes: { host: 'healthcheck.railway.app', 'x-forwarded-proto': 'https' } })).statut,
+    421,
+  );
 });
 
 test('portail authentifié transmet le corps et les cookies, pas le mot de passe ni les en-têtes réseau forgés ; désactive le cache', async (t) => {
@@ -356,8 +371,8 @@ test('aperçu : liste positive, absence de cookies et de marqueurs forgés, aucu
     assert.equal(r.entetes['set-cookie'], undefined);
     assert.equal(r.entetes['cache-control'], 'private, no-store');
   }
+  assert.equal((await appel(port, '/api/sante', { entetes })).statut, 200);
   for (const chemin of [
-    '/api/sante',
     '/mon-espace',
     '/compte/inscription',
     '/?a=1',
@@ -375,7 +390,7 @@ test('aperçu : liste positive, absence de cookies et de marqueurs forgés, aucu
   ])
     assert.equal((await appel(port, '/', { entetes: { ...entetes, ...h } })).statut, 403);
   assert.equal((await appel(port, '/', { entetes, methode: 'POST' })).statut, 401);
-  assert.equal(vus.length, 6);
+  assert.equal(vus.length, 7);
   for (const h of vus) {
     assert.equal(h.cookie, undefined);
     assert.equal(h.authorization, undefined);
