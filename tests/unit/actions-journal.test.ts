@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Actions du journal : ce que l'import d'un fichier et le suivi en direct transmettent au serveur. Le stockage est simulé ;
@@ -37,6 +37,9 @@ vi.mock('@/lib/serveur/journal', () => ({
 }));
 
 const actions = await import('@/lib/actions/journal');
+
+vi.useFakeTimers({ now: new Date('2027-01-01T15:00:00.000Z'), toFake: ['Date'] });
+afterAll(() => void vi.useRealTimers());
 
 type Action = (etat: object, formData: FormData) => Promise<unknown>;
 

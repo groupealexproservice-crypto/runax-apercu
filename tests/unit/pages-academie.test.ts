@@ -110,14 +110,22 @@ async function envoyer(html: string, geste: string, reponses: Record<string, str
   return etat.reponse;
 }
 
+/** 10 h à Montréal : le 1er janvier 2027, pour que le « 1er » français soit toujours lu. */
+const PREMIER_DU_MOIS = new Date('2027-01-01T15:00:00.000Z');
+const LENDEMAIN = new Date('2027-01-02T15:00:00.000Z');
+
 let base: StockageDeTest;
 beforeEach(async () => {
+  vi.useFakeTimers({ now: PREMIER_DU_MOIS, toFake: ['Date'] });
   base = await stockageJsonDeTest();
   Object.assign(etat, { langue: 'fr', bloque: false, reponse: {}, stockage: base.stockage });
   etat.usager = { id: 'a', politiqueAJour: true };
   await insererUsagers(base.stockage, usagerDeTest('a'), usagerDeTest('b'));
 });
-afterEach(() => base.fermer());
+afterEach(() => {
+  base.fermer();
+  vi.useRealTimers();
+});
 
 describe('page d’un quiz', () => {
   it('pose ses questions sans livrer une seule réponse, dans chaque langue', async () => {
@@ -157,10 +165,11 @@ describe('page d’un quiz', () => {
     expect(cochees(garde)).toEqual(['reponse-calcul-charge=45']);
     etat.reponse = {};
     const plusTard = await rendreQuiz();
-    expect(dit(plusTard)).toMatch(
-      /Vous avez commencé cet essai le \d+ \S+ 20\d\d\. Vos réponses gardées sont déjà choisies/,
+    expect(dit(plusTard)).toContain(
+      'Vous avez commencé cet essai le 1er janvier 2027. Vos réponses gardées sont déjà choisies',
     );
-    expect(dit(plusTard)).toMatch(/Essai 1, commencé le .*, pas encore corrigé\./);
+    expect(dit(plusTard)).toContain('Essai 1, commencé le 1er janvier 2027, pas encore corrigé.');
+    expect(dit(plusTard)).not.toContain('le 1 janvier 2027');
 
     const incomplet = { 'reponse-calcul-charge': '200', 'reponse-effort-facile': 'de-1-a-4' };
     expect(await envoyer(plusTard, 'corriger', incomplet)).toEqual({
@@ -196,19 +205,33 @@ describe('page d’un quiz', () => {
     for (const essai of ['1', '3', 'x']) expect(await rendreQuiz(essai)).not.toContain('radiogroup');
 
     expect(await envoyer(suivant, 'corriger', JUSTES)).toMatchObject({ message: '3 bonnes réponses sur 3.' });
-    expect(dit(await rendreQuiz('2'))).toMatch(
-      /Correction de l’essai 2 : 3 sur 3 .*Vos essais Essai 2, le .* : 3 sur 3\. Essai 1, le .* : 2 sur 3\./,
-    );
+    const corrigeDeux = dit(await rendreQuiz('2'));
+    expect(corrigeDeux).toContain('Correction de l’essai 2 : 3 sur 3');
+    expect(corrigeDeux).toContain('Essai 2, le 1er janvier 2027 : 3 sur 3');
+    expect(corrigeDeux).toContain('Essai 1, le 1er janvier 2027 : 2 sur 3');
     etat.langue = 'en';
     etat.reponse = {};
     const anglais = await rendreQuiz();
     verifierAnglais(anglais);
     expect(dit(anglais)).toContain('Correction of attempt 2: 3 of 3');
+    expect(dit(anglais)).toContain('Attempt 2, on January 1, 2027: 3 of 3');
     expect(
       await envoyer(await rendreQuiz('3'), 'corriger', { ...JUSTES, 'reponse-sans-effort': 'effacee' }),
     ).toMatchObject({
       message: '2 right answers out of 3.',
     });
+  });
+
+  it('un essai commencé le lendemain du 1er s’écrit sans ordinal', async () => {
+    vi.setSystemTime(LENDEMAIN);
+    expect(await envoyer(await rendreQuiz(), 'garder', { 'reponse-calcul-charge': '45' })).toMatchObject({
+      reussi: true,
+    });
+    etat.reponse = {};
+    const page = dit(await rendreQuiz());
+    expect(page).toContain('Vous avez commencé cet essai le 2 janvier 2027. Vos réponses gardées sont déjà choisies');
+    expect(page).toContain('Essai 1, commencé le 2 janvier 2027, pas encore corrigé.');
+    expect(page).not.toContain('1er janvier 2027');
   });
 
   it('efface les essais de la personne, et rend un premier essai vide', async () => {

@@ -699,7 +699,10 @@ describe('espace coach, dans chaque langue', () => {
   });
 
   it('un suivi trop récent : données insuffisantes, jamais « aucune alerte », et le jour où chaque signal se lira', async () => {
+    // 10 h à Montréal, le 1er janvier 2027 : les dates lues portent le « 1er ».
+    vi.useFakeTimers({ now: new Date('2027-01-01T15:00:00.000Z'), toFake: ['Date'] });
     const debut = dateDuJour(new Date());
+    expect(debut).toBe('2027-01-01');
     etat.athletes = [athlete({ debut })];
     etat.alertes = new Map();
     for (const langue of ['fr', 'en'] as const) {

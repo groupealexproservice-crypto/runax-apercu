@@ -1,0 +1,362 @@
+/* Coquille ordinateur des pages publiques. Sous 1024 px, le rail est absent : l’en-tête et la vue mobile restent. */
+.bureau__rail {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .cadre-bureau:not(:has(.espace)) {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    align-items: start;
+  }
+  .cadre-bureau:not(:has(.espace)) .bureau__rail {
+    display: block;
+    position: sticky;
+    top: var(--header-h);
+    z-index: 20;
+    max-height: calc(100vh - var(--header-h));
+    overflow-y: auto;
+    padding: 20px 14px 28px;
+    border-right: 1px solid var(--line);
+    background: var(--graphite-1);
+  }
+  /* Le bandeau des témoins est à gauche : sans ce décalage, il recouvre les liens du rail. */
+  body:has(.bureau__rail):has(.cookie:not([hidden])) .cookie {
+    left: calc(232px + 16px);
+    width: min(520px, calc(100vw - 232px - 32px));
+  }
+  .bureau__rail-titre {
+    margin: 0 10px 10px;
+    color: var(--muted-2);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .bureau__rail ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .bureau__rail a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .bureau__rail a:hover {
+    color: var(--chalk);
+    background: var(--graphite-2);
+  }
+  .bureau__rail a[aria-current] {
+    color: var(--sur-accent);
+    background: var(--accent);
+  }
+  .bureau__rail a:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+  }
+  .cadre-bureau:not(:has(.espace)) .bureau__centre .wrap {
+    width: min(var(--maxw), calc(100% - 2 * var(--gutter)));
+  }
+  .accueil-bureau .home-hero__grille {
+    grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+    align-items: stretch;
+  }
+  .accueil-bureau .ecran {
+    min-height: 100%;
+  }
+  .accueil-bureau .statut-liste > div,
+  .accueil-bureau .home-rubriques .card,
+  .accueil-bureau .panel {
+    padding: var(--sp-4);
+  }
+  .accueil-bureau .sec--tight {
+    padding-block: clamp(22px, 2.4vw, 36px);
+  }
+}
+
+/* Espace membre : la colonne existe déjà. À partir de 1024 px, la zone centrale prend la largeur restante. */
+@media (min-width: 1024px) {
+  .espace {
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+  .espace .espace__page .wrap {
+    width: min(var(--maxw), calc(100% - 2 * var(--gutter)));
+  }
+  /* Le tableau de bord Codex élargit Aujourd’hui à 1500 px : le wrap EST .runax-dashboard. */
+  .espace .espace__page .wrap.runax-dashboard {
+    width: min(1500px, calc(100% - 2 * var(--gutter)));
+  }
+}
+
+/* Ordinateur : le menu du haut ne répète pas les liens du menu latéral. Le téléphone garde son en-tête. */
+@media (min-width: 1024px) {
+  body:has(.bureau__rail) .hdr__nav,
+  body:has(.espace) .hdr__nav {
+    display: none;
+  }
+}
+
+/* Aujourd’hui : grille centrale, cartes compactes, panneau de repères. */
+.aujourdhui-metriques {
+  display: grid;
+  gap: var(--sp-3);
+}
+.aujourdhui-bureau__contexte {
+  margin-top: var(--sp-4);
+}
+.histo-semaine {
+  padding: var(--sp-4);
+  background: var(--graphite-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.histo-semaine figcaption {
+  margin-bottom: var(--sp-2);
+  font-weight: 700;
+}
+.histo-semaine svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.histo-semaine rect {
+  fill: var(--accent);
+}
+.histo-semaine text {
+  fill: var(--muted);
+  font-size: 12px;
+}
+@media (min-width: 1024px) {
+  .espace .aujourdhui-bureau {
+    display: grid;
+    gap: var(--sp-3);
+    columns: auto;
+  }
+  .aujourdhui-metriques {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .espace .aujourdhui-bureau .seance-jour,
+  .espace .aujourdhui-bureau .card {
+    padding: var(--sp-4);
+  }
+  .espace .aujourdhui-bureau .chiffre--grand {
+    font-size: clamp(1.6rem, 2vw, 2.1rem);
+  }
+}
+@media (min-width: 1280px) {
+  .espace .aujourdhui-bureau {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+    align-items: start;
+  }
+  .aujourdhui-bureau__contexte {
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+  }
+  .aujourdhui-totaux,
+  .aujourdhui-bureau > .small {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1024px) {
+  .espace .profil-bureau,
+  .espace .reglages-bureau {
+    width: min(var(--maxw), calc(100% - 2 * var(--gutter)));
+  }
+  .profil-bureau {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.7fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .profil-bureau .form,
+  .profil-bureau__cote .card,
+  .reglages-bureau > section {
+    padding: var(--sp-4);
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .reglages-bureau {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3);
+    align-items: start;
+  }
+  .reglages-bureau > :not(section),
+  .reglages-bureau__large {
+    grid-column: 1 / -1;
+  }
+  .admin-bureau .bande-espaces {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 0;
+  }
+  .admin-bureau .bande-espaces .card {
+    padding: 14px 16px;
+    min-height: 72px;
+  }
+  .admin-bureau .bande-espaces h2 {
+    font-size: 1rem;
+    margin: 0;
+  }
+}
+@media (min-width: 1280px) {
+  .admin-bureau {
+    display: grid;
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .admin-bureau__etat {
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+  }
+}
+@media (min-width: 1600px) {
+  .admin-bureau .bande-espaces {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Sous-pages d’administration : grilles d’ordinateur. Le téléphone garde sa pile. */
+@media (min-width: 1024px) {
+  .admin-indicateurs > section {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .admin-indicateurs > section > h2,
+  .admin-indicateurs .indicateur:has(.table-wrap) {
+    grid-column: 1 / -1;
+  }
+  .admin-indicateurs .indicateur {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .admin-indicateurs .indicateur-texte {
+    max-width: none;
+  }
+  .comptes-bureau__grille,
+  .messages-bureau__grille {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.9fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .comptes-bureau .form,
+  .messages-bureau__grille > .pile {
+    padding: var(--sp-4);
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .journal-bureau,
+  .signalements-bureau {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .coachs-bureau__grille,
+  .avis-bureau__grille,
+  .avis-apercus {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.95fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .coachs-bureau__grille > .pile,
+  .avis-bureau__grille > .pile,
+  .avis-apercus > section {
+    padding: var(--sp-4);
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+}
+@media (min-width: 1440px) {
+  .admin-indicateurs > section {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .journal-bureau {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .registre-bureau__grille {
+    display: grid;
+    grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.4fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .registre-bureau__grille > .callout,
+  .registre-bureau__tableau {
+    padding: var(--sp-4);
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .registre-bureau__grille > .callout {
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+  }
+  .contestations-bureau {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .receptions-bureau__grille,
+  .partenaires-bureau__grille,
+  .challenges-bureau__grille {
+    display: grid;
+    grid-template-columns: minmax(240px, 0.85fr) minmax(0, 1.35fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .receptions-bureau__grille > .pile,
+  .receptions-bureau__grille > section,
+  .partenaires-bureau__grille > section,
+  .challenges-bureau__grille > .btn-row,
+  .challenges-bureau__grille > .callout,
+  .challenges-bureau__grille > .table-wrap,
+  .valorisation-bureau__actifs > .card {
+    padding: var(--sp-4);
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .valorisation-bureau .grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .valorisation-bureau__actifs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+@media (min-width: 1440px) {
+  .valorisation-bureau .grid--3 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .valorisation-bureau__actifs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Le rail prend 232 px : entre 1024 et 1279 px, l’écran d’exemple passe sous le texte pour que ses noms restent lisibles. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .accueil-bureau .home-hero__grille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

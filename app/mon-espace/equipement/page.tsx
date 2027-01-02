@@ -76,7 +76,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
+        <div className="wrap--narrow pile equipement-bureau">
           <section aria-labelledby="paires-titre" className="pile">
             <h2 id="paires-titre">{t.paires}</h2>
             {enService.length === 0 ? <p>{t.vide}</p> : <Paires paires={enService} langue={langue} />}

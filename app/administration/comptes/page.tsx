@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Comptes' }]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
+        <div className="wrap pile comptes-bureau">
           {avisTexte ? <MessageForm etat={{ reussi: true, message: avisTexte }} id="avis-comptes" /> : null}
           <p className="small">
             <Link href="/administration/signalements">Signalements</Link> ·{' '}
@@ -43,17 +43,22 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             <Link href="/administration/journal">Journal des décisions</Link> ·{' '}
             <Link href="/administration/avis">Avis d’incident</Link>
           </p>
-          <p>
-            Une personne qui peut se connecter supprime elle-même son compte dans Mon espace. Cette page sert seulement
-            quand ce n’est pas possible, selon la procédure des demandes de droits : la demande et son motif sont
-            d’abord consignés dans le registre des demandes, tenu hors de la plateforme.
-          </p>
-          <p className="small">
-            La suppression efface tout ce qui dépend du compte, comme une suppression faite par la personne. Elle est
-            inscrite au journal des décisions au nom de l’équipe, sans motif ni texte, et réappliquée si une sauvegarde
-            plus ancienne est restaurée. Aucun courriel n’est envoyé : l’adresse disparaît avec le compte.
-          </p>
-          <GestionCompte />
+          <div className="comptes-bureau__grille pile">
+            <div className="pile">
+              <p>
+                Une personne qui peut se connecter supprime elle-même son compte dans Mon espace. Cette page sert
+                seulement quand ce n’est pas possible, selon la procédure des demandes de droits : la demande et son
+                motif sont d’abord consignés dans le registre des demandes, tenu hors de la plateforme.
+              </p>
+              <p className="small">
+                La suppression efface tout ce qui dépend du compte, comme une suppression faite par la personne. Elle
+                est inscrite au journal des décisions au nom de l’équipe, sans motif ni texte, et réappliquée si une
+                sauvegarde plus ancienne est restaurée. Aucun courriel n’est envoyé : l’adresse disparaît avec le
+                compte.
+              </p>
+            </div>
+            <GestionCompte />
+          </div>
         </div>
       </section>
     </>
