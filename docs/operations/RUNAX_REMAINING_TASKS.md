@@ -4,20 +4,37 @@ Relevé : 2 janvier 2027. Chaque tâche porte les champs exigés. États autoris
 
 ## P0-DOC-01 — Tableau de commande
 
-| Champ                 | Valeur                                                             |
-| --------------------- | ------------------------------------------------------------------ |
-| Identifiant           | P0-DOC-01                                                          |
-| Priorité              | P0                                                                 |
-| Responsable           | GROK-00 / GROK-01                                                  |
-| Description           | Publier les 14 documents P0 à partir de l’inventaire               |
-| État                  | En cours                                                           |
-| Dépendances           | Inventaire lecture seule                                           |
-| Branche               | `grok/runax-master-finalization-production`                        |
-| Commit exact          | base `40e88079bf2db1178805debbca239fbb92a28c53`                    |
-| Résultat des tests    | P0 documentaire ; CI de la PR à venir                              |
-| Preuve de livraison   | PR brouillon vers `feature/claude-runax-candidat-2027`             |
-| Critère de validation | 14 fichiers, faits sourcés, aucun code applicatif modifié          |
-| Prochaine action      | Ouvrir la PR brouillon, puis attendre la relecture du propriétaire |
+| Champ                 | Valeur                                                                        |
+| --------------------- | ----------------------------------------------------------------------------- |
+| Identifiant           | P0-DOC-01                                                                     |
+| Priorité              | P0                                                                            |
+| Responsable           | GROK-00 / GROK-01                                                             |
+| Description           | Publier les 14 documents P0 à partir de l’inventaire                          |
+| État                  | Développé                                                                     |
+| Dépendances           | Inventaire lecture seule                                                      |
+| Branche               | `grok/runax-master-finalization-production`                                   |
+| Commit exact          | `030b52041baecc65b7bba2fd1509f75c8343526f`                                    |
+| Résultat des tests    | Compose réussi. Qualité en échec : test de date préexistant, voir P0-CI-01    |
+| Preuve de livraison   | [PR #80](https://github.com/groupealexproservice-crypto/runax-apercu/pull/80) |
+| Critère de validation | 14 fichiers, faits sourcés, aucun code applicatif modifié                     |
+| Prochaine action      | Attendre la relecture du propriétaire ; ne pas fusionner                      |
+
+## P0-CI-01 — Échec de date au 1er du mois
+
+| Champ                 | Valeur                                                                                                                                                                                                         |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identifiant           | P0-CI-01                                                                                                                                                                                                       |
+| Priorité              | P0                                                                                                                                                                                                             |
+| Responsable           | GROK-26 non lancé ; correction hors P0 documentaire                                                                                                                                                            |
+| Description           | `tests/unit/pages-academie.test.ts` attend `\d+` alors que le 1er du mois s’écrit `1er`                                                                                                                        |
+| État                  | Bloqué par une dépendance externe                                                                                                                                                                              |
+| Dépendances           | Accord pour modifier un test ; P0 interdit le code applicatif                                                                                                                                                  |
+| Branche               | `feature/claude-runax-candidat-2027` et la PR #80                                                                                                                                                              |
+| Commit exact          | base `40e88079bf2db1178805debbca239fbb92a28c53` ; tête P0 `030b52041baecc65b7bba2fd1509f75c8343526f`                                                                                                           |
+| Résultat des tests    | Reproduit localement le 1er janvier 2027, 23 h 12 HNE : 1 échec, 8 réussites. CI qualité [164891630788](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/53245869567/job/164891630788) |
+| Preuve de livraison   | reçu : `Vous avez commencé cet essai le 1er janvier 2027`                                                                                                                                                      |
+| Critère de validation | L’assertion accepte `1er` sans affaiblir le reste du test                                                                                                                                                      |
+| Prochaine action      | Décision du propriétaire : autoriser un correctif de test hors de ce lot documentaire                                                                                                                          |
 
 ## P1-SEC-A — Fermer SEC-P0-A
 

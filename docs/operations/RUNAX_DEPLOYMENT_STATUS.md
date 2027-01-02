@@ -31,6 +31,8 @@ Le dépôt **ne contient pas** l’état live du service Railway, ni une preuve 
 
 Les commentaires #46 des 30 décembre 2026 au 1er janvier 2027 décrivent une recette Railway et une bascule DNS. Ces commentaires ne remplacent pas une relecture fournisseur. Ils mentionnent aussi un changement Railway concernant `40e88079` encore non appliqué au dernier commentaire lu.
 
+Le 2 janvier 2027, un commentaire de contre-vérification sur la [PR #80](https://github.com/groupealexproservice-crypto/runax-apercu/pull/80#issuecomment-8298546978) affirme une relecture Railway : staging, déploiement `8772ab9c-482b-4f6d-8235-bcf30f8dd7e1` SUCCESS, source `92ecab83`, domaine `runax.ca`, `40e88079` encore STAGED, facture 0 $, offre Trial. Cet agent n’a pas relu Railway. Le même commentaire précise que cette lecture n’est pas un contrôle HTTP/DNS. Recette et production réelle restent distinctes.
+
 ## CI des SHA de déploiement candidats
 
 Voir `RUNAX_EXECUTIVE_STATUS.md`. `40e88079`, `d6f39b32` et `2388b009` sont 4/4. Ils ne sont pas le même SHA.

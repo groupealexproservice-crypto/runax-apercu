@@ -123,17 +123,17 @@ Critère de sortie : période d’observation définie par le propriétaire, auc
 
 ## Tâche P0 de cet agent
 
-| Champ                 | Valeur                                                                          |
-| --------------------- | ------------------------------------------------------------------------------- |
-| Identifiant           | P0-DOC-01                                                                       |
-| Priorité              | P0                                                                              |
-| Responsable           | GROK-00 / GROK-01                                                               |
-| Description           | Inventaire lecture seule, puis rédaction des 14 documents de commande           |
-| État                  | En cours                                                                        |
-| Dépendances           | Accès lecture au dépôt, aux PR et au registre #46                               |
-| Branche               | `grok/runax-master-finalization-production`                                     |
-| Commit exact          | base `40e88079bf2db1178805debbca239fbb92a28c53` ; SHA de livraison après commit |
-| Résultat des tests    | Aucun test applicatif : P0 documentaire seulement                               |
-| Preuve de livraison   | PR brouillon « P0 — Tableau de commande RUNAX »                                 |
-| Critère de validation | 14 fichiers présents, faits sourcés, aucune modification de code applicatif     |
-| Prochaine action      | Faire relire le tableau par le propriétaire, puis lancer la vague 1             |
+| Champ                 | Valeur                                                                        |
+| --------------------- | ----------------------------------------------------------------------------- |
+| Identifiant           | P0-DOC-01                                                                     |
+| Priorité              | P0                                                                            |
+| Responsable           | GROK-00 / GROK-01                                                             |
+| Description           | Inventaire lecture seule, puis rédaction des 14 documents de commande         |
+| État                  | Développé                                                                     |
+| Dépendances           | Accès lecture au dépôt, aux PR et au registre #46                             |
+| Branche               | `grok/runax-master-finalization-production`                                   |
+| Commit exact          | `030b52041baecc65b7bba2fd1509f75c8343526f`                                    |
+| Résultat des tests    | Compose réussi ; qualité en échec sur un test de date préexistant (`1er`)     |
+| Preuve de livraison   | [PR #80](https://github.com/groupealexproservice-crypto/runax-apercu/pull/80) |
+| Critère de validation | 14 fichiers présents, faits sourcés, aucune modification de code applicatif   |
+| Prochaine action      | Faire relire le tableau par le propriétaire ; ne pas fusionner                |
