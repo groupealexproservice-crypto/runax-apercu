@@ -1,7 +1,7 @@
 # Déploiement de recette Railway
 
-Procédure GROK-08. Base technique : `40e88079bf2db1178805debbca239fbb92a28c53`.  
-Rien n’a été déployé par cette fiche. D5 : ne pas déployer de version intermédiaire ; le prochain déploiement de recette vise le candidat consolidé validé 4/4 construit par GROK-01 sur `grok/runax-candidat-commun`.
+Procédure GROK-08. Candidat commun validé 4/4 : `27f6be44ed8fbf6ea0fbe5d5a16c4828af6beb1c` sur `grok/runax-candidat-commun`.  
+Rien n’a été déployé par cette fiche. D5 : ne pas déployer de version intermédiaire ; le prochain déploiement de recette vise ce candidat consolidé.
 
 Distinguer toujours : codé, testé localement, validé par la CI GitHub, intégré, déployé en recette, déployé en production.
 
@@ -24,7 +24,7 @@ Contrôle externe depuis ce poste, sans identifiant Railway et sans mot de passe
 | HSTS sur l’apex                | absent. Le portail retire `Strict-Transport-Security` sur l’alias `runax.ca`                                                   |
 | Paiements / indexation         | `noindex`, CSP présente, pas d’indice de paiement ouvert                                                                       |
 
-Le propriétaire a confirmé le 1er janvier 2027 : `92ecab83` est déployé, `runax.ca` est raccordé au service de recette, le changement vers `40e88079` est en attente. D4 est recontrôlé ici. D5 interdit de déployer `40e88079` comme version intermédiaire.
+Le propriétaire a confirmé le 1er janvier 2027 : `92ecab83` est déployé, `runax.ca` est raccordé au service de recette, le changement vers `40e88079` était en attente. D4 est recontrôlé ici. D5 interdit de déployer `40e88079` comme version intermédiaire. Le candidat à déployer ensuite est `27f6be44`.
 
 ### Sorties brutes
 
@@ -92,7 +92,9 @@ cache-control: private, no-store
 x-robots-tag: noindex, nofollow
 ```
 
-## 2. Écarts de configuration dans le dépôt (`40e88079`)
+## 2. Écarts de configuration dans le dépôt
+
+Relevé initial sur `40e88079`, puis intégration du candidat commun `27f6be44`. Les écarts de déploiement ci-dessous restent ceux de la recette Railway.
 
 | Élément                                      | Constat                                                                                                                                                                                           |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -189,7 +191,7 @@ Sans sauvegarde relue, ne pas continuer.
 ### 4.3 Migrations
 
 Le lanceur de recette applique `npm run db:migrer -- --sans-sauvegarde` au démarrage, uniquement sur `runax_preprod`.  
-Comparer le nombre de fichiers `db/migrations/*.sql` du SHA à déployer avec celui en service (42 sur `40e88079` et `92ecab83`).  
+Comparer le nombre de fichiers `db/migrations/*.sql` du SHA à déployer avec celui en service (42 sur `92ecab83`, `40e88079` et `27f6be44`).  
 Si le candidat consolidé ajoute une migration : sauvegarde 4.2 obligatoire, puis déploiement. Ne pas migrer une autre base.
 
 Contrôle après démarrage, avec le mot de passe du portail transmis hors Git :
@@ -212,7 +214,7 @@ Dans le tableau de bord, service `runax-recette-app` seulement :
 6. Ne pas ouvrir `/api/sante` en anonyme. La sonde Railway HTTP sans mot de passe resterait 401 : garder le contrôle TCP, ou une commande de santé authentifiée hors de cette fiche. Le SHA se vérifie avec le mot de passe du portail.
 7. Attendre SUCCESS. Ne pas toucher DNS, Shopify, `www`, ni le service PostgreSQL hors sauvegarde.
 
-D5 : ne pas déployer `40e88079` seul si le candidat consolidé est déjà validé.
+D5 : déployer `27f6be44`, pas `40e88079` seul.
 
 ### 4.5 Vérification
 
@@ -241,7 +243,7 @@ Retour actuel documenté par Claude : redéployer `92ecab83`.
 ## 5. Actions qui exigent le tableau de bord Railway ou un jeton du propriétaire
 
 - Lire le plan, la facture, le crédit, les journaux, l’état SUCCESS / STAGED.
-- Confirmer ou annuler le changement en attente vers `40e88079`.
+- Confirmer ou annuler le changement en attente, puis viser `27f6be44` plutôt que `40e88079`.
 - Changer la source Git, le SHA, `RUNAX_RECETTE_SHA_ATTENDU`, toute variable.
 - Déclencher un déploiement ou un retour arrière.
 - Créer, lister ou restaurer une sauvegarde de volume.
