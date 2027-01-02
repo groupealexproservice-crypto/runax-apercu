@@ -34,8 +34,6 @@ async function capturer(page: Page, nom: string) {
   await page.screenshot({ path: `${CAPTURES}/${nom}.png`, animations: 'disabled', fullPage: true });
 }
 
-test.use({ baseURL: SERVEUR });
-
 for (const langue of ['fr', 'en'] as const) {
   test(`pages membre ${langue} : rendu ordinateur et téléphone, états vides honnêtes`, async ({ browser }, info) => {
     test.setTimeout(180_000);
@@ -116,7 +114,7 @@ test('administration : pilotage ordinateur et téléphone, rail membre, tableau 
 }, info) => {
   test.setTimeout(180_000);
   const adresse = `admin-bureau-${info.project.name}-r${info.retry}@example.test`;
-  const { contexte, page, pseudo } = await ouvrirMembre(browser, info, 'bur-adm', { baseURL: SERVEUR }, adresse);
+  const { contexte, page, pseudo } = await ouvrirMembre(browser, info, 'bur-adm', {}, adresse);
   try {
     await confirmerAdresseMembre(page, pseudo, adresse);
     const bureau = info.project.name !== 'mobile';
@@ -142,7 +140,7 @@ test('administration : pilotage ordinateur et téléphone, rail membre, tableau 
     await page.goto('/administration');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pilotage');
     await expect(page.getByText(/paiement Stripe du coaching est coupé/)).toBeVisible();
-    await expect(page.getByText(/Aucun revenu n’est inventé/)).toBeVisible();
+    await expect(page.getByText(/aucun revenu n’est inventé/)).toBeVisible();
   } finally {
     await contexte.close();
   }
