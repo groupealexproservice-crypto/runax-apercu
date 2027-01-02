@@ -52,6 +52,7 @@ const TABLES = [
   'evenements_audit',
   'evenements_paiement',
   'evenements_sportifs',
+  'factures_abonnement',
   'gagnants',
   'jetons',
   'lab_avis',
@@ -85,6 +86,8 @@ const TABLES = [
   'rappels_envoyes',
   'receptions',
   'references_allure',
+  'relances_paiement',
+  'remboursements_abonnement',
   'repetitions_course',
   'revocations',
   'schema_migrations',
@@ -145,6 +148,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0040_laboratoire_rapports.sql',
   '0041_allures_expliquees.sql',
   '0042_repetitions_course.sql',
+  '0043_commerce_abonnements.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

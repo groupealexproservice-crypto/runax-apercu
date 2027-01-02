@@ -16,6 +16,9 @@ vi.mock('@/lib/serveur/abonnement', () => ({
     return 'applique';
   },
 }));
+vi.mock('@/lib/serveur/commerce', () => ({
+  appliquerAvisCommerce: async () => undefined,
+}));
 
 const { POST } = await import('@/app/api/stripe/webhook/route');
 

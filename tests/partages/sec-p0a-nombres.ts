@@ -35,6 +35,9 @@ const PROPRIETAIRES: Record<string, string> = {
   ajustementsAllure: 'usagerId',
   referencesAllure: 'usagerId',
   strategiesCourse: 'usagerId',
+  facturesAbonnement: 'usagerId',
+  remboursementsAbonnement: 'usagerId',
+  relancesPaiement: 'usagerId',
 };
 /** Celles dont les nombres sont à l'équipe, à un club, à une marque ou à tout un challenge, ou ne font que ranger des lignes. */
 const DE_PERSONNE = [

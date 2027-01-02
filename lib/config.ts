@@ -58,9 +58,14 @@ export const config = {
     serviceRoleKey: text('SUPABASE_SERVICE_ROLE_KEY'),
   },
   stripe: {
-    secretKey: text('STRIPE_SECRET_KEY'),
-    webhookSecret: text('STRIPE_WEBHOOK_SECRET'),
-    priceIdMonthly: text('STRIPE_PRICE_ID_MONTHLY'),
+    secretKey: text('RUNAX_STRIPE_SECRET_KEY') ?? text('STRIPE_SECRET_KEY'),
+    webhookSecret: text('RUNAX_STRIPE_WEBHOOK_SECRET') ?? text('STRIPE_WEBHOOK_SECRET'),
+    priceIdMonthly:
+      text('RUNAX_STRIPE_PRICE_ID_HUMAN_COACH') ??
+      text('RUNAX_STRIPE_PRICE_ID_MONTHLY') ??
+      text('STRIPE_PRICE_ID_MONTHLY'),
+    priceIdPlus: text('RUNAX_STRIPE_PRICE_ID_PLUS'),
+    priceIdPerformance: text('RUNAX_STRIPE_PRICE_ID_PERFORMANCE'),
   },
   video: {
     provider: (text('VIDEO_PROVIDER') ?? 'local') as 'local' | 'cloudflare' | 'mux',

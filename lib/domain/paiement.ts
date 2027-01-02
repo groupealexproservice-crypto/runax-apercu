@@ -6,6 +6,8 @@
  * un achat qui ne peut pas aboutir.
  */
 
+import { prixMensuelStripe, secretStripe, secretWebhookStripe } from './cles-stripe';
+
 type Env = Record<string, string | undefined>;
 
 export const STATUTS_ABONNEMENT = ['aucun', 'incomplet', 'actif', 'impaye', 'resilie'] as const;
@@ -20,7 +22,12 @@ function actif(env: Env): boolean {
 /** Noms des clés absentes quand le paiement est demandé. Vide si le paiement reste coupé. */
 export function clesPaiementManquantes(env: Env): string[] {
   if (!actif(env)) return [];
-  return CLES.filter((cle) => (env[cle]?.trim() ?? '') === '');
+  const presentes = {
+    STRIPE_SECRET_KEY: secretStripe(env),
+    STRIPE_WEBHOOK_SECRET: secretWebhookStripe(env),
+    STRIPE_PRICE_ID_MONTHLY: prixMensuelStripe(env),
+  };
+  return CLES.filter((cle) => presentes[cle] === undefined);
 }
 
 /** Vrai seulement quand le paiement est demandé et que les trois clés sont posées. */
@@ -63,6 +70,9 @@ export function statutApresEvenement(type: string, statutObjet: string | null): 
       return 'resilie';
     case 'invoice.payment_failed':
       return 'impaye';
+    case 'invoice.paid':
+    case 'invoice.payment_succeeded':
+      return 'actif';
     case 'customer.subscription.updated':
     case 'customer.subscription.created':
       return statutObjet === null ? null : statutDepuisStripe(statutObjet);
@@ -129,6 +139,22 @@ export function lireEvenementStripe(brut: unknown): EvenementPaiementLu | null {
       ...base,
       clientStripe: texte(ligne.customer),
       abonnementStripe: texte(ligne.id),
+      statutObjet: texte(ligne.status),
+    };
+  }
+  if (type === 'invoice.paid' || type === 'invoice.payment_succeeded') {
+    return {
+      ...base,
+      clientStripe: texte(ligne.customer),
+      abonnementStripe: texte(ligne.subscription),
+      statutObjet: texte(ligne.status) ?? 'paid',
+    };
+  }
+  if (type === 'charge.refunded') {
+    return {
+      ...base,
+      clientStripe: texte(ligne.customer),
+      abonnementStripe: null,
       statutObjet: texte(ligne.status),
     };
   }

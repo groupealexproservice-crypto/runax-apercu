@@ -4,7 +4,9 @@
  */
 
 import { config } from '@/lib/config';
+import { prixOffreStripe, secretStripe } from '@/lib/domain/cles-stripe';
 import { paiementPret } from '@/lib/domain/paiement';
+import type { CodeOffre } from '@/lib/domain/catalogue-offres';
 import { ErreurMetier } from './erreurs';
 
 /**
@@ -25,8 +27,11 @@ export async function appelStripe(url: string, init: RequestInit, delaiMs = DELA
 }
 
 async function postStripe(chemin: string, corps: URLSearchParams): Promise<string> {
-  const cle = config.stripe.secretKey;
+  const cle = secretStripe(process.env) ?? config.stripe.secretKey;
   if (!paiementPret(process.env) || cle === undefined) {
+    throw new ErreurMetier('Le paiement n’est pas ouvert.');
+  }
+  if (cle.startsWith('sk_live_')) {
     throw new ErreurMetier('Le paiement n’est pas ouvert.');
   }
   let reponse: Response;
@@ -53,18 +58,23 @@ async function postStripe(chemin: string, corps: URLSearchParams): Promise<strin
 export async function urlCheckout(
   usager: { id: string; courriel: string },
   clientStripe: string | null,
+  forfait: Exclude<CodeOffre, 'free'> = 'human-coach',
 ): Promise<string> {
-  const prix = config.stripe.priceIdMonthly;
+  const prix =
+    prixOffreStripe(process.env, forfait) ?? (forfait === 'human-coach' ? config.stripe.priceIdMonthly : undefined);
   if (prix === undefined) throw new ErreurMetier('Le paiement n’est pas ouvert.');
   const corps = new URLSearchParams();
   corps.set('mode', 'subscription');
   corps.set('line_items[0][price]', prix);
   corps.set('line_items[0][quantity]', '1');
-  corps.set('success_url', `${config.siteUrl}/abonnement?paiement=retour`);
-  corps.set('cancel_url', `${config.siteUrl}/abonnement?paiement=annule`);
+  corps.set('success_url', `${config.siteUrl}/mon-espace/abonnement?paiement=retour`);
+  corps.set('cancel_url', `${config.siteUrl}/mon-espace/abonnement?paiement=annule`);
   corps.set('client_reference_id', usager.id);
   corps.set('metadata[usagerId]', usager.id);
+  corps.set('metadata[forfait]', forfait);
   corps.set('subscription_data[metadata][usagerId]', usager.id);
+  corps.set('subscription_data[metadata][forfait]', forfait);
+  corps.set('automatic_tax[enabled]', 'false');
   if (clientStripe) corps.set('customer', clientStripe);
   else corps.set('customer_email', usager.courriel);
   return postStripe('checkout/sessions', corps);
@@ -102,7 +112,7 @@ async function lireCorps(reponse: Response): Promise<unknown> {
  * Sans clé, aucun appel. Un abonnement déjà annulé est accepté.
  */
 export async function annulerAbonnementStripe(abonnementStripe: string): Promise<void> {
-  const cle = config.stripe.secretKey;
+  const cle = secretStripe(process.env) ?? config.stripe.secretKey;
   if (cle === undefined) return;
   const entetes = { Authorization: `Bearer ${cle}` };
   const url = `https://api.stripe.com/v1/subscriptions/${encodeURIComponent(abonnementStripe)}`;
@@ -135,6 +145,6 @@ export async function annulerAbonnementStripe(abonnementStripe: string): Promise
 export async function urlPortail(clientStripe: string): Promise<string> {
   const corps = new URLSearchParams();
   corps.set('customer', clientStripe);
-  corps.set('return_url', `${config.siteUrl}/abonnement`);
+  corps.set('return_url', `${config.siteUrl}/mon-espace/abonnement`);
   return postStripe('billing_portal/sessions', corps);
 }

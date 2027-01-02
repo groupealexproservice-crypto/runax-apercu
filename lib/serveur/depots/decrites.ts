@@ -118,6 +118,8 @@ import { courrielValide } from '@/lib/domain/comptes';
 import { ESSAIS_QUIZ_MAX } from '@/lib/domain/academie';
 import { ajouterJoursIso } from '@/lib/domain/validation';
 import { REPETITION_TEXTE_MAX } from '@/lib/performance-lab/repetitions-bornes';
+import { CODES_OFFRE } from '@/lib/domain/catalogue-offres';
+import { STATUTS_FACTURE } from '@/lib/domain/facturation-abonnement';
 import { TERRAINS_STRATEGIE } from '@/lib/performance-lab/strategie';
 import { NOM_STRATEGIE_MAX } from '@/lib/performance-lab/strategies-gardees';
 
@@ -1400,6 +1402,75 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       },
       { nom: 'repetitions_course_bilan_check', respecte: (r) => [...r.bilan].length <= REPETITION_TEXTE_MAX },
     ],
+  },
+  facturesAbonnement: {
+    table: 'factures_abonnement',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      forfait: liste(CODES_OFFRE),
+      statut: liste(STATUTS_FACTURE),
+      htCents: entier,
+      tpsCents: entier,
+      tvqCents: entier,
+      ttcCents: entier,
+      devise: liste(['CAD'] as const),
+      periodeDebut: horodatageOuNul,
+      periodeFin: horodatageOuNul,
+      stripeInvoiceId: texteOuNul,
+      creeLe: horodatage,
+    },
+    cle: ['id'],
+    uniques: [
+      { nom: 'factures_abonnement_stripe_key', champs: ['stripeInvoiceId'], si: (f) => f.stripeInvoiceId !== null },
+    ],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'facturesAbonnement' },
+    controles: [
+      { nom: 'factures_abonnement_ht_cents_check', respecte: (f) => f.htCents >= 0 },
+      { nom: 'factures_abonnement_tps_cents_check', respecte: (f) => f.tpsCents >= 0 },
+      { nom: 'factures_abonnement_tvq_cents_check', respecte: (f) => f.tvqCents >= 0 },
+      { nom: 'factures_abonnement_ttc_cents_check', respecte: (f) => f.ttcCents >= 0 },
+      {
+        nom: 'factures_abonnement_ttc_egal_check',
+        respecte: (f) => f.ttcCents === f.htCents + f.tpsCents + f.tvqCents,
+      },
+    ],
+  },
+  remboursementsAbonnement: {
+    table: 'remboursements_abonnement',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      factureId: texte,
+      montantCents: entier,
+      motif: texte,
+      stripeRefundId: texteOuNul,
+      creeLe: horodatage,
+    },
+    cle: ['id'],
+    uniques: [
+      { nom: 'remboursements_abonnement_stripe_key', champs: ['stripeRefundId'], si: (r) => r.stripeRefundId !== null },
+    ],
+    references: { usagerId: cascade('usagers'), factureId: cascade('facturesAbonnement') },
+    export: { section: 'remboursementsAbonnement' },
+    longueurs: { motif: 200 },
+    controles: [{ nom: 'remboursements_abonnement_montant_cents_check', respecte: (r) => r.montantCents > 0 }],
+  },
+  relancesPaiement: {
+    table: 'relances_paiement',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      factureId: texteOuNul,
+      rang: entier,
+      statut: liste(['envoyee', 'epuisee'] as const),
+      creeLe: horodatage,
+    },
+    cle: ['id'],
+    references: { usagerId: cascade('usagers'), factureId: nul('facturesAbonnement') },
+    export: { section: 'relancesPaiement' },
+    controles: [{ nom: 'relances_paiement_rang_check', respecte: (r) => r.rang >= 1 && r.rang <= 3 }],
   },
 };
 

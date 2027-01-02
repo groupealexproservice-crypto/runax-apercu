@@ -8,6 +8,14 @@ import { lireEvenementStripe, statutApresEvenement, type StatutAbonnement } from
 import { exigerEquipe } from './acces-equipe';
 import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
 import type { AbonnementStocke } from './modele';
+import { estCodeOffre, type CodeOffre } from '@/lib/domain/catalogue-offres';
+
+function forfaitDepuisEvenement(brut: unknown): CodeOffre | null {
+  if (brut === null || typeof brut !== 'object') return null;
+  const data = (brut as { data?: { object?: { metadata?: { forfait?: unknown } } } }).data;
+  const code = data?.object?.metadata?.forfait;
+  return typeof code === 'string' && estCodeOffre(code) ? code : null;
+}
 
 export type ResultatEvenement = 'applique' | 'ignore' | 'deja-vu' | 'illisible';
 
@@ -59,6 +67,7 @@ export async function appliquerEvenementPaiement(brut: unknown, options?: Option
     // Seule l'horloge Stripe déjà retenue écarte un avis plus ancien. L'heure de réception ne le fait pas.
     const instantEvenement = lu.creeLe === null ? maintenant : new Date(lu.creeLe * 1000).toISOString();
     if (actuel?.evenementLe && lu.creeLe !== null && actuel.evenementLe > instantEvenement) return 'ignore';
+    const forfaitLu = forfaitDepuisEvenement(brut);
     await d.abonnements.enregistrer({
       usagerId,
       statut,
@@ -66,6 +75,7 @@ export async function appliquerEvenementPaiement(brut: unknown, options?: Option
       abonnementStripe: lu.abonnementStripe ?? actuel?.abonnementStripe ?? null,
       misAJourLe: instantEvenement,
       evenementLe: lu.creeLe === null ? (actuel?.evenementLe ?? null) : instantEvenement,
+      forfait: forfaitLu ?? actuel?.forfait ?? (statut === 'actif' ? 'human-coach' : 'free'),
     });
     return 'applique';
   });

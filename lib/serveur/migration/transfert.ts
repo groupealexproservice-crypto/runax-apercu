@@ -406,6 +406,7 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   }
   for (const champs of objets('abonnements')) {
     if (!('evenementLe' in champs)) champs.evenementLe = null;
+    if (!('forfait' in champs)) champs.forfait = champs.statut === 'aucun' ? 'free' : 'human-coach';
   }
   for (const champs of objets('profils')) {
     if (!('modulesTermines' in champs)) champs.modulesTermines = '';

@@ -732,6 +732,44 @@ export interface StrategieCourseStockee {
   modifieLe: string;
 }
 
+/** Facture d'abonnement (0043). Les montants viennent d'un avis de paiement, jamais d'un exemple. */
+export interface FactureAbonnementStockee {
+  id: string;
+  usagerId: string;
+  forfait: 'free' | 'plus' | 'performance' | 'human-coach';
+  statut: 'ouverte' | 'payee' | 'impayee' | 'annulee' | 'remboursee';
+  htCents: number;
+  tpsCents: number;
+  tvqCents: number;
+  ttcCents: number;
+  devise: 'CAD';
+  periodeDebut: string | null;
+  periodeFin: string | null;
+  stripeInvoiceId: string | null;
+  creeLe: string;
+}
+
+/** Remboursement lié à une facture déjà enregistrée (0043). */
+export interface RemboursementAbonnementStocke {
+  id: string;
+  usagerId: string;
+  factureId: string;
+  montantCents: number;
+  motif: string;
+  stripeRefundId: string | null;
+  creeLe: string;
+}
+
+/** Relance après un paiement refusé (0043). Au plus trois rangs. */
+export interface RelancePaiementStockee {
+  id: string;
+  usagerId: string;
+  factureId: string | null;
+  rang: number;
+  statut: 'envoyee' | 'epuisee';
+  creeLe: string;
+}
+
 /** Sortie du journal notée comme répétition d'une course (0042). Ses mesures restent dans le journal. */
 export interface RepetitionCourseStockee {
   id: string;
@@ -802,6 +840,9 @@ export interface LignesDecrites {
   referencesAllure: ReferenceAllureStockee;
   strategiesCourse: StrategieCourseStockee;
   repetitionsCourse: RepetitionCourseStockee;
+  facturesAbonnement: FactureAbonnementStockee;
+  remboursementsAbonnement: RemboursementAbonnementStocke;
+  relancesPaiement: RelancePaiementStockee;
 }
 
 export type NomDecrit = keyof LignesDecrites;

@@ -37,6 +37,7 @@ interface TextesEspace {
     recuperation: string;
     pilotage: string;
     suiviCoach: string;
+    abonnement: string;
     messages: string;
     calendrier: string;
     equipement: string;
@@ -260,6 +261,7 @@ const fr: TextesEspace = {
     recuperation: 'Récupération',
     pilotage: 'Poste de pilotage',
     suiviCoach: 'Mon coaching',
+    abonnement: 'Mon abonnement',
     messages: 'Messages',
     calendrier: 'Calendrier',
     equipement: 'Équipement',
@@ -514,6 +516,7 @@ const en: TextesEspace = {
     recuperation: 'Recovery',
     pilotage: 'Training dashboard',
     suiviCoach: 'My coaching',
+    abonnement: 'My subscription',
     messages: 'Messages',
     calendrier: 'Calendar',
     equipement: 'Gear',

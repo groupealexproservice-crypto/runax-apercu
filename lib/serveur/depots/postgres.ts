@@ -51,7 +51,7 @@ import { depotsDecritsPostgres, lireTablesDecrites } from './decrites-postgres';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0042';
+export const VERSION_SCHEMA = '0043';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -146,7 +146,8 @@ const COLONNES_PROFIL = `usager_id AS "usagerId", discipline, objectif, niveau, 
   disponibilites, historique, mis_a_jour_le AS "misAJourLe", modules_termines AS "modulesTermines"`;
 
 const COLONNES_ABONNEMENT = `usager_id AS "usagerId", statut, client_stripe AS "clientStripe",
-  abonnement_stripe AS "abonnementStripe", mis_a_jour_le AS "misAJourLe", evenement_le AS "evenementLe"`;
+  abonnement_stripe AS "abonnementStripe", mis_a_jour_le AS "misAJourLe", evenement_le AS "evenementLe",
+  forfait`;
 
 const COLONNES_EVENEMENT_PAIEMENT = `id, type_evenement AS "typeEvenement", recu_le AS "recuLe"`;
 
@@ -1518,12 +1519,20 @@ export function depotsSurClient(client: Client): Depots {
       async enregistrer(a) {
         await requete(
           client,
-          `INSERT INTO abonnements (usager_id, statut, client_stripe, abonnement_stripe, mis_a_jour_le, evenement_le)
-           VALUES ($1, $2, $3, $4, $5, $6)
+          `INSERT INTO abonnements (usager_id, statut, client_stripe, abonnement_stripe, mis_a_jour_le, evenement_le, forfait)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
            ON CONFLICT (usager_id) DO UPDATE SET statut = EXCLUDED.statut, client_stripe = EXCLUDED.client_stripe,
              abonnement_stripe = EXCLUDED.abonnement_stripe, mis_a_jour_le = EXCLUDED.mis_a_jour_le,
-             evenement_le = EXCLUDED.evenement_le`,
-          [a.usagerId, a.statut, a.clientStripe, a.abonnementStripe, a.misAJourLe, a.evenementLe],
+             evenement_le = EXCLUDED.evenement_le, forfait = EXCLUDED.forfait`,
+          [
+            a.usagerId,
+            a.statut,
+            a.clientStripe,
+            a.abonnementStripe,
+            a.misAJourLe,
+            a.evenementLe,
+            a.forfait ?? (a.statut === 'aucun' ? 'free' : 'human-coach'),
+          ],
         );
       },
       lister: () => lignes<AbonnementStocke>(client, `SELECT ${COLONNES_ABONNEMENT} FROM abonnements ORDER BY ordre`),

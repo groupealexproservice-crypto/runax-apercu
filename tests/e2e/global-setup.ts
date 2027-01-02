@@ -93,6 +93,9 @@ const TABLES = [
   'references_allure',
   'strategies_course',
   'repetitions_course',
+  'factures_abonnement',
+  'remboursements_abonnement',
+  'relances_paiement',
 ];
 
 /**

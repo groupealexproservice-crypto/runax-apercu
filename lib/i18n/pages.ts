@@ -119,6 +119,7 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/plans/[id]/calendrier',
     '/mon-espace/plans/[id]/modifier',
     '/mon-espace/coaching',
+    '/mon-espace/abonnement',
     // Mon espace, 5e partie (docs/decisions.md, « Mon espace en anglais, cinquième partie ») : modération (décisions,
     // contestation, signalements envoyés) et espace coach ; textes dans lib/i18n/textes/moderation.ts et
     // espace-coach.ts, règles, raisons et statuts dans lib/domain/moderation.ts, communaute.ts et coaching.ts, messages

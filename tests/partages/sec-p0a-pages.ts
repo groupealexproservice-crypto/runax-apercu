@@ -82,6 +82,7 @@ export const PAGES: Record<string, Fiche> = {
     objets: () => contenus.map((c) => ({ valeur: c.href.slice(1) })),
   },
   'app/abonnement/page.tsx': { acces: 'tous', lectures: [], montre: [] },
+  'app/administration/revenus/page.tsx': { acces: 'equipe', lectures: [], montre: [] },
   'app/administration/abonnements/page.tsx': {
     acces: 'equipe',
     lectures: ['abonnement.abonnementsPourSuivi'],
@@ -463,6 +464,7 @@ export const PAGES: Record<string, Fiche> = {
     parametres: (d) => (d.affectations ?? []).map((a) => `?athlete=${a.id}`),
     sinon: (l, _valeur, d) => l.id !== '' && !(d.coachs ?? []).some((c) => c.usagerId === l.id) && 'refus 404',
   },
+  'app/mon-espace/abonnement/page.tsx': { acces: 'membre', lectures: [], montre: [] },
   'app/mon-espace/coaching/page.tsx': {
     acces: 'membre',
     lectures: ['coaching.coachingDeAthlete', 'coaching.programmesPubliesPour', 'plans-enregistres.alluresDe'],

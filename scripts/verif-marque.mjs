@@ -6,7 +6,7 @@
  * 2. Aucun terme interdit par la consigne éditoriale n'apparaît dans le code publié, ni dans les brouillons juridiques
  *    (docs/juridique, en français et en anglais), qui seront publiés après relecture, ni dans les procédures de
  *    l'équipe (docs/procedures).
- * 3. Le prix de l'abonnement reste 35 $ CA HT.
+ * 3. Les quatre prix du catalogue restent 0 $, 14,99 $, 29,99 $ et 35 $ CA HT.
  * 4. public/ ne contient que les fichiers permis (scripts/marque.mjs), et les icônes de l'application installable sont
  *    des PNG aux dimensions attendues (produites par `npm run icones`).
  * Le script ne lit que le dépôt ; il ne contacte aucun service.
@@ -109,6 +109,20 @@ if (!/PRIX_ABONNEMENT_HT_CENTS\s*=\s*3500\b/.test(taxes)) {
   erreurs.push('Le prix HT de l’abonnement n’est plus 35 $ (lib/domain/taxes.ts).');
 } else {
   console.log('Prix : 35 $ CA HT conforme.');
+}
+const catalogue = readFileSync(join(racine, 'lib/domain/catalogue-offres.ts'), 'utf8');
+const prixCatalogue = [
+  ['free: 0', /free:\s*0\b/],
+  ['plus: 1499', /plus:\s*1499\b/],
+  ['performance: 2999', /performance:\s*2999\b/],
+  ['human-coach: PRIX_ABONNEMENT_HT_CENTS', /'human-coach':\s*PRIX_ABONNEMENT_HT_CENTS/],
+];
+for (const [libelle, motif] of prixCatalogue) {
+  if (!motif.test(catalogue))
+    erreurs.push(`Le catalogue n’a plus le prix ${libelle} (lib/domain/catalogue-offres.ts).`);
+}
+if (prixCatalogue.every(([, motif]) => motif.test(catalogue))) {
+  console.log('Prix : catalogue FREE 0 $, PLUS 14,99 $, PERFORMANCE 29,99 $, HUMAN COACH 35 $ CA HT conforme.');
 }
 
 // 4. Fichiers publics et icônes de l'application installable

@@ -17,6 +17,7 @@ const LIENS = [
   { href: '/administration/indicateurs', label: 'Indicateurs' },
   { href: '/administration/valorisation', label: 'Valorisation interne' },
   { href: '/administration/abonnements', label: 'Abonnements' },
+  { href: '/administration/revenus', label: 'Revenus' },
   { href: '/administration/clients', label: 'Clients du coaching' },
   { href: '/administration/messages', label: 'Messages Athlète ↔ Coach' },
   { href: '/administration/coachs', label: 'Coachs et affectations' },
