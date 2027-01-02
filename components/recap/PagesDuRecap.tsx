@@ -212,7 +212,12 @@ function Comparaison({ recap: { periode, jusquAu, totaux, comparaison }, langue 
   ];
   return (
     <>
-      <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="recap-page">
+      <div
+        className="table-wrap"
+        tabIndex={0}
+        role="region"
+        aria-label={remplir(t.titre, { periode: nomDePeriode(comparaison.avec, langue) })}
+      >
         <table className="table table--recap">
           <thead>
             <tr>
