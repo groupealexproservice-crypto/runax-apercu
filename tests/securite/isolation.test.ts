@@ -23,6 +23,7 @@ const { creerSortie, journalDe, journalPourCoach, sortieDeJournal, sortiePourLec
 const { lireIndicateurs } = await import('@/lib/serveur/indicateurs');
 const { GET } = await import('@/app/api/recaps/[periode]/route');
 
+vi.useFakeTimers({ now: new Date('2027-01-01T15:00:00.000Z'), toFake: ['Date'] });
 const AUJOURDHUI = dateDuJour(new Date());
 const MOIS = AUJOURDHUI.slice(0, 7);
 const SORTIE = {
@@ -45,7 +46,10 @@ beforeAll(async () => {
   await insererUsagers(stockageDe(), usagerDeTest('ana'), usagerDeTest('bo'), usagerDeTest('coach'));
   sortieAna = await creerSortie('ana', SORTIE, 'saisie');
 });
-afterAll(() => rmSync(dossier, { recursive: true, force: true }));
+afterAll(() => {
+  vi.useRealTimers();
+  rmSync(dossier, { recursive: true, force: true });
+});
 
 describe('isolation entre comptes', () => {
   it('le journal et la sortie d’Ana restent invisibles pour Bo', async () => {

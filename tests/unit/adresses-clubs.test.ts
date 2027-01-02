@@ -29,6 +29,7 @@ const sorties = await import('@/lib/serveur/sorties-club');
 const { GET } = await import('@/app/api/clubs/[slug]/evenements/route');
 const { proxy } = await import('@/proxy');
 
+vi.useFakeTimers({ now: new Date('2027-01-01T15:00:00.000Z'), toFake: ['Date'] });
 const JOUR = ajouterJoursIso(dateDuJour(new Date()), 10);
 const demander = (slug: string) =>
   GET(new Request(`https://essai.example.test/api/clubs/${slug}/evenements`), { params: Promise.resolve({ slug }) });
@@ -48,7 +49,10 @@ async function clubAvecSortie(
 beforeAll(async () => {
   await insererUsagers(stockageDe(), usagerDeTest('ana'));
 });
-afterAll(() => rmSync(dossier, { recursive: true, force: true }));
+afterAll(() => {
+  vi.useRealTimers();
+  rmSync(dossier, { recursive: true, force: true });
+});
 
 describe('API : les sorties d’un club public', () => {
   it('donne le titre, le jour et l’annulation ; ni lieu, ni heure, ni nom', async () => {

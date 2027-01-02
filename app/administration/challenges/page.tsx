@@ -37,41 +37,43 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
         ]}
       />
       <section className="sec">
-        <div className="wrap pile">
+        <div className="wrap pile challenges-bureau">
           {avis === 'supprime' ? (
             <MessageForm etat={{ reussi: true, message: 'Brouillon supprimé.' }} id="avis-challenge" />
           ) : null}
-          <div className="btn-row">
-            <Link className="btn btn--primary" href="/administration/challenges/nouveau">
-              Préparer un challenge
-            </Link>
-            <BoutonPilote />
+          <div className="challenges-bureau__grille pile">
+            <div className="btn-row">
+              <Link className="btn btn--primary" href="/administration/challenges/nouveau">
+                Préparer un challenge
+              </Link>
+              <BoutonPilote />
+            </div>
+            {challenges.length === 0 ? (
+              <p className="callout">
+                Aucun challenge collectif pour l’instant. Le pilote de Montréal prépare un brouillon : quatre semaines,
+                2 000 km, textes proposés dans les deux langues.
+              </p>
+            ) : (
+              <Tableau
+                id="challenges-legende"
+                legende="Du plus récent au plus ancien"
+                colonnes={['Challenge', 'État', 'Dates', 'Participants', 'Total']}
+              >
+                {challenges.map((challenge) => (
+                  <tr key={challenge.id}>
+                    <th scope="row">
+                      <Link href={`/administration/challenges/${challenge.id}`}>{challenge.titreFr}</Link>
+                      {challenge.demonstration ? ' (démonstration)' : null}
+                    </th>
+                    <td>{etatPourEquipe(challenge)}</td>
+                    <td>{periodeEnClair(challenge, 'fr')}</td>
+                    <td>{formaterEntier(challenge.participants, 'fr')}</td>
+                    <td>{formaterKm(challenge.metres, 'fr')} km</td>
+                  </tr>
+                ))}
+              </Tableau>
+            )}
           </div>
-          {challenges.length === 0 ? (
-            <p className="callout">
-              Aucun challenge collectif pour l’instant. Le pilote de Montréal prépare un brouillon : quatre semaines, 2
-              000 km, textes proposés dans les deux langues.
-            </p>
-          ) : (
-            <Tableau
-              id="challenges-legende"
-              legende="Du plus récent au plus ancien"
-              colonnes={['Challenge', 'État', 'Dates', 'Participants', 'Total']}
-            >
-              {challenges.map((challenge) => (
-                <tr key={challenge.id}>
-                  <th scope="row">
-                    <Link href={`/administration/challenges/${challenge.id}`}>{challenge.titreFr}</Link>
-                    {challenge.demonstration ? ' (démonstration)' : null}
-                  </th>
-                  <td>{etatPourEquipe(challenge)}</td>
-                  <td>{periodeEnClair(challenge, 'fr')}</td>
-                  <td>{formaterEntier(challenge.participants, 'fr')}</td>
-                  <td>{formaterKm(challenge.metres, 'fr')} km</td>
-                </tr>
-              ))}
-            </Tableau>
-          )}
         </div>
       </section>
     </>
