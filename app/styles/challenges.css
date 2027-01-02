@@ -277,6 +277,25 @@ nav.chips .chip {
   min-width: 240px;
   white-space: normal;
 }
+/* Fiches d’administration : deux colonnes dès 1280 px. Le téléphone garde sa pile. */
+@media (min-width: 1280px) {
+  .fiche-bureau__grille {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .fiche-bureau__grille > * {
+    padding: var(--sp-4);
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .challenge-nouveau-bureau {
+    width: min(920px, calc(100% - 2 * var(--gutter)));
+    max-width: none;
+  }
+}
 .groupe-cases legend {
   margin-bottom: var(--sp-2);
 }

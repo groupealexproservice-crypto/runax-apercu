@@ -204,6 +204,8 @@ function Comparaison({ recap: { periode, jusquAu, totaux, comparaison }, langue 
   }
   const { avec, avant } = comparaison;
   const entier = (n: number) => formaterEntier(n, langue);
+  const ici = periodeEnClair({ debut: periode.debut, fin: jusquAu }, langue);
+  const avantClair = periodeEnClair({ debut: avec.debut, fin: comparaison.jusquAu }, langue);
   const lignes: [string, string, string][] = [
     [t.lignes.km, formaterKm(totaux.metres, langue), formaterKm(avant.metres, langue)],
     [t.lignes.sorties, entier(totaux.sorties), entier(avant.sorties)],
@@ -212,13 +214,13 @@ function Comparaison({ recap: { periode, jusquAu, totaux, comparaison }, langue 
   ];
   return (
     <>
-      <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="recap-page">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={`${ici} — ${avantClair}`}>
         <table className="table table--recap">
           <thead>
             <tr>
               <th scope="col">{t.colonnes}</th>
-              <th scope="col">{periodeEnClair({ debut: periode.debut, fin: jusquAu }, langue)}</th>
-              <th scope="col">{periodeEnClair({ debut: avec.debut, fin: comparaison.jusquAu }, langue)}</th>
+              <th scope="col">{ici}</th>
+              <th scope="col">{avantClair}</th>
             </tr>
           </thead>
           <tbody>

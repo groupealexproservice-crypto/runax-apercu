@@ -8,6 +8,7 @@
   "a11y": {
     "skip": "Aller au contenu",
     "mainNav": "Navigation principale",
+    "desktopNav": "Navigation de l’ordinateur",
     "footerNav": "Pied de page",
     "openMenu": "Ouvrir le menu",
     "closeMenu": "Fermer le menu",

@@ -46,7 +46,7 @@ export default async function Page() {
           {nombre === 0 ? (
             <p className="callout">Aucune contestation à examiner.</p>
           ) : (
-            <ul className="liste-sorties">
+            <ul className="liste-sorties contestations-bureau">
               {contestations.map((x) => (
                 <li key={x.decisionId}>
                   <article className="carte-sortie" aria-labelledby={`contestation-${x.decisionId}`}>

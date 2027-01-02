@@ -60,7 +60,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile">
+        <div className="wrap pile academie-bureau">
           <p>
             {profil ? (
               remplir(t.profil, {

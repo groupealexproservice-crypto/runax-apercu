@@ -2,7 +2,7 @@
  * lireLab() par le chemin de session réel : cookie, empreinte, usagerCourant.
  * Un refus ne rend aucune donnée du Lab.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import type { SortieValidee } from '@/lib/domain/sorties';
 import { dateDuJour } from '@/lib/domain/validation';
@@ -13,6 +13,8 @@ import { empreinteJeton, NOM_COOKIE } from '@/lib/serveur/sessions';
 import { insererUsagers, usagerDeTest } from '../partages/stockages';
 
 const cookie = { jeton: null as string | null };
+vi.useFakeTimers({ now: new Date('2027-01-01T15:00:00.000Z'), toFake: ['Date'] });
+afterAll(() => void vi.useRealTimers());
 
 vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({

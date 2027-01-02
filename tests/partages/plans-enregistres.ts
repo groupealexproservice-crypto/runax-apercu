@@ -282,6 +282,39 @@ export function suitePlansEnregistres(fabrique: FabriqueStockage): void {
       expect((await planDe('a', original.id, { stockage }))?.plan.proposition?.deltaSecKm).toBe(3);
     });
 
+    it('refuse une séance dont la distance ou la récupération n’est pas un entier, et n’écrit rien', async () => {
+      const enregistre = await enregistrerPlanPour('a', PARAMETRES, options(LUNDI));
+      const base = { localDay: '2026-01-15', count: '4', target: '5:00' };
+      for (const champs of [
+        { ...base, metres: '1000.5', recoverySeconds: '90' },
+        { ...base, metres: '1000', recoverySeconds: '90.5' },
+        { ...base, metres: '1e3', recoverySeconds: '90' },
+        { ...base, metres: '1000', recoverySeconds: '9e1' },
+        { ...base, count: '4.0', metres: '1000', recoverySeconds: '90' },
+      ]) {
+        const refus = await ajouterSeanceStructuree('a', enregistre.id, champs, options(LUNDI)).catch(
+          (erreur: unknown) => erreur,
+        );
+        expect(refus, JSON.stringify(champs)).toBeInstanceOf(ErreurMetier);
+        expect((refus as ErreurMetier).cle).toBe('plan.sessions.blocks');
+      }
+      const apresRefus = await planDe('a', enregistre.id, { stockage });
+      expect(apresRefus?.plan.seancesStructurees ?? []).toEqual([]);
+      expect(apresRefus?.plan.version ?? 1).toBe(1);
+
+      await ajouterSeanceStructuree(
+        'a',
+        enregistre.id,
+        { ...base, metres: '1000', recoverySeconds: '90' },
+        options(LUNDI),
+      );
+      const relu = await planDe('a', enregistre.id, { stockage });
+      expect(relu?.plan.version).toBe(2);
+      expect(relu?.plan.seancesStructurees).toHaveLength(1);
+      const travail = relu?.plan.seancesStructurees?.[0]?.blocks.find((bloc) => bloc.phase === 'work');
+      expect(travail?.phase === 'work' ? travail.metres : null).toBe(1000);
+    });
+
     it('une copie se modifie sans toucher à l’original', async () => {
       const original = await enregistrerPlanPour('a', PARAMETRES, options(LUNDI));
       const copie = await dupliquerPlanDe('a', original.id, { stockage });
