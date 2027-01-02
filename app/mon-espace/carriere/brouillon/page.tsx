@@ -31,7 +31,7 @@ export default async function Page() {
         crumbs={[{ href: '/mon-espace', label: textesEspace[langue].fil.espace }, { label: t.title }]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
+        <div className="wrap pile page-bureau page-bureau--lecture">
           {/* Nouvelle instance sans identifiant de compte, y compris après une actualisation serveur. */}
           <PassportDraftForm key={randomUUID()} locale={langue} referenceDate={dateDuJour(new Date())} />
         </div>

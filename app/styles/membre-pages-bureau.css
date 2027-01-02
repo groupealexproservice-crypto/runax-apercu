@@ -1,0 +1,266 @@
+/* Pages de l’espace membre hors Aujourd’hui, et administration.
+   Le rail, les cartes et le graphite viennent du tableau de bord validé (membre.css).
+   Sous 1024 px, la pile actuelle reste. À partir de 1024 px, la zone utile s’élargit. */
+
+.espace .page-bureau,
+.admin-bureau {
+  min-width: 0;
+}
+
+.page-bureau > *,
+.admin-bureau > * {
+  min-width: 0;
+}
+
+/* Cartes de lecture : même rayon et même fond que les cartes d’Aujourd’hui. */
+.page-bureau .card,
+.page-bureau__panneau,
+.admin-bureau .card {
+  border-radius: 16px;
+}
+
+.page-bureau__panneau {
+  padding: var(--sp-4);
+  background: var(--graphite-2);
+  border: 1px solid var(--line);
+}
+
+.page-bureau__panneau > * + * {
+  margin-top: var(--sp-3);
+}
+
+.page-bureau .etat-vide,
+.admin-bureau .callout {
+  max-width: none;
+}
+
+/* Tableaux : le défilement reste dans la page, jamais sur l’écran. */
+.page-bureau .table-wrap,
+.admin-bureau .table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.page-bureau a:focus-visible,
+.page-bureau button:focus-visible,
+.page-bureau input:focus-visible,
+.page-bureau select:focus-visible,
+.page-bureau textarea:focus-visible,
+.page-bureau summary:focus-visible,
+.admin-bureau a:focus-visible,
+.admin-bureau button:focus-visible,
+.admin-bureau input:focus-visible,
+.admin-bureau select:focus-visible,
+.admin-bureau textarea:focus-visible,
+.admin-bureau summary:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+  .espace .espace__page .wrap.page-bureau,
+  .espace .espace__page .page-bureau.wrap--narrow {
+    width: min(1500px, calc(100% - 2 * var(--gutter)));
+  }
+
+  .espace .page-bureau--lecture,
+  .espace .sortie-bureau-lecture,
+  .espace .plan-bureau-lecture {
+    width: min(1100px, calc(100% - 2 * var(--gutter)));
+  }
+
+  .sortie-bureau-lecture .resume-grille {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-3);
+  }
+
+  .profil-bureau,
+  .equipement-bureau,
+  .calendrier-bureau__grille,
+  .sortie-bureau,
+  .plan-bureau {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.75fr);
+    gap: var(--sp-5);
+    align-items: start;
+  }
+
+  .profil-bureau .form,
+  .equipement-bureau__ajout,
+  .calendrier-bureau__cote,
+  .sortie-bureau__cote,
+  .plan-bureau__cote {
+    padding: var(--sp-4);
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+
+  .profil-bureau__cote,
+  .calendrier-bureau__cote,
+  .sortie-bureau__cote,
+  .plan-bureau__cote {
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+  }
+
+  .reglages-bureau {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-4);
+    align-items: start;
+  }
+
+  .reglages-bureau > :not(section),
+  .reglages-bureau__large {
+    grid-column: 1 / -1;
+  }
+
+  .reglages-bureau > section {
+    padding: var(--sp-4);
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+
+  .journal-bureau .liste-sorties,
+  .plans-bureau .liste-sorties,
+  .equipement-bureau .pile > ul.pile {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+
+  .journal-bureau .liste-sorties > li,
+  .plans-bureau .liste-sorties > li {
+    min-width: 0;
+  }
+
+  .calendrier-bureau__jours > section {
+    padding: var(--sp-4);
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+
+  .admin-bureau {
+    width: min(1500px, calc(100% - 2 * var(--gutter)));
+  }
+
+  .admin-bureau .bande-espaces {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 0;
+  }
+
+  .admin-bureau .bande-espaces .card {
+    padding: 18px 16px 16px;
+    min-height: 72px;
+  }
+
+  .admin-bureau .bande-espaces h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .admin-bureau .bande-espaces h2 a {
+    text-decoration: none;
+  }
+
+  .admin-bureau .bande-espaces h2 a:hover {
+    text-decoration: underline;
+  }
+
+  .admin-indicateurs > section {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .admin-indicateurs > section > h2,
+  .admin-indicateurs .indicateur:has(.table-wrap) {
+    grid-column: 1 / -1;
+  }
+
+  .admin-indicateurs .indicateur {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+
+  .comptes-bureau__grille,
+  .messages-bureau__grille,
+  .coachs-bureau__grille,
+  .avis-bureau__grille,
+  .challenges-bureau__grille,
+  .partenaires-bureau__grille,
+  .receptions-bureau__grille {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.95fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+
+  .journal-admin-bureau,
+  .signalements-bureau,
+  .contestations-bureau {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .admin-bureau.admin-pilotage {
+    display: grid;
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+
+  .admin-pilotage__etat {
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+  }
+}
+
+@media (min-width: 1440px) {
+  .journal-bureau .liste-sorties,
+  .plans-bureau .liste-sorties {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .admin-indicateurs > section {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .journal-admin-bureau {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1600px) {
+  .admin-bureau .bande-espaces {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1023px) {
+  .profil-bureau,
+  .equipement-bureau,
+  .calendrier-bureau__grille,
+  .sortie-bureau,
+  .plan-bureau,
+  .reglages-bureau,
+  .admin-pilotage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+  }
+}
