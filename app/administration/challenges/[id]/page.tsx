@@ -59,7 +59,7 @@ export default async function Page({
         ]}
       />
       <section className="sec">
-        <div className="wrap pile fiche-equipe">
+        <div className="wrap pile fiche-equipe fiche-bureau">
           {message ? <MessageForm etat={{ reussi: true, message }} id="avis-challenge" /> : null}
           <p>
             <Link href={`/challenges/${challenge.slug}`}>
@@ -76,21 +76,23 @@ export default async function Page({
             <p className="small">Archivé le {jourDuChallenge(challenge.archiveeLe, challenge, 'fr')}.</p>
           ) : null}
 
-          {brouillon ? (
-            <>
-              <PublicationChallenge challenge={challenge} />
-              <TextesEquipe challenge={challenge} />
-              <ReglementEquipe challenge={challenge} />
-              <SemainesEquipe challenge={challenge} />
-            </>
-          ) : (
-            <>
-              <SuiviChallenge challenge={challenge} />
-              <SemainesEquipe challenge={challenge} />
-              <ReglementEquipe challenge={challenge} />
-              <TextesEquipe challenge={challenge} />
-            </>
-          )}
+          <div className="fiche-bureau__grille pile">
+            {brouillon ? (
+              <>
+                <PublicationChallenge challenge={challenge} />
+                <TextesEquipe challenge={challenge} />
+                <ReglementEquipe challenge={challenge} />
+                <SemainesEquipe challenge={challenge} />
+              </>
+            ) : (
+              <>
+                <SuiviChallenge challenge={challenge} />
+                <SemainesEquipe challenge={challenge} />
+                <ReglementEquipe challenge={challenge} />
+                <TextesEquipe challenge={challenge} />
+              </>
+            )}
+          </div>
 
           {brouillon ? (
             <GesteChallenge

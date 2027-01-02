@@ -22,6 +22,7 @@ const { creerSortie, definirPartage, journalPourCoach, sortiePourLecteur } = awa
 const { lireRecap } = await import('@/lib/serveur/recap');
 const { ErreurMetier } = await import('@/lib/serveur/erreurs');
 
+vi.useFakeTimers({ now: new Date('2027-01-01T15:00:00.000Z'), toFake: ['Date'] });
 const AUJOURDHUI = dateDuJour(new Date());
 const MOIS = AUJOURDHUI.slice(0, 7);
 const SORTIE = {
@@ -57,7 +58,10 @@ beforeAll(async () => {
     });
   });
 });
-afterAll(() => rmSync(dossier, { recursive: true, force: true }));
+afterAll(() => {
+  vi.useRealTimers();
+  rmSync(dossier, { recursive: true, force: true });
+});
 
 describe('non-exposition Strava', () => {
   it('une sortie Strava ne se partage pas et n’entre pas dans l’IA', () => {

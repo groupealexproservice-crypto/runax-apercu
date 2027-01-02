@@ -20,7 +20,9 @@ import './styles/carriere.css';
 import './styles/recuperation.css';
 import './styles/moteurs.css';
 import './styles/lab.css';
+import './styles/bureau.css';
 import { AvisPolitique } from '@/components/compte/AvisPolitique';
+import { RailBureau } from '@/components/layout/RailBureau';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { ThemeInitial } from '@/components/layout/ThemeInitial';
 import { SiteFooter } from '@/components/layout/SiteFooter';
@@ -109,17 +111,20 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </>
           )}
           <SiteHeader connecte={usager !== null} publicApercu={publicApercu} />
-          <main id="contenu" tabIndex={-1}>
-            {publicApercu ? (
-              <aside className="wrap callout" role="status">
-                {langue === 'fr'
-                  ? `Aperçu public ${MARQUE} — plateforme en construction. Les comptes, données personnelles et paiements restent fermés au public. Les exemples sont fictifs.`
-                  : `Public ${MARQUE} preview — platform under development. Accounts, personal data and payments remain closed to the public. Examples are fictional.`}
-              </aside>
-            ) : null}
-            {usager && !usager.politiqueAJour ? <AvisPolitique /> : null}
-            {children}
-          </main>
+          <div className="cadre-bureau">
+            <RailBureau publicApercu={publicApercu} />
+            <main id="contenu" className="bureau__centre" tabIndex={-1}>
+              {publicApercu ? (
+                <aside className="wrap callout" role="status">
+                  {langue === 'fr'
+                    ? `Aperçu public ${MARQUE} — plateforme en construction. Les comptes, données personnelles et paiements restent fermés au public. Les exemples sont fictifs.`
+                    : `Public ${MARQUE} preview — platform under development. Accounts, personal data and payments remain closed to the public. Examples are fictional.`}
+                </aside>
+              ) : null}
+              {usager && !usager.politiqueAJour ? <AvisPolitique /> : null}
+              {children}
+            </main>
+          </div>
           <SiteFooter langue={langue} publicApercu={publicApercu} />
           {publicApercu ? null : (
             <>
