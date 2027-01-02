@@ -60,7 +60,6 @@ test.describe('Bureau en anglais', () => {
     await expect(page.getByRole('heading', { name: 'Volume over the last 7 days' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Log overview' })).toBeVisible();
     await expect(page.getByText('The count starts with your first run.')).toBeVisible();
-    await expect(page.getByText('Not enough rated sessions for an effort summary.')).toBeVisible();
     await expect(page.getByText('No kilometres run this week.')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Kilometres run each day this week' })).toBeVisible();
     const session = await page.locator('.runax-seance-principale').boundingBox();

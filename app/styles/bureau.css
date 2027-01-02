@@ -89,6 +89,10 @@
   .espace .espace__page .wrap {
     width: min(var(--maxw), calc(100% - 2 * var(--gutter)));
   }
+  /* Le tableau de bord Codex élargit Aujourd’hui à 1500 px : le wrap EST .runax-dashboard. */
+  .espace .espace__page .wrap.runax-dashboard {
+    width: min(1500px, calc(100% - 2 * var(--gutter)));
+  }
 }
 
 /* Ordinateur : le menu du haut ne répète pas les liens du menu latéral. Le téléphone garde son en-tête. */
