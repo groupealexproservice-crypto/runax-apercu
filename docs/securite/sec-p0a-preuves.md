@@ -1,6 +1,6 @@
 # SEC-P0-A — preuves de validation
 
-Relevé : 2 janvier 2027. Agent : GROK-02. Branche : `grok/sec-p0a-validation`. Base : `40e88079bf2db1178805debbca239fbb92a28c53`.
+Relevé : 2 janvier 2027. Agent : GROK-02. Branche : `grok/sec-p0a-validation`. Base : `40e88079bf2db1178805debbca239fbb92a28c53`. Premier commit de preuves : `8bcd827f4f78c1a8e2cf06bddd22b4319c6d1ddf`.
 
 Comptes et contenus fictifs seulement. Une capture d’écran n’est pas une preuve. Chaque ligne ci-dessous est un test serveur automatisé.
 
