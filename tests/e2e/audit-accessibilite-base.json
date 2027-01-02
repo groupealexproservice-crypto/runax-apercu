@@ -1,0 +1,4 @@
+{
+  "note": "Violations critiques WCAG 2.1 AA déjà présentes. Le spec n’échoue que si une nouvelle apparaît. GROK-49.",
+  "violations": []
+}
