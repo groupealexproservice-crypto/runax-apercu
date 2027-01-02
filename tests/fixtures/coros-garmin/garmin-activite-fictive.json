@@ -1,0 +1,19 @@
+{
+  "fictif": true,
+  "mention": "Charge utile fictive de la plateforme — ne pas présenter comme un message réel du fournisseur.",
+  "fournisseur": "garmin",
+  "id": "fictif-garmin-evt-1",
+  "compte": "fictif-garmin-compte-1",
+  "type": "activite.enregistree",
+  "emisLe": "2026-12-10T12:30:00Z",
+  "activite": {
+    "id": "fictif-garmin-act-1",
+    "nom": "Sortie fictive Garmin",
+    "sport": "running",
+    "debut": "2026-12-10T07:00:00-05:00",
+    "fuseau": "America/Montreal",
+    "dureeS": 1500,
+    "distanceM": 5000,
+    "deniveleM": 40
+  }
+}
