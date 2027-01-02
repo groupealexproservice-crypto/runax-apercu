@@ -3,10 +3,13 @@
  * Ce n’est pas l’indice composite du dernier bilan (`lib/intelligence/recovery-index.ts`).
  * Référence personnelle. Pas de fréquence cardiaque, pas de variabilité : ces mesures ne sont pas inventées.
  * Ce n’est pas un avis médical. L’entraînement adaptatif ne lit pas cet indice.
+ * Choix de source canonique : en attente de validation par une personne qualifiée.
+ * Les coefficients (échelle 1-5, facteur 10, fenêtre 28 jours, 3 bilans) sont des choix d’ingénierie.
  */
 
 import type { BilanRecuperation } from '@/lib/domain/recuperation';
 import type { FicheMoteur } from './contrat';
+import { STATUT_VALIDATION_RECUPERATION } from './recovery-index';
 
 export const CONCEPT_FATIGUE_DECLAREE = {
   concept: 'fatigue-declaree',
@@ -15,6 +18,7 @@ export const CONCEPT_FATIGUE_DECLAREE = {
     'Lire la fatigue déclarée des trois bilans les plus récents, sur une fenêtre de 28 jours, par rapport à la moyenne personnelle.',
   interpretation:
     'Un indice plus élevé signifie une fatigue récente plus basse sur l’échelle 1-5, ajustée à la moyenne personnelle. Ce n’est pas l’indice composite du dernier bilan, qui lit aussi le sommeil, la qualité de sommeil et la charge.',
+  statutValidation: STATUT_VALIDATION_RECUPERATION,
 } as const;
 
 export interface IndiceRecuperation extends FicheMoteur {
@@ -23,6 +27,7 @@ export interface IndiceRecuperation extends FicheMoteur {
   appellation: typeof CONCEPT_FATIGUE_DECLAREE.appellation;
   finalite: typeof CONCEPT_FATIGUE_DECLAREE.finalite;
   interpretation: typeof CONCEPT_FATIGUE_DECLAREE.interpretation;
+  statutValidation: typeof STATUT_VALIDATION_RECUPERATION;
   indice: number | null;
   confiance: 'insuffisante' | 'moyenne';
   reference: 'personnelle';
