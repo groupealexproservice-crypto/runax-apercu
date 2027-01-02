@@ -49,7 +49,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile">
+        <div className="wrap pile admin-bureau">
           <p>
             <Link href="/administration">Retour au pilotage</Link>
             {' · '}

@@ -37,7 +37,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile">
+        <div className="wrap pile admin-bureau receptions-bureau">
           <dl className="facts">
             {faits.map(([nom, nombre]) => (
               <div key={nom}>

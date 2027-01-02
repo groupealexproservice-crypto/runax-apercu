@@ -55,54 +55,64 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
+        <div className="wrap pile page-bureau calendrier-bureau">
           <AVerifier entrees={entrees} langue={langue} />
           <ObjectifsDeLaSaison entrees={entrees} langue={langue} maintenant={maintenant} />
-          <section className="pile" aria-labelledby="jour-par-jour">
-            <h2 id="jour-par-jour">{t.jours.titre}</h2>
-            {jours.length === 0 ? <p className="callout">{t.vide}</p> : null}
-            <Jours jours={jours.slice(0, JOURS_OUVERTS)} entrees={entrees} langue={langue} />
-            {suite.length > 0 ? (
-              <details className="signalement">
-                <summary>{accorder(t.jours.suite, suite.length, langue)}</summary>
-                <div className="pile">
-                  <Jours jours={suite} entrees={entrees} langue={langue} />
+          <div className="calendrier-bureau__grille">
+            <section className="pile calendrier-bureau__jours" aria-labelledby="jour-par-jour">
+              <h2 id="jour-par-jour">{t.jours.titre}</h2>
+              {jours.length === 0 ? (
+                <div className="etat-vide">
+                  <p>
+                    <strong>{t.vide}</strong>
+                  </p>
                 </div>
-              </details>
-            ) : null}
-          </section>
-          {programmes.length > 0 ? (
-            <section className="pile" aria-labelledby="programme">
-              <h2 id="programme">{t.programme.titre}</h2>
-              <ul>
-                {programmes.map((programme) => (
-                  <li key={programme.id}>{programme.titre}</li>
-                ))}
-              </ul>
-              <p>
-                {t.programme.texte} <Lien href="/mon-espace/coaching">{t.programme.lien}</Lien>
-              </p>
+              ) : null}
+              <Jours jours={jours.slice(0, JOURS_OUVERTS)} entrees={entrees} langue={langue} />
+              {suite.length > 0 ? (
+                <details className="signalement">
+                  <summary>{accorder(t.jours.suite, suite.length, langue)}</summary>
+                  <div className="pile">
+                    <Jours jours={suite} entrees={entrees} langue={langue} />
+                  </div>
+                </details>
+              ) : null}
             </section>
-          ) : null}
-          <h2>{t.liens}</h2>
-          <div className="btn-row">
-            <Lien className="btn btn--primary" href="/mon-espace/objectifs/nouveau">
-              {t.objectifNeuf}
-            </Lien>
-            <Lien className="btn btn--ghost" href="/mon-espace/plans">
-              {t.plans}
-            </Lien>
-            <Lien className="btn btn--ghost" href="/mon-espace/performance">
-              {t.laboratoire}
-            </Lien>
-            <Lien className="btn btn--ghost" href="/communaute/evenements">
-              {t.evenements}
-            </Lien>
-            <Lien className="btn btn--ghost" href="/clubs">
-              {t.clubs}
-            </Lien>
+            <aside className="pile calendrier-bureau__cote">
+              {programmes.length > 0 ? (
+                <section className="pile" aria-labelledby="programme">
+                  <h2 id="programme">{t.programme.titre}</h2>
+                  <ul>
+                    {programmes.map((programme) => (
+                      <li key={programme.id}>{programme.titre}</li>
+                    ))}
+                  </ul>
+                  <p>
+                    {t.programme.texte} <Lien href="/mon-espace/coaching">{t.programme.lien}</Lien>
+                  </p>
+                </section>
+              ) : null}
+              <h2>{t.liens}</h2>
+              <div className="btn-row">
+                <Lien className="btn btn--primary" href="/mon-espace/objectifs/nouveau">
+                  {t.objectifNeuf}
+                </Lien>
+                <Lien className="btn btn--ghost" href="/mon-espace/plans">
+                  {t.plans}
+                </Lien>
+                <Lien className="btn btn--ghost" href="/mon-espace/performance">
+                  {t.laboratoire}
+                </Lien>
+                <Lien className="btn btn--ghost" href="/communaute/evenements">
+                  {t.evenements}
+                </Lien>
+                <Lien className="btn btn--ghost" href="/clubs">
+                  {t.clubs}
+                </Lien>
+              </div>
+              <p className="small">{t.note}</p>
+            </aside>
           </div>
-          <p className="small">{t.note}</p>
         </div>
       </section>
     </>

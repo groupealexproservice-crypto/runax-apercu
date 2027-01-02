@@ -52,7 +52,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
+        <div className="wrap pile page-bureau reglages-bureau">
           <section aria-labelledby="export-titre">
             <h2 id="export-titre">{t.exportTitre}</h2>
             <p>{t.exportTexte}</p>
@@ -89,7 +89,7 @@ export default async function Page() {
             />
           </section>
 
-          <section aria-labelledby="accords-titre">
+          <section className="reglages-bureau__large" aria-labelledby="accords-titre">
             <h2 id="accords-titre">{t.historiqueTitre}</h2>
             {historique.length === 0 ? (
               <p className="small">{t.historiqueAucun}</p>
@@ -133,7 +133,7 @@ export default async function Page() {
             )}
           </section>
 
-          <section aria-labelledby="visibilite-titre">
+          <section className="reglages-bureau__large" aria-labelledby="visibilite-titre">
             <h2 id="visibilite-titre">{t.visibiliteTitre}</h2>
             <ul className="liste-regles">
               {t.visibilite.map((point) => (
@@ -142,7 +142,7 @@ export default async function Page() {
             </ul>
           </section>
 
-          <section aria-labelledby="suppression-titre">
+          <section className="reglages-bureau__large" aria-labelledby="suppression-titre">
             <h2 id="suppression-titre">{t.suppressionTitre}</h2>
             <p>{t.suppressionTexte}</p>
             <FormulaireSuppression />

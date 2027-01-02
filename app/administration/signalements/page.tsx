@@ -52,7 +52,7 @@ export default async function Page() {
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Signalements' }]}
       />
       <section className="sec">
-        <div className="wrap pile">
+        <div className="wrap pile admin-bureau signalements-bureau">
           <p className="small">
             <Link href="/administration/contestations">Contestations</Link> ·{' '}
             <Link href="/administration/journal">Journal des décisions</Link> ·{' '}

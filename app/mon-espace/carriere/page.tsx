@@ -42,10 +42,12 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
+        <div className="wrap pile page-bureau carriere-bureau">
           {vide ? (
-            <>
-              <p className="callout">{t.vide.texte}</p>
+            <div className="etat-vide">
+              <p>
+                <strong>{t.vide.texte}</strong>
+              </p>
               <div className="btn-row">
                 <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
                   {t.vide.sortie}
@@ -57,7 +59,7 @@ export default async function Page() {
                   {t.vide.objectif}
                 </Lien>
               </div>
-            </>
+            </div>
           ) : (
             <>
               <Marques passeport={passeport} langue={langue} />

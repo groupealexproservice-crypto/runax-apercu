@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Comptes' }]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
+        <div className="wrap pile admin-bureau comptes-bureau">
           {avisTexte ? <MessageForm etat={{ reussi: true, message: avisTexte }} id="avis-comptes" /> : null}
           <p className="small">
             <Link href="/administration/signalements">Signalements</Link> ·{' '}

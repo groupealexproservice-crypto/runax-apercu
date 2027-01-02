@@ -59,7 +59,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
+        <div className="wrap pile page-bureau plan-bureau-lecture">
           <div className="btn-row">
             <Lien className="btn btn--primary" href={`/mon-espace/plans/${enregistre.id}/calendrier`}>
               {t.plan.calendrier}

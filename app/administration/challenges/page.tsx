@@ -37,7 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
         ]}
       />
       <section className="sec">
-        <div className="wrap pile">
+        <div className="wrap pile admin-bureau challenges-bureau">
           {avis === 'supprime' ? (
             <MessageForm etat={{ reussi: true, message: 'Brouillon supprimé.' }} id="avis-challenge" />
           ) : null}

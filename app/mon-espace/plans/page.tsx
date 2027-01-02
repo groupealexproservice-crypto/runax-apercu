@@ -61,7 +61,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile">
+        <div className="wrap pile page-bureau plans-bureau">
           {plans.length === 0 ? (
             <>
               <EtatVide espace="entrainement" texte={t.liste.aucun} suite={t.liste.aucunSuite}>

@@ -37,7 +37,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile fiche-equipe">
+        <div className="wrap pile fiche-equipe admin-bureau partenaires-bureau">
           <section aria-labelledby="marques-titre">
             <h2 id="marques-titre">Marques</h2>
             {marques.length === 0 ? (

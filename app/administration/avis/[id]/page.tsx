@@ -90,7 +90,7 @@ export default async function Page({
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
+        <div className="wrap pile admin-bureau">
           {etat === 'envoye' && envoye ? (
             <MessageForm
               etat={{

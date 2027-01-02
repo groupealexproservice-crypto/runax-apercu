@@ -59,7 +59,7 @@ export default async function Page({
         ]}
       />
       <section className="sec">
-        <div className="wrap pile fiche-equipe">
+        <div className="wrap pile fiche-equipe admin-bureau">
           {message ? <MessageForm etat={{ reussi: true, message }} id="avis-challenge" /> : null}
           <p>
             <Link href={`/challenges/${challenge.slug}`}>

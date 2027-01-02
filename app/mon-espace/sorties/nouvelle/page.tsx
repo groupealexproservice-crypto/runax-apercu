@@ -33,7 +33,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
+        <div className="wrap pile page-bureau page-bureau--lecture">
           <FormulaireSortie
             action={enregistrerSortie}
             valeurs={{ date: dateDuJour(new Date()) }}

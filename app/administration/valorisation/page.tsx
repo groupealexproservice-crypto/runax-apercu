@@ -33,7 +33,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile">
+        <div className="wrap pile admin-bureau valorisation-bureau">
           <p className="callout" role="note">
             {tableau.mention}
           </p>

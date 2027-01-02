@@ -49,7 +49,7 @@ export default async function Page({
         ]}
       />
       <section className="sec">
-        <div className="wrap pile fiche-equipe">
+        <div className="wrap pile fiche-equipe admin-bureau">
           {avis === 'ouvert' ? (
             <MessageForm
               etat={{ reussi: true, message: 'Concours ouvert. Ses lots s’affichent sur la page du challenge.' }}

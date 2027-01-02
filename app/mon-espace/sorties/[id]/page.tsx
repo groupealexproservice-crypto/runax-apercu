@@ -168,7 +168,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
+        <div className="wrap pile page-bureau sortie-bureau-lecture">
           <p>{nature}</p>
           {proprietaire ? <MemeSortie sortie={sortie} jumelle={jumelleDe(journal, sortie.id)} langue={langue} /> : null}
           <ul className="resume-grille">

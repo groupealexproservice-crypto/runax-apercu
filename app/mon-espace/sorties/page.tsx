@@ -52,7 +52,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile">
+        <div className="wrap pile page-bureau journal-bureau">
           {sorties.length === 0 ? (
             <EtatVide espace="activites" texte={t.vide}>
               {actions}
