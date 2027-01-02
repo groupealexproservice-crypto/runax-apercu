@@ -103,7 +103,7 @@ x-robots-tag: noindex, nofollow
 | Workflow `docker-preprod`                    | `.github/workflows/preproduction-compose.yml` : pile Compose jetable, pas Railway                                                                                                                 |
 | Workflow `qualite` / `parcours` / `postgres` | `.github/workflows/plateforme-ci.yml`                                                                                                                                                             |
 | Santé                                        | `/api/sante` existait sans SHA. Cette branche ajoute `commit`.                                                                                                                                    |
-| Portail                                      | `/api/sante` était 401 sans mot de passe, donc inutilisable comme sonde Railway. Cette branche l’ouvre en GET/HEAD anonyme, sans ouvrir le reste.                                                 |
+| Portail                                      | `/api/sante` reste 401 sans mot de passe. Le SHA se lit seulement avec l’accès privé, ou dans le flux des pages publiques déjà autorisées. Une sonde Railway anonyme n’est pas ouverte.           |
 | Migrations                                   | 42 fichiers, `0001` à `0042`. Le lanceur exécute `db:migrer --sans-sauvegarde` au démarrage.                                                                                                      |
 | Sauvegarde                                   | outils `pg_dump` / `pg_restore` dans le dépôt (`docs/sauvegardes.md`). Aucune preuve externe que les sauvegardes Railway du volume de recette sont activées.                                      |
 | HSTS                                         | Next envoie HSTS ; le portail le retire sur l’alias. Écart observé en ligne.                                                                                                                      |
@@ -165,10 +165,10 @@ curl -sSIv https://www.runax.ca
 curl -sSIv http://www.runax.ca
 echo | openssl s_client -connect runax.ca:443 -servername runax.ca
 echo | openssl s_client -connect www.runax.ca:443 -servername www.runax.ca
-curl -sS https://runax.ca/api/sante
+curl -sS -o /dev/null -w "%{http_code}\n" https://runax.ca/api/sante
 ```
 
-Noter SHA servi, expiration du certificat, redirections, 401 des surfaces privées.
+Noter SHA servi (pages publiques), expiration du certificat, redirections, 401 de `/api/sante` et des autres surfaces privées.
 
 ### 4.2 Sauvegarde `pg_dump` (avant toute migration)
 
@@ -209,7 +209,7 @@ Dans le tableau de bord, service `runax-recette-app` seulement :
 3. Port cible : `8080` (ou `PORT` du portail). Jamais 3000.
 4. `RUNAX_RECETTE_SHA_ATTENDU` = SHA exact.
 5. Une seule réplique. Pas de déploiement automatique d’une autre branche.
-6. Santé HTTP : chemin `/api/sante`, délai au moins 300 s. Après cette branche, la sonde peut lire le SHA sans mot de passe.
+6. Ne pas ouvrir `/api/sante` en anonyme. La sonde Railway HTTP sans mot de passe resterait 401 : garder le contrôle TCP, ou une commande de santé authentifiée hors de cette fiche. Le SHA se vérifie avec le mot de passe du portail.
 7. Attendre SUCCESS. Ne pas toucher DNS, Shopify, `www`, ni le service PostgreSQL hors sauvegarde.
 
 D5 : ne pas déployer `40e88079` seul si le candidat consolidé est déjà validé.
@@ -218,7 +218,8 @@ D5 : ne pas déployer `40e88079` seul si le candidat consolidé est déjà valid
 
 ```sh
 curl -sSIv https://runax.ca
-curl -sS https://runax.ca/api/sante
+curl -sS -o /dev/null -w "%{http_code}\n" https://runax.ca/api/sante
+curl -sS -u "runax:$MOT_DE_PASSE_PORTAIL" https://runax.ca/api/sante
 curl -sS https://runax.ca/ | grep -o '[0-9a-f]\{40\}' | head
 curl -sS -o /dev/null -w "%{http_code}\n" https://runax.ca/en
 curl -sS https://runax.ca/en | grep -o 'lang="[^"]*"'
@@ -226,13 +227,13 @@ curl -sS -o /dev/null -w "%{http_code}\n" https://runax.ca/mon-espace
 curl -sS -o /dev/null -w "%{http_code}\n" https://runax.ca/compte/inscription
 ```
 
-Attendu : HTTPS valide, SHA du candidat, `/api/sante` 200 avec ce SHA, `/en` en `en-CA` si le candidat contient le correctif de langue, surfaces privées 401 sans mot de passe, `noindex`, paiements fermés.
+Attendu : HTTPS valide, SHA du candidat, `/api/sante` 401 sans mot de passe puis 200 avec ce SHA et les en-têtes `private, no-store` / `noindex`, `/en` en `en-CA` si le candidat contient le correctif de langue, surfaces privées 401 sans mot de passe, `noindex`, paiements fermés.
 
 ### 4.6 Retour arrière
 
 1. Dans le tableau de bord, redéployer le déploiement précédent encore retenu (aujourd’hui `92ecab83`), ou reconstruire ce SHA.
 2. Si une migration a été appliquée et que le schéma n’est plus compatible : restaurer le `pg_dump` de 4.2 dans une base **vierge**, jamais par-dessus la base en service sans décision écrite. Vérifier `schema_migrations`.
-3. Recontrôler HTTPS, SHA, `/api/sante`, 401 des pages privées.
+3. Recontrôler HTTPS, SHA, `/api/sante` 401 sans mot de passe, 401 des pages privées.
 4. Conserver journaux et fichier de sauvegarde.
 
 Retour actuel documenté par Claude : redéployer `92ecab83`.
@@ -286,5 +287,5 @@ Estimation d’ordre de grandeur, **non mesurée** sur le compte : deux services
 Après cette branche :
 
 - `GET /api/sante` répond `{ "etat": "ok" \| "indisponible", "commit": "<sha 40>" \| null }`.
-- En recette Railway, cette adresse est lisible sans mot de passe, pour la sonde et pour lire le SHA.
-- Les autres surfaces privées restent derrière le portail.
+- En recette Railway, cette adresse reste 401 sans mot de passe. Le SHA se lit avec l’accès privé.
+- Les pages publiques déjà autorisées peuvent encore montrer le SHA dans le flux Next.

@@ -180,11 +180,7 @@ try {
     '/favicon.ico',
   ]) {
     const reponse = await appel(chemin, false);
-    assert.equal(
-      reponse.status,
-      chemin === '/api/sante' || (publicApercu && ['/', '/en'].includes(chemin)) ? 200 : 401,
-      chemin,
-    );
+    assert.equal(reponse.status, publicApercu && ['/', '/en'].includes(chemin) ? 200 : 401, chemin);
     assert.equal(reponse.headers['x-robots-tag'], 'noindex, nofollow');
     assert.equal(reponse.headers['cache-control'], 'private, no-store');
   }
@@ -211,8 +207,14 @@ try {
       assert.equal(r.status, 200, chemin);
       assert.equal(r.headers['set-cookie'], undefined);
     }
-    assert.equal((await appel('/api/sante', false)).status, 200);
-    for (const chemin of ['/mon-espace', '/compte/inscription', '/?x=1', '/en?_rsc=x', '/_next/static/inconnu.js'])
+    for (const chemin of [
+      '/api/sante',
+      '/mon-espace',
+      '/compte/inscription',
+      '/?x=1',
+      '/en?_rsc=x',
+      '/_next/static/inconnu.js',
+    ])
       assert.equal((await appel(chemin, false)).status, 401, chemin);
     assert.equal((await appel('/', false, { methode: 'POST', entetes: { origin: 'https://' + hote } })).status, 401);
     assert.equal((await appel('/', false, { entetes: { rsc: '1' } })).status, 403);

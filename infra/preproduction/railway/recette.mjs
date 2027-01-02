@@ -195,27 +195,15 @@ export function creerPortail({
   const originePublique = 'https://' + hote;
   const origineTechnique = 'https://' + domaine;
   const serveur = createServer({ headersTimeout: 15_000, requestTimeout: 30_000 }, (req, res) => {
-    const chemin = typeof req.url === 'string' ? req.url.split('?')[0] : '';
-    const autorisations = req.rawHeaders.filter((valeur, i) => i % 2 === 0 && valeur.toLowerCase() === 'authorization');
-    // Santé lisible sans mot de passe : Railway interroge healthcheck.railway.app, parfois sans TLS interne.
-    const santeAnonyme =
-      autorisations.length === 0 &&
-      ['GET', 'HEAD'].includes(req.method ?? '') &&
-      chemin === '/api/sante' &&
-      Number(req.headers['content-length'] || 0) === 0 &&
-      !req.headers['transfer-encoding'];
-    const hoteSonde = req.headers.host === 'healthcheck.railway.app';
-    if (hoteSonde) {
-      if (!santeAnonyme) return refuser(res, 421, 'Adresse de recette HTTPS attendue.');
-    } else if (req.headers.host !== hote || req.headers['x-forwarded-proto'] !== 'https') {
+    if (req.headers.host !== hote || req.headers['x-forwarded-proto'] !== 'https') {
       return refuser(res, 421, 'Adresse de recette HTTPS attendue.');
     }
+    const autorisations = req.rawHeaders.filter((valeur, i) => i % 2 === 0 && valeur.toLowerCase() === 'authorization');
     const anonyme =
-      santeAnonyme ||
-      (publicApercu &&
-        autorisations.length === 0 &&
-        ['GET', 'HEAD'].includes(req.method) &&
-        (PAGES_PUBLIQUES.has(req.url) || actifs.has(req.url)));
+      publicApercu &&
+      autorisations.length === 0 &&
+      ['GET', 'HEAD'].includes(req.method) &&
+      (PAGES_PUBLIQUES.has(req.url) || actifs.has(req.url));
     if (!anonyme && (autorisations.length !== 1 || !autorise(req.headers.authorization, digest))) {
       return refuser(res, 401, 'Espace privé RUNAX / Private RUNAX preview.', {
         'WWW-Authenticate': 'Basic realm="Recette RUNAX"',
