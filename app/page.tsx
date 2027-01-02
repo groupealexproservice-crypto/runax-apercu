@@ -60,7 +60,7 @@ export default async function Accueil() {
     </Lien>
   );
   return (
-    <>
+    <div className="accueil-bureau">
       <DonneesStructurees donnees={siteEtOrganisationJsonLd(config.siteUrlPresentation, langue, paiementOuvert)} />
       <section className="home-hero">
         <div className="wrap home-hero__grille">
@@ -187,6 +187,6 @@ export default async function Accueil() {
           </section>
         </div>
       </div>
-    </>
+    </div>
   );
 }

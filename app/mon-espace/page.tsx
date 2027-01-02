@@ -7,6 +7,7 @@ import { CarteRecapEspace } from '@/components/recap/CarteRecapEspace';
 import { TexteMarkdown } from '@/components/contenu/TexteMarkdown';
 import { TexteDuPlan } from '@/components/entrainement/PlanAffiche';
 import { BandeauSemaine } from '@/components/espace/BandeauSemaine';
+import { HistogrammeSemaine } from '@/components/espace/HistogrammeSemaine';
 import { AccordRecuperation } from '@/components/compte/AccordRecuperation';
 import { FormulaireBilan } from '@/components/espace/FormulaireBilan';
 import { NotificationsNonLues } from '@/components/espace/NotificationsNonLues';
@@ -15,7 +16,7 @@ import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
 import { salutation } from '@/lib/domain/comptes';
 import { metresCourus, uneFois } from '@/lib/domain/comptage';
-import { seancesPlacees } from '@/lib/domain/calendrier-plan';
+import { lundiDeLaSemaine, seancesPlacees } from '@/lib/domain/calendrier-plan';
 import { accordActif, accordEnCours } from '@/lib/domain/consentements';
 import { semainesDe } from '@/lib/domain/fenetres';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
@@ -25,7 +26,7 @@ import { etapePremierParcours } from '@/lib/domain/premier-parcours';
 import { formaterDureeSommeil, libelleSommeil } from '@/lib/domain/recuperation';
 import { tableauAthlete } from '@/lib/domain/tableau-athlete';
 import { formaterTemps } from '@/lib/domain/temps';
-import { dateDuJour, formaterDateHeure, formaterDateLongue } from '@/lib/domain/validation';
+import { ajouterJoursIso, dateDuJour, formaterDateHeure, formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -91,6 +92,11 @@ export default async function Page() {
   const placees = seancesDuJour(plans, aujourdhui, langue);
   const metresDuJour = metresCourus(duJour);
   const semaine = semainesDe(sorties, aujourdhui, 1)[0];
+  const lundi = lundiDeLaSemaine(aujourdhui) ?? aujourdhui;
+  const joursSemaine = textesEspace[langue].tableau.semaine.jours.map((lettre, index) => {
+    const date = ajouterJoursIso(lundi, index);
+    return { date, lettre, metres: metresCourus(comptees.filter((sortie) => sortie.date === date)) };
+  });
   const minutes = Math.round((semaine?.dureeCourseS ?? 0) / 60);
   const vise = coureur?.volumeHebdoMin ?? null;
   const bilanDuJour = bilans.find((bilan) => bilan.date === aujourdhui) ?? null;
@@ -324,6 +330,8 @@ export default async function Page() {
                   </p>
                 )}
               </article>
+
+              <HistogrammeSemaine jours={joursSemaine} langue={langue} titre={t.semaineKm} vide={t.semaineKmVide} />
 
               <article className="seance-jour pile">
                 <h2>{t.suivi.titre}</h2>
