@@ -13,7 +13,7 @@ Relevé : 2 janvier 2027. Chaque tâche porte les champs exigés. États autoris
 | État                  | Développé                                                                     |
 | Dépendances           | Inventaire lecture seule                                                      |
 | Branche               | `grok/runax-master-finalization-production`                                   |
-| Commit exact          | `030b52041baecc65b7bba2fd1509f75c8343526f`                                    |
+| Commit exact          | tête de `grok/runax-master-finalization-production`, PR #80                   |
 | Résultat des tests    | Compose réussi. Qualité en échec : test de date préexistant, voir P0-CI-01    |
 | Preuve de livraison   | [PR #80](https://github.com/groupealexproservice-crypto/runax-apercu/pull/80) |
 | Critère de validation | 14 fichiers, faits sourcés, aucun code applicatif modifié                     |
@@ -30,7 +30,7 @@ Relevé : 2 janvier 2027. Chaque tâche porte les champs exigés. États autoris
 | État                  | Bloqué par une dépendance externe                                                                                                                                                                              |
 | Dépendances           | Accord pour modifier un test ; P0 interdit le code applicatif                                                                                                                                                  |
 | Branche               | `feature/claude-runax-candidat-2027` et la PR #80                                                                                                                                                              |
-| Commit exact          | base `40e88079bf2db1178805debbca239fbb92a28c53` ; tête P0 `030b52041baecc65b7bba2fd1509f75c8343526f`                                                                                                           |
+| Commit exact          | base `40e88079bf2db1178805debbca239fbb92a28c53` ; tête P0 = PR #80                                                                                                                                             |
 | Résultat des tests    | Reproduit localement le 1er janvier 2027, 23 h 12 HNE : 1 échec, 8 réussites. CI qualité [164891630788](https://github.com/groupealexproservice-crypto/runax-apercu/actions/runs/53245869567/job/164891630788) |
 | Preuve de livraison   | reçu : `Vous avez commencé cet essai le 1er janvier 2027`                                                                                                                                                      |
 | Critère de validation | L’assertion accepte `1er` sans affaiblir le reste du test                                                                                                                                                      |

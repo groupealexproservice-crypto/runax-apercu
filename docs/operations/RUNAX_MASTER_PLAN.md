@@ -132,7 +132,7 @@ Critère de sortie : période d’observation définie par le propriétaire, auc
 | État                  | Développé                                                                     |
 | Dépendances           | Accès lecture au dépôt, aux PR et au registre #46                             |
 | Branche               | `grok/runax-master-finalization-production`                                   |
-| Commit exact          | `030b52041baecc65b7bba2fd1509f75c8343526f`                                    |
+| Commit exact          | tête de `grok/runax-master-finalization-production`, PR #80                   |
 | Résultat des tests    | Compose réussi ; qualité en échec sur un test de date préexistant (`1er`)     |
 | Preuve de livraison   | [PR #80](https://github.com/groupealexproservice-crypto/runax-apercu/pull/80) |
 | Critère de validation | 14 fichiers présents, faits sourcés, aucune modification de code applicatif   |
