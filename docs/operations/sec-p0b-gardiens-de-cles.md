@@ -3,13 +3,16 @@
 **Procédure préparée le 29 décembre 2026. Rien n'est activé.** Alexandre Ben Amor désigne le poste et les gardiens ; personne d'autre ne
 le fait à sa place. Tant qu'ils n'ont pas réussi l'essai ci-dessous, le journal reste éteint.
 
+Décision D6 (2 janvier 2027) : la procédure de gestion des clés est dans `sec-p0b-gestion-cles.md`. Les deux responsables humains
+restent **à désigner**. Aucun nom n’est inventé.
+
 ## À remplir par la direction
 
 | Rôle                               | Personne ou machine | Désigné le | Dernier essai réussi |
 | ---------------------------------- | ------------------- | ---------- | -------------------- |
-| Gardien 1                          | `[À DÉSIGNER]`      |            |                      |
-| Gardien 2                          | `[À DÉSIGNER]`      |            |                      |
-| Poste de copie, et qui s'en occupe | `[À DÉSIGNER]`      |            |                      |
+| Gardien 1                          | à désigner          |            |                      |
+| Gardien 2                          | à désigner          |            |                      |
+| Poste de copie, et qui s'en occupe | à désigner          |            |                      |
 
 Les noms peuvent rester hors de ce dépôt, qui est public. Une clé, un fichier du témoin ou une ancre de production n'y va jamais.
 

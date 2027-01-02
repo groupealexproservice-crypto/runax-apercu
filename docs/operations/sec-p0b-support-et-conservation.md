@@ -52,6 +52,10 @@ personne, clé passée retrouvée, et refus d'accès à qui n'a pas à lire.
 **35 jours est une hypothèse technique, pas une durée validée.** Elle dépend de la plus vieille sauvegarde encore restaurable et de la revue
 juridique.
 
+**Décision D7 (2 janvier 2027)** : conserver provisoirement **35 jours au total** (30 jours de copies + 5 de marge).
+Ce n’est pas 35 + 5. Aucune durée n’est validée. **Validation professionnelle requise avant activation.**
+La purge d’essai (`purger --essai`) n’efface rien en production ni dans le journal de service.
+
 ### La règle proposée
 
 > Une entrée sert tant qu'une copie de la base plus ancienne qu'elle peut encore être restaurée. Ensuite, elle ne sert plus à rien.
@@ -83,9 +87,10 @@ La preuve qu'une personne a donné puis retiré son accord n'est pas ici : elle 
 
 ### Ce qui manque
 
-- **Aucune entrée n'expire aujourd'hui.** La règle (`lib/serveur/revocations/conservation.ts`), le calcul sur le journal et le point de
-  départ signé (`echeance.ts`) existent en simulation : aucune commande ne les appelle, et rien n'est effacé. L'effacement lui-même, en
-  base, au témoin et dans ses copies, n'est pas construit. Il attend une durée validée.
+- **Aucune entrée n’expire en service.** La règle (`conservation.ts`) et le calcul (`echeance.ts`) restent prudents. Une purge d’essai
+  (`lib/serveur/revocations/purge.ts`) peut retirer des entrées d’un dossier marqué `synthetique`, hors production, après 35 jours au total (30 + 5).
+  Elle n’est pas branchée aux tâches du serveur. Les copies hors site ne sont pas effacées par cette commande.
+  **Validation professionnelle requise avant activation.**
 - **Le journal contient des renseignements personnels**, même sans nom : il dit qu'un compte a retiré un accord de santé. Il faut donc
   l'inscrire au registre des traitements et à la politique de confidentialité.
 - **Validation** : responsable de la protection des renseignements personnels, puis revue juridique.

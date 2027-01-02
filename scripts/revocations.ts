@@ -15,9 +15,17 @@
  *   npm run revocations -- apres-arret --depuis <instant UTC>
  *                                                   après un arrêt plus long que l'âge permis de l'ancre : date le journal, affiche
  *                                                   la nouvelle ancre. Jamais pour une base restaurée (quarantaine)
+ *   npm run revocations -- generer-cle              tire une clé d'essai de 32 octets ; l'affiche une fois, ne l'écrit pas
+ *   npm run revocations -- rotation-essai --gardien-a <id> --gardien-b <id> [--journal-acces <fichier>]
+ *                                                   rotation simulée K1 → K2, clés de test, hors dépôt
+ *   npm run revocations -- purger --de <dossier> --essai --gardien-a <id> --gardien-b <id>
+ *                         [--copies <fichier>] [--ancre "<ligne>"] [--appliquer] [--finalite-levee-essai]
+ *                         [--journal-acces <fichier>]
+ *                                                   purge d'essai après 35 jours au total (30 + 5). Sans --appliquer, simulation.
+ *                                                   Aucune durée validée. Dossier synthetique seulement.
  *
  * Mêmes variables que l'application : stockage, RUNAX_REVOCATIONS_CLE, RUNAX_REVOCATIONS_DOSSIER. Ni clé, ni
- * identifiant, ni chaîne de connexion ne sont affichés.
+ * identifiant, ni chaîne de connexion ne sont affichés, sauf `generer-cle`, qui n'écrit rien.
  */
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -36,6 +44,18 @@ import { avertissementDe, lireCadence } from '@/lib/serveur/revocations/avertiss
 import { deriverCles } from '@/lib/serveur/revocations/journal';
 import { evaluerCopie } from '@/lib/serveur/revocations/preuve';
 import { copierTemoin, creerTemoinDossier } from '@/lib/serveur/revocations/temoin';
+import {
+  ErreurGestionCles,
+  encoderCle,
+  executerRotationEssai,
+  exigerDoubleControle,
+  exigerHorsDepot,
+  genererCle,
+  detruireDossierEssai,
+} from '@/lib/serveur/revocations/cles-gestion';
+import { noterAcces } from '@/lib/serveur/revocations/journal-acces';
+import { purgerJournalEssai } from '@/lib/serveur/revocations/purge';
+import type { CopieRestaurable } from '@/lib/serveur/revocations/purge';
 
 /** Une option qui ne sert pas à la commande est refusée : ignorée, elle ferait croire qu'elle a été vérifiée. */
 const OPTIONS: Readonly<Record<string, readonly string[]>> = {
@@ -45,6 +65,20 @@ const OPTIONS: Readonly<Record<string, readonly string[]>> = {
   resoudre: [],
   reparer: [],
   'apres-arret': ['depuis'],
+  'generer-cle': ['journal-acces'],
+  'rotation-essai': ['gardien-a', 'gardien-b', 'journal-acces'],
+  purger: [
+    'de',
+    'ancre',
+    'copies',
+    'essai',
+    'appliquer',
+    'gardien-a',
+    'gardien-b',
+    'journal-acces',
+    'inventaire-atteste',
+    'finalite-levee-essai',
+  ],
 };
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/;
 
@@ -58,12 +92,24 @@ function lireArguments() {
     allowPositionals: true,
     options: {
       ...{ vers: texte, de: texte, ancre: texte, journal: texte, depuis: texte },
-      ...{ alerter: { type: 'boolean' }, 'toutes-les': texte },
+      ...{ 'gardien-a': texte, 'gardien-b': texte, copies: texte, 'journal-acces': texte },
+      ...{
+        alerter: { type: 'boolean' },
+        'toutes-les': texte,
+        essai: { type: 'boolean' },
+        appliquer: { type: 'boolean' },
+        'inventaire-atteste': { type: 'boolean' },
+        'finalite-levee-essai': { type: 'boolean' },
+      },
     },
   });
   const [commande = '', ...reste] = positionals;
   const permises = OPTIONS[commande];
-  if (!permises) return refuser('Commande attendue : etat, copier, verifier, resoudre, reparer ou apres-arret.');
+  if (!permises) {
+    return refuser(
+      'Commande attendue : etat, copier, verifier, resoudre, reparer, apres-arret, generer-cle, rotation-essai ou purger.',
+    );
+  }
   if (reste.length > 0 || Object.keys(values).some((nom) => !permises.includes(nom))) {
     return refuser('Une option ne va pas avec cette commande.');
   }
@@ -198,11 +244,130 @@ async function surLaBase(
   }
 }
 
+async function journaliserSiDemande(
+  fichier: string | undefined,
+  action: 'generer-cle' | 'rotation-essai',
+  resultat: 'accepte' | 'refuse',
+  gardiens: readonly string[],
+  motif: string,
+) {
+  if (!fichier) return;
+  exigerHorsDepot(fichier);
+  await noterAcces(fichier, { le: new Date().toISOString(), action, resultat, gardiens, motif });
+}
+
+async function genererCleCommande(journalAcces: string | undefined): Promise<void> {
+  const cle = encoderCle(genererCle());
+  console.log(cle);
+  console.error('Clé d’essai tirée. Ne pas la verser au dépôt. Gardiens : à désigner.');
+  await journaliserSiDemande(journalAcces, 'generer-cle', 'accepte', [], 'clé tirée, non écrite');
+}
+
+async function rotationEssaiCommande(
+  gardienA: string | undefined,
+  gardienB: string | undefined,
+  journalAcces: string | undefined,
+): Promise<void> {
+  const gardiens = exigerDoubleControle(gardienA, gardienB);
+  const bilan = await executerRotationEssai();
+  try {
+    const ok =
+      bilan.lisibleAncienne && bilan.nouvellesSigneesParNouvelle && bilan.ancienneNEcritPlus && bilan.suiteEntiere;
+    console.log(ok ? 'Rotation d’essai réussie.' : 'Rotation d’essai incomplète.');
+    console.log(`  anciennes entrées lisibles : ${bilan.lisibleAncienne ? 'oui' : 'non'}`);
+    console.log(`  nouvelles signées par la nouvelle clé : ${bilan.nouvellesSigneesParNouvelle ? 'oui' : 'non'}`);
+    console.log(`  ancienne clé n’écrit plus : ${bilan.ancienneNEcritPlus ? 'oui' : 'non'}`);
+    if (!ok) process.exitCode = 1;
+    await journaliserSiDemande(
+      journalAcces,
+      'rotation-essai',
+      ok ? 'accepte' : 'refuse',
+      gardiens,
+      ok ? 'rotation simulée' : 'rotation incomplète',
+    );
+  } finally {
+    await detruireDossierEssai(bilan.dossier);
+  }
+}
+
+async function purgerCommande(args: {
+  de: string | undefined;
+  ancre: string | undefined;
+  copies: string | undefined;
+  essai: boolean;
+  appliquer: boolean;
+  gardienA: string | undefined;
+  gardienB: string | undefined;
+  journalAcces: string | undefined;
+  inventaireAtteste: boolean;
+  finaliteLeveeEssai: boolean;
+}): Promise<void> {
+  if (!process.env.RUNAX_REVOCATIONS_CLE?.trim()) refuser('RUNAX_REVOCATIONS_CLE est absente.');
+  const dossier = path.resolve(args.de || refuser('Indiquez --de <dossier>.'));
+  const configuration = lireConfigurationRevocations({ ...process.env, RUNAX_REVOCATIONS_DOSSIER: dossier })!;
+  const copies: CopieRestaurable[] = args.copies
+    ? (JSON.parse(await readFile(path.resolve(args.copies), 'utf8')) as CopieRestaurable[])
+    : [];
+  const ancres = args.ancre ? await ancresDonnees(args.ancre, undefined, null) : [];
+  const bilan = await purgerJournalEssai({
+    dossier,
+    cles: deriverCles(configuration.cle, configuration.precedentes),
+    copies,
+    ancre: ancres[0] ?? configuration.ancre,
+    maintenant: new Date(),
+    gardienA: args.gardienA ?? '',
+    gardienB: args.gardienB ?? '',
+    essai: args.essai,
+    appliquer: args.appliquer,
+    inventaireAtteste: args.inventaireAtteste,
+    sauvegardesInterrompues: false,
+    finaliteJuridiqueLevee: args.finaliteLeveeEssai,
+    gel: null,
+    journalAcces: args.journalAcces,
+  });
+  console.log(`Échéance envisageable jusqu’au numéro ${bilan.jusqua}.`);
+  for (const motif of bilan.motifs) console.log(`  motif : ${motif}`);
+  console.log(bilan.appliquee ? `Purge d’essai : ${bilan.retirees} entrée(s) retirée(s).` : 'Rien n’a été effacé.');
+  console.log(bilan.mention);
+}
+
 let avis: { avertir: boolean; cadence: number | undefined } = { avertir: false, cadence: undefined };
 try {
-  const { commande, vers, de, ancre, journal, depuis, alerter: avertir = false, cadence } = lireArguments();
+  const {
+    commande,
+    vers,
+    de,
+    ancre,
+    journal,
+    depuis,
+    alerter: avertir = false,
+    cadence,
+    'gardien-a': gardienA,
+    'gardien-b': gardienB,
+    'journal-acces': journalAcces,
+    copies,
+    essai = false,
+    appliquer = false,
+    'inventaire-atteste': inventaireAtteste = false,
+    'finalite-levee-essai': finaliteLeveeEssai = false,
+  } = lireArguments();
   avis = { avertir, cadence };
-  if (commande === 'verifier') {
+  if (commande === 'generer-cle') await genererCleCommande(journalAcces);
+  else if (commande === 'rotation-essai') await rotationEssaiCommande(gardienA, gardienB, journalAcces);
+  else if (commande === 'purger') {
+    await purgerCommande({
+      de,
+      ancre,
+      copies,
+      essai,
+      appliquer,
+      gardienA,
+      gardienB,
+      journalAcces,
+      inventaireAtteste,
+      finaliteLeveeEssai,
+    });
+  } else if (commande === 'verifier') {
     await verifier(de || refuser('Indiquez --de <dossier>.'), ancre, journal);
   } else {
     const configuration =
@@ -211,9 +376,14 @@ try {
     else await surLaBase(commande, commande === 'apres-arret' ? lireInstant(depuis) : null, avis);
   }
 } catch (erreur) {
-  // Le message d'une erreur quelconque peut citer une valeur : seul son nom est affiché.
+  // Le message d'une erreur quelconque peut citer une valeur : seul son nom est affiché, sauf refus de configuration
+  // ou de gestion des clés, écrits pour être lus.
   const texte =
-    erreur instanceof ErreurConfigurationRevocations ? erreur.message : erreur instanceof Error ? erreur.name : '';
+    erreur instanceof ErreurConfigurationRevocations || erreur instanceof ErreurGestionCles
+      ? erreur.message
+      : erreur instanceof Error
+        ? erreur.name
+        : '';
   console.error(`Refus : ${texte}`);
   process.exitCode = 1;
   // Une ligne d'ancre coupée, une base muette : le prochain démarrage échouera aussi.
