@@ -185,6 +185,17 @@ test('portail privé : routes, actifs, RSC, API et formulaires refusent sans mot
     421,
   );
   assert.equal(lectures, 0);
+  const santePrivee = await appel(port, '/api/sante', { entetes: { authorization: authentification } });
+  assert.equal(santePrivee.statut, 200);
+  assert.equal(santePrivee.entetes['cache-control'], 'private, no-store');
+  assert.equal(santePrivee.entetes['x-robots-tag'], 'noindex, nofollow');
+  assert.equal(santePrivee.corps, 'Donnee-fictive-interdite-sans-auth');
+  assert.equal(lectures, 1);
+  assert.equal(
+    (await appel(port, '/api/sante', { entetes: { host: 'autre.example.test', authorization: authentification } }))
+      .statut,
+    421,
+  );
 });
 
 test('portail authentifié transmet le corps et les cookies, pas le mot de passe ni les en-têtes réseau forgés ; désactive le cache', async (t) => {

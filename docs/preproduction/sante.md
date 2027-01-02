@@ -1,6 +1,6 @@
 # Santé de préproduction
 
-La surveillance s’appuie sur `/api/sante` (`lib/serveur/sante.ts`) : 200 `{"etat":"ok"}` si le stockage répond, 503 sinon. Aucune donnée n’est renvoyée.
+La surveillance s’appuie sur `/api/sante` (`lib/serveur/sante.ts`) : 200 `{"etat":"ok","commit":"<sha>"}` si le stockage répond, 503 sinon. `commit` est le SHA servi ou `null`. Aucune autre donnée n’est renvoyée.
 
 ## Contrôle local
 

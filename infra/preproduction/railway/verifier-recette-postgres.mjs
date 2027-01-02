@@ -229,7 +229,12 @@ try {
     assert.equal(reponse.status, 200, chemin);
     assert.equal(reponse.headers['x-robots-tag'], 'noindex, nofollow');
     assert.equal(reponse.headers['cache-control'], 'private, no-store');
-    if (chemin === '/api/sante') continue;
+    if (chemin === '/api/sante') {
+      const corps = JSON.parse(reponse.body);
+      assert.equal(corps.etat, 'ok');
+      assert.equal(corps.commit, sha);
+      continue;
+    }
     assert.match(reponse.body, /RUNAX/);
     verifierLangue(reponse.body, chemin);
   }

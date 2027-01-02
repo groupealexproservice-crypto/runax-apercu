@@ -7,7 +7,10 @@ test('la route de santé répond « ok », sans donnée et sans mise en cache', 
   expect(reponse.status()).toBe(200);
   expect(reponse.headers()['cache-control']).toBe('no-store');
   expect(reponse.headers()['content-type']).toContain('application/json');
-  expect(await reponse.json()).toEqual({ etat: 'ok' });
+  const corps = await reponse.json();
+  expect(corps.etat).toBe('ok');
+  expect(corps.commit === null || /^[0-9a-f]{40}$/.test(corps.commit)).toBe(true);
+  expect(Object.keys(corps).sort()).toEqual(['commit', 'etat']);
   // Plus longtemps que le répartiteur ne garde les siennes (tests/unit/connexions-inactives.test.ts).
   expect(reponse.headers()['keep-alive']).toBe('timeout=100');
 });

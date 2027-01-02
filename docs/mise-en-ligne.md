@@ -173,7 +173,7 @@ commentaires : `.env.example`.
    le dernier maillon serait celui du premier proxy, et toutes les personnes partageraient la même limite de
    tentatives. Dans ce cas, adapter ce fichier avant l'ouverture.
 5. Surveillance : faire interroger `/api/sante` chaque minute par l'hébergeur ou un service de surveillance. La route
-   répond 200 `{"etat":"ok"}` quand le stockage répond, 503 `{"etat":"indisponible"}` sinon ; alerter l'équipe
+   répond 200 `{"etat":"ok","commit":"<sha>"}` quand le stockage répond, 503 `{"etat":"indisponible","commit":"<sha>"}` sinon ; alerter l'équipe
    après deux échecs de suite. La cause est dans le journal du serveur (lignes `runax:sante`).
 
 ## 5. Vérifier sur l'hébergement, avant l'ouverture

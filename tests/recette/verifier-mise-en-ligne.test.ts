@@ -85,7 +85,12 @@ const DEFAUTS: [string, string, Defaut][] = [
   [
     'un autre commit',
     'version',
-    (_, r) => void (typeof r.corps === 'string' && (r.corps = r.corps.replaceAll(COMMIT, 'f'.repeat(40)))),
+    (_, r) =>
+      void (
+        typeof r.corps === 'string' &&
+        r.corps.includes('<html') &&
+        (r.corps = r.corps.replaceAll(COMMIT, 'f'.repeat(40)))
+      ),
   ],
   [
     'HTTP servi sans renvoi',
@@ -216,6 +221,12 @@ const DEFAUTS: [string, string, Defaut][] = [
     'sante',
     ({ chemin }, r) =>
       void (chemin === '/api/sante' && Object.assign(r, { statut: 503, corps: '{"etat":"indisponible"}' })),
+  ],
+  [
+    'un autre commit dans la santé',
+    'sante',
+    ({ chemin }, r) =>
+      void (chemin === '/api/sante' && (r.corps = JSON.stringify({ etat: 'ok', commit: 'f'.repeat(40) }))),
   ],
 ];
 
