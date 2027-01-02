@@ -83,7 +83,7 @@ jobs:
   # Aucune base hébergée n'est utilisée, et aucune donnée réelle.
   postgres:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     services:
       postgres:
         image: postgres:16

@@ -30,11 +30,11 @@ export default async function Page() {
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Journal des décisions' }]}
       />
       <section className="sec">
-        <div className="wrap pile admin-bureau journal-admin-bureau">
+        <div className="wrap pile">
           {evenements.length === 0 ? (
             <p className="callout">Aucune décision inscrite pour l’instant.</p>
           ) : (
-            <ul className="liste-sorties">
+            <ul className="liste-sorties journal-bureau">
               {evenements.map((evenement) => (
                 <li key={evenement.id}>
                   <article className="carte-sortie">

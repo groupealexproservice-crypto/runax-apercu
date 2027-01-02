@@ -280,3 +280,47 @@ button.hdr__link {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Équipement : largeur d’ordinateur. Le téléphone garde sa pile étroite. */
+@media (min-width: 1280px) {
+  .espace .equipement-bureau {
+    width: min(var(--maxw), calc(100% - 2 * var(--gutter)));
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .espace .equipement-bureau > section {
+    padding: var(--sp-4);
+    background: var(--graphite-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .espace .equipement-bureau > section[aria-labelledby='ajouter-titre'] {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+  }
+  .espace .equipement-bureau > .small {
+    grid-column: 1 / -1;
+  }
+  .espace .carriere-bureau {
+    width: min(var(--maxw), calc(100% - 2 * var(--gutter)));
+  }
+  .espace .carriere-bureau > .callout {
+    padding: var(--sp-5);
+  }
+  .espace .academie-bureau .liste-modules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+  .espace .academie-bureau .carte-verre {
+    padding: var(--sp-4);
+  }
+}
+@media (min-width: 1440px) {
+  .espace .academie-bureau .liste-modules {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

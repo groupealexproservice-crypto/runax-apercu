@@ -33,7 +33,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile admin-bureau valorisation-bureau">
+        <div className="wrap pile valorisation-bureau">
           <p className="callout" role="note">
             {tableau.mention}
           </p>
@@ -80,7 +80,7 @@ export default async function Page() {
             Chaque identifiant n’apparaît qu’une fois. Le détail des 14 champs est dans
             docs/valuation/asset-register.md.
           </p>
-          <div className="pile">
+          <div className="pile valorisation-bureau__actifs">
             {tableau.actifs.map((actif) => (
               <article className="card" key={actif.id}>
                 <h3>

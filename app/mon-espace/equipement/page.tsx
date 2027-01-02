@@ -76,44 +76,34 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile page-bureau equipement-bureau">
-          <div className="pile">
-            <section aria-labelledby="paires-titre" className="pile">
-              <h2 id="paires-titre">{t.paires}</h2>
-              {enService.length === 0 ? (
-                <div className="etat-vide">
-                  <p>
-                    <strong>{t.vide}</strong>
-                  </p>
-                </div>
-              ) : (
-                <Paires paires={enService} langue={langue} />
-              )}
+        <div className="wrap--narrow pile equipement-bureau">
+          <section aria-labelledby="paires-titre" className="pile">
+            <h2 id="paires-titre">{t.paires}</h2>
+            {enService.length === 0 ? <p>{t.vide}</p> : <Paires paires={enService} langue={langue} />}
+          </section>
+          {enService.length > 0 && sansPaire.length > 0 ? (
+            <section aria-labelledby="sans-paire-titre" className="pile">
+              <h2 id="sans-paire-titre">{t.sansPaire}</h2>
+              <AttribuerPaire
+                sorties={sansPaire.map((sortie) => ({
+                  valeur: sortie.id,
+                  libelle: `${formaterDateLongue(sortie.date, langue)} · ${sortie.titre} · ${formaterKm(sortie.distanceM, langue)} km`,
+                }))}
+                paires={enService.map((paire) => ({ valeur: paire.id, libelle: paire.nom }))}
+              />
             </section>
-            {enService.length > 0 && sansPaire.length > 0 ? (
-              <section aria-labelledby="sans-paire-titre" className="pile">
-                <h2 id="sans-paire-titre">{t.sansPaire}</h2>
-                <AttribuerPaire
-                  sorties={sansPaire.map((sortie) => ({
-                    valeur: sortie.id,
-                    libelle: `${formaterDateLongue(sortie.date, langue)} · ${sortie.titre} · ${formaterKm(sortie.distanceM, langue)} km`,
-                  }))}
-                  paires={enService.map((paire) => ({ valeur: paire.id, libelle: paire.nom }))}
-                />
-              </section>
-            ) : null}
-            {rangees.length > 0 ? (
-              <section aria-labelledby="rangees-titre" className="pile">
-                <h2 id="rangees-titre">{t.rangees}</h2>
-                <Paires paires={rangees} langue={langue} />
-              </section>
-            ) : null}
-            <p className="small">{t.note}</p>
-          </div>
-          <section aria-labelledby="ajouter-titre" className="pile equipement-bureau__ajout">
+          ) : null}
+          <section aria-labelledby="ajouter-titre" className="pile">
             <h2 id="ajouter-titre">{t.ajouter}</h2>
             <AjouterPaire />
           </section>
+          {rangees.length > 0 ? (
+            <section aria-labelledby="rangees-titre" className="pile">
+              <h2 id="rangees-titre">{t.rangees}</h2>
+              <Paires paires={rangees} langue={langue} />
+            </section>
+          ) : null}
+          <p className="small">{t.note}</p>
         </div>
       </section>
     </>

@@ -1,6 +1,6 @@
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Locale } from '@/lib/i18n/locales';
 import type { SortieJournal } from '@/lib/serveur/journal';
 import { liens, textes, verifierAnglais } from '../partages/pages-rendues';
@@ -120,7 +120,10 @@ async function rendre(langue: Locale, page: () => Promise<ReactNode>): Promise<s
 }
 const ouvrir = (id: string) => () => fiche.default({ params: Promise.resolve({ id }) });
 
-const AUJOURDHUI = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Montreal' }).format(new Date());
+/** 10 h à Montréal, le 1er janvier 2027 : les totaux « Aujourd’hui » restent ceux de ce jour. */
+const AUJOURDHUI = '2027-01-01';
+beforeAll(() => void vi.useFakeTimers({ now: new Date('2027-01-01T15:00:00.000Z'), toFake: ['Date'] }));
+afterAll(() => void vi.useRealTimers());
 
 function sortie(id: string, champs: Partial<SortieJournal> = {}): SortieJournal {
   return {

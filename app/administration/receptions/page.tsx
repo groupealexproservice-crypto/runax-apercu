@@ -37,22 +37,26 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile admin-bureau receptions-bureau">
-          <dl className="facts">
-            {faits.map(([nom, nombre]) => (
-              <div key={nom}>
-                <dt>{nom}</dt>
-                <dd className="num">{formaterEntier(nombre, 'fr')}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="small">
-            {`Messages des ${CONSERVATION.receptions.jours} derniers jours. Aucun ne dit ici de qui il vient, ni ce qu’il décrit.`}
-          </p>
-          <section aria-labelledby="echecs-titre">
-            <h2 id="echecs-titre">{`En échec (${formaterEntier(nombres.echec, 'fr')})`}</h2>
-            <FileEchecs echecs={echecs} />
-          </section>
+        <div className="wrap pile receptions-bureau">
+          <div className="receptions-bureau__grille pile">
+            <div className="pile">
+              <dl className="facts">
+                {faits.map(([nom, nombre]) => (
+                  <div key={nom}>
+                    <dt>{nom}</dt>
+                    <dd className="num">{formaterEntier(nombre, 'fr')}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="small">
+                {`Messages des ${CONSERVATION.receptions.jours} derniers jours. Aucun ne dit ici de qui il vient, ni ce qu’il décrit.`}
+              </p>
+            </div>
+            <section aria-labelledby="echecs-titre">
+              <h2 id="echecs-titre">{`En échec (${formaterEntier(nombres.echec, 'fr')})`}</h2>
+              <FileEchecs echecs={echecs} />
+            </section>
+          </div>
         </div>
       </section>
     </>

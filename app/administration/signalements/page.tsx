@@ -52,7 +52,7 @@ export default async function Page() {
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Signalements' }]}
       />
       <section className="sec">
-        <div className="wrap pile admin-bureau signalements-bureau">
+        <div className="wrap pile">
           <p className="small">
             <Link href="/administration/contestations">Contestations</Link> ·{' '}
             <Link href="/administration/journal">Journal des décisions</Link> ·{' '}
@@ -63,7 +63,7 @@ export default async function Page() {
           {signalements.length === 0 ? (
             <p className="callout">Aucun signalement pour l’instant.</p>
           ) : (
-            <ul className="liste-sorties">
+            <ul className="liste-sorties signalements-bureau">
               {signalements.map((s) => (
                 <li key={s.id}>
                   <article className="carte-sortie">

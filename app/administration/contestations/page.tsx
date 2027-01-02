@@ -35,7 +35,7 @@ export default async function Page() {
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Contestations' }]}
       />
       <section className="sec">
-        <div className="wrap pile admin-bureau contestations-bureau">
+        <div className="wrap pile">
           <p className="small">
             <Link href="/administration/signalements">Signalements</Link> ·{' '}
             <Link href="/administration/journal">Journal des décisions</Link>
@@ -46,7 +46,7 @@ export default async function Page() {
           {nombre === 0 ? (
             <p className="callout">Aucune contestation à examiner.</p>
           ) : (
-            <ul className="liste-sorties">
+            <ul className="liste-sorties contestations-bureau">
               {contestations.map((x) => (
                 <li key={x.decisionId}>
                   <article className="carte-sortie" aria-labelledby={`contestation-${x.decisionId}`}>

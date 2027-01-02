@@ -44,7 +44,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile page-bureau profil-bureau">
+        <div className="wrap pile profil-bureau">
           <div className="pile">
             {mesures ? (
               <div className="callout" role="note">

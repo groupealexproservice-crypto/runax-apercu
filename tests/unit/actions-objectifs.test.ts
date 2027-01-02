@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Locale } from '@/lib/i18n/locales';
 
 /**
@@ -62,7 +62,9 @@ async function envoyer(action: Action, champs: Record<string, string>): Promise<
   }
 }
 
-const dansUnAn = `${new Date().getUTCFullYear() + 1}-05-02`;
+vi.useFakeTimers({ now: new Date('2027-01-01T15:00:00.000Z'), toFake: ['Date'] });
+afterAll(() => void vi.useRealTimers());
+const dansUnAn = '2028-05-02';
 const saisie = {
   ...{ nature: 'course', titre: 'Course du parc', date: dansUnAn, fuseau: 'America/Montreal', distance: '10000' },
   ...{ autreDistance: '', priorite: 'A', temps: '45:00', terrain: '', note: '' },

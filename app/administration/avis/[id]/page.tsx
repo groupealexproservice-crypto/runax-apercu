@@ -90,7 +90,7 @@ export default async function Page({
         ]}
       />
       <section className="sec">
-        <div className="wrap pile admin-bureau">
+        <div className="wrap pile avis-detail">
           {etat === 'envoye' && envoye ? (
             <MessageForm
               etat={{
@@ -162,19 +162,21 @@ export default async function Page({
               (PRIVACY_OFFICER_EMAIL) : l’avis renvoie à l’adresse de contact de {MARQUE}.
             </p>
           ) : null}
-          {apercus.map((apercu) => (
-            <section key={apercu.langue} aria-labelledby={`apercu-${apercu.langue}`}>
-              <h2 id={`apercu-${apercu.langue}`} className="carte-titre">
-                {TITRES_APERCU[apercu.langue]}
-              </h2>
-              <p className="small">
-                Objet : <span lang={apercu.langue}>{apercu.sujet}</span>
-              </p>
-              <div className="apercu-courriel" lang={apercu.langue}>
-                {apercu.texte}
-              </div>
-            </section>
-          ))}
+          <div className="avis-apercus pile">
+            {apercus.map((apercu) => (
+              <section key={apercu.langue} aria-labelledby={`apercu-${apercu.langue}`}>
+                <h2 id={`apercu-${apercu.langue}`} className="carte-titre">
+                  {TITRES_APERCU[apercu.langue]}
+                </h2>
+                <p className="small">
+                  Objet : <span lang={apercu.langue}>{apercu.sujet}</span>
+                </p>
+                <div className="apercu-courriel" lang={apercu.langue}>
+                  {apercu.texte}
+                </div>
+              </section>
+            ))}
+          </div>
           {!envoye && !avis.perime ? <EnvoiAvis avisId={avis.id} nombre={avis.nombre} /> : null}
         </div>
       </section>

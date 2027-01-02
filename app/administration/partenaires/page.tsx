@@ -37,52 +37,54 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile fiche-equipe admin-bureau partenaires-bureau">
-          <section aria-labelledby="marques-titre">
-            <h2 id="marques-titre">Marques</h2>
-            {marques.length === 0 ? (
-              <p className="callout">Aucune marque pour l’instant.</p>
-            ) : (
-              <Tableau
-                id="marques-legende"
-                legende="Dans l’ordre où leur fiche a été créée"
-                colonnes={['Marque', 'Accord', 'Challenges', 'Accès ouverts']}
-              >
-                {marques.map((marque) => (
-                  <tr key={marque.id}>
-                    <th scope="row">
-                      <Link href={`/administration/partenaires/${marque.id}`}>{marque.nom}</Link>
-                      {marque.demonstration ? ' (exemple)' : null}
-                    </th>
-                    <td>{ETAT_MARQUE[marque.statut]}</td>
-                    <td>{marque.challenges.length === 0 ? 'Aucun' : marque.challenges.join(', ')}</td>
-                    <td>{formaterEntier(marque.acces, 'fr')}</td>
-                  </tr>
-                ))}
-              </Tableau>
-            )}
-          </section>
-          <section aria-labelledby="demandes-titre">
-            <h2 id="demandes-titre">Demandes reçues</h2>
-            <p>
-              Elles viennent de la <Link href="/partenaires">page Partenaires</Link>. Répondez depuis votre messagerie :
-              le site n’écrit à personne. Une demande s’efface d’elle-même après 12 mois.
-            </p>
-            <Demandes
-              demandes={demandes.map((demande) => ({
-                id: demande.id,
-                entreprise: demande.entreprise,
-                nom: demande.nom,
-                courriel: demande.courriel,
-                message: demande.message,
-                lang: intlLocale[demande.langue],
-                ligne: demande.traiteeLe
-                  ? `Traitée le ${formaterJour(demande.traiteeLe, 'fr')}.`
-                  : `Reçue le ${formaterJour(demande.recueLe, 'fr')}. Répondre en ${demande.langue === 'en' ? 'anglais' : 'français'}.`,
-                traitee: demande.statut === 'traitee',
-              }))}
-            />
-          </section>
+        <div className="wrap pile fiche-equipe partenaires-bureau">
+          <div className="partenaires-bureau__grille pile">
+            <section aria-labelledby="marques-titre">
+              <h2 id="marques-titre">Marques</h2>
+              {marques.length === 0 ? (
+                <p className="callout">Aucune marque pour l’instant.</p>
+              ) : (
+                <Tableau
+                  id="marques-legende"
+                  legende="Dans l’ordre où leur fiche a été créée"
+                  colonnes={['Marque', 'Accord', 'Challenges', 'Accès ouverts']}
+                >
+                  {marques.map((marque) => (
+                    <tr key={marque.id}>
+                      <th scope="row">
+                        <Link href={`/administration/partenaires/${marque.id}`}>{marque.nom}</Link>
+                        {marque.demonstration ? ' (exemple)' : null}
+                      </th>
+                      <td>{ETAT_MARQUE[marque.statut]}</td>
+                      <td>{marque.challenges.length === 0 ? 'Aucun' : marque.challenges.join(', ')}</td>
+                      <td>{formaterEntier(marque.acces, 'fr')}</td>
+                    </tr>
+                  ))}
+                </Tableau>
+              )}
+            </section>
+            <section aria-labelledby="demandes-titre">
+              <h2 id="demandes-titre">Demandes reçues</h2>
+              <p>
+                Elles viennent de la <Link href="/partenaires">page Partenaires</Link>. Répondez depuis votre messagerie
+                : le site n’écrit à personne. Une demande s’efface d’elle-même après 12 mois.
+              </p>
+              <Demandes
+                demandes={demandes.map((demande) => ({
+                  id: demande.id,
+                  entreprise: demande.entreprise,
+                  nom: demande.nom,
+                  courriel: demande.courriel,
+                  message: demande.message,
+                  lang: intlLocale[demande.langue],
+                  ligne: demande.traiteeLe
+                    ? `Traitée le ${formaterJour(demande.traiteeLe, 'fr')}.`
+                    : `Reçue le ${formaterJour(demande.recueLe, 'fr')}. Répondre en ${demande.langue === 'en' ? 'anglais' : 'français'}.`,
+                  traitee: demande.statut === 'traitee',
+                }))}
+              />
+            </section>
+          </div>
           <section aria-labelledby="nouvelle-titre">
             <h2 id="nouvelle-titre">Nouvelle marque</h2>
             <p>Sa fiche reste entre vous jusqu’à l’accord signé.</p>

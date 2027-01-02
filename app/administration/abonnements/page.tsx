@@ -44,54 +44,58 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile">
+        <div className="wrap pile registre-bureau">
           <p>
             <Link href="/administration">Retour au pilotage</Link>
           </p>
-          <div className="callout">
-            <p>
-              Offre : coaching humain, {formaterMontant(offre.prixHtCents, 'fr')} CA par mois avant taxes,{' '}
-              {formaterMontant(offre.taxesQuebec.ttcCents, 'fr')} taxes du Québec incluses.
-            </p>
-            <p>
-              Stripe : {offre.stripeOuvert ? 'ouvert' : 'coupé'}. Checkout Shopify :{' '}
-              {offre.shopify.ouvert ? 'ouvert' : `fermé (${offre.shopify.raison})`}. Aucun encaissement n’est possible
-              tant que ces deux canaux restent fermés.
-            </p>
-            <p>
-              Facture : {facture.statut}, aucun numéro, {formaterMontant(facture.ttcCents, 'fr')} TTC Québec. Rien n’est
-              encaissé.
-            </p>
-          </div>
-          {abonnements.length === 0 ? (
-            <p className="callout">Aucun abonnement enregistré.</p>
-          ) : (
-            <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="abonnements-legende">
-              <table className="table">
-                <caption id="abonnements-legende">Suivi des abonnements</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Pseudo</th>
-                    <th scope="col">Statut</th>
-                    <th scope="col">Cycle</th>
-                    <th scope="col">Mis à jour</th>
-                    <th scope="col">Client de facturation</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {abonnements.map((a) => (
-                    <tr key={a.usagerId}>
-                      <td>{a.pseudo}</td>
-                      <td>{LIBELLES[a.statut] ?? a.statut}</td>
-                      <td>{cycleDepuisStatut(a.statut)}</td>
-                      <td>{formaterJour(a.misAJourLe, 'fr')}</td>
-                      <td>{a.clientConnu ? 'Connu' : 'Pas encore'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div className="registre-bureau__grille pile">
+            <div className="callout">
+              <p>
+                Offre : coaching humain, {formaterMontant(offre.prixHtCents, 'fr')} CA par mois avant taxes,{' '}
+                {formaterMontant(offre.taxesQuebec.ttcCents, 'fr')} taxes du Québec incluses.
+              </p>
+              <p>
+                Stripe : {offre.stripeOuvert ? 'ouvert' : 'coupé'}. Checkout Shopify :{' '}
+                {offre.shopify.ouvert ? 'ouvert' : `fermé (${offre.shopify.raison})`}. Aucun encaissement n’est possible
+                tant que ces deux canaux restent fermés.
+              </p>
+              <p>
+                Facture : {facture.statut}, aucun numéro, {formaterMontant(facture.ttcCents, 'fr')} TTC Québec. Rien
+                n’est encaissé.
+              </p>
             </div>
-          )}
+            <div className="registre-bureau__tableau">
+              {abonnements.length === 0 ? (
+                <p className="callout">Aucun abonnement enregistré.</p>
+              ) : (
+                <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="abonnements-legende">
+                  <table className="table">
+                    <caption id="abonnements-legende">Suivi des abonnements</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Pseudo</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col">Cycle</th>
+                        <th scope="col">Mis à jour</th>
+                        <th scope="col">Client de facturation</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {abonnements.map((a) => (
+                        <tr key={a.usagerId}>
+                          <td>{a.pseudo}</td>
+                          <td>{LIBELLES[a.statut] ?? a.statut}</td>
+                          <td>{cycleDepuisStatut(a.statut)}</td>
+                          <td>{formaterJour(a.misAJourLe, 'fr')}</td>
+                          <td>{a.clientConnu ? 'Connu' : 'Pas encore'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </section>
     </>

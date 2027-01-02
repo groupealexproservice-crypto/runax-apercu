@@ -41,7 +41,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile admin-bureau">
+        <div className="wrap--narrow pile challenge-nouveau-bureau">
           <FormulaireChallenge valeurs={VIDE} />
         </div>
       </section>

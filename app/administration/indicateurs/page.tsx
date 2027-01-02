@@ -124,7 +124,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap pile admin-bureau admin-indicateurs">
+        <div className="wrap pile admin-indicateurs">
           <p>
             {`Au ${formaterDateLongue(lu.leJour)}. Les comptes de l’équipe sont dedans ; un compte supprimé sort de tous les nombres.`}
           </p>

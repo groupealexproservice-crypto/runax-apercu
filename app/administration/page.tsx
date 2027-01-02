@@ -45,8 +45,8 @@ export default async function Page() {
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Pilotage' }]}
       />
       <section className="sec">
-        <div className="wrap pile admin-bureau admin-pilotage">
-          <article className="card pile admin-pilotage__etat">
+        <div className="wrap pile admin-bureau">
+          <article className="card pile admin-bureau__etat">
             <h2>État réel des services</h2>
             <p>
               {config.paymentsEnabled
