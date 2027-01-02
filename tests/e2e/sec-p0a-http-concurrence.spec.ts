@@ -196,6 +196,17 @@ test('SEC-P0-A HTTP : un retrait placé avant chaque lecture de la vue d’ensem
           const { atteinte, reponse } = await demander(langue, rsc, rang, () => retirer(personne));
           if (!atteinte) break;
           if (reste(reponse.corps, personne)) oublis.push(rang);
+          // Un retrait pendant la requête fait relire la page (307 vers /mon-espace/coach). La réponse suivie doit
+          // encore montrer A, et plus rien de B : l'absence de B ne se prouve pas sur une lecture ultérieure seulement.
+          const lecteurHttp = demandeur(serveur!.baseURL, langue);
+          const redirige = reponse.statut === 307 || reponse.corps.includes('NEXT_REDIRECT');
+          let suivie = redirige ? await lecteurHttp('/mon-espace/coach', jeton, false) : reponse;
+          if (suivie.statut === 307 || suivie.corps.includes('NEXT_REDIRECT')) {
+            suivie = await lecteurHttp('/mon-espace/coach', jeton, false);
+          }
+          expect(suivie.statut, `${cas} → ${reponse.statut} ${reponse.vers}`).toBe(200);
+          expect(suivie.corps, cas).toMatch(TOTAL_OUVERTE);
+          expect(reste(suivie.corps, personne), cas).toBe(false);
           const apres = (await demander(langue, rsc)).reponse;
           expect(apres.corps, cas).toMatch(TOTAL_OUVERTE);
           expect(reste(apres.corps, personne), cas).toBe(false);
