@@ -7,6 +7,7 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { abonnementDe } from '@/lib/serveur/abonnement';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { urlCheckout, urlPortail } from '@/lib/serveur/stripe-http';
+import { estCodeOffre } from '@/lib/domain/catalogue-offres';
 import { usagerCourant } from '@/lib/serveur/vue';
 import type { EtatForm } from './formulaire';
 import { sousPanne } from './panne-stockage';
@@ -24,7 +25,14 @@ export async function commencerAbonnement(_etat: EtatForm, _formData: FormData):
       if (actuel && (actuel.statut === 'actif' || actuel.statut === 'incomplet' || actuel.statut === 'impaye')) {
         return { message: t('payment.alreadyOpen') };
       }
-      const url = await urlCheckout({ id: usager.id, courriel: usager.courriel }, actuel?.clientStripe ?? null);
+      const demande = _formData.get('forfait');
+      const forfait =
+        typeof demande === 'string' && estCodeOffre(demande) && demande !== 'free' ? demande : 'human-coach';
+      const url = await urlCheckout(
+        { id: usager.id, courriel: usager.courriel },
+        actuel?.clientStripe ?? null,
+        forfait,
+      );
       redirect(url);
     } catch (erreur) {
       if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };

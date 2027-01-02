@@ -5,6 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { abonnementsPourSuivi } from '@/lib/serveur/abonnement';
+import { revenusPourEquipe } from '@/lib/serveur/commerce';
 import { journalPourEquipe } from '@/lib/serveur/audit';
 import { avisPourEquipe, avisRecents } from '@/lib/serveur/avis-incident';
 import { campagneParAdresse, campagnePourEquipe, campagnesPourEquipe } from '@/lib/serveur/campagnes';
@@ -33,6 +34,7 @@ export { EQUIPE };
 /** Les lectures réservées à l'équipe : un membre et un visiteur y sont refusés. */
 export const RESERVEES: Record<string, Appels> = {
   'abonnement.abonnementsPourSuivi': ({ vue, o }) => [() => abonnementsPourSuivi(vue, o)],
+  'commerce.revenusPourEquipe': ({ vue, o }) => [() => revenusPourEquipe(vue, o)],
   'audit.journalPourEquipe': ({ vue, o }) => [() => journalPourEquipe(vue, 500, o)],
   'avis-incident.avisPourEquipe': ({ vue, d, o }) =>
     (d.avisIncidents ?? []).map((a) => () => avisPourEquipe(vue, a.id, o)),

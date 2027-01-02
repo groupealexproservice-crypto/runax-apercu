@@ -506,6 +506,26 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       referencesAllure: await referencesPourExport(d, usagerId),
       strategiesCourse: await strategiesPourExport(d, usagerId),
       repetitionsCourse: await repetitionsPourExport(d, usagerId),
+      facturesAbonnement: (await d.facturesAbonnement.liste({ usagerId })).map((f) => ({
+        forfait: f.forfait,
+        statut: f.statut,
+        htCents: f.htCents,
+        tpsCents: f.tpsCents,
+        tvqCents: f.tvqCents,
+        ttcCents: f.ttcCents,
+        devise: f.devise,
+        creeLe: f.creeLe,
+      })),
+      remboursementsAbonnement: (await d.remboursementsAbonnement.liste({ usagerId })).map((r) => ({
+        montantCents: r.montantCents,
+        motif: r.motif,
+        creeLe: r.creeLe,
+      })),
+      relancesPaiement: (await d.relancesPaiement.liste({ usagerId })).map((r) => ({
+        rang: r.rang,
+        statut: r.statut,
+        creeLe: r.creeLe,
+      })),
       // Comme coach, ce que vous avez proposé et la réponse ; les allures de l'athlète sont à lui.
       coaching: { ...coaching, ecartsProposes: await ecartsProposesPourExport(d, usagerId) },
       profilCoureur: await profilCoureurExporte(d, usagerId),

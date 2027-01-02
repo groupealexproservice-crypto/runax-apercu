@@ -15,6 +15,7 @@ import type { ChoixPeriodes } from '@/lib/performance-lab/blocs';
 import type { Stockage } from '@/lib/serveur/depots';
 import type { Donnees } from '@/lib/serveur/modele';
 import { abonnementDe } from '@/lib/serveur/abonnement';
+import { facturesDe, forfaitDe } from '@/lib/serveur/commerce';
 import { bilansDesQuiz, quizPour } from '@/lib/serveur/academie';
 import { empreinteAcces, empreinteDesAcces } from '@/lib/serveur/acces-coach';
 import { avisDe, reglagesDe } from '@/lib/serveur/avis';
@@ -117,6 +118,8 @@ function toutLeJeu({ sorties }: Donnees): ChoixPeriodes {
 /** Toutes les lectures ouvertes à une personne connectée, par fichier de lib/serveur et par nom. */
 export const LECTURES: Record<string, Appels> = {
   'abonnement.abonnementDe': ({ id, o }) => [() => abonnementDe(id, o)],
+  'commerce.facturesDe': ({ id, o }) => [() => facturesDe(id, o)],
+  'commerce.forfaitDe': ({ id, o }) => [() => forfaitDe(id, o)],
   'academie.bilansDesQuiz': ({ id, o }) => [
     () => bilansDesQuiz(id, o).then((bilan) => MODULES.map((m) => bilan(m.id))),
   ],

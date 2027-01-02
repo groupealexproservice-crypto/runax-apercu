@@ -388,6 +388,7 @@ export const COLLECTIONS = {
       abonnementStripe: texteOuNul,
       misAJourLe: horodatage,
       evenementLe: horodatageOuNul,
+      forfait: liste(['free', 'plus', 'performance', 'human-coach'] as const),
     },
     uniques: [['usagerId']],
     comptes: ['usagerId'],

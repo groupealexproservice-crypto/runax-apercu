@@ -19,6 +19,9 @@ vi.mock('@/lib/serveur/abonnement', () => ({
   abonnementDe: appels.abonnement,
   appliquerEvenementPaiement: appels.appliquer,
 }));
+vi.mock('@/lib/serveur/commerce', () => ({
+  appliquerAvisCommerce: async () => undefined,
+}));
 vi.mock('next/navigation', () => ({ redirect: appels.redirection }));
 vi.mock('@/lib/config', () => ({ config: { stripe: { webhookSecret: 'whsec_fictif' } } }));
 

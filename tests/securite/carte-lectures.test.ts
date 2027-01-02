@@ -102,6 +102,7 @@ const GESTES_EQUIPE = nommees({
 /** Gestes faits sans session : la preuve est ailleurs. */
 const SANS_SESSION: Record<string, string> = {
   'abonnement.appliquerEvenementPaiement': 'message signé par le service de paiement',
+  'commerce.appliquerAvisCommerce': 'message signé par le service de paiement',
   'receptions.recevoirEvenement': 'message signé par le service connecté',
   'comptes.creerCompte': 'inscription',
   'comptes.fermerSession': 'jeton de la session à fermer',

@@ -88,6 +88,7 @@ export const GROUPES_PLUS: readonly {
       { href: '/mon-espace/coach', cle: 'espaceCoach', reservee: 'coach' },
       { href: '/administration', cle: 'administration', reservee: 'administration' },
       { href: '/mon-espace/coaching', cle: 'suiviCoach' },
+      { href: '/mon-espace/abonnement', cle: 'abonnement' },
       { href: '/mon-espace/messages', cle: 'messages' },
       { href: '/clubs', cle: 'clubs' },
       { href: '/espaces/camps', cle: 'stages' },

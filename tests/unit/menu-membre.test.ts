@@ -52,6 +52,7 @@ const AJOUTEES = [
   '/mon-espace/carriere',
   '/mon-espace/zones',
   '/mon-espace/recuperation',
+  '/mon-espace/abonnement',
 ];
 const RESERVEES = ['/mon-espace/coach', '/administration'];
 const TOUT = { coach: true, administration: true };

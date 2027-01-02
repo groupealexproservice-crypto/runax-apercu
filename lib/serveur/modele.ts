@@ -417,6 +417,8 @@ export interface AbonnementStocke {
    * l'heure de réception ne sert pas à écarter un avis plus récent.
    */
   evenementLe: string | null;
+  /** Forfait du catalogue (0043). Absent des lignes d'avant : human-coach si le statut n'est pas « aucun ». */
+  forfait?: 'free' | 'plus' | 'performance' | 'human-coach';
 }
 
 /** Événement Stripe déjà traité. L'identifiant Stripe est la clé d'idempotence. */
@@ -885,6 +887,10 @@ export function completerDonnees(d: Donnees): Donnees {
   }
   d.profils ??= [];
   d.abonnements ??= [];
+  for (const abonnement of d.abonnements) {
+    const brut = abonnement as AbonnementStocke;
+    brut.forfait ??= brut.statut === 'aucun' ? 'free' : 'human-coach';
+  }
   d.evenementsPaiement ??= [];
   d.messagesCoach ??= [];
   d.synthesesHebdo ??= [];
@@ -1004,5 +1010,8 @@ export function donneesVides(): Donnees {
     referencesAllure: [],
     strategiesCourse: [],
     repetitionsCourse: [],
+    facturesAbonnement: [],
+    remboursementsAbonnement: [],
+    relancesPaiement: [],
   };
 }

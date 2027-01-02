@@ -1090,8 +1090,12 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
           throw new ErreurConflit('abonnements_client_stripe_key');
         }
         const rang = liste.findIndex((a) => a.usagerId === abonnement.usagerId);
-        if (rang === -1) liste.push(copie(abonnement));
-        else liste[rang] = copie(abonnement);
+        const ligne = {
+          ...abonnement,
+          forfait: abonnement.forfait ?? (abonnement.statut === 'aucun' ? 'free' : 'human-coach'),
+        };
+        if (rang === -1) liste.push(copie(ligne));
+        else liste[rang] = copie(ligne);
         d.abonnements = liste;
       },
       async lister() {

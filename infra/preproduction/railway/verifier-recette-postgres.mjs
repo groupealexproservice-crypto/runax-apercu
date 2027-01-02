@@ -105,7 +105,7 @@ try {
     "UPDATE usagers SET courriel='demo-ana@example.test' WHERE courriel='adresse-fictive@example.invalid'",
   );
   console.log(
-    'PREUVE: PG 16, 42 migrations, 10 comptes fictifs, reprise idempotente, marque et adresse non permises refusées, fsync/full_page_writes on.',
+    'PREUVE: PG 16, 43 migrations, 10 comptes fictifs, reprise idempotente, marque et adresse non permises refusées, fsync/full_page_writes on.',
   );
 } finally {
   await client.end();

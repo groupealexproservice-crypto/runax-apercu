@@ -1278,6 +1278,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
       abonnementStripe: 'sub_fictif_3',
       misAJourLe: instant(21 * JOUR),
       evenementLe: null,
+      forfait: 'human-coach',
     },
     {
       usagerId: u(4),
@@ -1286,6 +1287,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
       abonnementStripe: null,
       misAJourLe: instant(22 * JOUR),
       evenementLe: null,
+      forfait: 'human-coach',
     },
   ];
   const evenementsPaiement: EvenementPaiementStocke[] = [
@@ -1474,6 +1476,44 @@ export function genererDonneesFictives(graine = 1): Donnees {
     ...organisationFictive(u(1), u(2), u(3), u(4)),
     ajustementsAllure: ecartsFictifs(affectations, plans),
     referencesAllure: referencesFictives(affectations, sorties),
+    facturesAbonnement: [
+      {
+        id: 'facture-fictive-1',
+        usagerId: u(3),
+        forfait: 'human-coach' as const,
+        statut: 'payee' as const,
+        htCents: 3500,
+        tpsCents: 175,
+        tvqCents: 349,
+        ttcCents: 4024,
+        devise: 'CAD' as const,
+        periodeDebut: instant(21 * JOUR),
+        periodeFin: instant(0),
+        stripeInvoiceId: null,
+        creeLe: instant(21 * JOUR),
+      },
+    ],
+    remboursementsAbonnement: [
+      {
+        id: 'remboursement-fictif-1',
+        usagerId: u(3),
+        factureId: 'facture-fictive-1',
+        montantCents: 100,
+        motif: 'Remboursement fictif de test.',
+        stripeRefundId: null,
+        creeLe: instant(20 * JOUR),
+      },
+    ],
+    relancesPaiement: [
+      {
+        id: 'relance-fictive-1',
+        usagerId: u(4),
+        factureId: null,
+        rang: 1,
+        statut: 'envoyee' as const,
+        creeLe: instant(22 * JOUR),
+      },
+    ],
   };
   // Comme après la migration 0029 : chaque ligne porte son suivi et son accord, ou null.
   rattacherAuxSuivis(donnees);

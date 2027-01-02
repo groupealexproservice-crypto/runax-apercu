@@ -1539,6 +1539,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/plans/abc/calendrier',
       '/mon-espace/plans/abc/calendrier?debut=2027-01-04',
       '/mon-espace/coaching',
+      '/mon-espace/abonnement',
       '/mon-espace/coaching?avis=suivi-termine',
       // Cinquième partie : modération et espace coach.
       '/mon-espace/moderation',
@@ -1691,6 +1692,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     }
     expect(couvertes.filter((route) => route.startsWith('/mon-espace')).sort()).toEqual([
       '/mon-espace',
+      '/mon-espace/abonnement',
       '/mon-espace/academie',
       '/mon-espace/academie/[module]',
       '/mon-espace/calendrier',
@@ -1891,6 +1893,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace/academie', hrefLang: null, courant: null, texte: 'Academy' },
       { href: '/en/outils', hrefLang: null, courant: null, texte: 'All tools' },
       { href: '/en/mon-espace/coaching', hrefLang: null, courant: null, texte: 'My coaching' },
+      { href: '/en/mon-espace/abonnement', hrefLang: null, courant: null, texte: 'My subscription' },
       { href: '/en/mon-espace/messages', hrefLang: null, courant: null, texte: 'Messages' },
       { href: '/en/clubs', hrefLang: null, courant: null, texte: 'Clubs' },
       { href: '/en/espaces/camps', hrefLang: null, courant: null, texte: 'Training camps' },
@@ -1975,6 +1978,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       ['/mon-espace/academie', null, 'Académie'],
       ['/outils', null, 'Tous les outils'],
       ['/mon-espace/coaching', null, 'Mon coaching'],
+      ['/mon-espace/abonnement', null, 'Mon abonnement'],
       ['/mon-espace/messages', null, 'Messages'],
       ['/clubs', null, 'Clubs'],
       ['/espaces/camps', null, 'Stages'],

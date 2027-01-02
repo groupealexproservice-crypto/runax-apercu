@@ -26,6 +26,7 @@ import { ErreurConfigurationAge, lireConfigurationAges } from '@/lib/domain/age'
 import { courrielValide } from '@/lib/domain/comptes';
 import { refusConnecteurEssai } from '@/lib/domain/connecteurs';
 import { clesPaiementManquantes } from '@/lib/domain/paiement';
+import { cleStripeLivePresente, paiementsStripeDemandes } from '@/lib/domain/cles-stripe';
 import { refusPreproduction } from '@/lib/domain/preproduction';
 import { reglagesCheckoutShopifyManquants } from '@/lib/domain/checkout-shopify';
 import { ErreurConfigurationLangues, lireConfigurationLangues } from '@/lib/i18n/locales';
@@ -122,6 +123,16 @@ export function verifierDemarrage(
     journal.error(
       `[démarrage] Paiement refusé : ${clesPaiement.join(', ')} manquent alors que STRIPE_PAYMENTS_ENABLED=true.`,
     );
+    refuse = true;
+  }
+  if (!paiementsStripeDemandes(env) && cleStripeLivePresente(env)) {
+    journal.error(
+      '[démarrage] Paiement refusé : une clé Stripe live est présente alors que STRIPE_PAYMENTS_ENABLED=false.',
+    );
+    refuse = true;
+  }
+  if (paiementsStripeDemandes(env) && cleStripeLivePresente(env)) {
+    journal.error('[démarrage] Paiement refusé : cette livraison n’accepte que des clés Stripe de test.');
     refuse = true;
   }
   const checkoutShopify = reglagesCheckoutShopifyManquants(env);
