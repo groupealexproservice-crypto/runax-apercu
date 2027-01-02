@@ -37,6 +37,7 @@ const fiche = await import('@/app/api/challenges/[slug]/route');
 const progression = await import('@/app/api/challenges/[slug]/progression/route');
 const moi = await import('@/app/api/challenges/[slug]/moi/route');
 
+vi.useFakeTimers({ now: new Date('2027-01-01T15:00:00.000Z'), toFake: ['Date'] });
 const AUJOURDHUI = dateDuJour(new Date());
 const EQUIPE = { usagerId: 'equipe', estAdmin: true };
 const MEMBRES = Array.from({ length: SEUIL_PUBLIC }, (_, i) => `membre-${i + 1}`);
@@ -64,7 +65,10 @@ beforeAll(async () => {
     'saisie',
   );
 });
-afterAll(() => rmSync(dossier, { recursive: true, force: true }));
+afterAll(() => {
+  vi.useRealTimers();
+  rmSync(dossier, { recursive: true, force: true });
+});
 beforeEach(() => {
   etat.usager = null;
 });

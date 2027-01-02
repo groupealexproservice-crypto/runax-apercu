@@ -254,6 +254,10 @@ describe('pages d’un récap', () => {
         'Temps de course 2 h 08 30 min',
     );
     expect(dit(html)).toContain('Un mois plus léger peut être un bon mois.');
+    expect(html).toContain('role="region"');
+    expect(html).toContain('aria-label="Du 1er au 25 décembre 2026 — Du 1er au 25 novembre 2026"');
+    expect(html).not.toContain('aria-label="À côté de novembre 2026"');
+    expect(html.match(/aria-labelledby="recap-page"/g)).toHaveLength(1);
     const annee = dit(await ouvrir('2026', '5'));
     expect(annee).toContain('Votre journal commence le 6 janvier 2026. La comparaison viendra');
     expect(annee).not.toContain('Kilomètres');

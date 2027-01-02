@@ -21,6 +21,7 @@ const { stockageDe } = await import('@/lib/serveur/depots');
 const { creerSortie } = await import('@/lib/serveur/journal');
 const { GET } = await import('@/app/api/recaps/[periode]/route');
 
+vi.useFakeTimers({ now: new Date('2027-01-01T15:00:00.000Z'), toFake: ['Date'] });
 const AUJOURDHUI = dateDuJour(new Date());
 const MOIS = AUJOURDHUI.slice(0, 7);
 async function lire(usagerId: string | null, periode: string) {
@@ -44,7 +45,10 @@ beforeAll(async () => {
     'saisie',
   );
 });
-afterAll(() => rmSync(dossier, { recursive: true, force: true }));
+afterAll(() => {
+  vi.useRealTimers();
+  rmSync(dossier, { recursive: true, force: true });
+});
 
 describe('GET /api/recaps/:periode', () => {
   it('demande un compte, et ne garde rien en cache', async () => {
