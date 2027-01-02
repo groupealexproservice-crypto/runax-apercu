@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ContenuModule } from '@/components/academie/ContenuModule';
 import { EtatDuQuiz } from '@/components/academie/EtatDuQuiz';
 import { FormulaireModule } from '@/components/academie/FormulaireModule';
 import { Lien } from '@/components/i18n/Langue';
@@ -6,12 +7,17 @@ import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
 import {
   avancementParParcours,
+  forfaitMinimumDuModule,
   idsTermines,
+  moduleAutorise,
   moduleDansLaLangue,
-  modulesProposes,
+  moduleVisible,
+  MODULES,
   nombreModulesLus,
+  PARCOURS,
   suiteDuModule,
 } from '@/lib/domain/academie';
+import { forfaitAcademieCourant, libelleForfait } from '@/lib/domain/academie-droits';
 import { libelleDiscipline, libelleNiveau } from '@/lib/domain/onboarding';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
@@ -41,10 +47,11 @@ export default async function Page() {
   const sorties = await journalDe(usager.id);
   const bilan = await bilansDesQuiz(usager.id);
   const vu = profil ? { discipline: profil.discipline, niveau: profil.niveau } : null;
-  const modules = modulesProposes(vu);
+  const forfait = forfaitAcademieCourant(usager.id);
   const lus = new Set(idsTermines(profil?.modulesTermines ?? ''));
-  const termines = nombreModulesLus(profil?.modulesTermines ?? '', vu);
-  const sansErreur = new Set(modules.map((module) => module.id).filter((id) => bilan(id).sansErreur));
+  const termines = nombreModulesLus(profil?.modulesTermines ?? '', vu, forfait);
+  const proposes = MODULES.filter((module) => moduleVisible(module, vu) && moduleAutorise(module, forfait));
+  const sansErreur = new Set(proposes.map((module) => module.id).filter((id) => bilan(id).sansErreur));
   const avecRpe = sorties.some((sortie) => sortie.rpe !== null);
 
   return (
@@ -67,7 +74,7 @@ export default async function Page() {
                 discipline: libelleDiscipline(profil.discipline, langue),
                 niveau: libelleNiveau(profil.niveau, langue),
                 lus: termines,
-                total: modules.length,
+                total: proposes.length,
               })
             ) : (
               <>
@@ -76,7 +83,7 @@ export default async function Page() {
             )}
           </p>
           <p>{texteRiche(t.bibliotheque, { lien: (contenu) => <Lien href="/apprendre">{contenu}</Lien> })}</p>
-          {avancementParParcours(vu, lus, sansErreur).map((parcours) => (
+          {avancementParParcours(vu, lus, sansErreur, forfait).map((parcours) => (
             <section key={parcours.id} aria-labelledby={`parcours-${parcours.id}`}>
               <h2 id={`parcours-${parcours.id}`}>{q.parcours[parcours.id].titre}</h2>
               <p>{q.parcours[parcours.id].but}</p>
@@ -97,11 +104,7 @@ export default async function Page() {
                       <article className="carte-verre pile">
                         <h3>{lecon.titre}</h3>
                         <p>{lecon.resume}</p>
-                        <ol>
-                          {lecon.etapes.map((etape) => (
-                            <li key={etape}>{etape}</li>
-                          ))}
-                        </ol>
+                        <ContenuModule lecon={lecon} langue={langue} />
                         <EtatDuQuiz lecon={lecon} bilan={bilan(lecon.id)} langue={langue} />
                         {fait || suite.pret ? <FormulaireModule moduleId={lecon.id} fait={fait} /> : null}
                         {!fait && !suite.pret && suite.manque ? (
@@ -116,6 +119,22 @@ export default async function Page() {
               </ul>
             </section>
           ))}
+          {PARCOURS.filter((parcours) =>
+            parcours.modules.some((id) => {
+              const item = MODULES.find((candidat) => candidat.id === id);
+              return item && moduleVisible(item, vu) && !moduleAutorise(item, forfait);
+            }),
+          ).map((parcours) => {
+            const premier = MODULES.find((item) => item.id === parcours.modules[0]);
+            return (
+              <p key={`verrou-${parcours.id}`}>
+                {q.parcours[parcours.id].titre}.{' '}
+                {remplir(q.forfaitRequis, {
+                  forfait: libelleForfait(premier ? forfaitMinimumDuModule(premier) : 'plus', langue),
+                })}
+              </p>
+            );
+          })}
         </div>
       </section>
     </>

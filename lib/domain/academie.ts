@@ -5,11 +5,14 @@
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { typographierPour } from '@/lib/i18n/typographie';
+import { forfaitCouvre, type ForfaitAcademie } from './academie-droits';
+import { LECONS_PARCOURS, LECONS_PARCOURS_EN, PARCOURS_FORMATION, type ReferenceLecon } from './academie-lecons';
 import { echec, reussi, type Resultat } from './validation';
 
 export type DisciplineAcademie = 'toutes' | 'route' | 'piste' | 'trail' | 'cross';
 export type NiveauAcademie = 'tous' | 'debut' | 'regulier' | 'confirme' | 'competition';
 export type ExigenceModule = 'lecture' | 'profil' | 'rpe';
+export type { ForfaitAcademie, ReferenceLecon };
 
 export interface ModuleAcademie {
   id: string;
@@ -19,6 +22,10 @@ export interface ModuleAcademie {
   disciplines: readonly DisciplineAcademie[];
   niveaux: readonly NiveauAcademie[];
   exigence: ExigenceModule;
+  lecons?: readonly string[];
+  references?: readonly ReferenceLecon[];
+  forfaitMinimum?: ForfaitAcademie;
+  relectureProfessionnelle?: true;
 }
 
 export interface ProfilAcademie {
@@ -123,6 +130,7 @@ export const MODULES: readonly ModuleAcademie[] = [
     niveaux: ['confirme', 'competition'],
     exigence: 'profil',
   },
+  ...LECONS_PARCOURS,
 ];
 
 /** Les mêmes modules en anglais : titre, résumé et étapes, dans le même ordre (traduction à relire). */
@@ -190,7 +198,7 @@ const MODULES_EN: Readonly<Record<string, Pick<ModuleAcademie, 'titre' | 'resume
 
 /** Le module dans la langue de la page : le catalogue français, ou sa traduction anglaise. */
 export function moduleDansLaLangue(module: ModuleAcademie, langue: Locale = defaultLocale): ModuleAcademie {
-  const traduit = langue === 'en' ? MODULES_EN[module.id] : undefined;
+  const traduit = langue === 'en' ? (MODULES_EN[module.id] ?? LECONS_PARCOURS_EN[module.id]) : undefined;
   return typographierPour(langue, traduit ? { ...module, ...traduit } : module);
 }
 
@@ -198,7 +206,16 @@ export function moduleDansLaLangue(module: ModuleAcademie, langue: Locale = defa
 export const PARCOURS = [
   { id: 'charge', modules: ['lire-leffort', 'volume-declare', 'alerte-charge'] },
   { id: 'seances', modules: ['trois-allures', 'seance-piste', 'seance-trail'] },
+  ...PARCOURS_FORMATION,
 ] as const;
+
+export function forfaitMinimumDuModule(module: ModuleAcademie): ForfaitAcademie {
+  return module.forfaitMinimum ?? 'free';
+}
+
+export function moduleAutorise(module: ModuleAcademie, forfait: ForfaitAcademie): boolean {
+  return forfaitCouvre(forfait, forfaitMinimumDuModule(module));
+}
 
 export type ParcoursId = (typeof PARCOURS)[number]['id'];
 
@@ -222,8 +239,9 @@ export function avancementParParcours(
   profil: ProfilAcademie | null,
   lus: ReadonlySet<string>,
   sansErreur: ReadonlySet<string>,
+  forfait: ForfaitAcademie = 'human-coach',
 ): AvancementParcours[] {
-  const proposes = modulesProposes(profil);
+  const proposes = modulesProposes(profil, forfait);
   return PARCOURS.map((parcours) => {
     const modules = proposes.filter((module) => (parcours.modules as readonly string[]).includes(module.id));
     const compter = (faits: ReadonlySet<string>) => modules.filter((module) => faits.has(module.id)).length;
@@ -261,14 +279,21 @@ export function moduleVisible(module: ModuleAcademie, profil: ProfilAcademie | n
   });
 }
 
-export function modulesProposes(profil: ProfilAcademie | null): ModuleAcademie[] {
-  return MODULES.filter((module) => moduleVisible(module, profil));
+export function modulesProposes(
+  profil: ProfilAcademie | null,
+  forfait: ForfaitAcademie = 'human-coach',
+): ModuleAcademie[] {
+  return MODULES.filter((module) => moduleVisible(module, profil) && moduleAutorise(module, forfait));
 }
 
 /** Modules lus qui sont encore proposés au profil actuel. Un module devenu hors profil ne compte plus. */
-export function nombreModulesLus(modulesTermines: string, profil: ProfilAcademie | null): number {
+export function nombreModulesLus(
+  modulesTermines: string,
+  profil: ProfilAcademie | null,
+  forfait: ForfaitAcademie = 'human-coach',
+): number {
   const lus = new Set(idsTermines(modulesTermines));
-  return modulesProposes(profil).filter((module) => lus.has(module.id)).length;
+  return modulesProposes(profil, forfait).filter((module) => lus.has(module.id)).length;
 }
 
 /** Ce qu’il reste à faire avant de pouvoir marquer le module. `pret` suit les mêmes règles que la décision. */
@@ -304,11 +329,15 @@ export function deciderProgression(entree: {
   moduleId: string;
   profil: ProfilAcademie | null;
   aUneSeanceAvecRpe: boolean;
+  forfait?: ForfaitAcademie;
 }): Resultat<string> {
   const choisi = moduleParId(entree.moduleId);
   if (!choisi) return echec([{ champ: 'module', message: 'Ce module n’existe pas.' }]);
   if (!moduleVisible(choisi, entree.profil)) {
     return echec([{ champ: 'module', message: 'Ce module n’est pas proposé pour votre discipline ou votre niveau.' }]);
+  }
+  if (entree.forfait && !moduleAutorise(choisi, entree.forfait)) {
+    return echec([{ champ: 'module', message: 'Ce module demande un forfait plus élevé.' }]);
   }
   const suite = suiteDuModule(choisi, entree.profil, entree.aUneSeanceAvecRpe);
   if (!suite.pret) return echec([{ champ: 'module', message: suite.message }]);

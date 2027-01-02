@@ -101,6 +101,36 @@ describe('questions des quiz', () => {
         'allure-montee: [augmente] identique diminue',
         'repere-trail: allure-plat vitesse [denivele-duree]',
       ],
+      'technique-cadence 1': [
+        'cadence-definition: [pas-minute] km-heure foulee-m',
+        'correction-unique: tout [un-seul] ignorer',
+        'douleur-technique: forcer [arreter] cadence',
+      ],
+      'echauffement-retour 1': [
+        'debut-echauffement: [plus-lent] sprint rien',
+        'retour-calme: sprint-final [progressif] arret-net',
+        'minutes-journal: ignorees [comptent] double',
+      ],
+      'recuperation-generale 1': [
+        'semaine-allegee: loi [repere] interdit',
+        'fatigue-deux-jours: ignorer [serieux] course',
+        'pas-diagnostic: diagnostic [avis] arret',
+      ],
+      'nutrition-autour-effort 1': [
+        'avant-longue: [glucides] jeune proteines',
+        'pendant-heure: rien [pendant] alcool',
+        'boire-perte: exces [limiter] zero',
+      ],
+      'preparation-physique 1': [
+        'deux-seances: obligation [repere] interdit',
+        'exercice-douloureux: forcer [pas-forcer] ignorer',
+        'charge-renfo: nulle [semaine] remplace',
+      ],
+      'preparation-mentale 1': [
+        'decouper: illisible [lisible] interdit',
+        'ralentir: interdit [permis] echec',
+        'pas-therapie: therapie [module] classement',
+      ],
     });
   });
 });
@@ -162,16 +192,23 @@ describe('parcours', () => {
   it('ne compte que les modules proposés au profil, et tait un parcours vide', () => {
     const lus = new Set(['lire-leffort', 'seance-piste']);
     const debutant = avancementParParcours({ discipline: 'route', niveau: 'debut' }, lus, new Set());
-    expect(debutant).toMatchObject([{ id: 'charge', lus: 1, sansErreur: 0 }]);
+    expect(debutant).toMatchObject([
+      { id: 'charge', lus: 1, sansErreur: 0 },
+      { id: 'debutant', lus: 0, sansErreur: 0 },
+    ]);
     expect(debutant[0]?.modules).toHaveLength(3);
+    expect(debutant[1]?.modules).toHaveLength(2);
     const pistard = { discipline: 'piste', niveau: 'confirme' };
     const avance = avancementParParcours(pistard, lus, new Set(['trois-allures', 'seance-trail']));
     expect(avance).toMatchObject([
       { id: 'charge', lus: 1, sansErreur: 0 },
       { id: 'seances', lus: 1, sansErreur: 1 },
+      { id: 'debutant', lus: 0, sansErreur: 0 },
+      { id: 'intermediaire', lus: 0, sansErreur: 0 },
+      { id: 'avance', lus: 0, sansErreur: 0 },
     ]);
     expect(avance.flatMap(({ modules }) => modules)).toEqual(modulesProposes(pistard));
-    expect(avancementParParcours(null, new Set(), new Set()).map(({ id }) => id)).toEqual(['charge']);
+    expect(avancementParParcours(null, new Set(), new Set()).map(({ id }) => id)).toEqual(['charge', 'debutant']);
   });
 });
 
@@ -198,7 +235,12 @@ describe('textes de l’Académie', () => {
       const phrases = feuilles(textesAcademie[langue]).filter(([, texte]) =>
         /certifi|reconnue|recogni|vidéo|video/i.test(texte),
       );
-      expect(phrases.map(([cle]) => cle).sort()).toEqual(['quiz.portee', 'vitrine.limites.0', 'vitrine.limites.1']);
+      expect(phrases.map(([cle]) => cle).sort()).toEqual([
+        'quiz.portee',
+        'vitrine.limites.0',
+        'vitrine.limites.1',
+        'vitrine.production.0',
+      ]);
       for (const [cle, texte] of phrases) expect(texte, cle).toMatch(/Aucun|Ce n’est ni|^No |is not a/);
     }
   });

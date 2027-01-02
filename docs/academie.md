@@ -1,13 +1,14 @@
 # Académie
 
 Des modules courts de méthode, lus par la personne, puis vérifiés par un quiz. **Aucune vidéo, aucun certificat, aucune formation
-reconnue** : la page le dit.
+reconnue** : la page le dit. Chaque contenu porte la mention « relecture professionnelle requise ». Les droits par forfait
+suivent le contrat `docs/academie-droits-grok-06.md` ; GROK-06 branchera le forfait réel.
 
 ## Où
 
 | Page                            | Pour qui                                                                                  |
 | ------------------------------- | ----------------------------------------------------------------------------------------- |
-| `/espaces/academy`              | Tous : les deux parcours, leurs modules, le nombre de questions, et ce qui n'existe pas   |
+| `/espaces/academy`              | Tous : les cinq parcours, leurs modules, le nombre de questions, et ce qui n'existe pas   |
 | `/apprendre`                    | Tous : cours et méthodes écrits                                                           |
 | `/mon-espace/academie`          | Une personne connectée : ses modules par parcours, ce qu'elle a lu, l'état de chaque quiz |
 | `/mon-espace/academie/[module]` | Une personne connectée : le quiz, la correction, ses essais                               |
@@ -32,6 +33,12 @@ reconnue** : la page le dit.
 Modifier `lib/serveur/academie-questions.ts`, augmenter la `version` du module, puis mettre à jour le contrat de
 `tests/unit/academie-quiz.test.ts`. Français et anglais ensemble.
 
-Code : `lib/domain/academie.ts` (modules, parcours), `lib/domain/academie-progression.ts` (correction),
-`lib/serveur/academie.ts` (essais). Preuves : `tests/unit/academie-quiz.test.ts`, `tests/partages/academie-serveur.ts` (JSON et
-PostgreSQL), `tests/unit/pages-academie.test.ts`, `tests/e2e/academie.spec.ts`.
+Code : `lib/domain/academie.ts` (modules, parcours), `lib/domain/academie-lecons.ts` (leçons débutant, intermédiaire, avancé),
+`lib/domain/academie-droits.ts` (forfaits), `lib/domain/academie-progression.ts` (correction), `lib/serveur/academie.ts`
+(essais). Preuves : `tests/unit/academie-quiz.test.ts`, `tests/unit/academie-droits.test.ts`,
+`tests/partages/academie-serveur.ts` (JSON et PostgreSQL), `tests/unit/pages-academie.test.ts`, `tests/e2e/academie.spec.ts`.
+
+## Production humaine encore requise
+
+Les vidéos de technique, d’échauffement et de préparation physique ne sont pas tournées. La relecture en santé, en préparation
+physique et en nutrition du sport n’est pas consignée. La gestion administrative des contenus n’est pas ouverte.

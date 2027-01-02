@@ -33,6 +33,7 @@ interface TextesAcademie {
     garder: string;
     /** Balise « <lien> » : le profil de coureur. */
     horsProfil: string;
+    forfait: string;
     /** Marque « {n} ». */
     limite: string;
     refaire: string;
@@ -67,6 +68,7 @@ interface TextesAcademie {
     compte: string;
     inconnu: string;
     horsProfil: string;
+    forfait: string;
     change: string;
     perime: string;
     corrige: string;
@@ -82,7 +84,15 @@ interface TextesAcademie {
     limitesTitre: string;
     limites: readonly string[];
     cours: string;
+    productionTitre: string;
+    production: readonly string[];
   };
+  relecture: string;
+  sources: string;
+  lecon: string;
+  /** Marque « {forfait} ». */
+  forfaitRequis: string;
+  calculateur: string;
 }
 
 export const textesAcademie = textesParLangue<TextesAcademie>({
@@ -90,6 +100,15 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
     parcours: {
       charge: { titre: 'Lire votre charge', but: 'Noter un effort, tenir un volume, comprendre une alerte.' },
       seances: { titre: 'Construire et noter vos séances', but: 'Doser une semaine, puis noter la piste et le trail.' },
+      debutant: { titre: 'Parcours débutant', but: 'Observer sa foulée, s’échauffer et revenir au calme.' },
+      intermediaire: {
+        titre: 'Parcours intermédiaire',
+        but: 'Récupérer, puis manger et boire autour de l’effort. Forfait Plus.',
+      },
+      avance: {
+        titre: 'Parcours avancé',
+        but: 'Préparation physique générale et préparation mentale. Forfait Performance.',
+      },
     },
     avancement: 'Modules lus : {lus} sur {total}. Quiz sans erreur : {sansErreur} sur {total}.',
     quizSansProfil: 'Vos quiz, eux, sont gardés même sans profil.',
@@ -114,6 +133,7 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
       garder: 'Garder pour plus tard',
       horsProfil:
         'Ce module n’est pas proposé pour votre discipline ou votre niveau. <lien>Revoir votre profil de coureur</lien>',
+      forfait: 'Ce module demande un forfait plus élevé.',
       limite: 'Vous avez fait {n} essais de ce quiz, le maximum gardé. Effacez-les pour recommencer.',
       refaire: 'Refaire le quiz',
       portee:
@@ -147,6 +167,7 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
       compte: 'Compte introuvable.',
       inconnu: 'Ce module n’existe pas.',
       horsProfil: 'Ce module n’est pas proposé pour votre discipline ou votre niveau.',
+      forfait: 'Ce module demande un forfait plus élevé.',
       change: 'Le quiz a changé depuis l’ouverture de la page. Relisez les questions, puis répondez de nouveau.',
       perime: 'Cette page n’est plus à jour. Rechargez-la pour reprendre le quiz.',
       corrige: 'Cet essai est déjà corrigé.',
@@ -155,9 +176,9 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
       trop: 'Trop d’envois en peu de temps. Réessayez dans une heure.',
     },
     vitrine: {
-      titre: 'Deux parcours, un quiz par module',
+      titre: 'Cinq parcours, un quiz par module',
       texte:
-        'Chaque module explique une façon de lire ou de noter votre course. Son quiz se corrige aussitôt, avec une explication par question. Vous gardez votre progression dans Mon espace.',
+        'Chaque module explique une façon de lire ou de noter votre course. Son quiz se corrige aussitôt, avec une explication par question. Vous gardez votre progression dans Mon espace. Chaque contenu attend une relecture professionnelle.',
       questions: { un: 'quiz de {n} question', plusieurs: 'quiz de {n} questions' },
       limitesTitre: 'Ce qui n’existe pas encore',
       limites: [
@@ -165,7 +186,18 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
         'Aucun certificat et aucune formation reconnue.',
       ],
       cours: 'Lire les cours, sans compte',
+      productionTitre: 'Production humaine encore requise',
+      production: [
+        'Aucune vidéo de technique, d’échauffement ou de préparation physique n’est tournée : captation réelle, droit à l’image et montage restent à produire.',
+        'Relecture par une personne qualifiée en santé, en préparation physique et en nutrition du sport.',
+        'Gestion administrative des contenus : le catalogue reste dans le code tant que l’édition n’est pas ouverte.',
+      ],
     },
+    relecture: 'Relecture professionnelle requise.',
+    sources: 'Références publiques',
+    lecon: 'Leçon',
+    forfaitRequis: 'Ce parcours demande le forfait {forfait}.',
+    calculateur: 'Ouvrir le calculateur de nutrition sportive',
   },
   en: {
     parcours: {
@@ -173,6 +205,15 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
       seances: {
         titre: 'Building and logging your sessions',
         but: 'Balance a week, then log track and trail.',
+      },
+      debutant: { titre: 'Beginner path', but: 'Watch your stride, warm up and cool down.' },
+      intermediaire: {
+        titre: 'Intermediate path',
+        but: 'Recover, then eat and drink around exercise. Plus plan.',
+      },
+      avance: {
+        titre: 'Advanced path',
+        but: 'General physical preparation and mental preparation. Performance plan.',
       },
     },
     avancement: 'Modules read: {lus} of {total}. Quizzes with no mistake: {sansErreur} of {total}.',
@@ -197,6 +238,7 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
       envoyer: 'See the correction',
       garder: 'Save for later',
       horsProfil: 'This module is not offered for your discipline or level. <lien>Review your runner profile</lien>',
+      forfait: 'This module needs a higher plan.',
       limite: 'You have made {n} attempts at this quiz, the most we keep. Erase them to start again.',
       refaire: 'Take the quiz again',
       portee:
@@ -230,6 +272,7 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
       compte: 'Account not found.',
       inconnu: 'This module does not exist.',
       horsProfil: 'This module is not offered for your discipline or level.',
+      forfait: 'This module needs a higher plan.',
       change: 'The quiz has changed since you opened the page. Read the questions again, then answer.',
       perime: 'This page is out of date. Reload it to resume the quiz.',
       corrige: 'This attempt has already been corrected.',
@@ -238,9 +281,9 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
       trop: 'Too many submissions in a short time. Try again in an hour.',
     },
     vitrine: {
-      titre: 'Two paths, one quiz per module',
+      titre: 'Five paths, one quiz per module',
       texte:
-        'Each module explains a way to read or log your running. Its quiz is corrected right away, with an explanation for each question. Your progress is kept in My space.',
+        'Each module explains a way to read or log your running. Its quiz is corrected right away, with an explanation for each question. Your progress is kept in My space. Each item still needs professional review.',
       questions: { un: 'quiz with {n} question', plusieurs: 'quiz with {n} questions' },
       limitesTitre: 'What does not exist yet',
       limites: [
@@ -248,6 +291,17 @@ export const textesAcademie = textesParLangue<TextesAcademie>({
         'No certificate and no recognised course.',
       ],
       cours: 'Read the lessons, no account needed',
+      productionTitre: 'Human production still required',
+      production: [
+        'No technique, warm-up or strength video has been filmed: real capture, image rights and editing remain to be produced.',
+        'Review by a qualified person in health, physical preparation and sports nutrition.',
+        'Admin editing of contents: the catalogue stays in code until editing is opened.',
+      ],
     },
+    relecture: 'Professional review required.',
+    sources: 'Public references',
+    lecon: 'Lesson',
+    forfaitRequis: 'This path needs the {forfait} plan.',
+    calculateur: 'Open the sports nutrition calculator',
   },
 });

@@ -137,12 +137,40 @@ test('un quiz se répond au clavier, se garde, se corrige, se refait et s’effa
   }
 });
 
+test('le parcours débutant s’ouvre, le parcours intermédiaire reste fermé au forfait free', async ({
+  browser,
+}, testInfo) => {
+  const membre = await ouvrirMembre(browser, testInfo, 'acad-debut');
+  try {
+    await membre.page.goto('/mon-espace/onboarding');
+    await membre.page.locator('[name="niveau"]').selectOption('confirme');
+    await membre.page.locator('[name="objectif"]').fill('Préparer une saison fictive');
+    await membre.page.locator('[name="volumeHebdoMin"]').fill('150');
+    await membre.page.getByRole('button', { name: 'Enregistrer le profil' }).click();
+    await expect(membre.page.getByText('Profil de coureur enregistré.')).toBeVisible();
+    await membre.page.goto('/mon-espace/academie');
+    await expect(membre.page.getByRole('heading', { name: 'Parcours débutant', level: 2 })).toBeVisible();
+    await expect(membre.page.getByRole('heading', { name: 'Observer sa foulée sans se forcer' })).toBeVisible();
+    await expect(membre.page.getByText('Relecture professionnelle requise.').first()).toBeVisible();
+    await expect(membre.page.getByText('Parcours intermédiaire')).toBeVisible();
+    await expect(membre.page.getByText('Ce parcours demande le forfait PLUS.')).toBeVisible();
+    await membre.page.goto('/mon-espace/academie/nutrition-autour-effort');
+    await expect(membre.page.getByText('Ce module demande un forfait plus élevé.')).toBeVisible();
+    await expect(membre.page.getByRole('radio')).toHaveCount(0);
+    await verifierAccessibilite(membre.page);
+  } finally {
+    await membre.contexte.close();
+  }
+});
+
 test('la présentation publique dit ce que l’Académie contient et ce qui n’existe pas, dans les deux langues', async ({
   page,
 }) => {
   await page.goto('/espaces/academy');
   await refuserTemoins(page);
-  await expect(page.getByRole('heading', { name: 'Deux parcours, un quiz par module' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cinq parcours, un quiz par module' })).toBeVisible();
+  await expect(page.getByText('Relecture professionnelle requise.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Production humaine encore requise' })).toBeVisible();
   await expect(page.getByText('Aucune vidéo : elles ne sont pas tournées.')).toBeVisible();
   await expect(page.getByText('Aucun certificat et aucune formation reconnue.')).toBeVisible();
   await verifierAccessibilite(page);

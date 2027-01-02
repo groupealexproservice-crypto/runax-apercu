@@ -719,6 +719,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
         '/outils/intervalles': textesOutils[langue].intervalles.metaTitre,
         '/outils/allure': textesOutils[langue].allure.metaTitre,
         '/outils/nutrition': textesOutils[langue].nutrition.metaTitre,
+        '/outils/nutrition-sportive': textesOutils[langue].nutritionSportive.metaTitre,
         '/outils/import': textesImport[langue].metaTitre,
         '/entrainement/plans': textesPlans[langue].metaTitre,
         '/videos': textesVideos[langue].metaTitre,

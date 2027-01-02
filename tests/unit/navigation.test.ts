@@ -11,6 +11,7 @@ const ROUTES_DEDIEES = new Set([
   '/outils/intervalles',
   '/outils/allure',
   '/outils/nutrition',
+  '/outils/nutrition-sportive',
   '/outils/import',
   '/abonnement',
   '/communaute',

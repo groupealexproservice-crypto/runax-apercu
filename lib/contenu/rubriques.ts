@@ -72,7 +72,7 @@ export const entrainementIndex: ContenuPage = {
     {
       titre: 'Ce qui est disponible aujourd’hui',
       paragraphes: [
-        "Un générateur de plan d'exemple, et cinq outils : chronomètre, minuteur d'intervalles, calculateur d'allure, addition d'étiquettes nutritionnelles et import de sortie.",
+        "Un générateur de plan d'exemple, et six outils : chronomètre, minuteur d'intervalles, calculateur d'allure, addition d'étiquettes nutritionnelles, repères de nutrition sportive et import de sortie.",
         "Avec un compte, Mon espace garde vos sorties et vos plans d'exemple, que vous pouvez placer dans un calendrier. La synchronisation avec une montre n'est pas ouverte : l'import d'un fichier la remplace pour l'instant.",
       ],
     },
@@ -125,6 +125,11 @@ export const outilsIndex: ContenuPage = {
       href: '/outils/nutrition',
       titre: 'Addition des étiquettes',
       texte: 'Additionnez les valeurs imprimées sur vos étiquettes. Aucun conseil, rien d’enregistré.',
+    },
+    {
+      href: '/outils/nutrition-sportive',
+      titre: 'Repères de nutrition sportive',
+      texte: 'Fourchettes publiées de glucides et d’hydratation. Ni avis médical, ni avis diététique.',
     },
     {
       href: '/outils/import',

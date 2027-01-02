@@ -40,6 +40,16 @@ export default async function Page() {
           <p>
             <Lien href="/apprendre">{t.vitrine.cours}</Lien>
           </p>
+          <p>
+            <Lien href="/outils/nutrition-sportive">{t.calculateur}</Lien>
+          </p>
+          <p>{t.relecture}</p>
+          <h2>{t.vitrine.productionTitre}</h2>
+          <ul className="liste-regles">
+            {t.vitrine.production.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
           <h2>{t.vitrine.limitesTitre}</h2>
           <ul className="liste-regles">
             {t.vitrine.limites.map((limite) => (

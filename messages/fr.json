@@ -710,6 +710,7 @@
     "notOffered": "Ce module n’est pas proposé pour votre discipline ou votre niveau.",
     "needProfile": "La progression est gardée sur votre profil de coureur : enregistrez-le d’abord.",
     "needRpe": "Ce module se valide après une séance dont l’effort ressenti est noté.",
+    "needPlan": "Ce module demande un forfait plus élevé.",
     "done": "Module marqué comme lu."
   },
   "runnerProfile": {

@@ -96,7 +96,7 @@ const fr = {
     ouverts: [
       "Compte membre gratuit : plan d'exemple, journal, analyse et communauté.",
       "Sans compte : six fiches de cours et une section santé d'information générale.",
-      'Sans compte : cinq outils, le chronomètre, les intervalles, les allures, les étiquettes et l’import de sortie.',
+      'Sans compte : six outils, le chronomètre, les intervalles, les allures, les étiquettes, les repères de nutrition sportive et l’import de sortie.',
       'Vos données : les exporter ou supprimer votre compte, depuis Mon espace.',
     ],
     ferme: 'Pas encore ouvert',
@@ -220,7 +220,7 @@ const en: TextesAccueil = {
     ouverts: [
       'Free member account: sample plan, training log, analysis and community.',
       'Without an account: six written lessons and a health section with general information.',
-      'Without an account: five tools, the stopwatch, intervals, paces, labels and run import.',
+      'Without an account: six tools, the stopwatch, intervals, paces, labels, sports nutrition ranges and run import.',
       'Your data: export it or delete your account, from My space.',
     ],
     ferme: 'Not open yet',
