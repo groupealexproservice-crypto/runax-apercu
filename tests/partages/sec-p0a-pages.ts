@@ -234,6 +234,12 @@ export const PAGES: Record<string, Fiche> = {
     objets: () => [{ valeur: 'essai' }],
     sinon: messagesSignes,
   },
+  'app/api/integrations/coros/oauth/route.ts': { acces: 'membre', lectures: [], montre: [], sinon: () => 'refus 404' },
+  'app/api/integrations/coros/rappel/route.ts': { acces: 'tous', lectures: [], montre: [], sinon: () => 'refus 404' },
+  'app/api/integrations/coros/webhook/route.ts': { acces: 'tous', lectures: [], montre: [], sinon: messagesSignes },
+  'app/api/integrations/garmin/oauth/route.ts': { acces: 'membre', lectures: [], montre: [], sinon: () => 'refus 404' },
+  'app/api/integrations/garmin/rappel/route.ts': { acces: 'tous', lectures: [], montre: [], sinon: () => 'refus 404' },
+  'app/api/integrations/garmin/webhook/route.ts': { acces: 'tous', lectures: [], montre: [], sinon: messagesSignes },
   'app/api/rapport-charge-volume/route.ts': { acces: 'tous', lectures: [], montre: [], sinon: () => 'refus 404' },
   'app/api/recaps/[periode]/route.ts': {
     acces: 'tous',

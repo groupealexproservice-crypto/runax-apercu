@@ -1,0 +1,9 @@
+{
+  "fictif": true,
+  "mention": "Charge utile fictive de la plateforme — ne pas présenter comme un message réel du fournisseur.",
+  "fournisseur": "garmin",
+  "id": "fictif-garmin-retrait-1",
+  "compte": "fictif-garmin-compte-1",
+  "type": "acces.retire",
+  "emisLe": "2026-12-10T13:00:00Z"
+}

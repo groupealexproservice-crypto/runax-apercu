@@ -25,6 +25,7 @@ import pg from 'pg';
 import { ErreurConfigurationAge, lireConfigurationAges } from '@/lib/domain/age';
 import { courrielValide } from '@/lib/domain/comptes';
 import { refusConnecteurEssai } from '@/lib/domain/connecteurs';
+import { refusConnecteursPartenaires } from '@/lib/integrations/partenaires';
 import { clesPaiementManquantes } from '@/lib/domain/paiement';
 import { refusPreproduction } from '@/lib/domain/preproduction';
 import { reglagesCheckoutShopifyManquants } from '@/lib/domain/checkout-shopify';
@@ -138,6 +139,11 @@ export function verifierDemarrage(
   const connecteur = refusConnecteurEssai(env);
   if (connecteur !== null) {
     journal.error(`[démarrage] Connecteur d’essai refusé : ${connecteur}`);
+    refuse = true;
+  }
+  const partenaires = refusConnecteursPartenaires(env);
+  if (partenaires !== null) {
+    journal.error(`[démarrage] Connecteur partenaire refusé : ${partenaires}`);
     refuse = true;
   }
   try {

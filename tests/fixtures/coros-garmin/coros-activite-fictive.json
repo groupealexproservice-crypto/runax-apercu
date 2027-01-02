@@ -1,0 +1,19 @@
+{
+  "fictif": true,
+  "mention": "Charge utile fictive de la plateforme — ne pas présenter comme un message réel du fournisseur.",
+  "fournisseur": "coros",
+  "id": "fictif-coros-evt-1",
+  "compte": "fictif-coros-compte-1",
+  "type": "activite.enregistree",
+  "emisLe": "2026-12-10T12:31:00Z",
+  "activite": {
+    "id": "fictif-coros-act-1",
+    "nom": "Sortie fictive COROS",
+    "sport": "running",
+    "debut": "2026-12-10T07:00:30-05:00",
+    "fuseau": "America/Montreal",
+    "dureeS": 1510,
+    "distanceM": 5020,
+    "deniveleM": 38
+  }
+}

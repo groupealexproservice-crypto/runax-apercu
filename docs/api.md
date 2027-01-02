@@ -202,6 +202,19 @@ Elles ne servent pas à lire le site depuis une application. Chacune répond aut
 | `POST /api/stripe/webhook`                         | Stripe, par sa signature              | Reçoit les avis de paiement ; 404 tant que le paiement est fermé                                            |
 | `POST /api/shopify/webhook`                        | Shopify, par sa signature             | N’ouvre jamais le coaching ; 404 tant que ce paiement est fermé                                             |
 
+## Connecteurs partenaires, fermés par défaut
+
+Ces adresses n’existent pas tant que `RUNAX_GARMIN_ACTIF` ou `RUNAX_COROS_ACTIF` n’est pas `true` et que la configuration n’est pas complète. Aucun connecteur n’est déclaré opérationnel (`docs/integrations/coros-garmin.md`).
+
+| Adresse                                 | Pour qui               | Ce qu’elle fait                                                         |
+| --------------------------------------- | ---------------------- | ----------------------------------------------------------------------- |
+| `GET /api/integrations/garmin/oauth`    | La personne connectée  | Départ OAuth Garmin ; 404 tant que le connecteur est fermé              |
+| `GET /api/integrations/garmin/rappel`   | Le retour OAuth Garmin | Échange le code ; 404 tant que le connecteur est fermé                  |
+| `POST /api/integrations/garmin/webhook` | Garmin, message signé  | Reçoit un push ou un ping ; 404 tant que le connecteur est fermé        |
+| `GET /api/integrations/coros/oauth`     | La personne connectée  | Départ OAuth COROS ; 404 tant que les URL partenaires manquent          |
+| `GET /api/integrations/coros/rappel`    | Le retour OAuth COROS  | En attente de l’accès partenaire ; 404 tant que le connecteur est fermé |
+| `POST /api/integrations/coros/webhook`  | COROS, message signé   | Reçoit un push ; 404 tant que le connecteur est fermé                   |
+
 `GET /mon-espace/export/lisible?lang=fr` ou `?lang=en` télécharge une copie HTML autonome du compte connecté.
 Le téléchargement est privé et désactive la mise en cache. Une session absente donne 401, des paramètres invalides
 donnent 400 et une clé sans libellé donne 503. L’adresse ne reçoit aucun identifiant de compte.
