@@ -113,7 +113,7 @@ test('administration : pilotage ordinateur et téléphone, rail membre, tableau 
   browser,
 }, info) => {
   test.setTimeout(180_000);
-  const adresse = `admin-bureau-${info.project.name}-r${info.retry}@example.test`;
+  const adresse = `admin-design-${info.project.name}-r${info.retry}@example.test`;
   const { contexte, page, pseudo } = await ouvrirMembre(browser, info, 'bur-adm', {}, adresse);
   try {
     await confirmerAdresseMembre(page, pseudo, adresse);
