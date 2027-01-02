@@ -173,6 +173,7 @@ const { enregistrerBilan } = await import('@/lib/actions/recuperation');
 const { stockageDeInstance } = await import('@/lib/serveur/depots');
 const { creerPoolPostgres, creerStockagePostgres } = await import('@/lib/serveur/depots/postgres');
 const { dateDuJour } = await import('@/lib/domain/validation');
+vi.useFakeTimers({ now: new Date('2027-01-01T15:00:00.000Z'), toFake: ['Date'] });
 const vue = await import('@/lib/serveur/vue');
 const { revalidatePath } = await import('next/cache');
 const { redirect } = await import('next/navigation');
@@ -230,6 +231,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 afterAll(async () => {
+  vi.useRealTimers();
   await stockage.fermer();
   await couper();
   vi.unstubAllEnvs();

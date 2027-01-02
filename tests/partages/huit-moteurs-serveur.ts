@@ -79,4 +79,87 @@ export function suiteHuitMoteursServeur(fabrique: FabriqueStockage): void {
     // Deux séances sur sept jours, une sur les sept d'avant : la charge double.
     expect(lu.signaux.map((s) => s.code)).toEqual(['historique-court', 'charge-hausse']);
   });
+
+  it('une marche ou un autre sport ne réalise pas une séance prévue', async () => {
+    for (const jours of [3, 4]) {
+      await enregistrerPrevuLab(
+        'ana',
+        { date: ajouterJoursIso(JOUR, -jours), dureeS: 1800, distanceM: 8_000 },
+        options(),
+      );
+    }
+    await creerSortie(
+      'ana',
+      {
+        date: ajouterJoursIso(JOUR, -3),
+        type: 'facile',
+        sport: 'marche',
+        terrain: 'route',
+        titre: 'Marche fictive',
+        distanceM: 8_000,
+        dureeS: 1800,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+        rpe: 3,
+      },
+      'saisie',
+      options(),
+    );
+    await creerSortie(
+      'ana',
+      {
+        date: ajouterJoursIso(JOUR, -4),
+        type: 'facile',
+        sport: 'autre',
+        terrain: null,
+        titre: 'Autre sport fictif',
+        distanceM: 8_000,
+        dureeS: 1800,
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+        rpe: 4,
+      },
+      'saisie',
+      options(),
+    );
+    const lu = await lireIntelligenceDe('ana', options());
+    expect(lu.adaptation).toMatchObject({ code: 'alleger', appliquee: false });
+    expect(lu.athlete.seancesJournal).toBe(0);
+    expect(lu.score.valeur).toBeNull();
+    expect(lu.metres7).toBe(0);
+  });
+
+  it('un doublon autorisé ne compte qu’une fois, et la course gardée réalise la séance prévue', async () => {
+    const jour = ajouterJoursIso(JOUR, -3);
+    await enregistrerPrevuLab('ana', { date: jour, dureeS: 1800, distanceM: 8_000 }, options());
+    await enregistrerPrevuLab('ana', { date: ajouterJoursIso(JOUR, -4), dureeS: 1800, distanceM: 8_000 }, options());
+    const course = {
+      date: jour,
+      type: 'facile' as const,
+      sport: 'course' as const,
+      terrain: 'route' as const,
+      distanceM: 8_000,
+      dureeS: 1800,
+      deniveleM: null,
+      notes: '',
+      ressenti: '',
+      rpe: 4,
+    };
+    await creerSortie('ana', { ...course, titre: 'Course fictive' }, 'saisie', {
+      ...options(),
+      maintenant: new Date(`${jour}T10:00:00.000Z`),
+    });
+    await creerSortie('ana', { ...course, titre: 'Doublon fichier fictif' }, 'fichier', {
+      ...options(),
+      maintenant: new Date(`${jour}T12:00:00.000Z`),
+    });
+    const lu = await lireIntelligenceDe('ana', options());
+    expect(lu.hub.doublons).toBe(1);
+    expect(lu.athlete.seancesJournal).toBe(1);
+    expect(lu.metres7).toBe(8_000);
+    // Une seule séance prévue reste sans course : l’adaptation n’allège pas encore.
+    expect(lu.adaptation.code).not.toBe('alleger');
+  });
 }

@@ -39,49 +39,58 @@ export default async function Page({
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow pile">
+        <div className="wrap pile messages-bureau">
           <p>
             <Link href="/administration">Retour au pilotage</Link>
           </p>
-          {recents.length === 0 ? <p className="callout">Aucun message.</p> : null}
-          <ul className="liste-sorties">
-            {recents.map((message) => (
-              <li key={`${message.athleteId}-${message.coachId}-${message.creeLe}`}>
-                <p>
-                  <Link
-                    href={`/administration/messages?athlete=${encodeURIComponent(message.athleteId)}&coach=${encodeURIComponent(message.coachId)}`}
-                  >
-                    Fil de {message.athlete} avec {message.coach}
-                  </Link>{' '}
-                  · {formaterDateHeure(message.creeLe, 'fr')}
-                  {message.auteur === 'equipe' ? ' · message de l’équipe' : ''}
-                </p>
-              </li>
-            ))}
-          </ul>
-          {fil ? (
-            <>
-              <h2>
-                Fil ouvert : {fil.pseudos.athlete} avec {fil.pseudos.coach}
-              </h2>
-              <ol className="liste-sorties">
-                {fil.messages.map((message) => (
-                  <li key={message.id}>
-                    <article className="carte-sortie">
-                      <p className="carte-sortie__meta">
-                        {message.auteur === 'coach' ? 'Coach' : message.auteur === 'athlete' ? 'Athlète' : 'Équipe'}
-                        {message.alerteCode ? ' · Message automatique' : ''} · {formaterDateHeure(message.creeLe, 'fr')}
-                      </p>
-                      <p className="texte-libre">{message.texte}</p>
-                    </article>
+          <div className="messages-bureau__grille pile">
+            <div className="pile">
+              {recents.length === 0 ? <p className="callout">Aucun message.</p> : null}
+              <ul className="liste-sorties">
+                {recents.map((message) => (
+                  <li key={`${message.athleteId}-${message.coachId}-${message.creeLe}`}>
+                    <p>
+                      <Link
+                        href={`/administration/messages?athlete=${encodeURIComponent(message.athleteId)}&coach=${encodeURIComponent(message.coachId)}`}
+                      >
+                        Fil de {message.athlete} avec {message.coach}
+                      </Link>{' '}
+                      · {formaterDateHeure(message.creeLe, 'fr')}
+                      {message.auteur === 'equipe' ? ' · message de l’équipe' : ''}
+                    </p>
                   </li>
                 ))}
-              </ol>
-              <FormulaireMessage correspondant="" athleteId={fil.athleteId} coachId={fil.coachId} />
-            </>
-          ) : athlete !== '' && coach !== '' ? (
-            <p className="callout">Ce fil n’existe pas.</p>
-          ) : null}
+              </ul>
+            </div>
+            <div className="pile">
+              {fil ? (
+                <>
+                  <h2>
+                    Fil ouvert : {fil.pseudos.athlete} avec {fil.pseudos.coach}
+                  </h2>
+                  <ol className="liste-sorties">
+                    {fil.messages.map((message) => (
+                      <li key={message.id}>
+                        <article className="carte-sortie">
+                          <p className="carte-sortie__meta">
+                            {message.auteur === 'coach' ? 'Coach' : message.auteur === 'athlete' ? 'Athlète' : 'Équipe'}
+                            {message.alerteCode ? ' · Message automatique' : ''} ·{' '}
+                            {formaterDateHeure(message.creeLe, 'fr')}
+                          </p>
+                          <p className="texte-libre">{message.texte}</p>
+                        </article>
+                      </li>
+                    ))}
+                  </ol>
+                  <FormulaireMessage correspondant="" athleteId={fil.athleteId} coachId={fil.coachId} />
+                </>
+              ) : athlete !== '' && coach !== '' ? (
+                <p className="callout">Ce fil n’existe pas.</p>
+              ) : (
+                <p className="callout">Ouvrez un fil pour le lire.</p>
+              )}
+            </div>
+          </div>
         </div>
       </section>
     </>

@@ -122,6 +122,10 @@ interface TextesEspace {
       vide: string;
       lien: string;
     };
+    chargeTitre: string;
+    contexte: string;
+    semaineKm: string;
+    semaineKmVide: string;
     suivi: {
       titre: string;
       profil: string;
@@ -342,6 +346,10 @@ const fr: TextesEspace = {
       vide: 'Le compte démarre avec votre première sortie.',
       lien: 'Ouvrir la synthèse de l’effort',
     },
+    chargeTitre: 'Charge',
+    contexte: 'Repères du jour',
+    semaineKm: 'Kilomètres courus par jour, cette semaine',
+    semaineKmVide: 'Aucun kilomètre couru cette semaine.',
     suivi: {
       titre: 'Suivi du journal',
       profil: 'Profil : {discipline}, {niveau}.',
@@ -357,7 +365,7 @@ const fr: TextesEspace = {
       prochaine: 'Prochaine séance le {date}, dans le plan {titre}.',
       prochaineLien: 'Ouvrir le plan',
       sansProchaine: 'Aucune séance n’est datée après aujourd’hui dans vos plans enregistrés.',
-      mois: '{km} km de course depuis le {date}. {minutes} min d’entraînement ce mois-ci, {n} courses.',
+      mois: '{km} km de course depuis le {date}. {minutes} min d’entraînement ce mois-ci, {courses}',
       progressionHausse: 'Les 7 derniers jours font {km} km, au-dessus des {precedent} km des 7 jours d’avant.',
       progressionBaisse: 'Les 7 derniers jours font {km} km, sous les {precedent} km des 7 jours d’avant.',
       progressionStable: 'Les 7 derniers jours font {km} km, proches des {precedent} km des 7 jours d’avant.',
@@ -596,6 +604,10 @@ const en: TextesEspace = {
       vide: 'The count starts with your first run.',
       lien: 'Open the effort summary',
     },
+    chargeTitre: 'Load',
+    contexte: 'Today’s markers',
+    semaineKm: 'Kilometres run each day this week',
+    semaineKmVide: 'No kilometres run this week.',
     suivi: {
       titre: 'Log overview',
       profil: 'Profile: {discipline}, {niveau}.',
@@ -611,7 +623,7 @@ const en: TextesEspace = {
       prochaine: 'Next session on {date}, in the plan {titre}.',
       prochaineLien: 'Open the plan',
       sansProchaine: 'No session is dated after today in your saved plans.',
-      mois: '{km} km of running since {date}. {minutes} min of training this month, {n} runs.',
+      mois: '{km} km of running since {date}. {minutes} min of training this month, {courses}',
       progressionHausse: 'The last 7 days total {km} km, above the {precedent} km of the 7 days before.',
       progressionBaisse: 'The last 7 days total {km} km, below the {precedent} km of the 7 days before.',
       progressionStable: 'The last 7 days total {km} km, close to the {precedent} km of the 7 days before.',

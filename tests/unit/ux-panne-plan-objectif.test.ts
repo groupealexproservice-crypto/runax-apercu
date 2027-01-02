@@ -18,7 +18,9 @@ import { insererUsagers, usagerDeTest } from '../partages/stockages';
 vi.hoisted(() => {
   vi.stubEnv('RUNAX_LANGUES', 'fr,en');
 });
+vi.useFakeTimers({ now: new Date('2027-01-01T15:00:00.000Z'), toFake: ['Date'] });
 afterAll(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
 });
 

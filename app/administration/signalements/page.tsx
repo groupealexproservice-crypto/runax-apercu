@@ -63,7 +63,7 @@ export default async function Page() {
           {signalements.length === 0 ? (
             <p className="callout">Aucun signalement pour l’instant.</p>
           ) : (
-            <ul className="liste-sorties">
+            <ul className="liste-sorties signalements-bureau">
               {signalements.map((s) => (
                 <li key={s.id}>
                   <article className="carte-sortie">
