@@ -21,6 +21,7 @@ describe('aucun courriel hors de la suite', () => {
   const CONNUS = {
     'lib/serveur/courriel/index.ts': 'construit l’adaptateur',
     'lib/serveur/courriel/smtp.ts': 'remet le message au serveur SMTP',
+    'lib/serveur/file-courriels-transactionnels.ts': 'la file des modèles transactionnels',
     'lib/serveur/courriel/controles.ts': 'vérifie, puis passe à l’adaptateur',
     'lib/serveur/file-courriels.ts': 'la file : tous les modèles de MODELES_COURRIEL',
     'lib/serveur/sauvegarde/controle.ts': 'l’alerte de sauvegarde',

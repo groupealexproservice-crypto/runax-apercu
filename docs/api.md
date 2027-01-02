@@ -201,6 +201,7 @@ Elles ne servent pas à lire le site depuis une application. Chacune répond aut
 | `POST /api/integrations/[fournisseur]/webhook`     | Un service connecté, par sa signature | Reçoit ses messages ; 404 tant qu’il est fermé (`docs/connecteurs.md`)                                      |
 | `POST /api/stripe/webhook`                         | Stripe, par sa signature              | Reçoit les avis de paiement ; 404 tant que le paiement est fermé                                            |
 | `POST /api/shopify/webhook`                        | Shopify, par sa signature             | N’ouvre jamais le coaching ; 404 tant que ce paiement est fermé                                             |
+| `POST /api/ses/notifications`                      | Amazon SNS, par sa signature          | Reçoit les rebonds et plaintes SES ; 404 tant que `RUNAX_SES_ACTIF` n’est pas true                          |
 
 `GET /mon-espace/export/lisible?lang=fr` ou `?lang=en` télécharge une copie HTML autonome du compte connecté.
 Le téléchargement est privé et désactive la mise en cache. Une session absente donne 401, des paramètres invalides

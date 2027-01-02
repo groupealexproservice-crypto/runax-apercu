@@ -243,6 +243,7 @@ export const PAGES: Record<string, Fiche> = {
     sinon: (l, valeur) => sansCompte(l) || annee1999(valeur),
   },
   'app/api/sante/route.ts': { acces: 'tous', lectures: [], montre: [] },
+  'app/api/ses/notifications/route.ts': { acces: 'tous', lectures: [], montre: [], sinon: messagesSignes },
   'app/api/shopify/webhook/route.ts': { acces: 'tous', lectures: [], montre: [], sinon: messagesSignes },
   'app/api/stripe/webhook/route.ts': { acces: 'tous', lectures: [], montre: [], sinon: messagesSignes },
   'app/challenges/[slug]/page.tsx': {
