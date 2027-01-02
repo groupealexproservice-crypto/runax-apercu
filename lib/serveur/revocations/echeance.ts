@@ -2,8 +2,8 @@
  * Échéance des entrées du journal : ce qui POURRAIT expirer, et le point de départ signé qui permettrait de le prouver. La
  * règle est celle de conservation.ts ; s'y ajoute ce qui tient à une suite d'entrées : le geste entier, et l'ancre.
  *
- * Simulation seulement. Rien ici n'efface, et aucune commande ni tâche de l'application n'appelle ce fichier. La durée est une
- * hypothèse technique, à valider (docs/operations/sec-p0b-support-et-conservation.md). Au moindre doute, tout est gardé.
+ * Ce fichier n’efface rien. La purge d’essai (purge.ts) peut s’en servir hors production. Durée provisoire D7 : 35 jours
+ * et 5 de marge ; validation professionnelle requise avant activation. Au moindre doute, tout est gardé.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Ancre } from './ancres';

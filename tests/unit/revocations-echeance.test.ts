@@ -94,7 +94,7 @@ describe('échéance : règles', () => {
     expect(expirees).toBeGreaterThan(500);
   });
 
-  it('simulation seulement : aucun écran, commande ou tâche ne l’appelle, et elle ne sait rien effacer', () => {
+  it('aucun écran ni tâche n’appelle l’échéance ; elle-même ne sait rien effacer', () => {
     const racine = path.resolve(import.meta.dirname, '../..');
     const appelants: string[] = [];
     for (const dossier of ['app', 'components', 'lib', 'scripts']) {
@@ -106,6 +106,10 @@ describe('échéance : règles', () => {
           expect(texte).not.toMatch(/supprimer|unlink|\brm\(|node:fs|depots/);
       }
     }
-    expect(appelants).toEqual(['lib/serveur/revocations/echeance.ts']);
+    expect(appelants.sort()).toEqual(
+      ['lib/serveur/revocations/echeance.ts', 'lib/serveur/revocations/purge.ts'].sort(),
+    );
+    const taches = readFileSync(path.join(racine, 'lib/serveur/taches.ts'), 'utf8');
+    expect(taches).not.toMatch(/purgerJournalEssai|revocations\/purge|calculerEcheance/);
   });
 });

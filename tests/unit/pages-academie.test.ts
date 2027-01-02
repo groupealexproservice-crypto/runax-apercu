@@ -158,7 +158,7 @@ describe('page d’un quiz', () => {
     etat.reponse = {};
     const plusTard = await rendreQuiz();
     expect(dit(plusTard)).toMatch(
-      /Vous avez commencé cet essai le \d+ \S+ 20\d\d\. Vos réponses gardées sont déjà choisies/,
+      /Vous avez commencé cet essai le (?:1er|\d+) \S+ 20\d\d\. Vos réponses gardées sont déjà choisies/,
     );
     expect(dit(plusTard)).toMatch(/Essai 1, commencé le .*, pas encore corrigé\./);
 
