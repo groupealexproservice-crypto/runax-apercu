@@ -445,24 +445,34 @@
   color: var(--accent-ink);
 }
 
-/* Tableau de bord : la séance du jour sur toute la largeur, puis deux colonnes que les cartes remplissent l'une après
-   l'autre, sans vide à côté d'une carte plus haute. L'ordre de lecture reste celui de la page. */
-@media (min-width: 861px) {
-  .runax-dashboard {
-    columns: 2;
-    column-gap: var(--sp-4);
+.runax-aujourdhui-communaute:empty {
+  display: none;
+}
+
+/* Les repères hebdomadaires sont à côté de la séance, le bilan à côté des chiffres du journal. */
+@media (min-width: 1024px) {
+  .espace .runax-dashboard {
+    width: min(1500px, calc(100% - 2 * var(--gutter)));
   }
-  .espace .runax-dashboard > * {
-    column-span: all;
+  .runax-aujourdhui-grille {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--sp-5);
+  }
+  .runax-aujourdhui-communaute {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    align-items: start;
+    gap: var(--sp-4);
+  }
+  .runax-aujourdhui-grille.pile > *,
+  .runax-aujourdhui-communaute.pile > * {
     min-width: 0;
-    margin: var(--sp-4) 0;
+    margin: 0;
   }
-  .espace .runax-dashboard > :first-child {
-    margin-top: 0;
-  }
-  .espace .runax-dashboard > .seance-jour:not(.runax-seance-principale) {
-    column-span: none;
-    break-inside: avoid;
-    margin-top: 0;
+  .runax-aujourdhui-indicateurs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-3);
   }
 }
