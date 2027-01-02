@@ -325,9 +325,11 @@ describe('présentation publique de l’Académie', () => {
   it('nomme les parcours, les quiz et ce qui n’existe pas encore, sans compte', async () => {
     etat.usager = null;
     const page = dit(await rendre(vitrine.default));
-    expect(page).toContain('Deux parcours, un quiz par module');
+    expect(page).toContain('Cinq parcours, un quiz par module');
     for (const { titre } of MODULES) expect(page).toContain(titre.replace(/\s/g, ' '));
-    expect(page.match(/quiz de 3 questions/g)).toHaveLength(6);
+    expect(page.match(/quiz de 3 questions/g)).toHaveLength(MODULES.length);
+    expect(page).toContain('Relecture professionnelle requise.');
+    expect(page).toContain('Production humaine encore requise');
     expect(page).toContain('Aucune vidéo : elles ne sont pas tournées.');
     expect(page).toContain('Aucun certificat et aucune formation reconnue.');
     etat.langue = 'en';

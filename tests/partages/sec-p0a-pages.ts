@@ -649,6 +649,7 @@ export const PAGES: Record<string, Fiche> = {
   'app/outils/import/page.tsx': { acces: 'tous', lectures: [], montre: [] },
   'app/outils/intervalles/page.tsx': { acces: 'tous', lectures: [], montre: [] },
   'app/outils/nutrition/page.tsx': { acces: 'tous', lectures: [], montre: [] },
+  'app/outils/nutrition-sportive/page.tsx': { acces: 'tous', lectures: [], montre: [] },
   'app/page.tsx': { acces: 'tous', lectures: [], montre: [] },
   'app/partage.png/route.tsx': { acces: 'tous', lectures: [], montre: [] },
   'app/partenaires/page.tsx': { acces: 'tous', lectures: [], montre: [] },

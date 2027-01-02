@@ -37,4 +37,11 @@ Dans les deux cas, ni le coach, ni un club, ni une organisation n'en verrait rie
 
 Aucun n'est prévu dans le code. Une dose, un objectif ou un avis sur une allergie revient à une personne qualifiée, qui connaît la personne.
 
+## Repères publiés (calculateur)
+
+`/outils/nutrition-sportive` affiche des fourchettes de glucides avant, pendant et après l’effort, et un rappel d’hydratation,
+tirés de guides ACSM, ISSN et IOC. Ce n’est ni un avis médical ni un avis diététique. Une condition déclarée, une saisie hors
+domaine ou une valeur manquante entraîne une abstention. Validation professionnelle requise avant toute mise en avant
+commerciale. Détail : `docs/science/nutrition-sportive-reperes.md`.
+
 Références : `lib/domain/nutrition-declaree.ts` (addition), `lib/domain/nutrition-fichier.ts` (fichier), `components/outils/EtiquettesNutrition.tsx`, `tests/unit/nutrition-fichier.test.ts`, `tests/e2e/nutrition.spec.ts`. Contrat d'origine : `docs/science/nutrition-mvp01-declaree.md`.

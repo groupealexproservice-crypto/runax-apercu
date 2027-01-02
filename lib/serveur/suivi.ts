@@ -4,7 +4,8 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { deciderProgression, moduleParId, moduleVisible, suiteDuModule } from '@/lib/domain/academie';
+import { deciderProgression, moduleAutorise, moduleParId, moduleVisible, suiteDuModule } from '@/lib/domain/academie';
+import { forfaitAcademieCourant } from '@/lib/domain/academie-droits';
 import type { Vue } from '@/lib/domain/communaute';
 import { auteurDuMessage, validerMessage, type AuteurMessage, MESSAGE_MAX } from '@/lib/domain/messages-coach';
 import { nettoyerTexte } from '@/lib/domain/validation';
@@ -54,17 +55,20 @@ export async function enregistrerProgressionAcademie(
     const sorties = await d.sorties.deAuteur(usagerId);
     const vu = profil ? { discipline: profil.discipline, niveau: profil.niveau } : null;
     const aUneSeanceAvecRpe = sorties.some((sortie) => sortie.rpe !== null);
+    const forfait = forfaitAcademieCourant(usagerId);
     const decision = deciderProgression({
       modulesTermines: profil?.modulesTermines ?? '',
       moduleId,
       profil: vu,
       aUneSeanceAvecRpe,
+      forfait,
     });
     if (!decision.ok || !profil) {
       // Le refus est dit dans la langue de la page : on retrouve sa raison plutôt que de garder le texte français.
       const choisi = moduleParId(moduleId);
       if (!choisi) throw ErreurMetier.traduite('academy.unknown');
       if (!moduleVisible(choisi, vu)) throw ErreurMetier.traduite('academy.notOffered');
+      if (choisi && !moduleAutorise(choisi, forfait)) throw ErreurMetier.traduite('academy.needPlan');
       const suite = suiteDuModule(choisi, vu, aUneSeanceAvecRpe);
       throw ErreurMetier.traduite(suite.manque === 'rpe' ? 'academy.needRpe' : 'academy.needProfile');
     }

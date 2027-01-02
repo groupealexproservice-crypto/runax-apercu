@@ -17,11 +17,11 @@ function textesDe(valeur: unknown): string[] {
 }
 
 describe('accueil', () => {
-  it('les nombres écrits sont ceux du site : six fiches de cours, cinq outils', () => {
+  it('les nombres écrits sont ceux du site : six fiches de cours, six outils', () => {
     expect(coursFiches).toHaveLength(6);
-    expect(sitePages.filter(({ href }) => href.startsWith('/outils/'))).toHaveLength(5);
-    expect(textesDe(textesAccueil.fr.etat.ouverts).join(' ')).toMatch(/six fiches de cours.*cinq outils/);
-    expect(textesDe(textesAccueil.en.etat.ouverts).join(' ')).toMatch(/six written lessons.*five tools/);
+    expect(sitePages.filter(({ href }) => href.startsWith('/outils/'))).toHaveLength(6);
+    expect(textesDe(textesAccueil.fr.etat.ouverts).join(' ')).toMatch(/six fiches de cours.*six outils/);
+    expect(textesDe(textesAccueil.en.etat.ouverts).join(' ')).toMatch(/six written lessons.*six tools/);
   });
 
   it('aucune montre n’est dite reliée tant que le seul connecteur est celui des essais', () => {

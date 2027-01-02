@@ -46,6 +46,7 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/outils/intervalles',
     '/outils/allure',
     '/outils/nutrition',
+    '/outils/nutrition-sportive',
     // Import d'une sortie (docs/decisions.md, « Import en anglais ») : ses textes dans lib/i18n/textes/import.ts, ceux
     // du formulaire et de sa validation dans messages/*.json (« run »). Page hors indexation (lib/seo.ts). La sortie
     // enregistrée s'ouvre sur sa page de Mon espace, dans la langue de l'import.

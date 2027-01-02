@@ -100,6 +100,40 @@ const fr = {
     colonnes: { distance: 'Distance', temps: 'Temps estimé', allure: 'Allure estimée' },
     note: "Ces valeurs sont des estimations. Elles supposent une forme, un terrain et des conditions comparables. Une prédiction n'est jamais une promesse de performance.",
   },
+  nutritionSportive: {
+    metaTitre: 'Repères de nutrition sportive',
+    description:
+      'Fourchettes publiées de glucides et d’hydratation autour de l’effort. Ni avis médical, ni avis diététique.',
+    titre: 'Repères de nutrition sportive',
+    lead: 'Des fourchettes tirées de guides publiés, avec leur domaine de validité. Rien n’est enregistré.',
+    avertissement:
+      'Ceci n’est ni un avis médical ni un avis diététique. Aucune recommandation n’est donnée pour une maladie, un traitement, une grossesse, une allergie ou un trouble alimentaire.',
+    validation:
+      'Validation professionnelle requise avant toute mise en avant commerciale. Relecture professionnelle requise.',
+    masse: 'Masse corporelle (kg)',
+    duree: 'Durée prévue de l’effort (minutes)',
+    heures: 'Heures avant l’effort pour l’apport préalable',
+    condition:
+      'Je déclare une maladie, un traitement, une grossesse, une allergie ou un trouble alimentaire : aucun calcul.',
+    domaine: 'Domaine de validité : {mmin} à {mmax} kg, {dmin} à {dmax} minutes, 1 à 4 heures avant l’effort.',
+    calculer: 'Afficher les fourchettes',
+    resultat: 'Fourchettes publiées',
+    avant: 'Glucides avant l’effort',
+    pendant: 'Glucides pendant l’effort',
+    apres: 'Glucides après l’effort, si récupération rapide',
+    apresCourt: 'Non calculé pour un effort de moins d’une heure.',
+    eau: 'Hydratation',
+    eauTexte:
+      'Individualiser selon la sudation. Éviter une perte de plus de 2 % de la masse. Un débit de 0,4 à 0,8 L/h est souvent observé, sans être une prescription.',
+    pasMedical: 'Ces chiffres ne remplacent pas l’avis d’une ou d’un nutritionniste ou d’un médecin.',
+    sources: 'Sources publiques',
+    abstention: {
+      'saisie-invalide': 'Saisie incomplète ou illisible. Aucun calcul n’est affiché.',
+      'hors-domaine': 'Valeurs hors du domaine de validité. Aucun calcul n’est affiché.',
+      'condition-medicale':
+        'Condition déclarée : aucun calcul. Demandez l’avis d’une ou d’un professionnel de la santé.',
+    },
+  },
 };
 
 export type TextesOutils = typeof fr;
@@ -193,6 +227,36 @@ const en: TextesOutils = {
     legende: 'Estimates for other distances (Riegel method)',
     colonnes: { distance: 'Distance', temps: 'Estimated time', allure: 'Estimated pace' },
     note: 'These values are estimates. They assume comparable fitness, terrain and conditions. A prediction is never a promise of performance.',
+  },
+  nutritionSportive: {
+    metaTitre: 'Sports nutrition ranges',
+    description: 'Published carbohydrate and hydration ranges around exercise. Neither medical nor dietetic advice.',
+    titre: 'Sports nutrition ranges',
+    lead: 'Ranges drawn from published guides, with their validity domain. Nothing is saved.',
+    avertissement:
+      'This is neither medical advice nor dietetic advice. No recommendation is given for illness, treatment, pregnancy, allergy or an eating disorder.',
+    validation: 'Professional validation required before any commercial promotion. Professional review required.',
+    masse: 'Body mass (kg)',
+    duree: 'Planned duration of exercise (minutes)',
+    heures: 'Hours before exercise for the earlier intake',
+    condition: 'I declare illness, treatment, pregnancy, allergy or an eating disorder: no calculation.',
+    domaine: 'Validity domain: {mmin} to {mmax} kg, {dmin} to {dmax} minutes, 1 to 4 hours before exercise.',
+    calculer: 'Show the ranges',
+    resultat: 'Published ranges',
+    avant: 'Carbohydrate before exercise',
+    pendant: 'Carbohydrate during exercise',
+    apres: 'Carbohydrate after exercise, if recovery is rapid',
+    apresCourt: 'Not calculated for exercise shorter than one hour.',
+    eau: 'Hydration',
+    eauTexte:
+      'Individualise from sweat rate. Avoid losing more than 2% of body mass. A rate of 0.4 to 0.8 L/h is often observed, without being a prescription.',
+    pasMedical: 'These figures do not replace advice from a dietitian or a physician.',
+    sources: 'Public sources',
+    abstention: {
+      'saisie-invalide': 'Incomplete or unreadable input. No calculation is shown.',
+      'hors-domaine': 'Values outside the validity domain. No calculation is shown.',
+      'condition-medicale': 'Declared condition: no calculation. Ask a health professional.',
+    },
   },
 };
 

@@ -7,12 +7,14 @@
  */
 import {
   ESSAIS_QUIZ_MAX,
+  moduleAutorise,
   moduleDansLaLangue,
   moduleParId,
   moduleVisible,
   type ModuleAcademie,
   type ProfilAcademie,
 } from '@/lib/domain/academie';
+import { forfaitAcademieCourant } from '@/lib/domain/academie-droits';
 import { corrigerEssai, sectionEducative, type CatalogueEducatif } from '@/lib/domain/academie-progression';
 import type { Locale } from '@/lib/i18n/locales';
 import { textesAcademie } from '@/lib/i18n/textes/academie';
@@ -146,6 +148,8 @@ export interface PageQuiz {
   lecon: ModuleAcademie;
   /** Faux si le module n'est pas proposé au profil : plus d'essai, mais les anciens se lisent et s'effacent. */
   propose: boolean;
+  /** Faux si le forfait actuel n'ouvre pas ce module. */
+  autorise: boolean;
   version: string;
   questions: QuestionAffichee[];
   /** Essai commencé, pas encore corrigé. `change` : ses réponses visaient une version précédente et ne sont pas reprises. */
@@ -194,15 +198,18 @@ export async function quizPour(
   ]);
   const { corriges, enCours, numero } = ranger(essais);
   const propose = moduleVisible(lecon, profil);
+  const autorise = moduleAutorise(lecon, forfaitAcademieCourant(usagerId));
+  const ouvert = propose && autorise;
   const change = enCours !== null && enCours.version !== quiz.version;
   const [dernier] = corriges;
   return {
     lecon: moduleDansLaLangue(lecon, langue),
     propose,
+    autorise,
     version: vue.version,
-    questions: typographierPour(langue, vue.quiz),
+    questions: ouvert ? typographierPour(langue, vue.quiz) : [],
     enCours: enCours && { numero, commenceLe: enCours.commenceLe, change },
-    essai: propose && numero <= ESSAIS_QUIZ_MAX ? { numero, reponses: change ? {} : (enCours?.reponses ?? {}) } : null,
+    essai: ouvert && numero <= ESSAIS_QUIZ_MAX ? { numero, reponses: change ? {} : (enCours?.reponses ?? {}) } : null,
     corriges: corriges.map((essai) => ({
       numero: essai.numero,
       correctes: essai.correctes,
@@ -245,6 +252,7 @@ async function surLEssai<T>(
     const deja = corriges.find((essai) => essai.numero === saisie.numero) ?? null;
     if (!deja) {
       if (!moduleVisible(trouve.lecon, await profilDe(d, usagerId))) throw new ErreurQuiz('horsProfil');
+      if (!moduleAutorise(trouve.lecon, forfaitAcademieCourant(usagerId))) throw new ErreurQuiz('forfait');
       if (saisie.version !== trouve.quiz.version) throw new ErreurQuiz('change');
       if (saisie.numero !== numero) throw new ErreurQuiz('perime');
       if (numero > ESSAIS_QUIZ_MAX) throw new ErreurQuiz('limite');

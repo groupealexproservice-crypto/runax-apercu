@@ -710,6 +710,7 @@
     "notOffered": "This module is not offered for your discipline or level.",
     "needProfile": "Progress is kept on your runner profile: save it first.",
     "needRpe": "This module is completed after a session with a logged perceived effort.",
+    "needPlan": "This module needs a higher plan.",
     "done": "Module marked as read."
   },
   "runnerProfile": {

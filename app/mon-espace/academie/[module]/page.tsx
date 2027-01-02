@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
+import { ContenuModule } from '@/components/academie/ContenuModule';
 import { Correction } from '@/components/academie/Correction';
 import { Quiz } from '@/components/academie/Quiz';
 import { Lien } from '@/components/i18n/Langue';
@@ -77,12 +78,9 @@ export default async function Page({ params, searchParams }: Props) {
         <div className="wrap wrap--narrow pile">
           <details className="signalement">
             <summary>{t.quiz.relire}</summary>
-            <ol className="liste-regles">
-              {lecon.etapes.map((etape) => (
-                <li key={etape}>{etape}</li>
-              ))}
-            </ol>
+            <ContenuModule lecon={lecon} langue={langue} />
           </details>
+          {page.autorise ? null : <p className="callout">{t.refus.forfait}</p>}
           {page.propose ? null : (
             <p className="callout">
               {texteRiche(t.quiz.horsProfil, {
@@ -91,29 +89,31 @@ export default async function Page({ params, searchParams }: Props) {
             </p>
           )}
           {page.propose && !essai ? <p className="callout">{remplir(t.quiz.limite, { n: ESSAIS_QUIZ_MAX })}</p> : null}
-          <Quiz
-            moduleId={lecon.id}
-            version={page.version}
-            questions={page.questions}
-            essai={aRemplir}
-            avis={
-              enCours && remplir(enCours.change ? t.quiz.change : t.quiz.reprise, { date: date(enCours.commenceLe) })
-            }
-            essais={lignes}
-          >
-            {aRemplir ? null : (
-              <>
-                <Correction page={page} langue={langue} />
-                {essai ? (
-                  <p>
-                    <Lien className="btn btn--primary" href={`${ACADEMIE}/${lecon.id}?essai=${essai.numero}#quiz`}>
-                      {t.quiz.refaire}
-                    </Lien>
-                  </p>
-                ) : null}
-              </>
-            )}
-          </Quiz>
+          {page.autorise ? (
+            <Quiz
+              moduleId={lecon.id}
+              version={page.version}
+              questions={page.questions}
+              essai={aRemplir}
+              avis={
+                enCours && remplir(enCours.change ? t.quiz.change : t.quiz.reprise, { date: date(enCours.commenceLe) })
+              }
+              essais={lignes}
+            >
+              {aRemplir ? null : (
+                <>
+                  <Correction page={page} langue={langue} />
+                  {essai ? (
+                    <p>
+                      <Lien className="btn btn--primary" href={`${ACADEMIE}/${lecon.id}?essai=${essai.numero}#quiz`}>
+                        {t.quiz.refaire}
+                      </Lien>
+                    </p>
+                  ) : null}
+                </>
+              )}
+            </Quiz>
+          ) : null}
           <p className="small">{t.quiz.prive}</p>
           <p>
             <Lien href={ACADEMIE}>{t.quiz.retour}</Lien>

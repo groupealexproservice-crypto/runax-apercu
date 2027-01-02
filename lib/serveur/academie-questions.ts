@@ -367,4 +367,280 @@ export const QUIZ: Readonly<Record<string, QuizPublie>> = {
       ),
     ],
   },
+  'technique-cadence': {
+    version: '1',
+    questions: [
+      question(
+        'cadence-definition',
+        0,
+        ['Qu’est-ce que la cadence ?', 'What is cadence?'],
+        [
+          ['pas-minute', 'Le nombre de pas par minute', 'The number of steps per minute'],
+          ['km-heure', 'La vitesse en km/h', 'Speed in km/h'],
+          ['foulee-m', 'La longueur de foulée en mètres', 'Stride length in metres'],
+        ],
+        'pas-minute',
+        [
+          'La cadence compte les pas, pas la vitesse ni la distance d’un pas.',
+          'Cadence counts steps, neither speed nor the length of one step.',
+        ],
+      ),
+      question(
+        'correction-unique',
+        1,
+        ['Comment corriger un élément de foulée ?', 'How should a stride item be changed?'],
+        [
+          ['tout', 'Tout changer le même jour', 'Change everything on the same day'],
+          ['un-seul', 'Un seul élément à la fois, par petites étapes', 'One item at a time, in small steps'],
+          ['ignorer', 'Ignorer toute observation', 'Ignore every observation'],
+        ],
+        'un-seul',
+        ['Une correction se fait par petites étapes.', 'A change is made in small steps.'],
+      ),
+      question(
+        'douleur-technique',
+        2,
+        [
+          'Une douleur augmente pendant la course. Que faire selon le module ?',
+          'Pain grows during the run. What does the module say to do?',
+        ],
+        [
+          ['forcer', 'Forcer pour corriger la technique', 'Push through to fix technique'],
+          ['arreter', 'Arrêter et demander un avis de santé', 'Stop and ask for health advice'],
+          ['cadence', 'Seulement augmenter la cadence', 'Only raise cadence'],
+        ],
+        'arreter',
+        ['Une douleur n’est pas un détail de technique.', 'Pain is not a technique detail.'],
+      ),
+    ],
+  },
+  'echauffement-retour': {
+    version: '1',
+    questions: [
+      question(
+        'debut-echauffement',
+        0,
+        ['Comment commence l’échauffement ?', 'How does the warm-up start?'],
+        [
+          ['plus-lent', 'Plus lentement que le corps de séance', 'Slower than the main part of the session'],
+          ['sprint', 'Par un sprint', 'With a sprint'],
+          ['rien', 'Sans courir du tout', 'Without running at all'],
+        ],
+        'plus-lent',
+        ['L’échauffement commence plus lentement.', 'The warm-up starts slower.'],
+      ),
+      question(
+        'retour-calme',
+        1,
+        ['Comment se termine le retour au calme ?', 'How does the cool-down end?'],
+        [
+          ['sprint-final', 'Par un sprint final improvisé', 'With an improvised final sprint'],
+          ['progressif', 'En diminuant progressivement l’effort', 'By lowering effort gradually'],
+          ['arret-net', 'Par un arrêt net au milieu d’un intervalle', 'By stopping dead in the middle of an interval'],
+        ],
+        'progressif',
+        ['Le retour au calme diminue progressivement l’effort.', 'The cool-down lowers effort gradually.'],
+      ),
+      question(
+        'minutes-journal',
+        2,
+        ['Les minutes d’échauffement vraiment courues…', 'Warm-up minutes that were actually run…'],
+        [
+          ['ignorees', 'Ne se notent jamais', 'Are never logged'],
+          ['comptent', 'Comptent dans la durée notée', 'Count in the logged duration'],
+          ['double', 'Comptent deux fois', 'Count twice'],
+        ],
+        'comptent',
+        ['Elles comptent si vous les avez vraiment courues.', 'They count if you actually ran them.'],
+      ),
+    ],
+  },
+  'recuperation-generale': {
+    version: '1',
+    questions: [
+      question(
+        'semaine-allegee',
+        0,
+        [
+          'Une semaine allégée toutes les trois ou quatre semaines est…',
+          'An easier week every three or four weeks is…',
+        ],
+        [
+          ['loi', 'Une loi scientifique stricte', 'A strict scientific law'],
+          ['repere', 'Un repère pratique, pas une loi', 'A practical cue, not a law'],
+          ['interdit', 'Interdit par le module', 'Forbidden by the module'],
+        ],
+        'repere',
+        ['C’est un repère pratique, pas une loi.', 'It is a practical cue, not a law.'],
+      ),
+      question(
+        'fatigue-deux-jours',
+        1,
+        [
+          'Une fatigue qui ne baisse pas après deux jours plus faciles…',
+          'Fatigue that does not ease after two easier days…',
+        ],
+        [
+          ['ignorer', 'S’ignore toujours', 'Is always ignored'],
+          ['serieux', 'Mérite d’être prise au sérieux', 'Deserves attention'],
+          ['course', 'Se règle par une course plus dure', 'Is solved by a harder run'],
+        ],
+        'serieux',
+        ['Elle mérite d’être prise au sérieux.', 'It deserves attention.'],
+      ),
+      question(
+        'pas-diagnostic',
+        2,
+        ['Cette leçon…', 'This lesson…'],
+        [
+          ['diagnostic', 'Pose un diagnostic', 'Makes a diagnosis'],
+          [
+            'avis',
+            'Ne pose aucun diagnostic et ne remplace pas un avis de santé',
+            'Makes no diagnosis and does not replace health advice',
+          ],
+          ['arret', 'Ordonne l’arrêt définitif de la course', 'Orders a permanent stop to running'],
+        ],
+        'avis',
+        ['Aucun diagnostic n’est posé.', 'No diagnosis is made.'],
+      ),
+    ],
+  },
+  'nutrition-autour-effort': {
+    version: '1',
+    questions: [
+      question(
+        'avant-longue',
+        0,
+        ['Avant une séance longue, les guides décrivent souvent…', 'Before a long session, guides often describe…'],
+        [
+          ['glucides', 'Un apport de glucides dans les heures qui précèdent', 'Carbohydrate in the hours before'],
+          ['jeune', 'Un jeûne obligatoire de 24 heures', 'A required 24-hour fast'],
+          ['proteines', 'Uniquement des protéines sans glucides', 'Protein only, without carbohydrate'],
+        ],
+        'glucides',
+        [
+          'Un apport de glucides avant l’effort est souvent décrit.',
+          'Carbohydrate before exercise is often described.',
+        ],
+      ),
+      question(
+        'pendant-heure',
+        1,
+        ['Au-delà d’environ une heure, beaucoup de guides décrivent…', 'Beyond about one hour, many guides describe…'],
+        [
+          ['rien', 'Aucun apport possible', 'No possible intake'],
+          ['pendant', 'Un apport de glucides pendant l’effort', 'Carbohydrate during exercise'],
+          ['alcool', 'Une boisson alcoolisée', 'An alcoholic drink'],
+        ],
+        'pendant',
+        [
+          'Un apport pendant l’effort est décrit au-delà d’environ une heure.',
+          'Intake during exercise is described beyond about one hour.',
+        ],
+      ),
+      question(
+        'boire-perte',
+        2,
+        ['Boire pendant l’effort vise à…', 'Drinking during exercise aims to…'],
+        [
+          ['exces', 'Boire le plus possible, sans limite', 'Drink as much as possible, with no limit'],
+          [
+            'limiter',
+            'Limiter une perte excessive, sans boire plus que ce que l’on perd',
+            'Limit an excessive loss, without drinking more than you lose',
+          ],
+          ['zero', 'Ne jamais boire', 'Never drink'],
+        ],
+        'limiter',
+        ['On ne boit pas plus que ce que l’on perd.', 'You do not drink more than you lose.'],
+      ),
+    ],
+  },
+  'preparation-physique': {
+    version: '1',
+    questions: [
+      question(
+        'deux-seances',
+        0,
+        ['Deux séances courtes de renforcement dans la semaine sont…', 'Two short strength sessions in a week are…'],
+        [
+          ['obligation', 'Une obligation médicale', 'A medical requirement'],
+          ['repere', 'Un repère souvent cité, pas une obligation', 'A commonly cited cue, not a requirement'],
+          ['interdit', 'Interdites pour un coureur', 'Forbidden for a runner'],
+        ],
+        'repere',
+        ['C’est un repère, pas une obligation.', 'It is a cue, not a requirement.'],
+      ),
+      question(
+        'exercice-douloureux',
+        1,
+        ['Un exercice douloureux…', 'A painful exercise…'],
+        [
+          ['forcer', 'Est à forcer', 'Should be pushed through'],
+          ['pas-forcer', 'N’est pas à forcer', 'Is not something to push through'],
+          ['ignorer', 'N’a aucun rapport avec la course', 'Has nothing to do with running'],
+        ],
+        'pas-forcer',
+        ['Un exercice douloureux n’est pas à forcer.', 'A painful exercise is not something to push through.'],
+      ),
+      question(
+        'charge-renfo',
+        2,
+        ['La charge de renforcement…', 'Strength load…'],
+        [
+          ['nulle', 'Ne compte jamais', 'Never counts'],
+          ['semaine', 'S’ajoute à celle de la course dans la semaine', 'Adds to running load in the week'],
+          ['remplace', 'Remplace tout le journal', 'Replaces the whole log'],
+        ],
+        'semaine',
+        ['Elle compte dans la fatigue de la semaine.', 'It counts in the fatigue of the week.'],
+      ),
+    ],
+  },
+  'preparation-mentale': {
+    version: '1',
+    questions: [
+      question(
+        'decouper',
+        0,
+        ['Découper une séance en parties plus courtes…', 'Splitting a session into shorter parts…'],
+        [
+          ['illisible', 'Rend l’effort moins lisible', 'Makes the effort harder to read'],
+          ['lisible', 'Peut rendre l’effort plus lisible', 'Can make the effort easier to read'],
+          ['interdit', 'Est interdit', 'Is forbidden'],
+        ],
+        'lisible',
+        ['Le découpage peut rendre l’effort plus lisible.', 'Splitting can make the effort easier to read.'],
+      ),
+      question(
+        'ralentir',
+        1,
+        ['Ralentir ou s’arrêter…', 'Slowing down or stopping…'],
+        [
+          ['interdit', 'Est toujours interdit', 'Is always forbidden'],
+          ['permis', 'Reste une décision permise', 'Remains allowed'],
+          ['echec', 'Compte comme un échec public', 'Counts as a public failure'],
+        ],
+        'permis',
+        ['Ralentir ou s’arrêter reste permis.', 'Slowing down or stopping remains allowed.'],
+      ),
+      question(
+        'pas-therapie',
+        2,
+        ['Cette leçon…', 'This lesson…'],
+        [
+          ['therapie', 'Est une thérapie', 'Is therapy'],
+          [
+            'module',
+            'N’est ni une thérapie ni un avis sur la santé mentale',
+            'Is neither therapy nor advice about mental health',
+          ],
+          ['classement', 'Sert à classer les membres', 'Is used to rank members'],
+        ],
+        'module',
+        ['Ce n’est pas un suivi psychologique.', 'This is not psychological care.'],
+      ),
+    ],
+  },
 };

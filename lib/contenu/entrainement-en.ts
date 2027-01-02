@@ -20,7 +20,7 @@ export const entrainementIndexEn: ContenuPage = {
     {
       titre: 'What is available today',
       paragraphes: [
-        'A sample plan generator, and five tools: stopwatch, interval timer, pace calculator, nutrition label calculator and run import.',
+        'A sample plan generator, and six tools: stopwatch, interval timer, pace calculator, nutrition label calculator, sports nutrition ranges and run import.',
         'With an account, My space keeps your runs and your sample plans, which you can place on a calendar. Syncing with a watch is not open: importing a file replaces it for now.',
       ],
     },
@@ -73,6 +73,11 @@ export const outilsIndexEn: ContenuPage = {
       href: '/outils/nutrition',
       titre: 'Nutrition label calculator',
       texte: 'Add up the values printed on your labels. No advice, nothing saved.',
+    },
+    {
+      href: '/outils/nutrition-sportive',
+      titre: 'Sports nutrition ranges',
+      texte: 'Published carbohydrate and hydration ranges. Neither medical nor dietetic advice.',
     },
     {
       href: '/outils/import',

@@ -171,6 +171,13 @@ export const sitePages: SitePage[] = [
     keywords: 'nutrition étiquette glucides sodium protéines gel boisson',
   },
   {
+    href: '/outils/nutrition-sportive',
+    title: 'Repères de nutrition sportive',
+    titleEn: 'Sports nutrition ranges',
+    section: 'entrainement',
+    keywords: 'nutrition sportive glucides hydratation effort récupération',
+  },
+  {
     href: '/outils/import',
     title: 'Importer une sortie (GPX, TCX, FIT)',
     titleEn: 'Import a run (GPX, TCX, FIT)',
