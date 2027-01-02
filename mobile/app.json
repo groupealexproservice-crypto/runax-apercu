@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "RUNAX",
+    "slug": "runax-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "runax",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ca.runax.mobile",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "RUNAX utilise Face ID seulement si vous l’activez plus tard pour déverrouiller l’application. Aucune donnée de santé n’est lue dans ce squelette."
+      }
+    },
+    "android": {
+      "package": "ca.runax.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#1B1F24"
+      }
+    },
+    "plugins": ["expo-secure-store"],
+    "extra": {
+      "apiBaseUrl": "https://runax.ca"
+    }
+  }
+}
