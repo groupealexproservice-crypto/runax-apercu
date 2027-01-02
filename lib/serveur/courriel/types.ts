@@ -19,8 +19,8 @@ export interface ResultatEnvoi {
   identifiant: string;
 }
 
-/** console : rien ne part (développement) ; memoire : messages gardés pour les tests ; smtp : envoi réel ou capteur. */
-export type ModeCourriel = 'console' | 'memoire' | 'smtp';
+/** console : rien ne part (développement) ; memoire : messages gardés pour les tests ; smtp : envoi réel ou capteur ; ses : API Amazon SES, inactive par défaut. */
+export type ModeCourriel = 'console' | 'memoire' | 'smtp' | 'ses';
 
 export interface EnvoiCourriel {
   readonly mode: ModeCourriel;
