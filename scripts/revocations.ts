@@ -21,8 +21,8 @@
  *   npm run revocations -- purger --de <dossier> --essai --gardien-a <id> --gardien-b <id>
  *                         [--copies <fichier>] [--ancre "<ligne>"] [--appliquer] [--finalite-levee-essai]
  *                         [--journal-acces <fichier>]
- *                                                   purge d'essai après 35 jours et 5 de marge. Sans --appliquer, simulation.
- *                                                   Validation professionnelle requise avant activation.
+ *                                                   purge d'essai après 35 jours au total (30 + 5). Sans --appliquer, simulation.
+ *                                                   Aucune durée validée. Dossier synthetique seulement.
  *
  * Mêmes variables que l'application : stockage, RUNAX_REVOCATIONS_CLE, RUNAX_REVOCATIONS_DOSSIER. Ni clé, ni
  * identifiant, ni chaîne de connexion ne sont affichés, sauf `generer-cle`, qui n'écrit rien.

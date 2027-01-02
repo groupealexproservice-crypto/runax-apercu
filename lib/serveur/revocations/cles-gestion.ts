@@ -12,6 +12,7 @@ import { deriverCles, defautsDeSuite, empreinteEntree, rangDeCle, type EntreeRev
 import { chiffrerEntree, creerTemoinDossier, dechiffrerEntree } from './temoin';
 
 export const MARQUE_ESSAI = '.runax-essai';
+export const CONTENU_MARQUE_ESSAI = 'synthetique';
 export const GARDIEN_A_DESIGNER = 'à désigner';
 
 const BASE64_32_OCTETS = /^[A-Za-z0-9+/]{43}=$/;

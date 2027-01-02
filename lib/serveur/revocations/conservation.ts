@@ -2,8 +2,8 @@
  * Règle de conservation des preuves de retrait : la même pour le calcul sur le journal (echeance.ts) et pour la recette en
  * jours (simulation-conservation.ts). Sur chaque point, la plus prudente des deux règles d'origine.
  *
- * La règle elle-même n’efface rien. La purge d’essai (purge.ts) s’en sert hors production, après 35 jours et 5 de marge.
- * Décision D7 : durée provisoire ; validation professionnelle requise avant activation.
+ * La règle elle-même n’efface rien. La purge d’essai (purge.ts) s’en sert hors production, après 35 jours au total (30 + 5).
+ * Décision D7 : durée provisoire ; aucune durée validée ; validation professionnelle requise avant activation.
  */
 import { fraicheurAncre } from './ancres';
 

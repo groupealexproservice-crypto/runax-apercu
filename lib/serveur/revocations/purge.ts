@@ -1,8 +1,7 @@
 /**
- * Purge d’essai du journal des révocations (SEC-P0-B, décision D7). Durée provisoire : 35 jours, plus 5 jours de marge.
- * Validation professionnelle requise avant activation. Cette commande n’efface que dans un dossier marqué d’essai,
- * hors production, sous double contrôle. Le serveur en service continue d’exiger un journal entier : un journal
- * raccourci n’est pas activé.
+ * Purge d’essai du journal des révocations (SEC-P0-B, décision D7). Durée provisoire : 35 jours au total (30 + 5).
+ * Aucune durée n’est validée. Cette commande n’efface que dans un dossier de données synthétiques, hors production,
+ * sous double contrôle. Le serveur en service continue d’exiger un journal entier : un journal raccourci n’est pas activé.
  */
 import { access, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -17,7 +16,13 @@ import {
   type SituationJournal,
 } from './echeance';
 import { defautsDeSuite, type ClesRevocations } from './journal';
-import { MARQUE_ESSAI, ErreurGestionCles, exigerDoubleControle, exigerHorsDepot } from './cles-gestion';
+import {
+  CONTENU_MARQUE_ESSAI,
+  MARQUE_ESSAI,
+  ErreurGestionCles,
+  exigerDoubleControle,
+  exigerHorsDepot,
+} from './cles-gestion';
 import { noterAcces } from './journal-acces';
 import { creerTemoinDossier, nomDeConfirmation, nomDEntree } from './temoin';
 import type { Ancre } from './ancres';
@@ -63,6 +68,28 @@ async function exigerMarqueEssai(dossier: string): Promise<void> {
     if (absent(erreur)) throw new ErreurGestionCles('Purge refusée : le dossier n’est pas marqué comme essai.');
     throw erreur;
   }
+  const contenu = (await readFile(path.join(dossier, MARQUE_ESSAI), 'utf8')).trim();
+  if (contenu !== CONTENU_MARQUE_ESSAI) {
+    throw new ErreurGestionCles('Purge refusée : le dossier d’essai doit être marqué synthetique.');
+  }
+}
+
+function dansDossier(parent: string, enfant: string): boolean {
+  const relatif = path.relative(path.resolve(parent), path.resolve(enfant));
+  return relatif === '' || (!relatif.startsWith('..') && !path.isAbsolute(relatif));
+}
+
+/** Refuse le dépôt, les données de l’application, et le témoin de service s’il n’est pas le dossier d’essai. */
+export function exigerDossierSynthetique(dossier: string, env: Record<string, string | undefined> = process.env): void {
+  exigerHorsDepot(dossier);
+  const donnees = env.RUNAX_DATA_DIR?.trim();
+  if (donnees && dansDossier(donnees, dossier)) {
+    throw new ErreurGestionCles('Purge refusée : le dossier est dans les données de l’application.');
+  }
+  const temoin = env.RUNAX_REVOCATIONS_DOSSIER?.trim();
+  if (temoin && path.resolve(temoin) === path.resolve(dossier)) {
+    throw new ErreurGestionCles('Purge refusée : ce chemin est le témoin de service.');
+  }
 }
 
 function environnementDe(env: Record<string, string | undefined> | undefined) {
@@ -89,7 +116,7 @@ export async function purgerJournalEssai(options: OptionsPurge): Promise<BilanPu
     }
     if (!options.essai) throw new ErreurGestionCles('Purge refusée : --essai est exigé. Rien n’est activé.');
     const gardiens = exigerDoubleControle(options.gardienA, options.gardienB);
-    exigerHorsDepot(options.dossier);
+    exigerDossierSynthetique(options.dossier, env);
     await exigerMarqueEssai(options.dossier);
 
     const lecture = await creerTemoinDossier(options.dossier, options.cles).toutLire();

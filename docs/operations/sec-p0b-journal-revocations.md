@@ -188,6 +188,6 @@ Contrôle : `tests/unit/revocations-avertissement.test.ts` joue tous les décala
 
 - Choisir le support du témoin et celui de la copie hors hébergement (`sec-p0b-support-et-conservation.md`) ; mesurer la garde réelle des journaux du serveur.
 - Désigner le poste de copie et les deux gardiens de clés, et réussir leur essai (`sec-p0b-gardiens-de-cles.md`).
-- Valider la durée de conservation proposée (D7 : 35 jours et 5 de marge, validation professionnelle requise avant activation),
+- Valider la durée de conservation proposée (D7 : 35 jours au total = 30 + 5, validation professionnelle requise avant activation),
   et l’inscrire au registre des traitements avant l’activation. La purge d’essai existe ; elle n’est pas activée.
 - Répéter le changement de clé sur l’hébergement choisi. Procédure D6 : `sec-p0b-gestion-cles.md`.
